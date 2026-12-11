@@ -6,7 +6,7 @@
    Jede Funktion ist abgesichert: ein Fehler hier kann den Kampf nie unterbrechen. */
 const SKX=(()=>{
   let S=null,dimV=0,P=[],EM=[];
-  const KIND={sig:{n:'SIGNATUR',i:1.25},ult:{n:'ULTRA-KUNST',i:1.5},ms:{n:'MEISTERKUNST',i:1.15},art:{n:'KUNST',i:1},heal:{n:'HEILUNG',i:.9},buff:{n:'STÄRKUNG',i:.9}};
+  const KIND={leg:{n:'LEGENDÄRE KUNST',i:1.6},sig:{n:'SIGNATUR',i:1.25},ult:{n:'ULTRA-KUNST',i:1.5},ms:{n:'MEISTERKUNST',i:1.15},art:{n:'KUNST',i:1},heal:{n:'HEILUNG',i:.9},buff:{n:'STÄRKUNG',i:.9}};
   const PT={glut:'ember',flut:'drop',hain:'leaf',sturm:'spark',licht:'mote',schatten:'wisp'};
   const cap=()=>[90,56,28][GQ|0]||28, rate=()=>[1,.6,.3][GQ|0]*(FXSLOT>0?.7:1);
   const R=Math.random;
@@ -76,5 +76,6 @@ const SKX=(()=>{
       if(f.crit){c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(f.x-50*k-8,f.y);c.lineTo(f.x+50*k+8,f.y);c.moveTo(f.x,f.y-34*k-6);c.lineTo(f.x,f.y+34*k+6);c.stroke()}}
     else if(f.k==='sx_col'){c.globalCompositeOperation='lighter';const w=(26+10*k)*f.s,al=Math.sin(Math.min(1,k)*Math.PI);c.globalAlpha=al*.7;const g=c.createLinearGradient(0,f.y-130*f.s,0,f.y);g.addColorStop(0,f.col+'00');g.addColorStop(.6,f.col+'aa');g.addColorStop(1,'#ffffffcc');c.fillStyle=g;c.fillRect(f.x-w/2,f.y-130*f.s,w,130*f.s)}
     c.restore()});
-  return{begin,end,reset,main,hit,heal,under,over,drawFx,get on(){return!!S}}
+  const spawnAt=safe((el,x,y,vx,vy,L,r)=>spawn(el,x,y,vx,vy,L,r));
+  return{begin,end,reset,main,hit,heal,under,over,drawFx,spawnAt,get on(){return!!S}}
 })();
