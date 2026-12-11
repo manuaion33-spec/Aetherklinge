@@ -1,0 +1,67 @@
+/* Klangbibliothek: erweitert SFX um Menü-, Kampf- und Belohnungsklänge.
+   Alles wird live aus Tönen und gefiltertem Rauschen erzeugt, es gibt keine Audiodateien. */
+let NZB=null;
+function noise(d,v,type,f0,f1,delay,q){if(!Music.cfg.sfx)return;try{const a=Music.ctx(),t=a.currentTime+(delay||0);
+  if(!NZB){NZB=a.createBuffer(1,a.sampleRate,a.sampleRate);const b=NZB.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
+  const s=a.createBufferSource();s.buffer=NZB;s.loop=true;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+d);fl.Q.value=q||1;
+  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.06,d*.3));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(Music.sfx());s.start(t);s.stop(t+d+.05)}catch(e){}}
+(()=>{
+  const R=Math.random;let lastUI=0,lastHit=0;const now=()=>performance.now();
+  const seq=(fs,d,type,v,gap,f2)=>fs.forEach((f,i)=>tone(f,d,type,v,f2?f*f2:0,i*gap));
+  const old=SFX.tap;
+  Object.assign(SFX,{
+    ui(){lastUI=now();tone(520,.05,'square',.022,780);tone(1040,.04,'sine',.018,0,.03)},
+    tap(){if(now()-lastUI<140)return;tone(700,.05,'sine',.03)},
+    back(){lastUI=now();tone(520,.06,'square',.02,330)},
+    page(){noise(.22,.045,'bandpass',500,2200,0,.9)},
+    open(){tone(420,.14,'sine',.03,840);noise(.14,.03,'highpass',2500,5000)},
+    close(){tone(600,.1,'sine',.025,300)},
+    deny(){tone(200,.12,'square',.04,150);tone(160,.14,'square',.04,120,.1)},
+    gem(){seq([1318,1760,2093],.18,'sine',.035,.05)},
+    claim(){seq([523,659,784,1046],.16,'triangle',.04,.06)},
+    levelUp(){seq([392,523,659,784,1046],.22,'triangle',.05,.07);noise(.5,.04,'highpass',3000,7000,.2)},
+    equip(){noise(.08,.06,'bandpass',2200,900);tone(300,.08,'square',.03,200)},
+    swap(){tone(400,.06,'triangle',.035,600)},
+    go(){tone(196,.5,'sawtooth',.045,294);tone(392,.5,'square',.03,0,.12);noise(.4,.05,'bandpass',600,1800,.05,.8)},
+    wave(){tone(330,.2,'triangle',.04,660);tone(495,.25,'triangle',.04,990,.1)},
+    boss(){tone(65,1.2,'sawtooth',.08,45);noise(1,.1,'lowpass',500,120);tone(98,1,'square',.035,70,.2)},
+    die(){noise(.35,.1,'lowpass',2200,200);tone(300,.3,'sawtooth',.04,60)},
+    down(){tone(260,.5,'triangle',.05,90);noise(.3,.05,'lowpass',900,150)},
+    guard(){tone(900,.08,'square',.035,300);noise(.12,.05,'bandpass',1800,3000)},
+    shield(){seq([880,1318,1760],.3,'sine',.03,.04)},
+    buff(){tone(440,.25,'triangle',.04,880);tone(660,.25,'triangle',.035,1320,.08)},
+    alarm(){for(let i=0;i<3;i++)tone(i%2?740:880,.14,'square',.04,0,i*.16)},
+    rage(){tone(80,.8,'sawtooth',.08,40);noise(.7,.09,'lowpass',900,150);tone(180,.6,'square',.04,90,.1)},
+    chain(n){seq([523,659,784,1046,1318].slice(0,Math.min(5,1+Math.floor((n||1)/2))),.1,'triangle',.04,.04)},
+    status(k){if(k==='brand'){noise(.4,.08,'highpass',1500,4000);tone(220,.3,'sawtooth',.03,330)}
+      else if(k==='gift'){tone(300,.4,'sine',.05,120);tone(220,.4,'sine',.04,90,.08);noise(.25,.04,'bandpass',700,300)}
+      else if(k==='lahm'){tone(1500,.05,'square',.035,300);tone(1100,.05,'square',.03,200,.05);noise(.15,.07,'highpass',3500,7000)}
+      else if(k==='fluch'){tone(150,.6,'sine',.06,70);tone(155,.6,'sine',.05,72,.02)}
+      else if(k==='stun'){tone(1200,.12,'triangle',.04,400);tone(800,.12,'triangle',.04,300,.1)}
+      else if(k==='brk'){noise(.12,.1,'bandpass',1200,400);tone(260,.12,'square',.04,90)}
+      else tone(500,.1,'triangle',.03,700)},
+    /* waffenabhängige Treffer */
+    hitW(w,crit){const t=now();if(t-lastHit<35)return;lastHit=t;const v=crit?1.5:1;
+      if(w==='schwert'||w==='grossschwert'||w==='katana'||w==='sense'||w==='dolche'){noise(.14,.07*v,'bandpass',w==='dolche'?4200:2600,900,0,1.2);tone(w==='grossschwert'?150:200,.1,'square',.035*v,80)}
+      else if(w==='axt'||w==='hammer'){tone(110,.2,'sine',.14*v,45);noise(.16,.08*v,'lowpass',1600,200)}
+      else if(w==='speer'){noise(.1,.06*v,'highpass',2500,6000);tone(240,.1,'triangle',.05*v,100)}
+      else if(w==='bogen'||w==='armbrust'){tone(900,.06,'triangle',.04*v,300);noise(.08,.05*v,'bandpass',2000,800)}
+      else if(w==='schild'){tone(160,.18,'square',.07*v,70);noise(.1,.06*v,'bandpass',900,500)}
+      else if(w==='buch'||w==='stab'){tone(700,.2,'sine',.04*v,1400);tone(1050,.18,'triangle',.03*v,500,.04);noise(.12,.03*v,'highpass',3500,6000)}
+      else{tone(180,.12,'square',.05*v,70)}
+      if(crit){tone(520,.1,'square',.05,200);tone(260,.2,'sawtooth',.04,60,.05)}},
+    summonCharge(){tone(120,1.4,'sawtooth',.05,520);tone(240,1.4,'sine',.04,1040);noise(1.4,.06,'bandpass',300,3500,0,.7)},
+    summonPop(r){const n=Math.max(1,Math.min(5,r|0));seq([523,659,784,1046,1318,1568].slice(0,n+1),.35,'triangle',.05,.09);if(n>=4){noise(.8,.06,'highpass',2500,8000,.1);tone(80,.6,'sine',.12,40)}},
+    evo(){tone(220,1,'sawtooth',.05,880);seq([523,659,784,1046,1568],.4,'triangle',.05,.12);noise(1,.05,'highpass',2000,8000,.3)},
+    fuse(){tone(300,.9,'square',.035,900);seq([392,523,784],.3,'triangle',.05,.2);noise(.6,.05,'bandpass',800,4000,0,.8)}
+  });
+  /* globale Menü-Klänge */
+  document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const b=t.closest('button,.btn,[data-a],.nav button,.hbtn,.bt');if(!b)return;
+    if(typeof view!=='undefined'&&view==='vBattle'&&!b.closest('#modal')&&!b.closest('.nav'))return;
+    const a=(b.dataset&&b.dataset.a)||'';if(/^(x|close|back|no|cancel)$/.test(a)||b.id==='dClose'||b.classList.contains('back'))SFX.back();else SFX.ui()},true);
+  try{const m=document.getElementById('modal');let prev=m.hidden;new MutationObserver(()=>{if(m.hidden!==prev){prev=m.hidden;if(m.hidden)SFX.close();else SFX.open()}}).observe(m,{attributes:true,attributeFilter:['hidden']})}catch(e){}
+  /* Ansichtswechsel, Banner und Status ohne Änderung der Spiellogik */
+  try{const _show=show;show=function(v){if(v!==view&&v!=='vBattle')SFX.page();return _show.apply(this,arguments)}}catch(e){}
+  try{const _banner=banner;banner=function(t,c){try{const s=String(t||'');if(/Verheerung|Endschlag/.test(s))SFX.alarm();else if(/erz.rnt|w.tend|Wut/.test(s))SFX.rage();else if(/Bosswelle|Bosskampf/.test(s))SFX.boss();else if(/^Welle/.test(s))SFX.wave()}catch(e){}return _banner.apply(this,arguments)}}catch(e){}
+  try{const _add=addSt;addSt=function(x,k,n){const had=x&&x.st&&x.st[k]>0;const r=_add.apply(this,arguments);try{if(x&&x.st&&x.st[k]>0&&!had)SFX.status(k)}catch(e){}return r}}catch(e){}
+})();
