@@ -1048,13 +1048,17 @@ const BGC=new Map();
 
 /* Pixel-Art-Hintergründe: 12 Schauplätze, je nach Element, Region und Stufe gewählt */
 const PBI=Array.from({length:12},(_,i)=>{const im=new Image();im.src='img/bg_'+i+'.png';return im});
-const PBG={glut:[4,11,7,0,10,8],flut:[3,6,9,1,2,7],hain:[9,2,8,1,6,3],sturm:[6,8,1,3,5,9],licht:[1,8,6,3,9,2],schatten:[5,10,2,0,8,11],frost:[3,1,6,9,2,8],erde:[8,7,11,1,4,9]};
+const PBG={glut:[4,11,7,0,10,8],flut:[3,6,9,1,2,7],hain:[9,2,8,1,6,3],sturm:[6,8,1,3,5,9],licht:[1,8,6,3,9,2],schatten:[5,10,2,0,8,11],frost:[3,1,3,6,3,8],erde:[8,7,11,1,4,9]};
 const PBM={0:['#ff7a2a',1],1:['#ffb050',1],2:['#b070ff',0],3:['#6ad0ff',0],4:['#ff8a2a',1],5:['#ff6a3a',1],6:['#5ab0ff',0],7:['#ff4a3a',1],8:['#ffa060',1],9:['#7affd8',0],10:['#ff7a3a',1],11:['#ff8a2a',1]};
 function pbgIdx(s){const el=s.el||'glut',L=PBG[el]||PBG.glut,lv=(s.L|0)||1,per=typeof PER==='number'?PER:20,ri=s.ri==null?lv:s.ri,boss=s.named||(s.kind==='main'&&lv%per===0);
   if(boss&&(el==='glut'||el==='schatten'))return el==='glut'?0:10;return L[(ri*2+Math.floor((lv-1)%per/4))%L.length]}
 function drawPixBg(c,t,W,H,s){if(save.opt.pbg===0||!(W>=2&&H>=2))return false;const i=pbgIdx(s),im=PBI[i];if(!im||!im.complete||!im.naturalWidth)return false;
-  const sc=Math.max(W/128,H/128),dw=128*sc,dh=128*sc;c.save();c.imageSmoothingEnabled=false;c.drawImage(im,(W-dw)/2,H-dh,dw,dh);
+  /* Die Szene wird oben ausgerichtet und über die ganze Breite gezeigt. So liegt der Horizont hinter den Figuren,
+     und der Boden darunter wird mit gespiegelten Bodenzeilen bis zum unteren Rand verlängert. */
+  const sc=Math.max(W/128,H*.5/128),dw=128*sc,dh=128*sc,x0=(W-dw)/2;c.save();c.imageSmoothingEnabled=false;c.drawImage(im,x0,0,dw,dh);
+  if(dh<H){const rows=14,sh=rows*sc;let y=dh,k=0;while(y<H-.5){c.save();c.beginPath();c.rect(0,y,W,sh);c.clip();c.translate(0,y+(k%2?0:sh));c.scale(1,k%2?1:-1);c.drawImage(im,0,128-rows,128,rows,x0,0,dw,sh);c.restore();y+=sh;k++}}
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(4,6,16,.34)');g.addColorStop(.45,'rgba(4,6,16,.06)');g.addColorStop(1,'rgba(4,6,16,.3)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(dh<H){const g2=c.createLinearGradient(0,dh*.9,0,H);g2.addColorStop(0,'rgba(4,6,16,0)');g2.addColorStop(1,'rgba(4,6,16,.38)');c.fillStyle=g2;c.fillRect(0,dh*.9,W,H-dh*.9)}
   const [col,warm]=PBM[i]||['#ffffff',0];c.globalCompositeOperation='lighter';c.globalAlpha=.05+.035*Math.sin(t*(warm?7:2.4)+i);c.fillStyle=col;c.fillRect(0,0,W,H);
   /* Pixel-Funken, die aufsteigen oder schweben */
   c.globalAlpha=.8;const n=GQ>=2?0:GQ===1?7:12;for(let k=0;k<n;k++){const u=((t*(.05+(k%4)*.02)+k*.137)%1),x=((k*97+i*31)%100)/100*W+Math.sin(t*1.2+k)*10,y=warm?H*(1-u):H*(.2+((k*53)%60)/100)+Math.sin(t*.9+k*2)*14,sz=2+(k%3);c.fillStyle=k%3?col:'#ffffff';c.globalAlpha=(warm?Math.sin(u*Math.PI):.4+.4*Math.sin(t*2+k))*.8;c.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,sz,sz)}
