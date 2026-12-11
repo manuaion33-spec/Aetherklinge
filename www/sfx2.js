@@ -48,6 +48,10 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
       else if(w==='bogen'||w==='armbrust'){tone(900,.06,'triangle',.04*v,300);noise(.08,.05*v,'bandpass',2000,800)}
       else if(w==='schild'){tone(160,.18,'square',.07*v,70);noise(.1,.06*v,'bandpass',900,500)}
       else if(w==='buch'||w==='stab'){tone(700,.2,'sine',.04*v,1400);tone(1050,.18,'triangle',.03*v,500,.04);noise(.12,.03*v,'highpass',3500,6000)}
+      else if(w==='kette'){tone(900,.12,'sawtooth',.03*v,300);noise(.12,.07*v,'bandpass',3200,1200);tone(200,.14,'triangle',.07*v,70,.05)}
+      else if(w==='chakram'){tone(1400,.16,'sine',.045*v,2400);tone(1800,.12,'triangle',.03*v,900,.03);noise(.09,.06*v,'highpass',4500,8000)}
+      else if(w==='peitsche'){noise(.05,.16*v,'highpass',3500,9000,.04,1,.002);tone(500,.1,'sawtooth',.04*v,120)}
+      else if(w==='faecher'){noise(.2,.07*v,'bandpass',1500,3500,0,1.5);tone(600,.15,'sine',.03*v,1100)}
       else{tone(180,.12,'square',.05*v,70)}
       if(crit){tone(520,.1,'square',.05,200);tone(260,.2,'sawtooth',.04,60,.05)}},
     /* Blitzeinschlag: Knistern vorweg, scharfer Knall, Tiefenschlag und rollender Donner */

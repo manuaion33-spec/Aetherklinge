@@ -18,7 +18,7 @@ function customStage(o){const L=Math.max(1,Math.round(o.L)),el=o.el,pool=o.pool|
 const RANKS=[[0,'Bronze','#c08a5a'],[200,'Silber','#cfd6e2'],[500,'Gold','#ffd34a'],[900,'Platin','#7cf3ff'],[1400,'Aether','#ff8fd0']];
 const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
 const WBN=[['Aetherdrache Vyrm','drache'],['Koloss Gorran','titan'],['Hydra Sseth','hydra']];
-const wbInfo=()=>{const lv=save.wb.lv,[n,t]=WBN[(lv-1)%3];return{n:`${n}`,t,el:ELS[(lv*5)%6],lv}};
+const wbInfo=()=>{const lv=save.wb.lv,[n,t]=WBN[(lv-1)%3];return{n:`${n}`,t,el:ELS[(lv*5)%ELS.length],lv}};
 function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=EVH[w%EVH.length];
   const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
@@ -64,7 +64,7 @@ function runGlim(){const L=lvBase(),sd=customStage({L,el:'licht',kind:'glim',tit
   sd.again=runGlim;startBattle(sd)}
 function runGold(){const L=lvBase()*.9+4,sd=customStage({L,el:'sturm',kind:'gold',title:'Schatzkammer',pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true});
   sd.win=R=>{R.gold+=Math.round(1500+L*45);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?runGold:null};sd.again=runGold;startBattle(sd)}
-function runTower(){const F=save.tower+1;if(F>100)return;const rule=towerRule(F),el=ELS[(F*3)%6],sd=customStage({L:6+F*5,el,kind:'tower',title:`Turm · Etage ${F}`,boss:F%10===0,mixed:true,music:F%10===0?'boss':'dungeon'});
+function runTower(){const F=save.tower+1;if(F>100)return;const rule=towerRule(F),el=ELS[(F*3)%ELS.length],sd=customStage({L:6+F*5,el,kind:'tower',title:`Turm · Etage ${F}`,boss:F%10===0,mixed:true,music:F%10===0?'boss':'dungeon'});
   sd.rule=rule;sd.win=R=>{save.tower=Math.max(save.tower,F);R.gems+=F%10===0?10:2;if(F%10===0)R.items.push(makeItem(F*5,4,0));R.lines.push(`Etage ${F} bezwungen`);if(F<100)R.next=runTower};
   sd.again=runTower;startBattle(sd)}
 function runWB(){if(dayCount('wb')>=3)return;const w=wbInfo(),L=Math.max(15,save.cleared*1.05)+w.lv*6;
@@ -690,7 +690,9 @@ const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar
   hain:['Der Wald flüstert: Wir schaffen das!','Wurzeln geben Kraft. Und Mut.','Jeder Baum war einmal ein kleiner Samen.'],
   sturm:['Schneller als der Blitz, sag ich dir!','Ich höre schon den Donner. Los geht’s!','Kein Sturm hält uns auf.'],
   licht:['Das Licht führt uns zu Morvath.','Ich glaube an dich, Beschwörer.','Solange wir zusammen sind, wird es hell.'],
-  schatten:['Im Dunkeln sieht man die Sterne besser.','Die Schatten gehorchen mir. Meistens.','Ich bleibe an deiner Seite. Lautlos.']};
+  schatten:['Im Dunkeln sieht man die Sterne besser.','Die Schatten gehorchen mir. Meistens.','Ich bleibe an deiner Seite. Lautlos.'],
+  frost:['Kalt? Nur für unsere Gegner.','Jede Schneeflocke ist ein kleines Wunder.','Bleib ruhig. Der Winter hat Geduld.'],
+  erde:['Fest wie ein Berg, treu wie der Fels.','Der Boden unter uns hält. Immer.','Geduld, Freund. Steine wachsen langsam.']};
 const HQA=['Wohin geht die Reise heute?','Morvath wird uns nicht aufhalten!','Noch ein paar Splitter, dann ist der Himmel wieder ganz.','Hast du schon nach dem Dorf gesehen?','Ich bin bereit, wenn du es bist!'];
 function hToast(t){const e=$('hToast');e.textContent=t;e.hidden=false;clearTimeout(hToast.t);hToast.t=setTimeout(()=>e.hidden=true,3200)}
 function leaderId(){const id=save.team.find(x=>x!=null&&save.owned[x]);return id??+Object.keys(save.owned)[0]}

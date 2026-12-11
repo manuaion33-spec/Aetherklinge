@@ -1,10 +1,14 @@
 /* Aetherklingen – Spieldaten und Generatoren */
 const ELEM={glut:{n:'Glut',c:'#ff6a3d',d:'#8e2410',l:'#ffd08a'},flut:{n:'Flut',c:'#3a9cff',d:'#123f86',l:'#bfe8ff'},
   hain:{n:'Hain',c:'#46c463',d:'#17592a',l:'#d2ffa6'},sturm:{n:'Sturm',c:'#f2cf35',d:'#7d6206',l:'#fff6b8'},
-  licht:{n:'Licht',c:'#ffe7a3',d:'#a9822e',l:'#ffffff'},schatten:{n:'Schatten',c:'#9a68ff',d:'#3a1d78',l:'#e2d2ff'}};
+  licht:{n:'Licht',c:'#ffe7a3',d:'#a9822e',l:'#ffffff'},schatten:{n:'Schatten',c:'#9a68ff',d:'#3a1d78',l:'#e2d2ff'},
+  frost:{n:'Frost',c:'#7fd8ff',d:'#1d5f8a',l:'#f0fbff'},erde:{n:'Erde',c:'#c98a4a',d:'#5a3414',l:'#f3d9a6'}};
 const ELS=Object.keys(ELEM);
-const BEATS={glut:'hain',hain:'sturm',sturm:'flut',flut:'glut',licht:'schatten',schatten:'licht'};
-const mult=(a,d)=>BEATS[a]===d?1.5:(BEATS[d]===a&&a!=='licht'&&a!=='schatten')?.75:1;
+const ELS0=ELS.slice(0,6);/* die sechs Ur-Elemente */
+/* Elementrad (Patch 3.0): Glut > Hain > Erde > Sturm > Flut > Frost > Glut; Licht und Schatten stärken sich gegenseitig */
+const BEATS={glut:'hain',hain:'erde',erde:'sturm',sturm:'flut',flut:'frost',frost:'glut',licht:'schatten',schatten:'licht'};
+const PAIRED={licht:1,schatten:1};
+const mult=(a,d)=>BEATS[a]===d?1.5:(BEATS[d]===a&&!PAIRED[a])?.75:1;
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -27,10 +31,16 @@ const WEAP=[
   {k:'katana',n:'Katana',role:'spd',art:'single',an:'hieb'},
   {k:'buch',n:'Zauberbuch',role:'sup',art:'buff',an:'formel'},
   {k:'armbrust',n:'Armbrust',role:'bal',art:'single',an:'bolzen'}];
+const WEAP0=WEAP.slice();/* die 13 Ur-Waffen (Reihenfolge fix, damit alte Helden gleich bleiben) */
+/* Patch 3.0: vier neue Waffen */
+WEAP.push({k:'kette',n:'Kettensichel',role:'atk',art:'aoe',an:'wirbel'},{k:'chakram',n:'Chakram',role:'bal',art:'multi',an:'kreis'},
+  {k:'peitsche',n:'Peitsche',role:'spd',art:'aoe',an:'geißel'},{k:'faecher',n:'Kriegsfächer',role:'sup',art:'buff',an:'windtanz'});
 const WK=Object.fromEntries(WEAP.map(w=>[w.k,w]));
+const WNEW={'3.0':['kette','chakram','peitsche','faecher']};
 const EW={glut:['Flammen','Glut','Aschen','Feuer','Lava','Funken'],flut:['Wellen','Gezeiten','Frost','Tiefsee','Regen','Eis'],
   hain:['Wald','Dornen','Moos','Blüten','Wurzel','Eichen'],sturm:['Donner','Blitz','Sturm','Wolken','Gewitter','Wind'],
-  licht:['Sonnen','Stern','Gold','Morgen','Himmels','Glanz'],schatten:['Nacht','Schatten','Mond','Dunkel','Nebel','Abgrund']};
+  licht:['Sonnen','Stern','Gold','Morgen','Himmels','Glanz'],schatten:['Nacht','Schatten','Mond','Dunkel','Nebel','Abgrund'],
+  frost:['Frost','Eis','Raureif','Gletscher','Schnee','Kristall'],erde:['Fels','Stein','Erz','Granit','Lehm','Berg']};
 const EPI=['herz','klinge','schwinge','sang','auge','hand','krone','seele','ruf','wacht','funke','schwur'];
 const SY1=['Ka','Mi','Bra','Ze','Li','Ae','Sa','Tho','Ry','Ve','No','Ise','Ul','Fe','Ga','Hel','Ju','Ma','Or','Pe','Qui','Ro','Sel','Ta','Va','Wy','Xa','Yo','Za','El','Dar','Kor','Lu','Ny','So','Ti','Ari','Bel','Cy','Ei','Fa','Gry','Ha','Ilo','Jas','Kae','Le','Mor','Na','Os'];
 const SY2=['el','ra','on','is','ar','yn','ia','en','or','eth','ina','ius','ara','wen','dor','ix','a','o','ys','ane','ric','mir','lia','vin','ka','do','ren','sha','tis','lon'];
@@ -53,9 +63,9 @@ const ROLEN={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinkling
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
   const DIST=[0,14,14,13,11,8];
-  for(const el of ELS)for(let r=1;r<=5;r++)for(let k=0;k<DIST[r];k++){
+  for(const el of ELS0)for(let r=1;r<=5;r++)for(let k=0;k<DIST[r];k++){
     let nm;do{nm=pick(SY1)+pick(SY2)+(R()<.25?pick(SY3):'')}while(used.has(nm));used.add(nm);
-    const w=WEAP[Math.floor(R()*WEAP.length)],ro=ROLE[w.role],v=()=>.95+R()*.1;
+    const w=WEAP0[Math.floor(R()*WEAP0.length)],ro=ROLE[w.role],v=()=>.95+R()*.1;
     L.push({id:L.length,name:nm,epi:r>=3?pick(EW[el])+pick(EPI):'',el,r,w:w.k,role:w.role,
       hp:Math.round((300+r*180)*ro[0]*v()),atk:Math.round((45+r*22)*ro[1]*v()),def:Math.round((18+r*10)*ro[2]*v()),
       crit:w.role==='spd'?.25:.1,lead:r>=2?mkLead(R,el,r):null,art:{t:w.art,n:pick(EW[el])+w.an,p:1+.18*(r-1)},
@@ -97,7 +107,9 @@ const REGIONS=[
  ['Weltenbaum','hain','Yggrath','Wurzel aller Dinge','hydra'],['Phönixhorst','glut','Solvaris','der ewige Phönix','drache'],
  ['Abyssaltiefe','flut','Kraagon','der Abgrundkönig','titan'],['Zinnen des Zorns','sturm','Tempestra','die Sturmkaiserin','drache'],
  ['Sternenpforte','licht','Astrael','der Sternenrichter','titan'],['Leerenrand','schatten','Vael','die Leerenklinge','ritter'],
- ['Zerbrochener Himmel','schatten','Morvath','der Himmelsbrecher','titan']];
+ ['Zerbrochener Himmel','schatten','Morvath','der Himmelsbrecher','titan'],
+ /* Patch 3.0: Epilog – die neuen Elemente */
+ ['Raureifgipfel','frost','Kryora','die Eiskönigin','drache'],['Granitkrone','erde','Terragon','der wandelnde Berg','titan']];
 const PER=20,MAXST=REGIONS.length*PER;
 const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
 /* Patch 1.4: Gegner-Angriff relativ zur Stärke eines typischen Teams (per Simulation abgestimmt) */
@@ -116,7 +128,7 @@ function stageData(L){
     if(elite&&last)wv[0].elite=1;
     waves.push(wv);
   }
-  const RF=rng(L*31+7),field=L>=8&&!named&&RF()<.22?(RF()<.6?el:ELS[Math.floor(RF()*6)]):null;
+  const RF=rng(L*31+7),field=L>=8&&!named&&RF()<.22?(RF()<.6?el:ELS[Math.floor(RF()*ELS.length)]):null;
   return{L,ri,el,g,boss,named,elite,waves,field,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
 }
 
@@ -136,7 +148,7 @@ const MAXR=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
 const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht'};
 const maxTop=r=>r>=5?14:Math.min(14,r+2);const maxEv=h=>maxTop(h.r)-h.r;
 const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0});
-const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz'};
+const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz',frost:'Frostessenz',erde:'Erdessenz',zeit:'Zeitessenz',aether:'Aetheressenz',seuche:'Seuchenessenz'};
 
 /* Seelenband ab 5★ (eigene passive Fähigkeit) */
 const SOULS=[{n:'Bossbezwinger',t:'boss',d:'+25 % Schaden gegen Bosse'},{n:'Lebensfunke',t:'regen',d:'Heilt am Rundenende 5 % HP'},
@@ -147,10 +159,10 @@ const soulOf=h=>SOULS[(h.id*7+3)%SOULS.length];
 
 /* Bindungen: je zwei Helden gehören zusammen */
 const BONDN=['Geschwister','Rivalen','Waffengefährten','Seelenverwandte'];
-const bondOf=h=>{const p=h.id<360?(h.id^1):-1;return p>=0&&p<360?{p,n:BONDN[(h.id>>1)%4]}:null};
+const bondOf=h=>{if(h.id>=360&&h.id<366)return null;const base=h.id>=366?366:0,o=h.id-base,p=base+(o^1);return p>=0&&(base?p<HEROES.length:p<360)?{p,n:BONDN[(o>>1)%4]}:null};
 
 /* Ultra-Kunst ab 6★ */
-const ULTN={glut:'Weltenbrand',flut:'Sintflut der Ewigkeit',hain:'Urwald-Erwachen',sturm:'Zorn des Himmels',licht:'Sonnengericht',schatten:'Ewige Finsternis'};
+const ULTN={glut:'Weltenbrand',flut:'Sintflut der Ewigkeit',hain:'Urwald-Erwachen',sturm:'Zorn des Himmels',licht:'Sonnengericht',schatten:'Ewige Finsternis',frost:'Ewiger Winter',erde:'Weltenbeben',zeit:'Stillstand der Zeit',aether:'Sternenfall',seuche:'Große Seuche'};
 
 /* Event-Helden: nur auf Event-Inseln erhältlich */
 (()=>{const R=rng(777),D=[['Seraphine','glut','schwert','Phönixkrone'],['Tidara','flut','stab','Meeresherz'],['Sylvar','hain','bogen','Waldkönig'],
@@ -159,6 +171,24 @@ const ULTN={glut:'Weltenbrand',flut:'Sintflut der Ewigkeit',hain:'Urwald-Erwache
     HEROES.push({id:HEROES.length,name:nm,epi,el,r:5,ex:1,w,role:W.role,hp:Math.round(1350*ro[0]),atk:Math.round(165*ro[1]),def:Math.round(72*ro[2]),
       crit:W.role==='spd'?.28:.13,lead:{t:'atk',v:60,el:null,n:'Ruf der Legende'},art:{t:W.art,n:epi.replace(/krone|herz|könig|gott|lanze|sichel/,'')+W.an,p:1.9},
       look:{skin:SKIN[Math.floor(R()*6)],hair:HAIRC[Math.floor(R()*14)],hs:HS[Math.floor(R()*7)],acc:'#e8c46a',cape:true,eye:EYE[Math.floor(R()*8)],metal:'gold',gear:'crown',wings:true}})}})();
+/* Heldenwellen der neuen Elemente. Eigener Zufallsstrom je Welle: bestehende Helden-IDs bleiben dadurch unverändert. */
+const ESY={frost:['Kry','Gla','Ski','Bor','Ysa','Fri','Sno','Ilv','Hym','Tun','Nif','Vei','Ivo','Kal','Jok','Sva','Rim','Eis','Nor','Bjo','Aur','Wint','Sky','Fjor'],
+  erde:['Gor','Dur','Bru','Tor','Kar','Mog','Rok','Gra','Bal','Dun','Hag','Ton','Ung','Zul','Mar','Brom','Thu','Gar','Ost','Vor','Kha','Dro','Gim','Orn'],
+  zeit:['Chro','Hor','Aeo','Tem','Kro','Sax','Per','Ur','Ket','Vyr','Lun','Ora','Dia','Era','Ayn','Noe','Sol','Tik','Ana','Ver','Sek','Tau','Eph','Mem'],
+  aether:['Ark','Syl','Vex','Zir','Oph','Qua','Ely','Nox','Ast','Lyr','Cae','Ixi','Pha','Rho','Xen','Thy','Uni','Zeph','Eon','Omi','Tri','Vel','Ner','Hel'],
+  seuche:['Pes','Mor','Spor','Gif','Vir','Nec','Rot','Blig','Mia','Tox','Fau','Sep','Dec','Cor','Lep','Pus','Moll','Ulc','Bub','Pox','Fun','Myz','Gan','Cadu']};
+const NEWDIST=[0,24,24,22,18,12];/* 100 Helden je Element */
+const BATCHES=[{v:'3.0',els:['frost','erde'],seed:303030,w:['kette','chakram','peitsche','faecher']}];
+for(const B of BATCHES){if(!B.els.every(e=>ELEM[e]))continue;
+  const R=rng(B.seed),pick=a=>a[Math.floor(R()*a.length)],used=new Set(HEROES.map(h=>h.name));
+  for(const el of B.els)for(let r=1;r<=5;r++)for(let k=0;k<NEWDIST[r];k++){
+    let nm,g=0;do{nm=pick(ESY[el])+pick(SY2)+(R()<.3?pick(SY3):'');g++}while(used.has(nm)&&g<400);used.add(nm);
+    const w=R()<.5?WK[pick(B.w)]:pick(WEAP0),ro=ROLE[w.role],v=()=>.95+R()*.1;
+    HEROES.push({id:HEROES.length,name:nm,epi:r>=3?pick(EW[el])+pick(EPI):'',el,r,w:w.k,role:w.role,
+      hp:Math.round((300+r*180)*ro[0]*v()),atk:Math.round((45+r*22)*ro[1]*v()),def:Math.round((18+r*10)*ro[2]*v()),
+      crit:w.role==='spd'?.25:.1,lead:r>=2?mkLead(R,el,r):null,art:{t:w.art,n:pick(EW[el])+w.an,p:1+.18*(r-1)},
+      look:{skin:pick(SKIN),hair:pick(HAIRC),hs:pick(HS),acc:pick(ACC),cape:R()<.65,eye:pick(EYE),metal:pick(['silver','gold','dark']),
+        gear:r>=5?pick(['halo','crown','winghelm','horns','tiara']):pick(['none','none','helm','horns','tiara','hood','winghelm']),wings:r>=4&&R()<.6},nw:B.v})}}
 const EVH=HEROES.filter(h=>h.ex);
 const NH=HEROES.length;
 
@@ -166,7 +196,7 @@ const NH=HEROES.length;
 const WDAY=['alle','glut','flut','hain','sturm','licht','schatten'];
 const TRULES=[{k:'none',n:'Ohne Sonderregel'},{k:'rage',n:'Zorn: Gegner +40 % Angriff'},{k:'noheal',n:'Dürre: Heilung wirkt nicht'},
   {k:'bless',n:'Segen: ein Element macht +50 % Schaden, alle anderen −30 %'},{k:'noart',n:'Stille: Künste sind versiegelt'},{k:'swift',n:'Rausch: alle starten mit voller Kunstleiste'}];
-function towerRule(F){const k=F%10===0?0:1+((F*7)%5),r=TRULES[k];return r.k==='bless'?{...r,el:ELS[F%6],n:`Segen: ${ELEM[ELS[F%6]].n}-Helden +50 % Schaden, alle anderen −30 %`}:r}
+function towerRule(F){const k=F%10===0?0:1+((F*7)%5),r=TRULES[k];return r.k==='bless'?{...r,el:ELS[F%ELS.length],n:`Segen: ${ELEM[ELS[F%ELS.length]].n}-Helden +50 % Schaden, alle anderen −30 %`}:r}
 
 /* Dorf */
 const BUILD=[{k:'mine',n:'Kristallmine',d:'Fördert Element-Essenzen',u:'Essenzen',rate:1.2},{k:'tower',n:'Ilaras Turm',d:'Sammelt Juwelen aus dem Aether',u:'Juwelen',rate:.12},

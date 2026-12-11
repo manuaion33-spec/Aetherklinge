@@ -90,7 +90,13 @@ const STORY={
  r24:{in:[['morvath','Willkommen, Schwester. Willkommen, Beschwörer. Seht – mein neuer Himmel.'],['ilara','Das ist kein Himmel, Morvath. Das sind nur Scherben.']],
   boss:[['morvath','Der alte Himmel wählte, wer leben durfte! Ich gebe allen die Freiheit – auch wenn ich dafür alles zerbrechen muss!'],['ilara','Dann zerbrich nicht die Welt. Lass dich von uns auffangen, Bruder.']],
   win:[['morvath','Der Splitter … ist fort. Ich erinnere mich, wie der Himmel aussah, als wir Kinder waren.'],['ilara','Er sieht wieder so aus. Sieh nach oben.'],
-   ['erz','Über der Welt fügt sich der Aetherhimmel zusammen – heller als je zuvor.'],['erz','Ende. Doch auf allen fünfhundert Stufen wartet weiterhin Ruhm auf deine Helden.']]}
+   ['erz','Über der Welt fügt sich der Aetherhimmel zusammen – heller als je zuvor.'],['erz','Ende. Doch auf allen fünfhundert Stufen wartet weiterhin Ruhm auf deine Helden.']]},
+ r25:{in:[['erz','Der Himmel ist heil. Doch am Rand der Welt knirscht es: Zwei neue Kräfte erwachen, Frost und Fels.'],['ilara','Die Splitter haben mehr geweckt, als wir dachten. Dort oben schneit es – mitten im Sommer.']],
+  boss:[['erz','Kryora, die Eiskönigin, hat den Gipfel in Stille gehüllt.'],['ilara','Sie ist keine Feindin. Sie friert ein, was sie nicht verlieren will.']],
+  win:[['ilara','Das Eis schmilzt. Sie hat endlich losgelassen.'],['erz','Epilog: Der Frostsplitter ist geborgen. Doch tief unter dem Boden regt sich etwas Gewaltiges.']]},
+ r26:{in:[['brom','Spürt ihr das? Der Boden bebt. Das ist kein Erdbeben, das ist ein Herzschlag.'],['erz','Auf der Granitkrone erhebt sich ein Berg – und er hat Augen.']],
+  boss:[['erz','Terragon, der wandelnde Berg, trägt den letzten Splitter in der Brust.'],['brom','Gegen so etwas hilft kein Schwert. Hier braucht es Mut und gutes Eisen!']],
+  win:[['brom','Er fällt! Er fällt wirklich!'],['ilara','Der Berg war nur müde. Er schläft nun wieder.'],['erz','Epilog Ende: Frost und Fels haben ihren Frieden. Neue Kräfte warten noch am Horizont.']]}
 };
-const CHAPTERS=[['intro','Prolog: Der zerbrochene Himmel'],...REGIONS.flatMap((r,i)=>[[`r${i}.in`,`Kapitel ${i+1}: ${r[0]}`],[`r${i}.boss`,`${r[2]}, ${r[3]}`],[`r${i}.win`,`Der ${i+1}. Splitter`]])];
+const CHAPTERS=[['intro','Prolog: Der zerbrochene Himmel'],...REGIONS.flatMap((r,i)=>[[`r${i}.in`,`Kapitel ${i+1}: ${r[0]}`],[`r${i}.boss`,`${r[2]}, ${r[3]}`],[`r${i}.win`,i>=25?`Epilog: Sieg ${i-24}`:`Der ${i+1}. Splitter`]])];
 const storyLines=key=>{const [a,b]=key.split('.');return b?STORY[a][b]:STORY[a]};
