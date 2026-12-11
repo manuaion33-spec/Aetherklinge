@@ -259,9 +259,36 @@ function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet
 function pickEss(n,pay){modal(`<h2>Element wählen</h2><p class="sub">${n} Essenzen eines Elements.</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-a="e" data-e="${e}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ESSN[e]}</button>`).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,{back:openShop,e:b=>{pay();save.ess[b.dataset.e]+=n;store();updGems();SFX.coin();openShop()}})}
 
+/* Tutorial (Patch 1.4) */
+if(!save.tut){save.tut={};if(save.cleared>10)for(const k of['map','tap','art','target','auto','summon','team','adv','vil','detail'])save.tut[k]=1}
+const tipEl=document.createElement('div');tipEl.className='tip';tipEl.hidden=true;
+tipEl.innerHTML='<div class="tring"></div><div class="tbox" role="dialog" aria-live="polite"><b>Tipp</b><p></p><button type="button" class="btn">Verstanden</button></div>';app.appendChild(tipEl);
+let tipCur=null,tipSel=null;const tipQ=[];
+function tip(key,text,sel){if(save.tut[key]||tipCur===key||tipQ.some(q=>q[0]===key))return;tipQ.push([key,text,sel]);if(!tipCur)nextTip()}
+function nextTip(){const q=tipQ.shift();if(!q){tipCur=null;tipSel=null;tipEl.hidden=true;return}tipCur=q[0];tipSel=q[2];tipEl.querySelector('p').textContent=q[1];tipEl.hidden=false;placeTip();SFX.tap()}
+function placeTip(){if(!tipCur)return;const sel=tipSel,t=sel&&(typeof sel==='function'?sel():document.querySelector(sel)),ring=tipEl.querySelector('.tring'),box=tipEl.querySelector('.tbox'),A=app.getBoundingClientRect();
+  if(t&&t.offsetParent){const r=t.getBoundingClientRect();ring.hidden=false;ring.style.cssText=`left:${r.left-A.left-6}px;top:${r.top-A.top-6}px;width:${r.width+12}px;height:${r.height+12}px`;
+    const below=r.top-A.top<A.height*.45;box.style.top=below?Math.min(A.height-190,r.bottom-A.top+16)+'px':'auto';box.style.bottom=below?'auto':Math.min(A.height-190,A.bottom-r.top+16)+'px'}
+  else{ring.hidden=true;box.style.top='34%';box.style.bottom='auto'}}
+tipEl.querySelector('button').addEventListener('click',()=>{save.tut[tipCur]=1;store();nextTip()});
+function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tipEl.hidden=blk;if(!blk)placeTip();return}if(blk)return;const T=save.tut;
+  if(det){if(!T.detail)tip('detail','Hier siehst du alle Werte deines Helden. Erreicht er sein Höchstlevel, kannst du ihn mit Essenzen zur Evolution bringen. Über 👁 blendest du die Tafeln aus.',null);return}
+  if(view==='vMap'){
+    if(save.cleared===0)tip('map','Willkommen in Aetherklingen! Tippe auf Stufe 1, um dein erstes Abenteuer zu beginnen.','.node.cur');
+    else if(save.cleared>=1&&!T.summon)tip('summon','Mit Juwelen beschwörst du neue Helden. Je mehr Sterne, desto stärker. Du hast schon genug für eine Beschwörung!','[data-v="vSummon"]');
+    else if(save.cleared>=3&&!T.team)tip('team','Im Team-Menü stellst du deine fünf Helden zusammen. Platz 1 ist der Anführer: Seine Fähigkeit stärkt das ganze Team.','[data-v="vTeam"]');
+    else if(save.cleared>=6&&!T.adv)tip('adv','Unter „Abenteuer“ findest du Dungeons für Essenzen und Gold, den Turm, die Arena und tägliche Missionen.','[data-v="vAdv"]');
+    else if(save.cleared>=10&&!T.vil)tip('vil','Im Dorf produzieren deine Gebäude Juwelen, Gold und Erfahrung, auch wenn du nicht spielst. Tippe sie an, um einzusammeln.','[data-v="vVil"]')}
+  else if(view==='vBattle'&&sd&&phase==='player'){
+    if(sd.kind==='main'&&sd.L<=3&&!T.tap)tip('tap','Tippe auf die Karte eines Helden, damit er angreift. Greifen mehrere kurz nacheinander an, entsteht eine Aetherkette: Jeder weitere Treffer macht mehr Schaden.','#party');
+    else if(heroes.some(h=>h.gauge>=100&&!h.dead&&!h.acted)&&!T.art)tip('art','Die Kunstleiste ist voll! Tippe auf „KUNST“, um die Spezialfähigkeit dieses Helden einzusetzen.',()=>document.querySelector('.card.ready .art'));
+    else if(T.tap&&wave>=1&&!T.target)tip('target','Tippe einen Gegner an, um ihn als Ziel zu wählen. Elemente: Glut › Hain › Sturm › Flut › Glut, Licht und Schatten treffen einander hart. Ein Treffer auf die Schwäche macht 1,5-fachen Schaden.',null);
+    else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')}}
+setInterval(tutCheck,700);window.addEventListener('resize',placeTip);
+
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
 updGems();show('vMap');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true)},400);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand wiederhergestellt',saveNote),300)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};

@@ -11,10 +11,25 @@ const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut'});
 function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i});return{...DEF(),owned,team:st.slice()}}
-let save;try{save=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
-if(!save||!save.owned||!save.team)save=fresh();
+const BKEY=SKEY+'-bak';
+const validSave=s=>s&&typeof s==='object'&&s.owned&&typeof s.owned==='object'&&Object.keys(s.owned).length&&Array.isArray(s.team);
+let save,saveNote='';
+{let raw=null;try{raw=localStorage.getItem(SKEY);save=JSON.parse(raw)}catch(e){save=null}
+  if(!validSave(save)){let b=null;try{b=JSON.parse(localStorage.getItem(BKEY))}catch(e){}
+    if(validSave(b)){save=b;saveNote='Dein Spielstand war beschädigt und wurde aus der automatischen Sicherung wiederhergestellt.'}else save=null}
+  else{try{localStorage.setItem(BKEY,raw)}catch(e){}}}
+if(!save)save=fresh();
+/* reparieren: ungültige Werte und Team-Einträge */
+for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
+save.cleared=Math.min(save.cleared,MAXST);
+for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
+save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
+if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
+if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
 {const d=DEF();for(const k in d)if(save[k]==null)save[k]=d[k];for(const e of ELS)save.ess[e]=save.ess[e]||0;for(const id in save.owned)save.dex[id]=1}
-const store=()=>{try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}};
+let storeN=0;const store=()=>{try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);if(++storeN%15===0)localStorage.setItem(BKEY,j)}catch(e){}};
+window.addEventListener('pagehide',()=>{try{localStorage.setItem(BKEY,JSON.stringify(save))}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const weekNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5/7+.5714);
 const evOf=id=>(save.owned[id]||{}).ev||0;
@@ -66,8 +81,8 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Lautstärke Effekte</span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
     <label class="opt"><span>Grafik</span><select id="oQ">${['Hoch','Mittel','Sparsam'].map((n,i)=>`<option value="${i}" ${(save.opt.q|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
-    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{code:()=>openSaveCode()});
-  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});
+    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')}});
+  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>Music.set('mv',+e.target.value));$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);SFX.tap()})});
 function bgm(){if(story)return;let m='theme';
@@ -276,9 +291,9 @@ function makeHeroes(){const ld=HEROES[save.team[0]].lead,rule=sd.rule||{};
     u.hp=u.mhp;pimg(b);return u})}
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
-  const B=FOES[d.t],m=d.named?4.5:d.boss?3:d.elite?1.7:1,metal=d.t==='glim';
+  const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
   const f={type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:ELEM[d.el].n+B.n),
-    mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?1.4:d.boss?1.3:d.elite?1.15:1),def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
+    mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);
   f.hp=f.mhp;if(sd.wb&&f.boss){f.mhp=save.wb.mhp;f.hp=save.wb.hp||save.wb.mhp;f.atk*=1.1}
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
@@ -314,7 +329,8 @@ function addSt(x,k,n){if(!k||x.dead||(x.isHero&&x.soul==='pure')||x.metal)return
 function strike(att,def,k,elem){
   const m=mult(elem||att.el,def.el),so=att.soul||'',crit=Math.random()<(att.crit||.08)+(att.isHero&&critT>0?att.crit:0);
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1;
-  let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5):1)*k*100/(100+def.def);
+  const red=(!att.isHero&&!att.hero)?att.atk/(att.atk+def.def):100/(100+def.def);
+  let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5):1)*k*red;
   if(att.isHero){if(att.dm)d*=att.dm;if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2}
   else{if(shield>0)d*=.5;if(att.st&&att.st.fluch)d*=.7}
   if(def.metal)d=crit?2:1;
@@ -727,7 +743,10 @@ $('chron').addEventListener('click',()=>{const seen=CHAPTERS.filter(([k])=>save.
 
 /* Schleife */
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+const perf={t:0,n:0,slow:0};
+function perfCheck(raw){if(save.opt.qMan||view!=='vBattle'||document.hidden||raw>.25)return;perf.t+=raw;perf.n++;
+  if(perf.n>=90){const avg=perf.t/perf.n;perf.t=0;perf.n=0;if(avg>1/34&&(save.opt.q|0)<2){if(++perf.slow>=2){save.opt.q=(save.opt.q|0)+1;perf.slow=0;store();float(FW/2,FH*.16,'Grafik automatisch angepasst','#c8d0e0',13)}}else perf.slow=0}}
+function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+=dt;perfCheck(raw);
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   tw=tw.filter(a=>!a.done);

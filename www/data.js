@@ -100,6 +100,8 @@ const REGIONS=[
  ['Zerbrochener Himmel','schatten','Morvath','der Himmelsbrecher','titan']];
 const PER=20,MAXST=REGIONS.length*PER;
 const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
+/* Patch 1.4: Gegner-Angriff relativ zur Stärke eines typischen Teams (per Simulation abgestimmt) */
+const foeAtkK=g=>g<6?1.5+2.1*(g-1)/5:Math.max(2.2,3.6-.012*(g-6));
 
 function stageData(L){
   const R=rng(L*7919+101),pick=a=>a[Math.floor(R()*a.length)],ri=Math.floor((L-1)/PER),RG=REGIONS[ri],el=RG[1];
@@ -114,7 +116,7 @@ function stageData(L){
     if(elite&&last)wv[0].elite=1;
     waves.push(wv);
   }
-  return{L,ri,el,g,boss,named,elite,waves,gems:named?15:boss?8:2,xp:30+L*8,name:RG[0]};
+  return{L,ri,el,g,boss,named,elite,waves,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
 }
 
 /* Ausrüstung */
