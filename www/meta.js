@@ -283,6 +283,7 @@ function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tip
     if(sd.kind==='main'&&sd.L<=3&&!T.tap)tip('tap','Tippe auf die Karte eines Helden, damit er angreift. Greifen mehrere kurz nacheinander an, entsteht eine Aetherkette: Jeder weitere Treffer macht mehr Schaden.','#party');
     else if(heroes.some(h=>h.gauge>=100&&!h.dead&&!h.acted)&&!T.art)tip('art','Die Kunstleiste ist voll! Tippe auf „KUNST“, um die Spezialfähigkeit dieses Helden einzusetzen.',()=>document.querySelector('.card.ready .art'));
     else if(T.tap&&wave>=1&&!T.target)tip('target','Tippe einen Gegner an, um ihn als Ziel zu wählen. Elemente: Glut › Hain › Sturm › Flut › Glut, Licht und Schatten treffen einander hart. Ein Treffer auf die Schwäche macht 1,5-fachen Schaden.',null);
+    else if(foes.some(f=>f.intent)&&!T.intent&&(T.tap||save.cleared>10))tip('intent','Neu: Über jedem Gegner siehst du, was er als Nächstes vorhat. ⚔ Angriff (mit Ziel), 💢 Wutschlag, 🛡 Abwehr (nimmt nur halben Schaden), ⚠ lädt Spezialangriff, ✦ Boss-Fähigkeit. Ein rotes Fadenkreuz zeigt, welcher Held bedroht ist.',null);
     else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')}}
 setInterval(tutCheck,700);window.addEventListener('resize',placeTip);
 

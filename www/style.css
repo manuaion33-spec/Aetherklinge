@@ -336,3 +336,5 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .tbox{position:absolute;left:14px;right:14px;pointer-events:auto;border-radius:16px;border:3px solid #e8c46a;background:linear-gradient(#2a2f58f5,#151936f5);padding:12px 14px;box-shadow:0 8px 24px #000a;animation:vin .3s ease-out}
 .tbox b{font:900 14px Cinzel,serif;color:#ffe27a}.tbox p{margin:4px 0 10px;font:800 15px/1.35 Nunito;color:#fff}
 .tbox .btn{min-height:40px;padding:0 18px;float:right}.tbox::after{content:"";display:block;clear:both}
+.prep{border:1px solid #c9a24a55;border-radius:12px;background:#0006;padding:6px 10px;margin:8px 0;text-align:left}
+.prep p{margin:3px 0;font:800 12.5px/1.35 Nunito;color:#e9eef8}.prep .edot{margin:0 3px 0 4px;vertical-align:-1px}
