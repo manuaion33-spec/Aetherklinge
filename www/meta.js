@@ -220,12 +220,19 @@ function openAch(){modal(`<h2>Erfolge</h2><p class="sub">Jeder Erfolg bringt Juw
 
 /* Lexikon */
 let dexF='alle';
+/* Porträts erst zeichnen, wenn sie sichtbar werden (566+ Helden auf einmal hängen das Handy) */
+const PXL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function lazyPortraits(root){if(!root)return;const imgs=[...root.querySelectorAll('img[data-p]')];
+  const load=im=>{if(!im.dataset.p)return;const h=HEROES[+im.dataset.p];delete im.dataset.p;try{im.src=portraitURL(h)}catch(e){}};
+  if(!('IntersectionObserver' in window)){let i=0;const step=()=>{for(let n=0;n<6&&i<imgs.length;n++)load(imgs[i++]);if(i<imgs.length)setTimeout(step,30)};step();return}
+  const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);load(e.target)}},{root,rootMargin:'160px'});
+  imgs.forEach(im=>io.observe(im))}
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'||h.el===dexF);
   modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).length}/${NH} entdeckt. Unbekannte Helden erscheinen als Schatten.</p>
     <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':ELEM[e].n}</button>`).join('')}</div>
-    <div class="grid dgrid">${list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${portraitURL(h)}" alt="" loading="lazy"><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}).join('')}</div>
+    <div class="grid dgrid">${list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}).join('')}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}})}
+    {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});lazyPortraits($('sheet').querySelector('.dgrid'))}
 function showDex(h,fromDex){const top=formOf(h,maxEv(h));
   modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
     <div class="evo2"><img src="${portraitURL(h,true)}" alt="Grundform"><span>➜</span><img src="${portraitURL(top,true)}" alt="Höchste Form"></div>
@@ -277,10 +284,10 @@ function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held 
       save.star-=c;if(k==='book')save.books++;if(k==='gems')save.gems+=5;store();updGems();SFX.coin();openShop();renderSummon()},
      g:()=>{if(save.gold<4000)return;pickEss(8,()=>{save.gold-=4000})}})}
 function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet ✦ ${c}. Besitzt du ihn schon, erwacht er.</p>
-  <div class="grid dgrid">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${portraitURL(h)}" alt="" loading="lazy"><span class="st">${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}${save.owned[h.id]?' ✓':''}</span></button>`).join('')}</div>
+  <div class="grid dgrid">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}${save.owned[h.id]?' ✓':''}</span></button>`).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
   {back:openShop,p:b=>{if(save.star<c)return;const h=HEROES[+b.dataset.h];save.star-=c;const lab=gainHero(h);store();SFX.reveal(r);renderSummon();
-    modal(`<h2>${esc(h.name)}</h2><img class="bigicon" src="${portraitURL(fm(h),true)}" alt=""><p class="sub">${stars(h.r)} · ${lab}</p><div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">OK</button></div>`,{see:()=>openDetail(h)})}})}
+    modal(`<h2>${esc(h.name)}</h2><img class="bigicon" src="${portraitURL(fm(h),true)}" alt=""><p class="sub">${stars(h.r)} · ${lab}</p><div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">OK</button></div>`,{see:()=>openDetail(h)})}});lazyPortraits($('sheet').querySelector('.dgrid'))}
 function pickEss(n,pay){modal(`<h2>Element wählen</h2><p class="sub">${n} Essenzen eines Elements.</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-a="e" data-e="${e}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ESSN[e]}</button>`).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,{back:openShop,e:b=>{pay();save.ess[b.dataset.e]+=n;store();updGems();SFX.coin();openShop()}})}
 
