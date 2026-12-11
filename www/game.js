@@ -92,7 +92,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>Music.set('mv',+e.target.value));$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);SFX.tap()})});
 function bgm(){if(story)return;let m='theme';
-  if(view==='vBattle'&&sd)m=sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vVil'||view==='vGear')m='village';
+  if(view==='vBattle'&&sd)m=sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vVil'||view==='vGear')m='village';else if(view==='vHome')m='home';
   Music.want(m)}
 
 /* Dialog */
@@ -103,12 +103,12 @@ $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
 const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="acts"><button class="btn" data-a="x" type="button">OK</button></div>`);
 
 /* Ansichten */
-let view='vMap';
+let view='vHome',stageBack='vMap';
 function show(v){const chg=view!==v;view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
-  const nv=v==='vGear'?'vVil':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
-  if(v==='vMap')renderMap();if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vVil')renderVil();
+  const nv=v==='vGear'?'vVil':v==='vMap'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
+  if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
   bgm();updGems()}
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sub&&typeof openSub==='function'){SFX.tap();openSub(b.dataset.sub)}else show(b.dataset.v)});
 
 /* Karte */
 let mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
@@ -514,7 +514,7 @@ async function victory(){
   for(const h of heroes)if(!h.dead)(async()=>{const q=heroPos(h);for(let i=0;i<8;i++)fx.push({k:'star',x:q.x+(Math.random()-.5)*50,y:q.y-40*q.s-Math.random()*60,col:ELEM[h.el].l,t:-Math.random()*.6,d:.8});for(let i=0;i<2;i++){await tween(h,{oy:-28},170);await tween(h,{oy:0},190)}h.win=1})();
   for(let i=0;i<70;i++)parts.push({x:Math.random()*FW,y:-10-Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,l:2+Math.random(),col:['#ffe27a','#ff8fd0','#7cf3ff','#8fffc0','#fff'][i%5],r:2.4,conf:1});
   Music.want('victory');await wait(1200);if(seq!==bseq)return;
-  bump('stages');const Rw={gems:0,gold:sd.goldGain+Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||'vMap'};
+  bump('stages');const Rw={gems:0,gold:sd.goldGain+Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
   if(sd.kind==='main'){const first=sd.L>save.cleared;Rw.gems=(first?sd.gems:0)+(Math.random()<.15?1:0);
     const nd=sd.named?2:sd.boss?1:Math.random()<.45?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,sd.named?25:sd.boss?12:0),0));
     if(Math.random()<.3||sd.boss)Rw.ess[sd.el]=sd.boss?3:1;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
@@ -536,15 +536,15 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(it.n)}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
-function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||'vMap';
+function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
   if(sd.lose)sd.lose();
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
     <div class="acts">${sd.noRetry?'':'<button class="btn" data-a="again" type="button">Erneut</button>'}<button class="btn alt" data-a="team" type="button">Team</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {again:()=>{closeModal();sd.again?sd.again():startStage(sd.L)},team:()=>{closeModal();show('vTeam')},back:()=>{closeModal();show(back)}})}
 function timeUp(){phase='end';if(sd.timeUp)sd.timeUp();else defeat()}
-$('flee').addEventListener('click',()=>{if(phase==='end')return show(sd&&sd.back||'vMap');
+$('flee').addEventListener('click',()=>{if(phase==='end')return show(sd&&sd.back||stageBack);
   modal(`<h2>Flucht?</h2><p class="sub">Der Kampf endet ohne Belohnung.</p><div class="acts"><button class="btn" data-a="y" type="button">Fliehen</button><button class="btn alt" data-a="x" type="button">Weiterkämpfen</button></div>`,
-    {y:()=>{closeModal();bseq++;phase='idle';if(sd.flee)sd.flee();show(sd.back||'vMap')}})});
+    {y:()=>{closeModal();bseq++;phase='idle';if(sd.flee)sd.flee();show(sd.back||stageBack)}})});
 $('bAuto').addEventListener('click',()=>{save.opt.auto=!save.opt.auto;store();syncCards()});
 $('bSpd').addEventListener('click',()=>{save.opt.spd=spd()===1?2:1;store();syncCards()});
 cv.addEventListener('pointerdown',e=>{if(phase!=='player')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
@@ -831,5 +831,5 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   tw=tw.filter(a=>!a.done);
-  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){drawBattle(dt);autoStep(dt)}else if(view==='vSummon')drawAltar(dt);else if(view==='vVil')drawVil(dt);
+  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){drawBattle(dt);autoStep(dt)}else if(view==='vSummon')drawAltar(dt);else if(view==='vVil')drawVil(dt);else if(view==='vHome')drawHome(dt);
   requestAnimationFrame(loop)}

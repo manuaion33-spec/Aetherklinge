@@ -302,9 +302,9 @@ function shaft(c,y0,y1,w,col){rr(c,-w/2,y1,w,y0-y1,w/2);F(c,lg(c,-w/2,0,w/2,0,co
 const WDC=new Map();let WRANK=null,WD=null,WB=null,WH=null;
 function wdna(h){let d=WDC.get(h.id);if(d)return d;
   if(!WRANK){WRANK={};const cnt={};for(const x of HEROES){const k=x.w+'/'+x.el;WRANK[x.id]=cnt[k]=(cnt[k]??-1)+1}}
-  const r=WRANK[h.id]??(h.id%10),R=rng(h.id*977+13),eh=hexHsl(ELEM[h.el].c)[0],P=WTHP[h.el]||WTHP.glut,br=Math.min(5,(HEROES[h.id]||h).r);
+  const ai=Math.abs(h.id|0),r=WRANK[h.id]??(ai%10),R=rng(ai*977+13),eh=hexHsl(ELEM[h.el].c)[0],P=WTHP[h.el]||WTHP.glut,br=Math.min(5,(HEROES[h.id]||h).r);
   d={r,br,v:r%6,v2:Math.floor(r/6),sh:P[r%3],g:Math.floor(r/3)%6,p:(r+Math.floor(r/3))%4,acc:hslHex(eh+(R()-.5)*70,.8,.6),acc2:hslHex(eh+180+(R()-.5)*60,.7,.62),
-    met:[['#fff3b8','#e8c24a','#8a6418'],['#ffffff','#c3cbdc','#5c6680'],['#8a8aa8','#3a3a52','#14141e'],['#ffd8c8','#d88a6a','#7a3a2a'],['#e8fbff','#8ad8f0','#2a6a8a']][(r*7+h.id)%5]};
+    met:[['#fff3b8','#e8c24a','#8a6418'],['#ffffff','#c3cbdc','#5c6680'],['#8a8aa8','#3a3a52','#14141e'],['#ffd8c8','#d88a6a','#7a3a2a'],['#e8fbff','#8ad8f0','#2a6a8a']][(r*7+ai)%5]};
   WDC.set(h.id,d);return d}
 function markW(c,L){if(!WB||!WH)return;const m=WB.inverse().multiply(c.getTransform()),b=m.transformPoint({x:0,y:0}),tp=m.transformPoint({x:0,y:-L});
   WPOS.set(WH.id+'|'+WH.r,{x:b.x,y:b.y,ang:Math.atan2(tp.x-b.x,-(tp.y-b.y)),len:Math.hypot(tp.x-b.x,tp.y-b.y),w:WH.w,th:WD?WD.sh:null})}

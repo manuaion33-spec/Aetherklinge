@@ -16,6 +16,30 @@
     <button class="ib" id="mute" type="button" aria-pressed="false" aria-label="Einstellungen">⚙</button>
   </div>
   <main>
+    <section class="view home" id="vHome" hidden>
+      <canvas id="hcv" aria-label="Dein Anführer. Antippen für einen Spruch"></canvas>
+      <div class="hui">
+        <div class="hprof" id="hProf"></div>
+        <button class="hban" id="hBan" type="button"></button>
+        <div class="hsay" id="hSay" hidden></div>
+        <div class="hlow">
+          <button class="btn hnext" id="hNext" type="button"></button>
+          <div class="hmain">
+            <button class="hbtn" data-sub="adv" type="button" style="--hc:#ff7a3a"><i>⚔</i><b>Abenteuer</b><small>Karte · Dungeons · Arena</small></button>
+            <button class="hbtn" data-sub="summon" type="button" style="--hc:#7cf3ff"><i>💎</i><b>Beschwören</b><small>Neue Helden</small></button>
+            <button class="hbtn" data-sub="heroes" type="button" style="--hc:#ffd34a"><i>👥</i><b>Helden</b><small>Team · Evolution</small></button>
+            <button class="hbtn" data-sub="vil" type="button" style="--hc:#7be07b"><i>🏘</i><b>Dorf</b><small>Gebäude · Schmiede</small></button>
+          </div>
+          <div class="hquick">
+            <button class="qb" data-q="login" type="button"><i>🎁</i>Login</button>
+            <button class="qb" data-q="mis" type="button"><i>📜</i>Missionen</button>
+            <button class="qb" data-q="ach" type="button"><i>🏆</i>Erfolge</button>
+            <button class="qb" data-q="more" type="button"><i>☰</i>Mehr</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="view" id="vMap">
       <div class="regbar">
         <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
@@ -90,12 +114,13 @@
     </section>
   </main>
   <nav class="nav" id="nav">
-    <button data-v="vMap" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Karte</button>
-    <button data-v="vTeam" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Team</button>
-    <button data-v="vAdv" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 22l3-3 M19 22l-3-3" stroke="currentColor" stroke-width="2"/></svg>Abenteuer</button>
-    <button data-v="vVil" type="button"><svg viewBox="0 0 24 24"><path d="M3 11l5-5 5 5v9H3z M13 13l4-4 4 4v7h-8 M7 20v-4h2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dorf</button>
-    <button data-v="vSummon" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z M6 9h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Beschwören</button>
+    <button data-v="vHome" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8 M5 9v12h5v-6h4v6h5V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Home</button>
+    <button data-v="vAdv" data-sub="adv" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Abenteuer</button>
+    <button data-v="vTeam" data-sub="heroes" type="button"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z M2 21c0-4 3-7 7-7s7 3 7 7 M16 3.5a4 4 0 0 1 0 7.5 M18 14c2.5 1 4 3.5 4 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Helden</button>
+    <button data-v="vSummon" data-sub="summon" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z M6 9h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Beschwören</button>
+    <button data-v="vVil" data-sub="vil" type="button"><svg viewBox="0 0 24 24"><path d="M3 11l5-5 5 5v9H3z M13 13l4-4 4 4v7h-8 M7 20v-4h2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dorf</button>
   </nav>
+  <div class="htoast" id="hToast" hidden></div>
 
   <div class="detail" id="detail" hidden>
     <canvas id="dcv"></canvas>

@@ -23,7 +23,8 @@ function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,
   const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
   ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
-function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vAdv"]');if(b)b.dataset.badge=n||'';
+function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
+  const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
 function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.dunEl||'glut'):el,wb=wbInfo(),ar=rankOf(save.arena.pts),ev=evInfo(),F=save.tower+1,rule=towerRule(F),cl=claimables();
   const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).length;
@@ -251,7 +252,7 @@ async function openSaveCode(){store();let code='';try{code=await packSave()}catc
        if(!validSave(s)){info('Ungültiger Code',raw.trim().length<50?'Bitte füge zuerst deinen Code in das untere Feld ein.':'Der Code konnte nicht gelesen werden. Er ist vermutlich unvollständig (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen). Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.');return}
        modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
          {y:()=>{try{save=s;repairSave();const j=JSON.stringify(save);localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j);try{localStorage.removeItem(IKEY)}catch(e){}
-           mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));closeModal();show('vMap');
+           mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));closeModal();show('vHome');
            info('Spielstand geladen ✔','Stufe '+save.cleared+' · '+Object.keys(save.owned).length+' Helden · '+fmt(save.gems)+' Juwelen. Viel Spaß!')}
          catch(e){info('Fehler beim Laden',String(e&&e.message||e))}}})}})}
 
@@ -287,11 +288,11 @@ function placeTip(){if(!tipCur)return;const sel=tipSel,t=sel&&(typeof sel==='fun
 tipEl.querySelector('button').addEventListener('click',()=>{save.tut[tipCur]=1;store();nextTip()});
 function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tipEl.hidden=blk;if(!blk)placeTip();return}if(blk)return;const T=save.tut;
   if(det){if(!T.detail)tip('detail','Hier siehst du alle Werte deines Helden. Erreicht er sein Höchstlevel, kannst du ihn mit Essenzen zur Evolution bringen. Über 👁 blendest du die Tafeln aus.',null);return}
-  if(view==='vMap'){
-    if(save.cleared===0)tip('map','Willkommen in Aetherklingen! Tippe auf Stufe 1, um dein erstes Abenteuer zu beginnen.','.node.cur');
+  if(view==='vMap'||view==='vHome'){
+    if(save.cleared===0)tip('map',view==='vHome'?'Willkommen in Aetherklingen! Das ist dein Zuhause. Tippe auf „Weiter“, um dein erstes Abenteuer zu beginnen.':'Willkommen in Aetherklingen! Tippe auf Stufe 1, um dein erstes Abenteuer zu beginnen.',view==='vHome'?'#hNext':'.node.cur');
     else if(save.cleared>=1&&!T.summon)tip('summon','Mit Juwelen beschwörst du neue Helden. Je mehr Sterne, desto stärker. Du hast schon genug für eine Beschwörung!','[data-v="vSummon"]');
     else if(save.cleared>=3&&!T.team)tip('team','Im Team-Menü stellst du deine fünf Helden zusammen. Platz 1 ist der Anführer: Seine Fähigkeit stärkt das ganze Team.','[data-v="vTeam"]');
-    else if(save.cleared>=6&&!T.adv)tip('adv','Unter „Abenteuer“ findest du Dungeons für Essenzen und Gold, den Turm, die Arena und tägliche Missionen.','[data-v="vAdv"]');
+    else if(save.cleared>=6&&!T.adv)tip('adv','Unter „Abenteuer“ findest du die Story-Karte, Dungeons für Essenzen und Gold, den Turm, den Weltboss und die Arena. Missionen und Erfolge liegen unten auf dem Homescreen.','[data-v="vAdv"]');
     else if(save.cleared>=10&&!T.vil)tip('vil','Im Dorf produzieren deine Gebäude Juwelen, Gold und Erfahrung, auch wenn du nicht spielst. Tippe sie an, um einzusammeln.','[data-v="vVil"]')}
   else if(view==='vBattle'&&sd&&phase==='player'){
     if(sd.kind==='main'&&sd.L<=3&&!T.tap)tip('tap','Tippe auf die Karte eines Helden, damit er angreift. Greifen mehrere kurz nacheinander an, entsteht eine Aetherkette: Jeder weitere Treffer macht mehr Schaden.','#party');
@@ -318,9 +319,76 @@ function showUpdate(nb,body){const m=body.match(/## Was ist neu\s*\n([^\n]+)/),w
     <div class="acts"><button class="btn" data-a="dl" type="button">Jetzt herunterladen</button><button class="btn alt" data-a="later" type="button">Später</button></div>`,
     {dl:()=>{closeModal();go()},later:()=>{save.upd.skip=nb;store();closeModal()}})}
 
+/* Homescreen */
+const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
+const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],
+  flut:['Ruhig wie das Meer, stark wie die Flut.','Die Gezeiten sind heute auf unserer Seite.','Ein klarer Kopf gewinnt jeden Kampf.'],
+  hain:['Der Wald flüstert: Wir schaffen das!','Wurzeln geben Kraft. Und Mut.','Jeder Baum war einmal ein kleiner Samen.'],
+  sturm:['Schneller als der Blitz, sag ich dir!','Ich höre schon den Donner. Los geht’s!','Kein Sturm hält uns auf.'],
+  licht:['Das Licht führt uns zu Morvath.','Ich glaube an dich, Beschwörer.','Solange wir zusammen sind, wird es hell.'],
+  schatten:['Im Dunkeln sieht man die Sterne besser.','Die Schatten gehorchen mir. Meistens.','Ich bleibe an deiner Seite. Lautlos.']};
+const HQA=['Wohin geht die Reise heute?','Morvath wird uns nicht aufhalten!','Noch ein paar Splitter, dann ist der Himmel wieder ganz.','Hast du schon nach dem Dorf gesehen?','Ich bin bereit, wenn du es bist!'];
+function hToast(t){const e=$('hToast');e.textContent=t;e.hidden=false;clearTimeout(hToast.t);hToast.t=setTimeout(()=>e.hidden=true,3200)}
+function leaderId(){const id=save.team.find(x=>x!=null&&save.owned[x]);return id??+Object.keys(save.owned)[0]}
+function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[];
+  m.push(`📢 Event-Insel: ${ev.h.epi} · noch ${ev.left} Tag${ev.left>1?'e':''} · Belohnung: ${ev.h.name} (5★)`);
+  m.push(`🐉 Weltboss: ${wb.n} Lv ${wb.lv} wartet auf dich`);
+  m.push(`⛏ Tages-Dungeon: ${el==='alle'?'Freie Wahl aller Essenzen':ELEM[el].n+'-Essenzen'}`);
+  if(save.free!==today())m.push('💎 Deine Gratis-Beschwörung ist heute noch frei!');
+  return m}
+let hBanI=0;
+function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
+  $('hProf').innerHTML=`<div class="hp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
+    <div class="hbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div>`;
+  $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
+  $('hNext').disabled=save.cleared>=MAXST;
+  const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges()}
+setInterval(()=>{if(view==='vHome'&&!story){hBanI++;const n=hNotes(),b=$('hBan');b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');b.textContent=n[hBanI%n.length]}},4500);
+function drawHome(dt){const {W,H,d}=fit(hcv),c=hctx;c.setTransform(d,0,0,d,0,0);const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER)),el=REGIONS[ri][1];
+  drawBg(c,time,el,ri,W,H);
+  const hr=new Date().getHours();let tint=null;
+  if(hr>=21||hr<6)tint=['#0a0f3a',.45];else if(hr>=18)tint=['#ff7a3a',.16];else if(hr<9)tint=['#ffd8a8',.1];
+  if(tint){c.fillStyle=hexA(tint[0],tint[1]);c.fillRect(0,0,W,H);
+    if(hr>=21||hr<6){c.fillStyle='#fff';for(let i=0;i<40;i++){c.globalAlpha=.35+.35*Math.sin(time*2+i);ell(c,(i*97.3)%W,(i*41.7)%(H*.35),1.2,1.2)}c.globalAlpha=1}}
+  if(save.opt.q<2)drawWeather(c,time,el,W,H);
+  const id=leaderId();if(id==null||!HEROES[id])return;const h=HEROES[id],E=ELEM[h.el];
+  const low=$('vHome').querySelector('.hlow'),top=$('hBan').getBoundingClientRect().bottom-hcv.getBoundingClientRect().top;
+  const by=H-(low?low.offsetHeight:H*.5)-14,avail=Math.max(60,by-top-20),s=Math.max(.45,Math.min(W/130,avail/118)),x=W*.5,y=by;
+  const g=c.createRadialGradient(x,y-55*s,5,x,y-55*s,90*s);g.addColorStop(0,hexA(E.l,.45));g.addColorStop(1,hexA(E.d,0));c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.save();c.globalCompositeOperation='lighter';c.strokeStyle=hexA(E.l,.5);c.lineWidth=2;for(let i=0;i<2;i++){const k=(time*.5+i*.5)%1;c.globalAlpha=1-k;c.beginPath();c.ellipse(x,y,(26+k*40)*s,(7+k*10)*s,0,0,7);c.stroke()}c.restore();
+  c.fillStyle='#0006';ell(c,x,y,26*s,6*s);
+  const ev=evOf(id);drawHero(c,{...formOf(h,ev),i:0},x,y+Math.sin(time*1.6)*2,s,time);
+  hcv._hero={x,y:y-55*s,r:55*s,name:h.name,el:h.el}}
+hcv.addEventListener('click',e=>{const H=hcv._hero;if(!H)return;const r=hcv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(Math.hypot(px-H.x,py-H.y)>H.r*1.3)return;SFX.tap();const q=Math.random()<.6?pickA(HQ[H.el]):pickA(HQA),b=$('hSay');
+  b.innerHTML=`<b>${esc(H.name)}</b>„${esc(q)}“`;b.hidden=false;b.style.top=Math.max($('hBan').offsetTop+$('hBan').offsetHeight+6,H.y-H.r-60)+'px';clearTimeout(hSayT);hSayT=setTimeout(()=>b.hidden=true,3500)});
+$('hBan').addEventListener('click',()=>{SFX.tap();openSub('adv')});
+$('hNext').addEventListener('click',()=>{if(save.cleared>=MAXST)return;SFX.tap();mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));stageInfo(save.cleared+1);stageBack='vHome'});
+$('vHome').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){SFX.tap();return openSub(b.dataset.sub)}
+  const q=e.target.closest('[data-q]');if(!q)return;SFX.tap();({login:()=>showLogin(false),mis:openMissions,ach:openAch,more:()=>openSub('more')})[q.dataset.q]()});
+function goView(v,sel,tx){closeModal();show(v);if(sel)requestAnimationFrame(()=>{const t=document.querySelector(sel);if(t){t.scrollIntoView({block:'start',behavior:'smooth'});t.classList.remove('flashb');void t.offsetWidth;t.classList.add('flashb')}});if(tx)hToast(tx)}
+function subTile(k,ic,t,sm,bad){return`<button class="stile${bad?' hot':''}" data-a="${k}" type="button"><i>${ic}</i><b>${t}</b><small>${sm}</small></button>`}
+function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.tower+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
+  const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
+  if(k==='adv'){html=`<h2>⚔ Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons','Essenzen, Erfahrung, Gold')+subTile('tower','🗼','Turm',F>100?'Bezwungen':`Etage ${F}/100`)+
+      subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+`</div>`;
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:()=>goView('vAdv','#aTower'),wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent')}}
+  else if(k==='summon'){html=`<h2>💎 Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
+      subTile('std','💠','Kristall','Standard-Beschwörung',freeOK)+subTile('rate','🌟','Wochen-Highlight','Halbe Chance auf Top-Helden')+subTile('el','🔮','Element-Banner','Nur ein Element deiner Wahl')+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
+    const bn=b=>()=>{save.banner=b;store();goView('vSummon')};A={std:bn('std'),rate:bn('rate'),el:bn('el'),shop:()=>{closeModal();openShop()}}}
+  else if(k==='heroes'){const n=Object.keys(save.owned).length;html=`<h2>👥 Helden</h2><div class="subg">`+subTile('team','⭐','Team','Fünf Helden und Anführer')+subTile('all','📚','Alle Helden',`${n} gesammelt`)+
+      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).length}/${NH}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+`</div>`;
+    A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),dex:openDex,fdex:openFDex}}
+  else if(k==='vil'){html=`<h2>🏘 Dorf</h2><div class="subg">`+subTile('build','🏠','Gebäude',vilRdy?'Bereit zum Einsammeln!':'Produktion läuft',vilRdy)+subTile('forge','⚒','Schmiede','Ausrüstung schmieden')+subTile('gear','🛡','Ausrüstung',`${save.items.length} Teile im Inventar`)+`</div>`;
+    A={build:()=>goView('vVil'),forge:()=>goView('vGear'),gear:()=>goView('vGear','#igrid')}}
+  else{html=`<h2>☰ Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Tag ${save.login.day}/7`,loginOK)+
+      subTile('chron','📖','Chronik','Story erneut ansehen')+subTile('opt','⚙','Einstellungen','Musik, Grafik, Tipps')+subTile('code','💾','Spielstand','Code sichern oder laden')+`</div>`;
+    A={mis:openMissions,ach:openAch,login:()=>showLogin(false),chron:()=>{closeModal();$('chron').click()},opt:()=>{closeModal();$('mute').click()},code:openSaveCode}}
+  modal(html+`<div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,A)}
+
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
-updGems();show('vMap');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
+updGems();show('vHome');requestAnimationFrame(loop);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);updBadges();if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
