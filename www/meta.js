@@ -1,0 +1,267 @@
+/* Aetherklingen – Abenteuer, Dorf, Evolution, Fusion, Missionen, Erfolge, Lexikon, Laden */
+const lvBase=()=>Math.max(4,save.cleared);
+const regOf=el=>Math.max(0,REGIONS.findIndex(r=>r[1]===el));
+const pickA=a=>a[Math.floor(Math.random()*a.length)];
+function dayCount(k){if(!save.dun||save.dun.d!==today())save.dun={d:today()};return save.dun[k]||0}
+function useDay(k){dayCount(k);save.dun[k]=(save.dun[k]||0)+1}
+
+/* Eigene Kampfstufen */
+function customStage(o){const L=Math.max(1,Math.round(o.L)),el=o.el,pool=o.pool||POOL.slice(0,Math.min(7,3+Math.floor(L/12))),waves=[],n=o.n||3;
+  for(let w=0;w<n;w++){const lastW=w===n-1;
+    if(o.waves){waves.push(o.waves[w]);continue}
+    if(lastW&&o.boss){const wv=[{t:o.bossT||pickA(['golem','ritter','drache','titan','hydra']),el,boss:1,named:o.nm?1:0,nm:o.nm}];if(L>=30)wv.push({t:pickA(pool),el});waves.push(wv);continue}
+    waves.push(Array.from({length:1+Math.floor(Math.random()*Math.min(4,2+L/25))},()=>({t:pickA(pool),el:o.mixed&&Math.random()<.4?pickA(ELS):el})))}
+  return{L,ri:o.ri??regOf(el),el,g:growth(L),boss:!!o.boss,named:false,waves,gems:0,xp:o.xp??Math.round(30+L*8),name:o.title,title:o.title,bannerT:o.title,
+    kind:o.kind,back:o.back||'vAdv',music:o.music||'dungeon',...(o.extra||{})}}
+
+/* Abenteuer-Übersicht */
+const RANKS=[[0,'Bronze','#c08a5a'],[200,'Silber','#cfd6e2'],[500,'Gold','#ffd34a'],[900,'Platin','#7cf3ff'],[1400,'Aether','#ff8fd0']];
+const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
+const WBN=[['Aetherdrache Vyrm','drache'],['Koloss Gorran','titan'],['Hydra Sseth','hydra']];
+const wbInfo=()=>{const lv=save.wb.lv,[n,t]=WBN[(lv-1)%3];return{n:`${n}`,t,el:ELS[(lv*5)%6],lv}};
+function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=EVH[w%EVH.length];
+  const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
+function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
+  ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
+function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vAdv"]');if(b)b.dataset.badge=n||'';
+  const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
+function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.dunEl||'glut'):el,wb=wbInfo(),ar=rankOf(save.arena.pts),ev=evInfo(),F=save.tower+1,rule=towerRule(F),cl=claimables();
+  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).length;
+  $('advTop').innerHTML=`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${owned} Helden · Stufe ${save.cleared}/${MAXST}</small></div>
+    <div class="res"><span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span><span>✦ ${fmt(save.star)}</span><span>📖 ${save.books}</span></div>
+    <div class="essrow">${ELS.map(e=>`<span title="${ESSN[e]}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}</div>`;
+  const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
+  $('advList').innerHTML=
+    card('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',`<button class="btn sm" data-g="mis" type="button">Missionen</button><button class="btn sm alt" data-g="ach" type="button">Erfolge</button><button class="btn sm alt" data-g="login" type="button">Login-Bonus</button>`)+
+    card('aDaily',ELEM[dEl].c,`Tages-Dungeon: ${el==='alle'?'Freie Wahl':ELEM[el].n}`,`Bringt ${el==='alle'?'Essenzen deiner Wahl':ESSN[el]+'en'} für Evolutionen · heute noch ${5-dayCount('ess')}/5`,
+      (el==='alle'?`<div class="chips">${ELS.map(e=>`<button type="button" data-de="${e}" class="${dEl===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}</button>`).join('')}</div>`:'')+
+      ['Leicht','Mittel','Schwer'].map((n,i)=>`<button class="btn sm${i?' alt':''}" data-g="ess" data-d="${i}" type="button" ${dayCount('ess')>=5?'disabled':''}>${n}</button>`).join(''))+
+    card('aGlim','#dfe6f0','Glimmerling-Höhle','Glänzende Wesen mit riesiger Erfahrung. Sie fliehen nach 3 Runden · heute noch '+(3-dayCount('glim'))+'/3',`<button class="btn sm" data-g="glim" type="button" ${dayCount('glim')>=3?'disabled':''}>Betreten</button>`)+
+    card('aGold','#ffd34a','Schatzkammer','Viel Gold für Evolution, Fusion und das Dorf · heute noch '+(3-dayCount('gold'))+'/3',`<button class="btn sm" data-g="gold" type="button" ${dayCount('gold')>=3?'disabled':''}>Betreten</button>`)+
+    card('aTower','#c58cff',`Turm der Prüfungen · Etage ${F}/100`,esc(rule.n),`<button class="btn sm" data-g="tower" type="button" ${F>100?'disabled':''}>${F>100?'Bezwungen':'Etage '+F}</button>`)+
+    card('aWB','#ff5a4a',`Weltboss: ${wb.n} Lv ${wb.lv}`,`Seine HP bleiben zwischen den Versuchen erhalten · 3 Runden pro Versuch · heute noch ${3-dayCount('wb')}/3`,
+      `<div class="wbbar"><i style="width:${save.wb.mhp?Math.round((save.wb.hp||save.wb.mhp)/save.wb.mhp*100):100}%"></i></div><button class="btn sm" data-g="wb" type="button" ${dayCount('wb')>=3?'disabled':''}>Angreifen</button>`)+
+    card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
+    card('aEvent',ELEM[ev.h.el].c,`Event-Insel: ${esc(ev.h.epi)}`,`Noch ${ev.left} Tag${ev.left>1?'e':''} · ${ev.c}/10 Stufen · Belohnung: ${esc(ev.h.name)} (5★, nur hier)`,
+      `<img class="evh" src="${portraitURL(fm(ev.h))}" alt=""><button class="btn sm" data-g="event" type="button">${ev.c>=10?'Erneut (Erwachen)':'Stufe '+(ev.c+1)}</button>`)+
+    card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${NH} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
+    card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
+  updBadges()}
+$('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
+  const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),glim:runGlim,gold:runGold,tower:runTower,wb:runWB,arena:openArena,event:runEvent,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+
+/* Dungeons */
+function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
+  const sd=customStage({L,el,kind:'ess',boss:true,title:`${ESSN[el]}-Dungeon (${['Leicht','Mittel','Schwer'][diff]})`});
+  sd.win=R=>{R.ess[el]=(R.ess[el]||0)+[4,7,12][diff]+Math.floor(Math.random()*3);if(Math.random()<.3)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+2;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
+  sd.again=()=>runEss(diff);startBattle(sd)}
+function runGlim(){const L=lvBase(),sd=customStage({L,el:'licht',kind:'glim',title:'Glimmerling-Höhle',n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
+  sd.win=R=>{const k=sd.glimK||0;R.xp=k*Math.round(300+L*30);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?runGlim:null};
+  sd.again=runGlim;startBattle(sd)}
+function runGold(){const L=lvBase()*.9+4,sd=customStage({L,el:'sturm',kind:'gold',title:'Schatzkammer',pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true});
+  sd.win=R=>{R.gold+=Math.round(1500+L*45);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?runGold:null};sd.again=runGold;startBattle(sd)}
+function runTower(){const F=save.tower+1;if(F>100)return;const rule=towerRule(F),el=ELS[(F*3)%6],sd=customStage({L:6+F*5,el,kind:'tower',title:`Turm · Etage ${F}`,boss:F%10===0,mixed:true,music:F%10===0?'boss':'dungeon'});
+  sd.rule=rule;sd.win=R=>{save.tower=Math.max(save.tower,F);R.gems+=F%10===0?10:2;if(F%10===0)R.items.push(makeItem(F*5,4,0));R.lines.push(`Etage ${F} bezwungen`);if(F<100)R.next=runTower};
+  sd.again=runTower;startBattle(sd)}
+function runWB(){if(dayCount('wb')>=3)return;const w=wbInfo(),L=Math.max(15,save.cleared*1.05)+w.lv*6;
+  if(!save.wb.hp||!save.wb.mhp){save.wb.mhp=Math.round(Math.max(20000,teamPower()*20*(1+w.lv*.25)));save.wb.hp=save.wb.mhp}
+  useDay('wb');store();
+  const sd=customStage({L,el:w.el,kind:'wb',title:`Weltboss · ${w.n}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,turnLimit:3,noRetry:true}});
+  const rec=()=>{const b=foes.find(f=>f.boss);if(b){save.wb.hp=Math.max(1,Math.round(b.hp))}store()};
+  const reward=()=>{const dmg=Math.round(dmgDone);return{gold:Math.min(20000,Math.round(dmg/8)),star:5+Math.min(15,Math.floor(dmg/Math.max(1,save.wb.mhp)*60))}};
+  sd.timeUp=()=>{rec();const r=reward(),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0};grant(Rw);store();updGems();Music.want('defeat');
+    modal(`<h2>Zeit abgelaufen</h2><p class="sub">Du hast ${w.n} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(save.wb.hp)} / ${fmt(save.wb.mhp)}</p>${rewardHTML(Rw)}
+      <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})};
+  sd.flee=rec;sd.lose=rec;
+  sd.win=R=>{R.gems+=20;R.star+=40;R.items.push(makeItem(Math.max(50,save.cleared),5,0));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);save.wb.lv++;save.wb.hp=0;save.wb.mhp=0;R.title='Weltboss besiegt!'};
+  startBattle(sd)}
+const dmg2=x=>Math.round(x);
+function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);
+  const pool=HEROES.filter(h=>!h.ex&&h.r>=rMin&&h.r<=rMax),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]);
+  const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
+  const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
+  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map(h=>({id:h.id,ev:Math.min(ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
+function openArena(){if(!save.arena.opp)save.arena.opp=oppTeam();const o=save.arena.opp,ar=rankOf(save.arena.pts);store();
+  modal(`<h2>Arena</h2><p class="sub">Rang <b style="color:${ar[2]}">${ar[1]}</b> · ${save.arena.pts} Punkte · Sieg +25, Niederlage −10</p>
+    <p class="sub">Gegner: <b style="color:#fff">${esc(o.n)}</b> · ${o.pts} Punkte</p>
+    <div class="feat">${o.list.map(x=>{const h=formOf(HEROES[x.id],x.ev);return`<div style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</div>`}).join('')}</div>
+    <div class="acts"><button class="btn" data-a="go" type="button">Kämpfen</button><button class="btn alt" data-a="new" type="button">Anderer Gegner</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {go:()=>{closeModal();runArena()},new:()=>{save.arena.opp=oppTeam();openArena()}})}
+function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROES[o.list[0].id].el,kind:'arena',title:`Arena · ${o.n}`,n:1,waves:[o.list.map(x=>({hero:HEROES[x.id],ev:x.ev,hp:x.hp,atk:x.atk,def:x.def}))],music:'battle',xp:Math.round(20+L*4)});
+  sd.win=R=>{save.arena.pts+=25;save.arena.win++;bump('arena');if(dayCount('arena')<5){useDay('arena');R.gems+=2}R.gold+=800;save.arena.opp=null;R.lines.push(`+25 Arena-Punkte · Rang ${rankOf(save.arena.pts)[1]}`);R.next=openArena};
+  sd.lose=()=>{save.arena.pts=Math.max(0,save.arena.pts-10);save.arena.opp=null;store()};sd.noRetry=true;startBattle(sd)}
+function runEvent(){const ev=evInfo(),i=Math.min(9,ev.c),h=ev.h,L=Math.max(12,save.cleared*.75)+i*6,last=i===9;
+  const sd=customStage({L,el:h.el,kind:'event',title:`Event-Insel · ${i+1}/10`,boss:last||i===4,nm:last?h.name+'s Prüfung':undefined,bossT:last?'drache':undefined,music:last?'boss':'dungeon'});
+  sd.win=R=>{if(save.evc.c<10){save.evc.c=Math.max(save.evc.c,i+1);R.gems+=2}if(last){R.hero=h;R.lines.push(`${h.name} schließt sich dir an!`)}if(save.evc.c<10)R.next=runEvent};
+  sd.again=runEvent;startBattle(sd)}
+
+/* Helden-Geschichten (5★) */
+const RIVT=['ritter','drache','titan','hydra','golem'];
+function rivalOf(h){const R=rng(h.id*13+5),pre=EW[ELS[(ELS.indexOf(h.el)+3)%6]];return{name:pre[Math.floor(R()*pre.length)]+(['fürst','klinge','schatten','bestie','tyrann'][Math.floor(R()*5)]),t:RIVT[h.id%5],el:ELS[(ELS.indexOf(h.el)+3)%6]}}
+function hsLines(h,ch){const rv=rivalOf(h),E=ELEM[h.el].n,W=WK[h.w].n;return[
+  [['hero',`Ich bin ${h.name}. Seit der Himmel zerbrach, trage ich diese ${W} und suche nach einer Antwort.`],['ilara',`Deine Kraft der ${E} ist ungewöhnlich stark. Woher kommt sie?`],['hero',`Von meinem Lehrmeister. Er wurde von einem Wesen namens ${rv.name} entführt.`],['rival',`Noch ein Narr, der mir folgt? Dann komm und fall wie die anderen!`]],
+  [['erz',`Die Spur führt ${h.name} tiefer in verlassene Ruinen.`],['rival',`Dein Meister hat mir seine Kraft gegeben. Freiwillig, versteht sich.`],['hero',`Lügner! Er hätte niemals …`],['ilara',`Ruhig bleiben. Er will dich nur aus dem Gleichgewicht bringen. Konzentriere dich auf die ${E}!`]],
+  [['hero',`Heute endet es, ${rv.name}. Ich habe gelernt, was mein Meister mir beibringen wollte.`],['rival',`Und was soll das sein?`],['hero',`Dass wahre Stärke nicht genommen wird. Sie wird geteilt.`],['erz',`Ein letztes Mal entfesselt ${h.name} die volle Kraft der ${E}.`]]][ch]}
+function openHeroStory(h){const ch=save.hs[h.id]||0,rv=rivalOf(h);
+  if(ch>=3)return info('Geschichte abgeschlossen',`${esc(h.name)}s Geschichte ist erzählt. ${esc(rv.name)} ist besiegt.`);
+  const rw=['10 Juwelen','2 Kunstbücher','20 Juwelen und Kunst-Stufe +1'][ch];
+  modal(`<h2>${esc(h.name)}s Geschichte</h2><p class="sub">Kapitel ${ch+1} von 3 · Gegner: ${esc(rv.name)} · Belohnung: ${rw}</p>
+    <div class="acts"><button class="btn" data-a="go" type="button">Kapitel starten</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {go:async()=>{closeModal();$('detail').hidden=true;det=null;const fh=fm(h);await playStory(null,regOf(h.el),{lines:hsLines(h,ch),hero:fh,rival:rv,music:'story'});
+      const sd=customStage({L:Math.max(20,save.cleared*.9)+ch*12,el:rv.el,kind:'hs',title:`${h.name} · Kapitel ${ch+1}`,boss:true,nm:rv.name,bossT:rv.t,music:'boss',back:'vTeam'});
+      sd.win=R=>{save.hs[h.id]=Math.max(save.hs[h.id]||0,ch+1);if(ch===0)R.gems+=10;if(ch===1)R.book+=2;if(ch===2){R.gems+=20;const o=save.owned[h.id];o.kl=Math.min(10,(o.kl||1)+1);R.lines.push('Kunst-Stufe +1')}R.lines.push(`Kapitel ${ch+1} abgeschlossen`)};
+      sd.again=()=>openHeroStory(h);startBattle(sd)}})}
+
+/* Evolution */
+function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoCost(er),max=maxLv(h),ready=o.lv>=max;
+  const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems},ok=ready&&have.ess&&have.gold&&have.gems;
+  const gains=[`Max. Level ${RAR[nx].max}`,'Alle Werte +40 %',nx>=5&&er<5?'Seelenband freigeschaltet':'',nx===6?'Ultra-Kunst und Aetherform':'',nx===7?'Erwachte Form mit Elementkörper':'',nx===4?'Element-Aura':''].filter(Boolean);
+  modal(`<h2>Evolution</h2><p class="sub">${esc(h.name)} · ${stars(er)} → <b style="color:${RAR[nx].c}">${stars(nx)} ${EVON[nx]||''}</b></p>
+    <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
+    <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
+    <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}</div>
+    <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
+    <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
+      detForm=null;evoFx={t:0,from:ev,to:ev+1};$('detail').classList.add('evoing');SFX.evo();renderDetail();checkAch()}})}
+
+/* Fusion */
+function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*f.r*(1+o.aw*.2)*(f.el===h.el?1.5:1))}
+function openFusion(h){const sel=new Set(),c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>a.r-b.r||save.owned[a.id].lv-save.owned[b.id].lv);
+  const draw=()=>{const xp=[...sel].reduce((s,id)=>s+fodXP(HEROES[id],h),0),cost=sel.size*100*h.r,o=save.owned[h.id];
+    modal(`<h2>Fusion</h2><p class="sub">Wähle Helden, die in ${esc(h.name)} aufgehen. Gleiches Element gibt 50 % mehr EP. Teamhelden sind ausgenommen.</p>
+      <div class="grid fgrid">${c.map(f=>`<button class="tile${sel.has(f.id)?' sel':''}" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}"><img src="${portraitURL(fm(f))}" alt=""><span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`).join('')||'<p class="mut">Keine freien Helden zum Verschmelzen.</p>'}</div>
+      <div class="rw cost"><span>+${fmt(xp)} EP</span><span class="${save.gold>=cost?'':'no'}"><i class="coin"></i>${fmt(cost)}</span><span>Lv ${o.lv}/${maxLv(h)}</span></div>
+      <div class="acts"><button class="btn" data-a="go" type="button" ${sel.size&&save.gold>=cost&&o.lv<maxLv(h)?'':'disabled'}>Verschmelzen (${sel.size})</button><button class="btn alt" data-a="low" type="button">Alle 1–2★</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+      {t:b=>{const id=+b.dataset.h;sel.has(id)?sel.delete(id):sel.add(id);const sc=$('sheet').scrollTop;draw();$('sheet').scrollTop=sc},
+       low:()=>{c.filter(f=>effR(f)<=2).forEach(f=>sel.add(f.id));draw()},
+       go:()=>{if(save.gold<cost)return;save.gold-=cost;for(const id of sel)delete save.owned[id];const up=addXP(h.id,xp);store();updGems();closeModal();renderDetail();
+         SFX.heal();tone(400,.6,'triangle',.04,1600);info('Fusion gelungen',`${esc(h.name)} erhält ${fmt(xp)} EP${up?` und steigt um ${up} Level auf`:''}.`)}})};
+  draw()}
+function useBook(h){const o=save.owned[h.id];if(save.books<1||(o.kl||1)>=10)return;save.books--;o.kl=(o.kl||1)+1;store();SFX.art();renderDetail()}
+
+/* Dorf */
+const vcv=$('vcv'),vctx=vcv.getContext('2d');let vilHit=[];
+const VPOS={mine:[.22,.36],tower:[.8,.33],forge:[.5,.52],hall:[.24,.76],vault:[.76,.74]};
+function vilAmt(k){const B=BUILD.find(b=>b.k===k);if(!B.rate)return 0;const lv=save.vil[k],t0=save.vil.t[k]||Date.now(),h=Math.min(12,(Date.now()-t0)/3.6e6);return h*B.rate*lv}
+function renderVil(){for(const B of BUILD)if(!save.vil.t[B.k]){save.vil.t[B.k]=Date.now();store()}
+  $('vilBar').innerHTML=`<span><i class="coin"></i>${fmt(save.gold)}</span><span><i class="gem"></i>${fmt(save.gems)}</span>${ELS.map(e=>`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}<span>Staub ${save.dust}</span>`;updBadges()}
+function drawVil(){const {W,H,d}=fit(vcv),c=vctx;c.setTransform(d,0,0,d,0,0);const t=time;
+  c.fillStyle=lg(c,0,0,0,H*.4,['#2f5fb8','#8cc8f0','#ffe2b0']);c.fillRect(0,0,W,H);
+  for(let i=0;i<4;i++){const x=((i*170+t*8)%(W+200))-100,y=30+i*22;c.fillStyle='#ffffffbb';ell(c,x,y,40,12);ell(c,x+24,y-6,26,12);ell(c,x-22,y+2,22,9)}
+  c.fillStyle='#5a9a5a';c.beginPath();c.moveTo(0,H*.3);for(let x=0;x<=W;x+=10)c.lineTo(x,H*(.26+.03*Math.sin(x*.02)));c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  c.fillStyle=lg(c,0,H*.28,0,H,['#7cc070','#3f7a44']);c.beginPath();c.moveTo(0,H*.34);for(let x=0;x<=W;x+=10)c.lineTo(x,H*(.32+.02*Math.sin(x*.035+1)));c.lineTo(W,H);c.lineTo(0,H);c.fill();
+  c.strokeStyle='#e8d6a8';c.lineWidth=10;c.lineCap='round';c.beginPath();const P=k=>[VPOS[k][0]*W,VPOS[k][1]*H+8];
+  for(const k of['mine','tower','hall','vault']){const [x,y]=P(k),[fx,fy]=P('forge');c.moveTo(fx,fy);c.quadraticCurveTo((x+fx)/2,(y+fy)/2+20,x,y)}c.stroke();
+  for(let i=0;i<16;i++){const x=((i*97.3)%1)*W,y=H*(.36+((i*53.7)%1)*.6);if(Object.values(VPOS).some(p=>Math.hypot(p[0]*W-x,p[1]*H-y)<70))continue;
+    c.fillStyle='#2a5a32';ell(c,x,y,9,6);c.fillStyle='#3f8a46';ell(c,x,y-12,12,14);c.fillStyle='#5aa85a';ell(c,x-3,y-16,6,7)}
+  const s=Math.min(W/340,H/560)*1.15;vilHit=[];
+  for(const k of Object.keys(VPOS).sort((a,b)=>VPOS[a][1]-VPOS[b][1])){const [x,y]=[VPOS[k][0]*W,VPOS[k][1]*H],B=BUILD.find(b=>b.k===k),rdy=B.rate&&vilAmt(k)>=1;
+    drawBuilding(c,k,x,y,s,save.vil[k],t,rdy);vilHit.push({k,x,y:y-30*s,r:55*s});
+    c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#0008';const lab=`${B.n} · Lv ${save.vil[k]}`;c.strokeText(lab,x,y+18*s+6);c.fillStyle='#fff';c.fillText(lab,x,y+18*s+6)}}
+vcv.addEventListener('click',e=>{const r=vcv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=1e9;
+  for(const h of vilHit){const d=Math.hypot(x-h.x,y-h.y);if(d<h.r&&d<bd){bd=d;best=h}}if(best){SFX.tap();openBuilding(best.k)}});
+function collect(k){const B=BUILD.find(b=>b.k===k),amt=vilAmt(k),u=Math.floor(amt);if(u<1)return false;const lv=save.vil[k];
+  if(k==='mine')for(let i=0;i<u;i++){const e=pickA(ELS);save.ess[e]++}
+  if(k==='tower')save.gems+=u;if(k==='vault')save.gold+=u;if(k==='hall')for(const id of save.team)addXP(id,u);
+  const capped=(Date.now()-(save.vil.t[k]||0))/3.6e6>=12;save.vil.t[k]=capped?Date.now():Date.now()-((amt-u)/(B.rate*lv))*3.6e6;bump('collect');store();updGems();SFX.coin();return u}
+function openBuilding(k){const B=BUILD.find(b=>b.k===k),lv=save.vil[k],cost=bCost(lv),amt=vilAmt(k),maxed=lv>=10;
+  modal(`<h2>${B.n}</h2><p class="sub">${B.d} · Stufe ${lv}/10</p>
+    ${B.rate?`<div class="rw"><span>${k==='tower'?amt.toFixed(1):fmt(Math.floor(amt))} ${B.u} bereit</span><span>${k==='tower'?(B.rate*lv).toFixed(2):fmt(B.rate*lv)} ${B.u} pro Stunde</span><span>Lager: 12 Stunden</span></div>`:
+      `<div class="rw"><span>Bonus auf Seltenheit beim Schmieden: +${(lv-1)*3}</span></div>`}
+    <div class="acts">${B.rate?`<button class="btn" data-a="col" type="button" ${amt>=1?'':'disabled'}>Einsammeln</button>`:'<button class="btn" data-a="open" type="button">Schmiede öffnen</button>'}
+      <button class="btn alt" data-a="up" type="button" ${maxed||save.gold<cost?'disabled':''}>${maxed?'Max. Stufe':`Ausbauen · <i class="coin"></i>${fmt(cost)}`}</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {col:()=>{const u=collect(k);closeModal();renderVil();if(u)info('Eingesammelt',`+${fmt(u)} ${B.u}${k==='hall'?' für jedes Teammitglied':''}`)},
+     open:()=>{closeModal();show('vGear')},
+     up:()=>{if(save.gold<cost||maxed)return;if(B.rate)collect(k);save.gold-=cost;save.vil[k]++;store();updGems();tone(400,.3,'square',.04,800);openBuilding(k);renderVil()}})}
+
+/* Login-Bonus */
+function showLogin(auto){const L=save.login;
+  if(auto){if(L.last===today())return false;L.day=L.day%7+1;L.last=today();const r=LOGIN[L.day-1],Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
+    if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.hero4)Rw.hero=pickA(BYR[4]);grant(Rw);store();updGems();L.lastRw=rewardHTML(Rw)}
+  modal(`<h2>Täglicher Login-Bonus</h2><p class="sub">Tag ${L.day} von 7. Komm jeden Tag wieder: An Tag 7 wartet ein garantierter 4★-Held.</p>
+    <div class="login">${LOGIN.map((r,i)=>`<div class="${i<L.day?'got':''} ${i===L.day-1?'now':''}"><b>Tag ${i+1}</b><span>${r.n}</span></div>`).join('')}</div>${auto?L.lastRw:''}
+    <div class="acts"><button class="btn" data-a="x" type="button">${auto?'Abholen':'OK'}</button></div>`);return true}
+
+/* Missionen */
+function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){m.w=weekNo();m.wc={};m.wcl={}}m.dc=m.dc||{};m.wc=m.wc||{};m.dcl=m.dcl||{};m.wcl=m.wcl||{};return m}
+function misBump(k,n){const m=misState();m.dc[k]=(m.dc[k]||0)+n;m.wc[k]=(m.wc[k]||0)+n}
+const rwTxt=x=>x.gems?`<i class="gem"></i>${x.gems}`:x.gold?`<i class="coin"></i>${fmt(x.gold)}`:x.ess?`${x.ess} Essenzen`:x.star?`✦ ${x.star}`:x.book?`📖 ${x.book}`:'';
+function openMissions(){const m=misState(),row=(x,i,c,cl,w)=>{const v=Math.min(x.v,c[x.k]||0),done=v>=x.v;
+    return`<div class="mis ${cl[i]?'cl':''}"><span><b>${x.n}</b><i class="pb"><i style="width:${v/x.v*100}%"></i></i><small>${v}/${x.v} · ${rwTxt(x)}</small></span>${cl[i]?'<em>✓</em>':`<button class="btn sm" data-a="c" data-i="${i}" data-w="${w}" type="button" ${done?'':'disabled'}>Abholen</button>`}</div>`};
+  modal(`<h2>Missionen</h2><p class="sub">Täglich neu um Mitternacht, wöchentlich am Montag.</p><h3 class="mh">Heute</h3>${MISD.map((x,i)=>row(x,i,m.dc,m.dcl,0)).join('')}
+    <h3 class="mh">Diese Woche</h3>${MISW.map((x,i)=>row(x,i,m.wc,m.wcl,1)).join('')}<div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {c:b=>{const w=+b.dataset.w,i=+b.dataset.i,x=(w?MISW:MISD)[i],cl=w?m.wcl:m.dcl;if(cl[i])return;cl[i]=1;const Rw={gems:x.gems||0,gold:x.gold||0,star:x.star||0,book:x.book||0,ess:{},items:[],lines:[]};
+      if(x.ess)for(let j=0;j<x.ess;j++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}grant(Rw);store();updGems();SFX.coin();openMissions();if(view==='vAdv')renderAdv()}})}
+
+/* Erfolge */
+function achVal(k){if(k==='cleared')return save.cleared;if(k==='owned')return Object.keys(save.owned).length;if(k==='tower')return save.tower;if(k==='arena')return save.arena.win;
+  if(k==='max7')return Object.keys(save.owned).filter(id=>effR(HEROES[id])>=7).length;return save.stat[k]||0}
+function checkAch(){updBadges()}
+function openAch(){modal(`<h2>Erfolge</h2><p class="sub">Jeder Erfolg bringt Juwelen und einen Titel. Aktueller Titel: <b style="color:#fff">${esc(save.title||'Beschwörer')}</b></p>
+  ${ACH.map((a,i)=>{const v=Math.min(a[3],achVal(a[2])),done=v>=a[3];return`<div class="mis ${save.ach[i]?'cl':''}"><span><b>${a[0]}</b><i class="pb"><i style="width:${v/a[3]*100}%"></i></i><small>${a[1]} · ${v}/${a[3]} · <i class="gem"></i>${a[4]}</small></span>
+    ${save.ach[i]?`<button class="btn sm alt" data-a="t" data-i="${i}" type="button">Titel</button>`:`<button class="btn sm" data-a="c" data-i="${i}" type="button" ${done?'':'disabled'}>Abholen</button>`}</div>`}).join('')}
+  <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+  {c:b=>{const i=+b.dataset.i,a=ACH[i];if(save.ach[i]||achVal(a[2])<a[3])return;save.ach[i]=1;save.gems+=a[4];save.title=a[0];store();updGems();SFX.win();openAch();if(view==='vAdv')renderAdv()},
+   t:b=>{save.title=ACH[+b.dataset.i][0];store();openAch();if(view==='vAdv')renderAdv()}})}
+
+/* Lexikon */
+let dexF='alle';
+function openDex(){const list=HEROES.filter(h=>dexF==='alle'||h.el===dexF);
+  modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).length}/${NH} entdeckt. Unbekannte Helden erscheinen als Schatten.</p>
+    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':ELEM[e].n}</button>`).join('')}</div>
+    <div class="grid dgrid">${list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${portraitURL(h)}" alt="" loading="lazy"><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}).join('')}</div>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}})}
+function showDex(h,fromDex){const top=formOf(h,maxEv(h));
+  modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
+    <div class="evo2"><img src="${portraitURL(h,true)}" alt="Grundform"><span>➜</span><img src="${portraitURL(top,true)}" alt="Höchste Form"></div>
+    <ul><li><span>Kunst: ${esc(h.art.n)}</span><span class="mut">${artDesc(h)}</span></li><li><span>Anführer</span><span class="mut">${leadDesc(h)}</span></li>
+      <li><span>Seelenband: ${soulOf(h).n}</span><span class="mut">${soulOf(h).d}</span></li><li><span>Grundwerte</span><span class="mut">HP ${h.hp} · ANG ${h.atk} · VER ${h.def}</span></li></ul>
+    <div class="acts">${save.owned[h.id]?'<button class="btn" data-a="see" type="button">Zum Helden</button>':''}${fromDex?'<button class="btn alt" data-a="back" type="button">Zurück</button>':''}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {see:()=>openDetail(h),back:()=>openDex()})}
+const FCACHE=new Map();
+function foeURL(t){if(FCACHE.has(t))return FCACHE.get(t);const S=150,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t],el=t==='glim'?'licht':'schatten';
+  const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S*.7);g.addColorStop(0,'#3a3a5a');g.addColorStop(1,'#101020');c.fillStyle=g;c.fillRect(0,0,S,S);
+  drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r},S/2,S*.86,S/(B.r*2.6),1);const u=cv.toDataURL();FCACHE.set(t,u);return u}
+function openFDex(){modal(`<h2>Gegner-Lexikon</h2><p class="sub">Was du besiegt hast, wird hier festgehalten.</p>
+  <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return`<div class="irow fd${k?'':' unk'}"><img src="${foeURL(t)}" alt=""><span><b>${k?esc(FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1)):'???'}</b><small>${k?FLORE[t]+' · '+fmt(k)+' besiegt':'Noch nicht besiegt'}</small></span></div>`}).join('')}</div>
+  <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
+
+/* Spielstand-Code */
+function openSaveCode(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+  modal(`<h2>Spielstand-Code</h2><p class="sub">Kopiere den Code und bewahre ihn auf. Auf einem anderen Gerät fügst du ihn unten ein und lädst ihn.</p>
+    <textarea id="scOut" class="code" readonly>${code}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
+    <textarea id="scIn" class="code" placeholder="Code hier einfügen …"></textarea>
+    <div class="acts"><button class="btn alt" data-a="load" type="button">Code laden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {copy:b=>{const t=$('scOut');t.select();try{navigator.clipboard.writeText(t.value).then(()=>b.textContent='Kopiert!',()=>{document.execCommand('copy');b.textContent='Kopiert!'})}catch(e){document.execCommand('copy');b.textContent='Kopiert!'}},
+     load:()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('scIn').value.trim()))));if(!s||!s.owned||!s.team)throw 0;
+       modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
+         {y:()=>{localStorage.setItem(SKEY,JSON.stringify(s));location.reload()}})}catch(e){info('Ungültiger Code','Der Code konnte nicht gelesen werden. Bitte vollständig einfügen.')}}})}
+
+/* Sternenstaub-Laden */
+function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
+  modal(`<h2>Sternenstaub-Laden</h2><p class="sub">Jede Beschwörung gibt Sternenstaub. Du hast <b style="color:#fff">✦ ${save.star}</b> und <i class="coin"></i>${fmt(save.gold)}.</p>
+    <div class="ilist">${it.map(([k,n,c])=>`<button class="irow" type="button" data-a="b" data-k="${k}" ${save.star<c?'disabled':''}><span><b>${n}</b><small>✦ ${c}</small></span></button>`).join('')}
+      <button class="irow" type="button" data-a="g" ${save.gold<4000?'disabled':''}><span><b>8 Essenzen nach Wahl</b><small><i class="coin"></i>4.000</small></span></button></div>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
+      if(k==='h5'||k==='h4')return pickHero(k==='h5'?5:4,c);if(k==='ess')return pickEss(10,()=>{save.star-=c});
+      save.star-=c;if(k==='book')save.books++;if(k==='gems')save.gems+=5;store();updGems();SFX.coin();openShop();renderSummon()},
+     g:()=>{if(save.gold<4000)return;pickEss(8,()=>{save.gold-=4000})}})}
+function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet ✦ ${c}. Besitzt du ihn schon, erwacht er.</p>
+  <div class="grid dgrid">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${portraitURL(h)}" alt="" loading="lazy"><span class="st">${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}${save.owned[h.id]?' ✓':''}</span></button>`).join('')}</div>
+  <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
+  {back:openShop,p:b=>{if(save.star<c)return;const h=HEROES[+b.dataset.h];save.star-=c;const lab=gainHero(h);store();SFX.reveal(r);renderSummon();
+    modal(`<h2>${esc(h.name)}</h2><img class="bigicon" src="${portraitURL(fm(h),true)}" alt=""><p class="sub">${stars(h.r)} · ${lab}</p><div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">OK</button></div>`,{see:()=>openDetail(h)})}})}
+function pickEss(n,pay){modal(`<h2>Element wählen</h2><p class="sub">${n} Essenzen eines Elements.</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-a="e" data-e="${e}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ESSN[e]}</button>`).join('')}</div>
+  <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,{back:openShop,e:b=>{pay();save.ess[b.dataset.e]+=n;store();updGems();SFX.coin();openShop()}})}
+
+/* Start */
+$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
+updGems();show('vMap');requestAnimationFrame(loop);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true)},400);
+setInterval(updBadges,8000);
+window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};

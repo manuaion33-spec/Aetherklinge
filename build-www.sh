@@ -2,7 +2,7 @@
 # Kopiert das Spiel nach www/ und bindet die Schriften lokal ein (offline-fähig).
 set -e
 rm -rf www && mkdir -p www/fonts
-cp ../aether/index.html ../aether/style.css ../aether/data.js ../aether/story.js ../aether/draw.js ../aether/music.js ../aether/game.js www/
+cp ../aether/index.html ../aether/style.css ../aether/data.js ../aether/story.js ../aether/draw.js ../aether/music.js ../aether/game.js ../aether/meta.js www/
 for f in cinzel-latin-700 cinzel-latin-900; do cp node_modules/@fontsource/cinzel/files/$f-normal.woff2 www/fonts/; done
 for f in nunito-latin-600 nunito-latin-800 nunito-latin-900; do cp node_modules/@fontsource/nunito/files/$f-normal.woff2 www/fonts/; done
 cat > www/fonts.css <<'CSS'

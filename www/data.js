@@ -77,6 +77,7 @@ const FOES={slime:{n:'schleim',hp:260,atk:60,def:20,r:26},falke:{n:'falke',hp:22
   wisp:{n:'irrlicht',hp:240,atk:80,def:16,r:24},kaefer:{n:'käfer',hp:320,atk:64,def:34,r:26},golem:{n:'golem',hp:420,atk:60,def:40,r:32},
   ritter:{n:'ritter',hp:380,atk:78,def:36,r:30},drache:{n:'drache',hp:900,atk:96,def:34,r:40},
   titan:{n:'titan',hp:1000,atk:92,def:44,r:42},hydra:{n:'hydra',hp:950,atk:100,def:32,r:42}};
+FOES.glim={n:'Glimmerling',hp:8,atk:18,def:0,r:20};
 const POOL=['slime','falke','pilz','wisp','kaefer','golem','ritter'];
 
 /* 25 Regionen mit je einem namhaften Wächter als Endboss */
@@ -121,3 +122,66 @@ function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>k!=='duo'||r>=3
   const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:`${IPRE[r-1]} ${I.n}`}}
 function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
 const itemDesc=it=>it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
+
+/* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */
+RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};
+const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht'};
+const maxEv=h=>Math.min(7,h.r+2)-h.r;
+const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0});
+const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz'};
+
+/* Seelenband ab 5★ (eigene passive Fähigkeit) */
+const SOULS=[{n:'Bossbezwinger',t:'boss',d:'+25 % Schaden gegen Bosse'},{n:'Lebensfunke',t:'regen',d:'Heilt am Rundenende 5 % HP'},
+  {n:'Frühstart',t:'start',d:'Beginnt jeden Kampf mit halb voller Kunstleiste'},{n:'Elementmeister',t:'weak',d:'Schwächetreffer machen 20 % mehr Schaden'},
+  {n:'Eisenhaut',t:'def',d:'Verteidigung +25 %'},{n:'Klingenrausch',t:'crit',d:'Krit-Chance +10 %, Krit-Schaden +25 %'},
+  {n:'Letzter Wille',t:'guts',d:'Überlebt einmal pro Kampf einen tödlichen Treffer mit 1 HP'},{n:'Reinheit',t:'pure',d:'Immun gegen Statuseffekte'}];
+const soulOf=h=>SOULS[(h.id*7+3)%SOULS.length];
+
+/* Bindungen: je zwei Helden gehören zusammen */
+const BONDN=['Geschwister','Rivalen','Waffengefährten','Seelenverwandte'];
+const bondOf=h=>{const p=h.id<360?(h.id^1):-1;return p>=0&&p<360?{p,n:BONDN[(h.id>>1)%4]}:null};
+
+/* Ultra-Kunst ab 6★ */
+const ULTN={glut:'Weltenbrand',flut:'Sintflut der Ewigkeit',hain:'Urwald-Erwachen',sturm:'Zorn des Himmels',licht:'Sonnengericht',schatten:'Ewige Finsternis'};
+
+/* Event-Helden: nur auf Event-Inseln erhältlich */
+(()=>{const R=rng(777),D=[['Seraphine','glut','schwert','Phönixkrone'],['Tidara','flut','stab','Meeresherz'],['Sylvar','hain','bogen','Waldkönig'],
+  ['Kaizen','sturm','katana','Donnergott'],['Aurum','licht','speer','Sonnenlanze'],['Noctra','schatten','sense','Mondsichel']];
+  for(const [nm,el,w,epi] of D){const W=WK[w],ro=ROLE[W.role];
+    HEROES.push({id:HEROES.length,name:nm,epi,el,r:5,ex:1,w,role:W.role,hp:Math.round(1350*ro[0]),atk:Math.round(165*ro[1]),def:Math.round(72*ro[2]),
+      crit:W.role==='spd'?.28:.13,lead:{t:'atk',v:60,el:null,n:'Ruf der Legende'},art:{t:W.art,n:epi.replace(/krone|herz|könig|gott|lanze|sichel/,'')+W.an,p:1.9},
+      look:{skin:SKIN[Math.floor(R()*6)],hair:HAIRC[Math.floor(R()*14)],hs:HS[Math.floor(R()*7)],acc:'#e8c46a',cape:true,eye:EYE[Math.floor(R()*8)],metal:'gold',gear:'crown',wings:true}})}})();
+const EVH=HEROES.filter(h=>h.ex);
+const NH=HEROES.length;
+
+/* Abenteuer-Inhalte */
+const WDAY=['alle','glut','flut','hain','sturm','licht','schatten'];
+const TRULES=[{k:'none',n:'Ohne Sonderregel'},{k:'rage',n:'Zorn: Gegner +40 % Angriff'},{k:'noheal',n:'Dürre: Heilung wirkt nicht'},
+  {k:'bless',n:'Segen: ein Element macht +50 % Schaden, alle anderen −30 %'},{k:'noart',n:'Stille: Künste sind versiegelt'},{k:'swift',n:'Rausch: alle starten mit voller Kunstleiste'}];
+function towerRule(F){const k=F%10===0?0:1+((F*7)%5),r=TRULES[k];return r.k==='bless'?{...r,el:ELS[F%6],n:`Segen: ${ELEM[ELS[F%6]].n}-Helden +50 % Schaden, alle anderen −30 %`}:r}
+
+/* Dorf */
+const BUILD=[{k:'mine',n:'Kristallmine',d:'Fördert Element-Essenzen',u:'Essenzen',rate:1.2},{k:'tower',n:'Ilaras Turm',d:'Sammelt Juwelen aus dem Aether',u:'Juwelen',rate:.12},
+  {k:'hall',n:'Trainingshalle',d:'Gibt deinem Team Erfahrung',u:'EP',rate:60},{k:'vault',n:'Schatzhaus',d:'Erzeugt Gold',u:'Gold',rate:150},
+  {k:'forge',n:'Broms Schmiede',d:'Öffnet die Schmiede. Jede Stufe verbessert geschmiedete Ausrüstung',u:'',rate:0}];
+const bCost=lv=>Math.round(400*lv*lv);
+
+/* Login, Missionen, Erfolge */
+const LOGIN=[{n:'5 Juwelen',gems:5},{n:'3000 Gold',gold:3000},{n:'12 Essenzen',ess:12},{n:'10 Juwelen',gems:10},{n:'60 Sternenstaub',star:60},{n:'2 Kunstbücher',book:2},{n:'Garantierter 4★-Held',hero4:1}];
+const MISD=[{k:'kills',n:'Besiege 40 Gegner',v:40,gems:2},{k:'arts',n:'Setze 8 Künste ein',v:8,gold:1500},{k:'stages',n:'Gewinne 6 Kämpfe',v:6,gems:3},
+  {k:'dungeon',n:'Schließe 2 Dungeons ab',v:2,ess:6},{k:'collect',n:'Sammle im Dorf ein',v:1,gold:1000}];
+const MISW=[{k:'kills',n:'Besiege 400 Gegner',v:400,gems:10},{k:'stages',n:'Gewinne 50 Kämpfe',v:50,gems:10},{k:'arts',n:'Setze 80 Künste ein',v:80,star:50},
+  {k:'bosses',n:'Besiege 5 Bosse',v:5,book:1},{k:'summons',n:'Beschwöre 10 Helden',v:10,gems:8}];
+const ACH=[['Erste Schritte','Schließe Stufe 10 ab','cleared',10,5],['Wanderer','Schließe Stufe 100 ab','cleared',100,20],['Weltenretter','Schließe Stufe 500 ab','cleared',500,100],
+  ['Drachentöter','Besiege 25 Bosse','bosses',25,15],['Schlachtenmeister','Besiege 2000 Gegner','kills',2000,20],['Kunstfertig','Setze 300 Künste ein','arts',300,15],
+  ['Sammler','Besitze 50 Helden','owned',50,15],['Großsammler','Besitze 150 Helden','owned',150,40],['Verwandler','Entwickle 10 Helden','evos',10,20],
+  ['Kettenkünstler','Erreiche eine Kette von ×15','chain',15,10],['Turmstürmer','Erreiche Turm-Etage 30','tower',30,25],['Arena-Champion','Gewinne 30 Arena-Kämpfe','arena',30,25],
+  ['Gleichklang','Löse 100 Gleichklänge aus','sync',100,10],['Legendär','Besitze einen 7★-Helden','max7',1,30]];
+
+/* Hintergrundwissen für das Gegner-Lexikon */
+const FLORE={slime:'Gallertwesen, die Aetherreste aufsaugen und mit jedem Splitter wachsen.',falke:'Kreisende Jäger, deren Federn den Sturm kanalisieren.',
+  pilz:'Wandernde Pilze aus feuchten Tiefen. Ihre Sporen lähmen Unachtsame.',wisp:'Verirrte Seelen, die zu Licht wurden und den Weg vergessen haben.',
+  kaefer:'Gepanzerte Käfer mit einem Panzer härter als Stahl.',golem:'Steinerne Wächter, die von alten Runen bewegt werden.',
+  ritter:'Gefallene Ritter, deren Rüstungen von Morvaths Schatten erfüllt sind.',drache:'Uralte Drachen. Jeder hütet einen Funken des alten Himmels.',
+  titan:'Kolosse aus der Zeit vor dem Himmelsbruch.',hydra:'Vielköpfige Bestien. Schlägt man einen Kopf, zürnen die anderen.',
+  glim:'Scheue, glänzende Geschöpfe aus purem Aether. Wer sie besiegt, gewinnt enorme Erfahrung.'};
