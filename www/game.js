@@ -23,6 +23,7 @@ const IKEY=SKEY+'-imp';
   else{try{localStorage.setItem(BKEY,raw)}catch(e){}}}
 if(!save)save=fresh();
 /* reparieren: ungültige Werte und Team-Einträge */
+function repairSave(){
 for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
 save.cleared=Math.min(save.cleared,MAXST);
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
@@ -30,6 +31,8 @@ save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0
 if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
 if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
 {const d=DEF();for(const k in d)if(save[k]==null)save[k]=d[k];for(const e of ELS)save.ess[e]=save.ess[e]||0;for(const id in save.owned)save.dex[id]=1}
+}
+repairSave();
 let storeN=0,noStore=false;const store=()=>{if(noStore)return;try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);if(++storeN%15===0)localStorage.setItem(BKEY,j)}catch(e){}};
 window.addEventListener('pagehide',()=>{if(noStore)return;try{localStorage.setItem(BKEY,JSON.stringify(save))}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});

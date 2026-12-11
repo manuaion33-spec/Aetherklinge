@@ -240,7 +240,7 @@ async function unpackSave(t){t=String(t||'').replace(/\s+/g,'');const m=t.match(
   if(z){const u=Uint8Array.from(bin,c=>c.charCodeAt(0));const d=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(d).text())}
   return JSON.parse(decodeURIComponent(escape(bin)))}
 async function openSaveCode(){store();let code='';try{code=await packSave()}catch(e){code=btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
-  modal(`<h2>Spielstand-Code</h2><p class="sub">Tippe auf „Kopieren“ und speichere den Code, z.&nbsp;B. in einer Notiz oder als Nachricht an dich selbst. Auf einem anderen Gerät fügst du ihn unten ein. (${code.length} Zeichen)</p>
+  modal(`<h2>Spielstand-Code</h2><p class="sub">Tippe auf „Kopieren“ und speichere den Code, z.&nbsp;B. in einer Notiz oder als Nachricht an dich selbst. Auf einem anderen Gerät fügst du ihn unten ein. (${code.length} Zeichen · Build ${window.AE_BUILD||'Web'})</p>
     <textarea id="scOut" class="code" readonly>${code}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
     <textarea id="scIn" class="code" placeholder="Code hier einfügen …"></textarea>
     <div class="acts"><button class="btn sm alt" data-a="paste" type="button">Einfügen</button><button class="btn alt" data-a="load" type="button">Code laden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
@@ -250,7 +250,10 @@ async function openSaveCode(){store();let code='';try{code=await packSave()}catc
      load:async()=>{const raw=$('scIn').value;let s=null;try{s=await unpackSave(raw)}catch(e){s=null}
        if(!validSave(s)){info('Ungültiger Code',raw.trim().length<50?'Bitte füge zuerst deinen Code in das untere Feld ein.':'Der Code konnte nicht gelesen werden. Er ist vermutlich unvollständig (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen). Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.');return}
        modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
-         {y:()=>{noStore=true;const j=JSON.stringify(s);try{localStorage.setItem(IKEY,j);localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j)}catch(e){noStore=false;info('Fehler','Speichern fehlgeschlagen.');return}modal('<h2>Spielstand wird geladen …</h2><p class="sub">Einen Moment bitte. Falls nichts passiert, schließe die App und öffne sie neu.</p>');setTimeout(()=>{try{location.reload()}catch(e){}},150);setTimeout(()=>{location.href=location.href.split('#')[0]},2500)}})}})}
+         {y:()=>{try{save=s;repairSave();const j=JSON.stringify(save);localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j);try{localStorage.removeItem(IKEY)}catch(e){}
+           mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));closeModal();show('vMap');
+           info('Spielstand geladen ✔','Stufe '+save.cleared+' · '+Object.keys(save.owned).length+' Helden · '+fmt(save.gems)+' Juwelen. Viel Spaß!')}
+         catch(e){info('Fehler beim Laden',String(e&&e.message||e))}}})}})}
 
 /* Sternenstaub-Laden */
 function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
