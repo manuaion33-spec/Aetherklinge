@@ -509,3 +509,44 @@ main::before{content:"";position:absolute;left:50%;top:46%;width:min(118vw,640px
 .btn.alt{background:linear-gradient(#2c2458,#181232);border-color:#b8913a;color:#fff2c8}
 .chips button{border-color:#6a5a3a}
 .tile{box-shadow:0 2px 0 #0009}
+
+/* 2.5 Dunkles Fantasy-JRPG: Metall, Gold, Textur, Fantasy-Icons */
+.ic{width:1em;height:1em;display:block;overflow:visible;filter:drop-shadow(0 1px 1px #000c)}
+.stile i .ic{width:26px;height:26px}.sheet h2 .ic.h{display:inline-block;width:.8em;height:.8em;vertical-align:-.08em}
+.hbtn i,.qb i{display:grid;place-items:center}.hbtn i .ic{width:28px;height:28px}.qb i .ic{width:24px;height:24px}
+body{background:radial-gradient(120% 80% at 50% 0%,#241a44,#07050f 72%)}
+.app{background-blend-mode:normal}
+.app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.5;mix-blend-mode:multiply;
+  background:radial-gradient(120% 90% at 50% 50%,#0000 55%,#000a 100%),repeating-linear-gradient(135deg,#0000 0 3px,#0000002a 3px 4px)}
+.app.inbattle::after{opacity:.25}.ov,.nav,.top{z-index:5}
+/* Balken: Metallrahmen mit Glasfüllung */
+.hp,.gg,.ug{height:9px;border-radius:5px;background:linear-gradient(#050309,#120c22);border:1.5px solid #b8913a;box-shadow:inset 0 1px 2px #000,0 1px 0 #ffe9a844}
+.hp i,.gg i,.ug i{border-radius:3px;box-shadow:inset 0 2px 0 #ffffff55,inset 0 -2px 0 #0004}
+.hp i{background:linear-gradient(#b8ff9a,#3fdc7c 45%,#1c9a50)}.hp.low i{background:linear-gradient(#ffb09a,#ff4a4a 45%,#a01a1a)}
+.gg i{background:linear-gradient(#fff0a0,#e8b020 45%,#a06a08)}.gg b{border-radius:3px}
+.ug{height:7px}.ug i{background:linear-gradient(#e8ffff,#7cf3ff 45%,#ff8fd0)}
+.xpbar{border-color:#b8913a;background:linear-gradient(#050309,#120c22)}.xpbar i{background:linear-gradient(#b8f0ff,#2a9ac8 55%,#1a5a88);box-shadow:inset 0 2px 0 #ffffff55}
+/* Heldenkarten wie Metallplaketten */
+.card{border:2px solid var(--rc,#8a6a2a);background:linear-gradient(#2a2250,#0e0a20 70%);box-shadow:inset 0 0 0 1px #000b,inset 0 0 0 3px #e8c46a1c,0 2px 6px #000a}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:10px;box-shadow:inset 0 0 14px color-mix(in srgb,var(--rc,#e8c46a) 55%,#0000)}
+.card .nm{text-shadow:0 1px 0 #000;color:#fff2c8}.card .lv{background:linear-gradient(#2a2250,#0a0618);border:1px solid #b8913a;color:#ffe9a8}
+/* Elementfarben kräftiger: Wappen-Punkte mit Glanz und Glühen */
+.edot{box-shadow:0 0 6px var(--ec),inset 0 1px 1px #fff8;border:1px solid #000a}
+.hbtn{border:2px solid #b8913a;background:linear-gradient(160deg,color-mix(in srgb,var(--hc) 38%,#1c1540),#0e0a22 78%);box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px color-mix(in srgb,var(--hc) 35%,#0000),0 3px 0 #000a,0 0 14px color-mix(in srgb,var(--hc) 30%,#0000)}
+.qb{border:2px solid #8a6a2a;background:linear-gradient(#2a2250,#100b24);box-shadow:inset 0 0 0 1px #000a,0 2px 0 #000a}
+.pl{border-color:#b8913a;background:linear-gradient(#2e2656f0,#0c0820f0 70%,#1c1640f0)}
+.fplate,.sk{border-color:#b8913a}
+.tile{border-width:2px;box-shadow:inset 0 0 12px color-mix(in srgb,var(--rc,#2c3260) 50%,#0000),0 2px 0 #000a}
+/* Karte: Medaillons, Boss-Wappen, Schatten */
+.path::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(130% 70% at 50% 50%,#0000 50%,#000b 100%),linear-gradient(#0008,#0000 8%,#0000 92%,#000a)}
+.path{border-color:#b8913a;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 5px #e8c46a26}
+.node{width:50px;height:50px;border:0;background:radial-gradient(circle at 50% 35%,#3a2f66,#0c0820 78%);color:#ffe9b0;font:900 16px Cinzel,serif;text-shadow:0 1px 0 #000;
+  box-shadow:0 0 0 3px #b8913a,0 0 0 5px #000a,0 4px 8px #000c,inset 0 2px 5px #ffffff22}
+.node.done{background:radial-gradient(circle at 50% 30%,#fff1b0,#e8b020 55%,#8a5a08);color:#2e1c00;text-shadow:0 1px 0 #fff8;box-shadow:0 0 0 3px #fff2c0,0 0 0 5px #7a5410,0 0 14px #e8c46a99,0 4px 8px #000c}
+.node.cur{background:radial-gradient(circle at 50% 30%,#fff,#bfeaff 60%,#5ab4ff);color:#10204a;box-shadow:0 0 0 3px #fff,0 0 0 6px #5ab4ff88,0 0 22px #9fe0ff,0 4px 8px #000c}
+.node.boss{width:66px;height:66px;background:radial-gradient(circle at 50% 35%,#7a1a24,#2a0610 80%);color:#ffd0c0;box-shadow:0 0 0 3px #ff7a5a,0 0 0 6px #000a,0 0 22px #ff3a2a99,inset 0 0 12px #ff5a3a66;animation:bossglow 2s ease-in-out infinite}
+.node.boss.done{background:radial-gradient(circle at 50% 30%,#ffe9b0,#d89a20 60%,#6a3a08);color:#2e1c00;animation:none;box-shadow:0 0 0 3px #fff2c0,0 0 0 6px #7a5410,0 0 20px #ffb03a}
+.node.elite{background:radial-gradient(circle at 50% 35%,#4a2a7a,#14082a 80%);box-shadow:0 0 0 3px #c58cff,0 0 0 5px #000a,0 0 14px #a05aff77}
+.node.elite.done{background:radial-gradient(circle at 50% 30%,#f0d8ff,#a060e0 60%,#401a70);color:#1a0838}
+@keyframes bossglow{50%{box-shadow:0 0 0 3px #ff9a7a,0 0 0 6px #000a,0 0 34px #ff4a2acc,inset 0 0 16px #ff5a3a99}}
+@media(prefers-reduced-motion:reduce){.node.boss{animation:none}}
