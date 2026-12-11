@@ -247,28 +247,33 @@ $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 /* Beschwörung */
 const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>h.r===r&&!h.ex));
 const featured=()=>{const R=rng(weekNo()*31+7),p=a=>{const c=a.slice(),o=[];for(let i=0;i<3;i++)o.push(c.splice(Math.floor(R()*c.length),1)[0]);return o};return{f5:p(BYR[5]),f4:p(BYR[4])}};
-const BANN={std:{n:'Kristall',c1:5,c10:45},rate:{n:'Wochen-Highlight',c1:5,c10:45},el:{n:'Element',c1:7,c10:63}};
+const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108}};
+const weekWeap=()=>WEAP[weekNo()%WEAP.length].k;
+function rollMyth(min){const x=Math.random()*100;let r=x<6?5:x<30?4:3;if(r<(min||3))r=Math.random()<.2?5:4;return r}
 function rollR(min){const x=Math.random()*100;let r=x<2?5:x<10?4:x<32?3:x<62?2:1;if(r<(min||1)){const y=Math.random()*32;r=y<2?5:y<10?4:3}return r}
 function rollHero(r){const b=save.banner;let pool=BYR[r];
   if(b==='el')pool=pool.filter(h=>h.el===save.bel);
+  if(b==='weap'){const k=weekWeap(),q=pool.filter(h=>h.w===k);if(q.length)pool=q}
   if(b==='rate'&&r>=4&&Math.random()<.5){const F=featured();pool=r===5?F.f5:F.f4}
   return pool[Math.floor(Math.random()*pool.length)]}
 function renderSummon(){const B=BANN[save.banner],F=featured();
   $('bannerT').innerHTML=Object.entries(BANN).map(([k,v])=>`<button type="button" data-b="${k}" class="${save.banner===k?'on':''}">${v.n}</button>`).join('');
-  $('bInfo').innerHTML=save.banner==='rate'?`<p class="mut small c">Diese Woche mit halber Chance bei 4★ und 5★:</p><div class="feat">${[...F.f5,...F.f4].map(h=>`<button type="button" data-h="${h.id}" style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</button>`).join('')}</div>`
+  $('bInfo').innerHTML=save.banner==='weap'?`<p class="mut small c">Diese Woche nur Helden mit der Waffe <b>${WK[weekWeap()].n}</b>. Die Waffe wechselt jede Woche.</p>`
+    :save.banner==='myth'?`<p class="mut small c">Mindestens 3★ · 6 % auf 5★ und 24 % auf 4★ · bei 10× mindestens ein 4★-Held. Keine Gratis-Beschwörung.</p>`
+    :save.banner==='rate'?`<p class="mut small c">Diese Woche mit halber Chance bei 4★ und 5★:</p><div class="feat">${[...F.f5,...F.f4].map(h=>`<button type="button" data-h="${h.id}" style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</button>`).join('')}</div>`
     :save.banner==='el'?`<p class="mut small c">Nur Helden dieses Elements, dafür etwas teurer:</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-e="${e}" class="${save.bel===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}</button>`).join('')}</div>`
     :`<p class="mut small c">Alle ${HEROES.filter(h=>!h.ex).length} Helden. Doppelte Helden erwachen, danach steigt ihre Kunst-Stufe.</p>`;
   $('c1').textContent=B.c1;$('c10').textContent=B.c10;
-  $('s1').disabled=save.gems<B.c1;$('s10').disabled=save.gems<B.c10;$('sFree').hidden=save.free===today();
+  $('s1').disabled=save.gems<B.c1;$('s10').disabled=save.gems<B.c10;$('sFree').hidden=save.free===today()||save.banner==='myth';
   $('starN').textContent=save.star;
-  $('rates').innerHTML=[5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${RAR[r].rate} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
-  $('pity').textContent=`Garantie: Spätestens nach ${60-save.pity} weiteren Beschwörungen erhältst du sicher einen 5★-Helden.`}
+  $('rates').innerHTML=(save.banner==='myth'?[5,4,3]:[5,4,3,2,1]).map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${save.banner==='myth'?[0,0,0,70,24,6][r]:RAR[r].rate} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
+  $('pity').textContent=`Garantie: Spätestens nach ${60-save.pity} weiteren Beschwörungen erhältst du sicher einen 5★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
 $('bannerT').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){save.banner=b.dataset.b;store();renderSummon()}});
 $('bInfo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
   const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null;
 function summon(n,free){const B=BANN[save.banner],cost=free?0:n===10?B.c10:B.c1;if(save.gems<cost||gate)return;save.gems-=cost;if(free)save.free=today();updGems();
-  const res=[];for(let i=0;i<n;i++){let r=rollR(n===10&&i===n-1&&!res.some(x=>x.h.r>=3)?3:1);save.pity++;if(save.pity>=60)r=5;if(r===5)save.pity=0;
+  const res=[];for(let i=0;i<n;i++){let r=save.banner==='myth'?rollMyth(n===10&&i===n-1&&!res.some(x=>x.h.r>=4)?4:3):rollR(n===10&&i===n-1&&!res.some(x=>x.h.r>=3)?3:1);save.pity++;if(save.pity>=60)r=5;if(r===5)save.pity=0;
     const h=rollHero(r);res.push({h,lab:gainHero(h)})}
   save.star+=n;bump('summons',n);store();
   const best=Math.max(...res.map(x=>x.h.r));gate={t:0,best};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
@@ -810,7 +815,7 @@ function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,
   c.save();c.translate(W/2,H*.5);c.rotate(time*.2*(gate?4:1));c.strokeStyle='#e8c46a55';c.lineWidth=1.5;for(const r of[60,78,96]){c.beginPath();c.arc(0,0,r*H/260,0,7);c.stroke()}
   for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle='#e8c46a88';c.fillRect(-1.5,-96*H/260,3,8)}c.restore();
   const k=H/260,cx=W/2;
-  {const pc=gate?(GATEC[gate.best]==='rainbow'?`hsl(${(time*240)%360},90%,65%)`:GATEC[gate.best]):ELEM[ELS[Math.floor(time/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(time*1.7);
+  {const pc=gate?(GATEC[gate.best]==='rainbow'?`hsl(${(time*240)%360},90%,65%)`:GATEC[gate.best]):(typeof portalCol==='function'&&portalCol())||ELEM[ELS[Math.floor(time/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(time*1.7);
    // Nebel am Boden
    for(let i=0;i<3;i++){const x=cx+Math.sin(time*.4+i*2)*40*k,y=H*(.84+i*.02);c.fillStyle=hexA(pc,.1);ell(c,x,y,110*k,13*k)}
    // Energiewirbel im Bogen
