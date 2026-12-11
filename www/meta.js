@@ -646,6 +646,43 @@ const ICOP={"⚔": "<path d=\"M5 19 17 7M14 4h6v6l-9 9M19 19 7 7M10 4H4v6l9 9\"/
 const ico=(e,cls)=>ICOP[e]?`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="url(#icg)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICOP[e]}</g></svg>`:e;
 (function(){const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width','0');sv.setAttribute('height','0');sv.style.position='absolute';sv.innerHTML='<defs><linearGradient id="icg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".55" stop-color="#e8c46a"/><stop offset="1" stop-color="#b0802a"/></linearGradient></defs>';document.body.prepend(sv);
  document.querySelectorAll('.hbtn i,.qb i,.chron i').forEach(i=>{i.innerHTML=ico(i.textContent.trim())})})();
+/* Leistung: Anzeige, Bericht, Geraetetest */
+const PFRes=()=>Math.min([1.75,1.35,1][save.opt.q|0]*RS,window.devicePixelRatio||1);
+function perfStats(){const n=PF.n;if(!n)return{fps:0,ms:'0',p95:'0',max:'0'};const a=Array.from(PF.ring.slice(0,n)).sort((x,y)=>x-y),avg=a.reduce((s,x)=>s+x,0)/n;
+  return{fps:Math.round(1/avg),ms:(avg*1000).toFixed(1),p95:(a[Math.floor(n*.95)]*1000).toFixed(0),max:(a[n-1]*1000).toFixed(0)}}
+(function(){const el=document.createElement('div');el.id='perfHud';el.hidden=true;document.body.appendChild(el);
+  setInterval(()=>{if(!save.opt.pf){el.hidden=true;return}el.hidden=false;const s=perfStats();
+    el.textContent=`${s.fps} fps · ${s.ms} ms (p95 ${s.p95})\n${['Hoch','Mittel','Sparsam'][save.opt.q|0]} · ${PFRes().toFixed(2)}x${save.opt.rs===1?' fest':' auto'}${FXSLOT>0?' · Effekte '+Math.round(1/FXSLOT)+'/s':''}`},500)})();
+function perfReport(){const s=perfStats(),L=[];
+  L.push('Aetherklingen Leistungsbericht','Version: Build '+(window.AE_BUILD||'Web'),'Gerät: '+navigator.userAgent,
+    `Bildschirm: ${innerWidth}x${innerHeight} · Pixeldichte ${window.devicePixelRatio||1} · Kerne ${navigator.hardwareConcurrency||'?'} · RAM ${navigator.deviceMemory||'?'} GB`,
+    `Grafik: ${['Hoch','Mittel','Sparsam'][save.opt.q|0]}${save.opt.qMan?' (manuell)':' (automatisch)'} · Auflösung ${PFRes().toFixed(2)}x (${save.opt.rs===1?'fest':'auto'}) · Tempo ${spd()}x · Auto-Kampf ${save.opt.auto?'an':'aus'}`,
+    `Letzte ${PF.n} Bilder: ${s.fps} fps · Ø ${s.ms} ms · p95 ${s.p95} ms · max ${s.max} ms`,'Nach Bildschirm:');
+  for(const [k,o] of Object.entries(PF.v))L.push(`  ${k}: ${o.n} Bilder · Ø ${(o.s/o.n*1000).toFixed(1)} ms · max ${(o.m*1000).toFixed(0)} ms · >33 ms: ${Math.round(o.a/o.n*100)} % · >50 ms: ${Math.round(o.b/o.n*100)} %`);
+  L.push(`Auflösungs-Anpassungen: ${PF.chg} · Effekt-Zwischenspeicher aktiv in ${PF.fxOn} Bildern`);
+  if(save.opt.bench)L.push(`Gerätetest: ${save.opt.bench.ms.toFixed(1)} ms pro Bild → ${['Hoch','Mittel','Sparsam'][save.opt.bench.q]}`);
+  return L.join('\n')}
+function openPerf(){const txt=perfReport();
+  modal(`<h2>Leistungsbericht</h2><p class="sub">Spiele zuerst ein paar Kämpfe (am besten mit Tempo 2× und Auto), dann „Kopieren“ und den Text an mich schicken.</p>
+    <textarea id="pfOut" class="code" readonly style="height:210px;font-size:11px">${esc(txt)}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {copy:b=>{const t=$('pfOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
+      const done=()=>b.textContent='Kopiert!';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{ok?done():b.textContent='Bitte markieren & kopieren'});else ok?done():b.textContent='Bitte markieren & kopieren'}})}
+function runBench(manual){return new Promise(res=>{if(window.__benchOn||HIMG_OK!==6)return res(null);window.__benchOn=1;
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:90;background:#06050f;display:flex;align-items:center;justify-content:center;color:#ffe9a8;font:800 16px Nunito,sans-serif';
+  const cb=document.createElement('canvas');cb.style.cssText='position:absolute;inset:0;width:100%;height:100%';ov.appendChild(cb);
+  const tx=document.createElement('div');tx.style.cssText='position:relative;text-shadow:0 2px 0 #000;margin-top:-30vh';tx.textContent='Gerät wird getestet …';ov.appendChild(tx);document.body.appendChild(ov);
+  const g=cb.getContext('2d',{alpha:false}),ids=[];for(const el of ELS){const h=HEROES.find(x=>x.r===5&&x.el===el&&!ids.includes(x.id));if(h)ids.push(h.id)}
+  const oldQ=save.opt.q,oldGQ=GQ,oldRS=RS,oldA=AURAK,oldF=FXSLOT;save.opt.q=0;RS=1;GQ=0;AURAK=.6;FXSLOT=0;
+  const forms=ids.slice(0,5).map(id=>formOf(HEROES[id],2));let n=0,last=0,sum=0,t=0;
+  const fin=()=>{const ms=sum/Math.max(1,n-14),q=ms<22?0:ms<38?1:2;save.opt.q=oldQ;RS=oldRS;GQ=oldGQ;AURAK=oldA;FXSLOT=oldF;ov.remove();window.__benchOn=0;
+    save.opt.bench={ms,q,at:Date.now()};if(manual||!save.opt.qMan){save.opt.q=q;save.opt.qMan=0}store();
+    info('Gerät getestet',`${ms.toFixed(0)} ms pro Bild im Test. Grafik: ${['Hoch','Mittel','Sparsam'][q]}${manual||!save.opt.qMan?' (automatisch gewählt)':''}. Du kannst das jederzeit unter ⚙ ändern.`);res({ms,q})};
+  const step=now=>{if(!last){last=now;requestAnimationFrame(step);return}const dt=now-last;last=now;n++;if(n>14)sum+=dt;t+=dt/1000;
+    const {W,H,d}=fit(cb);g.setTransform(d,0,0,d,0,0);drawBg(g,t,'flut',1,W,H);const s=W/150;
+    forms.forEach((f,i)=>drawHero(g,{...f,i},W*(.18+i*.16),H*(.5+(i%2)*.13),s,t));
+    if(n<84)requestAnimationFrame(step);else fin()};requestAnimationFrame(step)})}
+setTimeout(function chk(){if(save.opt.bench||save.opt.qMan||navigator.webdriver)return;if(story||!$('modal').hidden||view!=='vHome'||det||HIMG_OK!==6){setTimeout(chk,2500);return}runBench(false)},5000);
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],

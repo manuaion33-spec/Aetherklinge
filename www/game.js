@@ -88,9 +88,11 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Lautstärke Effekte</span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
     <label class="opt"><span>Heldengrafik</span><select id="oArt"><option value="1" ${save.opt.art!==0?'selected':''}>Bilder</option><option value="0" ${save.opt.art===0?'selected':''}>Gezeichnet</option></select></label>
     <label class="opt"><span>Grafik</span><select id="oQ">${['Hoch','Mittel','Sparsam'].map((n,i)=>`<option value="${i}" ${(save.opt.q|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="opt"><span>Auflösung</span><select id="oRS"><option value="0" ${save.opt.rs!==1?'selected':''}>Automatisch</option><option value="1" ${save.opt.rs===1?'selected':''}>Fest (volle Schärfe)</option></select></label>
+    <label class="opt"><span>Leistung anzeigen</span><input type="checkbox" id="oPF" ${save.opt.pf?'checked':''}></label>
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
-    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
-  $('oArt').addEventListener('change',e=>{save.opt.art=+e.target.value;store();PCACHE.clear();onArtReady()});$('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});
+    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn alt" data-a="perf" type="button">Leistungsbericht</button><button class="btn alt" data-a="bench" type="button">Gerät testen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{perf:()=>openPerf(),bench:()=>{closeModal();runBench(true)},code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
+  $('oArt').addEventListener('change',e=>{save.opt.art=+e.target.value;store();PCACHE.clear();onArtReady()});$('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>Music.set('mv',+e.target.value));$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);SFX.tap()})});
 function bgm(){if(story)return;let m='theme';
@@ -278,8 +280,9 @@ $('s1').addEventListener('click',()=>summon(1));$('s10').addEventListener('click
 $('shop').addEventListener('click',()=>openShop());
 
 /* Kampf */
-const cv=$('cv'),ctx=cv.getContext('2d');let FW=360,FH=400;
-function fit(c){const r=c.getBoundingClientRect();const d=Math.min([1.75,1.35,1][save.opt.q|0],window.devicePixelRatio||1);const w=Math.round(r.width*d),h=Math.round(r.height*d);
+const cv=$('cv'),ctx=cv.getContext('2d',{alpha:false});let FW=360,FH=400;
+let RS=1,FXSLOT=0;
+function fit(c){const r=c.getBoundingClientRect();const d=Math.min([1.75,1.35,1][save.opt.q|0]*RS,window.devicePixelRatio||1);const w=Math.round(r.width*d),h=Math.round(r.height*d);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}return{W:r.width,H:r.height,d}}
 let sd=null,wave=0,heroes=[],foes=[],target=null,phase='idle',acting=0,chain=0,shield=0,buffT=0,buffA=0,critT=0,turn=1,fx=[],parts=[],tw=[],orbs=[],shake=0,time=0;
 let sparkN=0,sparkPop=0,chainMax=0,hitstop=0,cam={z:1,x:0,y:0,tz:1,tx:0,ty:0,hold:0},chainPop=0,lastChain=0,chainCall=null;
@@ -667,6 +670,11 @@ function drawFoeUnit(c,f,dt,zi){const p=foePos(f),dz=f.die||0;f.flash=Math.max(0
     if(f.flash>0){c.globalAlpha=.5;c.fillStyle='#fff';ell(c,0,-40*p.s,24*p.s,40*p.s)}c.restore()}
   else drawFoe(c,f,p.x,p.y,p.s*(f.boss?zi:1)*(1+dz*.15),time);
   c.filter='none'}
+const HLC=new Map(),HL={x0:-175,y0:-265,w:350,h:320};
+function heroLayer(c,h,s){const tr=c.getTransform(),sc=Math.hypot(tr.a,tr.b)*s,q=Math.max(.5,Math.round(sc*6)/6),key=h.id+'|'+(h.i|0)+'|'+(h.ev||0)+'|'+h.r;let e=HLC.get(key);
+  if(!e||e.q!==q){if(!e){if(HLC.size>16)HLC.clear();e={cv:document.createElement('canvas'),t:-9,q:0};HLC.set(key,e)}e.q=q;e.cv.width=Math.ceil(HL.w*q);e.cv.height=Math.ceil(HL.h*q);e.t=-9}
+  if(time-e.t>=FXSLOT||e.t>time){const g=e.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,e.cv.width,e.cv.height);g.setTransform(q,0,0,q,-HL.x0*q,-HL.y0*q);drawHero(g,h,0,0,1,time);e.t=time}
+  c.save();c.scale(s,s);c.drawImage(e.cv,HL.x0,HL.y0,HL.w,HL.h);c.restore()}
 function drawHeroUnit(c,h,dt){const p=heroPos(h);
   if(h.dash&&GQ===0){h.tr.push({x:p.x,y:p.y});if(h.tr.length>2)h.tr.shift()}else if(h.tr.length)h.tr.shift();
   for(let i=0;i<h.tr.length;i++){const q=h.tr[i];c.save();c.globalAlpha=.1+.07*i;c.globalCompositeOperation='lighter';drawHero(c,h,q.x,q.y,p.s,time);c.restore()}
@@ -683,7 +691,7 @@ function drawHeroUnit(c,h,dt){const p=heroPos(h);
     else if(h.hp<h.mhp*.25&&!h.acted&&!h.dash){c.translate(0,3*p.s);c.rotate(.13+.02*Math.sin(time*3));if(((time+h.i)%2.2)<.6){c.fillStyle='#bfe8ff';ell(c,-10*p.s,-70*p.s+((time+h.i)%2.2)*30*p.s,2.2*p.s,3.4*p.s)}}
     else if((h.gauge>=100||h.ug>=100)&&!h.acted)c.translate(0,-Math.abs(Math.sin(time*5+h.i))*4*p.s)}
   if(h.lean)c.rotate(h.lean);
-  AURAK=.6;drawHero(c,h,0,0,p.s,time);AURAK=1;c.filter='none';c.restore();
+  AURAK=.6;if(FXSLOT>0)heroLayer(c,h,p.s);else drawHero(c,h,0,0,p.s,time);AURAK=1;c.filter='none';c.restore();
   if(h.guard&&!h.dead){const pu=.5+.5*Math.sin(time*4);c.save();c.globalCompositeOperation='lighter';c.translate(p.x-4*p.s,p.y-34*p.s);c.fillStyle=`rgba(110,180,255,${.12+.06*pu})`;c.strokeStyle=`rgba(170,225,255,${.6+.3*pu})`;c.lineWidth=2.4;
     c.beginPath();c.arc(0,0,40*p.s,-.95,.95);c.arc(0,0,33*p.s,.95,-.95,true);c.closePath();c.fill();c.stroke();for(let i=-2;i<=2;i++){const a=i*.36;c.beginPath();c.arc(Math.cos(a)*36.5*p.s,Math.sin(a)*36.5*p.s,2.2*p.s,0,7);c.fill()}c.restore()}}
 function drawFoeHud(c,f){const p=foePos(f),named=f.boss||f.elite||f.hero;if(f.ghp==null)f.ghp=f.hp;
@@ -885,9 +893,18 @@ $('chron').addEventListener('click',()=>{const seen=CHAPTERS.filter(([k])=>save.
 /* Schleife */
 let last=performance.now();
 const perf={t:0,n:0,slow:0};
-function perfCheck(raw){if(save.opt.qMan||view!=='vBattle'||document.hidden||raw>.25)return;perf.t+=raw;perf.n++;
+const PF={ring:new Float32Array(240),i:0,n:0,ema:.0167,v:{},win:0,wsum:0,ok:0,cool:0,chg:0,fxOn:0};
+function perfTick(raw){if(document.hidden||raw>.5||raw<=0)return;
+  PF.ring[PF.i]=raw;PF.i=(PF.i+1)%240;PF.n=Math.min(240,PF.n+1);PF.ema+=(raw-PF.ema)*.08;
+  const k=view+(story?'+story':det?'+held':''),o=PF.v[k]||(PF.v[k]={n:0,s:0,m:0,a:0,b:0});o.n++;o.s+=raw;if(raw>o.m)o.m=raw;if(raw>.033)o.a++;if(raw>.05)o.b++;
+  if(view==='vBattle'||det){PF.win++;PF.wsum+=raw;if(PF.cool>0)PF.cool--;
+    if(PF.win>=40){const avg=PF.wsum/PF.win;PF.win=0;PF.wsum=0;
+      if(save.opt.rs!==1&&PF.cool<=0){if(avg>.027&&RS>.58){RS=Math.max(.58,RS*.86);PF.cool=50;PF.chg++;PF.ok=0}
+        else if(avg<.0185&&RS<1){if(++PF.ok>=3){RS=Math.min(1,RS*1.12);PF.ok=0;PF.cool=50;PF.chg++}}else PF.ok=0}}}
+  if(view==='vBattle'){if(PF.ema>.03)FXSLOT=Math.min(.1,PF.ema*1.3);else if(PF.ema<.021)FXSLOT=0;if(FXSLOT>0)PF.fxOn++}else FXSLOT=0}
+function perfCheck(raw){if(save.opt.qMan||RS>.66||view!=='vBattle'||document.hidden||raw>.25)return;perf.t+=raw;perf.n++;
   if(perf.n>=90){const avg=perf.t/perf.n;perf.t=0;perf.n=0;if(avg>1/34&&(save.opt.q|0)<2){if(++perf.slow>=2){save.opt.q=(save.opt.q|0)+1;perf.slow=0;store();float(FW/2,FH*.16,'Grafik automatisch angepasst','#c8d0e0',13)}}else perf.slow=0}}
-function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+=dt;perfCheck(raw);
+function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+=dt;perfTick(raw);perfCheck(raw);
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   tw=tw.filter(a=>!a.done);

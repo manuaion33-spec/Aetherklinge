@@ -598,3 +598,5 @@ button.pill{cursor:pointer}
 .bmeta{float:right;margin:0 0 2px 8px}
 .bmeta .bv{margin-left:4px}
 .bpanel{height:80px}
+
+#perfHud{position:fixed;left:4px;top:calc(4px + env(safe-area-inset-top));z-index:60;pointer-events:none;font:700 10px/1.25 ui-monospace,Menlo,monospace;color:#9fffa8;background:#000b;border-radius:6px;padding:2px 6px;white-space:pre}
