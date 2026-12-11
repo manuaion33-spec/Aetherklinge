@@ -256,10 +256,10 @@ function shaft(c,y0,y1,w,col){rr(c,-w/2,y1,w,y0-y1,w/2);F(c,lg(c,-w/2,0,w/2,0,co
 function weapon(c,h,E,M,t,hp){
   const glow=h.r>=3,[R0,L0]=hp;c.save();
   switch(h.w){
-  case'schwert':c.translate(R0[0],R0[1]);c.rotate(-.38);grip(c,7);blade(c,4.8,48,E,glow);guard(c,12,E);break;
-  case'grossschwert':c.translate(R0[0],R0[1]);c.rotate(-.55);grip(c,10);blade(c,10,60,E,glow);
+  case'schwert':c.translate(R0[0],R0[1]);c.rotate(.42);grip(c,7);blade(c,4.8,48,E,glow);guard(c,12,E);break;
+  case'grossschwert':c.translate(R0[0],R0[1]);c.rotate(.5);grip(c,10);blade(c,10,60,E,glow);
     c.fillStyle=E.c;c.globalAlpha=.55;poly(c,[[-1.5,-6],[1.5,-6],[1.5,-44],[0,-48],[-1.5,-44]]);c.fill();c.globalAlpha=1;guard(c,18,E);break;
-  case'katana':c.translate(R0[0],R0[1]);c.rotate(-.75);rr(c,-1.5,1,3,11,1);F(c,'#20141c',.8);
+  case'katana':c.translate(R0[0],R0[1]);c.rotate(.55);rr(c,-1.5,1,3,11,1);F(c,'#20141c',.8);
     c.strokeStyle='#c9a24a';c.lineWidth=.6;for(let i=0;i<4;i++){c.beginPath();c.moveTo(-1.5,2+i*2.6);c.lineTo(1.5,3.3+i*2.6);c.stroke()}
     c.beginPath();c.moveTo(-1.7,-1);c.quadraticCurveTo(-3.5,-30,5,-58);c.quadraticCurveTo(.5,-30,1.7,-1);c.closePath();
     c.save();if(glow){c.shadowColor=E.c;c.shadowBlur=9}F(c,lg(c,-2,0,2,0,STEEL),1);c.restore();EP(c,0,-.5,4.4,1.7);F(c,GOLD[1],.8);break;
@@ -282,7 +282,7 @@ function weapon(c,h,E,M,t,hp){
     for(const sd of[-1,1]){c.save();c.translate(sd*7,-62);c.scale(sd,1);EP(c,4,-2,5,1.8,-.6);F(c,'#fff',.7);c.restore()}
     c.save();c.shadowColor=E.c;c.shadowBlur=14;const by=-60+Math.sin(t*3)*1.5;poly(c,[[0,by-6],[3.6,by],[0,by+6],[-3.6,by]]);F(c,lg(c,0,by-6,0,by+6,[E.l,E.c,E.d]),.8);c.restore();break;
   case'dolche':for(const [p,a] of [[R0,2.5],[L0,-2.5]]){c.save();c.translate(p[0],p[1]);c.rotate(a);grip(c,4);blade(c,3.6,16,E,glow);guard(c,7,E);c.restore()}break;
-  case'schild':c.save();c.translate(R0[0],R0[1]);c.rotate(-.5);grip(c,6);blade(c,4,32,E,glow);guard(c,10,E);c.restore();
+  case'schild':c.save();c.translate(R0[0],R0[1]);c.rotate(.45);grip(c,6);blade(c,4,32,E,glow);guard(c,10,E);c.restore();
     c.beginPath();c.moveTo(-27,-42);c.lineTo(-6,-42);c.lineTo(-6,-29);c.quadraticCurveTo(-7,-16,-16.5,-9);c.quadraticCurveTo(-26,-16,-27,-29);c.closePath();F(c,lg(c,-27,-42,-6,-9,M),1.2);
     c.beginPath();c.moveTo(-24,-39);c.lineTo(-9,-39);c.lineTo(-9,-29.5);c.quadraticCurveTo(-10,-19,-16.5,-13);c.quadraticCurveTo(-23,-19,-24,-29.5);c.closePath();F(c,lg(c,0,-39,0,-13,[E.c,E.d]),.8);
     rr(c,-18,-38,3,23,1);F(c,GOLD[1],.7);rr(c,-23,-31,13,3,1);F(c,GOLD[1],.7);break;

@@ -658,7 +658,7 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
   c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(let j=0;j<3;j++){const y0=H*(.5+j*.09),a=time*1.2+j*2;c.beginPath();for(let i=0;i<=24;i++){const xx=-20+i*(W+40)/24,yy=y0-i*(H*.018)+Math.sin(i*.5+a)*14;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}
     c.strokeStyle=hexA(j===1?'#ffd27a':E.l,.22);c.lineWidth=j===1?18:10;c.stroke();c.strokeStyle=hexA('#ffffff',.55);c.lineWidth=2;c.stroke()}
   c.font='700 16px serif';c.fillStyle='#ffe2a0';c.globalAlpha=.55;const gl='ᚨᛖᛏᚺᛖᚱᚲᛚᛁᛜᛖᚾ';for(let i=0;i<22;i++){const u=((i/22)+time*.03)%1,xx=-20+u*(W+40),yy=H*.59-u*24*H*.018*1.8+Math.sin(u*12+time*1.2+2)*14;c.fillText(gl[i%gl.length],xx,yy)}c.restore();
-  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:122),avail/(cln?120:112))),x=W*(cln?.5:.62),y=H-bh-(cln?50:34);
+  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:122),avail/(cln?120:112))),x=W*(cln?.46:.56),y=H-bh-(cln?50:34);
   let ev=detForm??evOf(h.id);
   if(evoFx){evoFx.t+=dt;const t=evoFx.t;ev=t<1.5?evoFx.from:evoFx.to;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
