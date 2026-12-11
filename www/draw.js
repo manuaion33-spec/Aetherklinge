@@ -704,7 +704,7 @@ function artVariant(h,body){const id=h.id|0,el=h.el,er=Math.min(MAXR,h.r||1),gr=
   const ai=Math.abs(id);let dh=id<0?0:((ai*47)%11-5)*7,ds=gr[0]*(1+(((ai*31)%5)-2)*.06),dv=gr[1];const bt=ARTTINT[el];if(bt)dh*=.45
   if(dh||ds!==1||dv!==1||bt){try{const d=g.getImageData(0,0,cv.width,cv.height),p=d.data;
       for(let i=0;i<p.length;i+=4){if(p[i+3]<8)continue;let[H,S,V]=rgb2hsv(p[i],p[i+1],p[i+2]);if(S<.14||V<.12)continue;if(H>8&&H<48&&S<.62&&V>.45)continue;// Haut & Linien behalten
-        if(bt){const w=bt(H,S,V);H=w[0];S=w[1];V=w[2]}H=(H+dh+360)%360;S=Math.min(1,S*ds);V=Math.min(1,V*dv);const q=hsv2rgb(H,S,V);p[i]=q[0];p[i+1]=q[1];p[i+2]=q[2]}
+        if(bt){const w=bt(H,S,V);H=w[0];S=w[1];V=w[2]}H=(H+((el==='flut'&&H>=5&&H<=40&&S>.35&&V<.7)?Math.max(-12,Math.min(12,dh)):dh)+360)%360;S=Math.min(1,S*ds);V=Math.min(1,V*dv);const q=hsv2rgb(H,S,V);p[i]=q[0];p[i+1]=q[1];p[i+2]=q[2]}
       g.putImageData(d,0,0)}catch(e){/* file:// – Bild unverändert */}}
   let cv2=cv;const plv=polLv();if(plv>0){try{cv2=polish(cv,el,plv)}catch(e){cv2=cv}}
   v={cv:cv2,flip:id>=0&&(ai%2===1),w:cv.width,h:cv.height};if(HVAR.size>400)HVAR.clear();HVAR.set(key,v);return v}
@@ -718,6 +718,7 @@ function drawArt(c,h,t){const er=Math.min(MAXR,h.r||1),v=artVariant(h),H=132,W=H
   if(EVO.rim&&er>=5&&!lowQ){const R=rimOf(v,RIMC(er)),k=H/v.h,p=R.pad*k;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=(er>=10?.7:er>=7?.6:.4)*(.75+.25*Math.sin(t*2.4));c.drawImage(R.cv,-W/2-p,-H+5-p,W+p*2,H+p*2);if(er>=10){c.globalAlpha*=.6;c.drawImage(R.cv,-W/2-p*1.6,-H+5-p*1.6,W+p*3.2,H+p*3.2)}c.restore()}
   if(EVO.wings&&h.el!=='glut'&&er<6){const wa=er>=5?.7:er>=4?.38:0;if(wa){c.globalAlpha=wa;c.drawImage(v.cv,-W/2,-H+5,W,H);c.globalAlpha=1}const b=artVariant(h,true);c.drawImage(b.cv,-W/2,-H+5,W,H)}
   else c.drawImage(v.cv,-W/2,-H+5,W,H);
+  if(h.el==='flut')flutHat(c,h,v,W,H);
   if(EVO.shine&&er>=5&&!lowQ&&AURAK>=1){const per=er>=10?2.2:er>=7?3:4,q=((t+Math.abs(h.id|0)*.37)%per)/per;if(q<.35){const u=q/.35;if(!SHC)SHC=document.createElement('canvas');const S=SHC;if(S.width!==v.w||S.height!==v.h){S.width=v.w;S.height=v.h}const g=S.getContext('2d');
       g.globalCompositeOperation='source-over';g.clearRect(0,0,v.w,v.h);const x=-v.w*.4+u*v.w*1.8,gr=g.createLinearGradient(x-34,0,x+14,v.h*.5);gr.addColorStop(0,'#ffffff00');gr.addColorStop(.5,er>=10?'#ffffff':'#fff2c8');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,v.w,v.h);
       g.globalCompositeOperation='destination-in';g.drawImage(EVO.wings&&er<6&&h.el!=='glut'?artVariant(h,true).cv:v.cv,0,0);
@@ -729,6 +730,41 @@ function drawArt(c,h,t){const er=Math.min(MAXR,h.r||1),v=artVariant(h),H=132,W=H
   c.restore()}
 function reflDrawn(sp,q){if(sp.refl)return sp.refl;const rh=Math.round(55*q),m=document.createElement('canvas');m.width=sp.cv.width;m.height=rh;const g=m.getContext('2d');g.translate(0,rh);g.scale(1,-1);g.drawImage(sp.cv,0,Math.round(165*q)-rh,sp.cv.width,rh,0,0,sp.cv.width,rh);g.setTransform(1,0,0,1,0,0);
   g.globalCompositeOperation='destination-in';const f=g.createLinearGradient(0,0,0,rh);f.addColorStop(0,'rgba(0,0,0,1)');f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(0,0,m.width,rh);sp.refl=m;return m}
+
+/* Flut-Zauberhüte: jeder Flut-Held bekommt einen eigenen Hut (8 Formen x 8 Farben x 4 Zierfarben), höhere Seltenheit = mehr Zierde */
+const HATC=new Map(),HATP=[['#2f6fd6','#173b8c','#8fc0ff'],['#2aa6c9','#136079','#9ff0ff'],['#6a52cf','#33257f','#c0b2ff'],['#1f9a8a','#0d544d','#86f0dc'],['#1c3f8a','#0b1f50','#7fa0f0'],['#b44a9c','#6a2060','#f4a8e0'],['#3a8fe0','#1a559e','#a4d8ff'],['#4a5ad0','#252f8e','#a8b4ff']],HATT=['#f2c84a','#e8f0ff','#7ae6ff','#ffd8a0'],HATN=['Spitzhut','Federhut','Mondhut','Kristallhut','Wellenhut','Sternenhut','Muschelhut','Perlenturm'];
+function hatKey(h){const id=Math.abs(h.id|0),er=Math.min(MAXR,h.r||1);return{style:(id*7+3)%8,pi:(id*5+1)%8,ti:(id*3+id%4)%4,orn:er>=5?2:er>=3?1:0}}
+function hatSpr(st,pi,ti,orn){const key=st+'|'+pi+'|'+ti+'|'+orn;let cv=HATC.get(key);if(cv)return cv;
+  const q=2;cv=document.createElement('canvas');cv.width=300*q;cv.height=200*q;const g=cv.getContext('2d');g.scale(q,q);g.translate(150,150);g.lineJoin='round';g.lineCap='round';
+  const[c1,c2,c3]=HATP[pi],tr=HATT[ti],OLC='#0e1838',LG=(x0,y0,x1,y1)=>{const l=g.createLinearGradient(x0,y0,x1,y1);l.addColorStop(0,c3);l.addColorStop(.38,c1);l.addColorStop(1,c2);return l};
+  const fs=(f,lw)=>{g.fillStyle=f;g.fill();g.strokeStyle=OLC;g.lineWidth=lw||2;g.stroke()};
+  const brim=(rx,ry)=>{g.beginPath();g.ellipse(0,0,rx,ry,0,0,6.3);fs(LG(-rx,-ry,rx*.6,ry*1.6),2.2);g.beginPath();g.ellipse(0,1,rx*.96,ry*.78,0,.05,Math.PI-.05);g.strokeStyle=c2;g.globalAlpha=.55;g.lineWidth=1.6;g.stroke();g.globalAlpha=1};
+  const band=(w,y)=>{g.beginPath();g.ellipse(0,y||-2,w,6.5,0,.04,Math.PI-.04);g.strokeStyle=OLC;g.lineWidth=5.6;g.stroke();g.strokeStyle=tr;g.lineWidth=3.4;g.stroke()};
+  const dia=(x,y,w,h,col)=>{g.beginPath();g.moveTo(x,y-h);g.lineTo(x+w,y);g.lineTo(x,y+h);g.lineTo(x-w,y);g.closePath();const l=g.createLinearGradient(x,y-h,x,y+h);l.addColorStop(0,'#fff');l.addColorStop(.5,col);l.addColorStop(1,c2);fs(l,1.5)};
+  const star=(x,y,r,col)=>{g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,rr=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=OLC;g.lineWidth=1;g.stroke()};
+  const pearl=(x,y,r)=>{const l=g.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);l.addColorStop(0,'#fff');l.addColorStop(1,'#bcd4ee');g.beginPath();g.arc(x,y,r,0,6.3);fs(l,1.2)};
+  if(orn>=2){g.shadowColor=c3;g.shadowBlur=7}
+  switch(st){
+  case 0:brim(58,10);g.beginPath();g.moveTo(-34,-2);g.quadraticCurveTo(-24,-40,-6,-66);g.quadraticCurveTo(4,-88,28,-78);g.quadraticCurveTo(40,-72,40,-54);g.quadraticCurveTo(26,-64,16,-52);g.quadraticCurveTo(28,-26,34,-2);g.closePath();fs(LG(-30,-70,30,0),2.2);band(34);break;
+  case 1:brim(68,12);g.beginPath();g.moveTo(-33,-2);g.bezierCurveTo(-36,-36,-14,-48,0,-48);g.bezierCurveTo(16,-48,36,-36,33,-2);g.closePath();fs(LG(-30,-48,30,0),2.2);band(33);
+    g.beginPath();g.moveTo(24,-10);g.bezierCurveTo(36,-26,52,-36,60,-62);g.bezierCurveTo(46,-52,36,-44,22,-30);g.closePath();fs(tr,1.4);g.beginPath();g.moveTo(27,-14);g.quadraticCurveTo(44,-34,56,-58);g.strokeStyle=c2;g.lineWidth=1;g.stroke();break;
+  case 2:brim(56,9);g.beginPath();g.moveTo(-32,-2);g.quadraticCurveTo(-22,-52,0,-96);g.quadraticCurveTo(16,-52,32,-2);g.closePath();fs(LG(-26,-90,26,0),2.2);band(32);
+    g.beginPath();g.arc(0,-34,9,-2.2,2.2,false);g.strokeStyle=OLC;g.lineWidth=5;g.stroke();g.strokeStyle=tr;g.lineWidth=3;g.stroke();star(7,-60,4,tr);break;
+  case 3:brim(60,10);g.beginPath();g.moveTo(-34,-2);g.quadraticCurveTo(-26,-38,-10,-62);g.quadraticCurveTo(0,-84,22,-72);g.quadraticCurveTo(30,-66,30,-54);g.quadraticCurveTo(20,-58,14,-48);g.quadraticCurveTo(28,-24,34,-2);g.closePath();fs(LG(-30,-70,30,0),2.2);band(34);
+    dia(0,-14,7,15,tr==='#f2c84a'?'#9ff0ff':'#cfe9ff');dia(-27,-10,4,9,'#bfeaff');dia(27,-10,4,9,'#bfeaff');break;
+  case 4:brim(58,10);g.beginPath();g.moveTo(-34,-2);g.quadraticCurveTo(-30,-40,-12,-64);g.bezierCurveTo(-2,-90,34,-92,38,-66);g.bezierCurveTo(40,-50,20,-46,18,-58);g.bezierCurveTo(20,-64,28,-64,30,-62);g.bezierCurveTo(26,-76,6,-74,2,-56);g.quadraticCurveTo(22,-30,34,-2);g.closePath();fs(LG(-30,-80,34,0),2.2);band(34);
+    g.beginPath();g.arc(8,-76,3,0,6.3);g.fillStyle='#fff';g.globalAlpha=.8;g.fill();g.globalAlpha=1;break;
+  case 5:brim(60,10);g.beginPath();g.moveTo(-34,-2);g.quadraticCurveTo(-28,-44,-10,-66);g.quadraticCurveTo(-4,-90,-34,-84);g.quadraticCurveTo(-8,-100,6,-64);g.quadraticCurveTo(26,-34,34,-2);g.closePath();fs(LG(-30,-90,30,0),2.2);band(34);
+    star(-4,-38,6,tr);star(12,-22,4.6,tr);star(-18,-20,4,tr);star(-32,-86,5,tr);break;
+  case 6:brim(60,10);g.beginPath();g.moveTo(-36,-2);for(let i=0;i<5;i++){const x0=-36+i*14.4;g.quadraticCurveTo(x0+1,-26-Math.sin(i/4*Math.PI)*22,x0+7,-40-Math.sin((i+.5)/5*Math.PI)*14);g.quadraticCurveTo(x0+13,-28-Math.sin((i+1)/4*Math.PI)*16,x0+14.4,-2)}g.closePath();fs(LG(-34,-56,34,0),2.2);
+    g.strokeStyle=c2;g.globalAlpha=.6;g.lineWidth=1.2;for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(i*4,-4);g.lineTo(i*10,-48);g.stroke()}g.globalAlpha=1;band(35);pearl(0,-50,6);break;
+  default:brim(54,9);g.beginPath();g.moveTo(-26,-2);g.lineTo(-22,-62);g.quadraticCurveTo(0,-86,22,-62);g.lineTo(26,-2);g.closePath();fs(LG(-26,-80,26,0),2.2);band(26);
+    for(let i=0;i<5;i++)pearl(-20+i*10,-2+Math.sin(i/4*Math.PI)*5.5,3.1);pearl(0,-84,5.6)}
+  g.shadowBlur=0;
+  if(orn>=1&&st!==3){dia(st===2||st===7?0:0,-13,5.5,11,'#bfeaff')}
+  if(orn>=2){star(-30,-52,3.4,'#fff');star(32,-40,3,'#fff')}
+  HATC.set(key,cv);return cv}
+function flutHat(c,h,v,W,H){const k=hatKey(h),sp=hatSpr(k.style,k.pi,k.ti,k.orn),sc=H/v.h;c.save();c.translate(-W/2,-H+5);c.scale(sc,sc);c.translate(219,91);c.rotate(.09);c.drawImage(sp,-150,-150,300,200);c.restore()}
 /* Seelenwaffe: die Meisterwaffe im Zeichenstil schwebt neben dem Bildhelden (verschmilzt beide Grafikarten) */
 function soulWeapon(c,h,E,t){if(c.globalAlpha<.35||!h.w)return;const L=h.look||{},M=MET[L.metal]||MET.silver,back=h.w==='schild'||h.w==='bogen'||h.w==='buch',sd=back?-1:1,hid=Math.abs(h.id|0),
     br=Math.min(5,(HEROES[h.id]||h).r),wk=(br>=5?1.55:br>=4?1.35:br>=3?1.2:1.08)*.78,E2=E;
