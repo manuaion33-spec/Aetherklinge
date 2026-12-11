@@ -83,7 +83,7 @@ const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="act
 
 /* Ansichten */
 let view='vMap';
-function show(v){view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!==v;
+function show(v){const chg=view!==v;view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
   const nv=v==='vGear'?'vVil':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
   if(v==='vMap')renderMap();if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vVil')renderVil();
   bgm();updGems()}
@@ -99,7 +99,13 @@ function renderMap(){
   const step=80,H=PER*step+50,xs=i=>50+30*Math.sin(i*.95);
   const path=$('path');path.style.height=H+'px';path.style.setProperty('--pg',`linear-gradient(${T[1]},${T[0]} 60%,#05060c)`);
   const pts=Array.from({length:PER},(_,i)=>`${xs(i)},${i*step+50}`).join(' ');
-  path.innerHTML=`<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#e8c46a88" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
+  const PW=path.clientWidth||340,pts2=Array.from({length:PER},(_,i)=>[xs(i)/100*PW,i*step+50]),PC={hain:'leaf',glut:'ember',flut:'bubble',sturm:'spark',licht:'glint',schatten:'wisp'}[el],RN=rng(mapReg*31+7);
+  const lid=save.team[0],lh=lid!=null&&HEROES[lid]?{...HEROES[lid],ev:(save.owned[lid]||{}).ev||0}:null,ci=Math.min(PER-1,Math.max(0,save.cleared+1-first)),RG=REGIONS[mapReg];
+  const deco=`<img class="mapart" src="${mapArt(el,mapReg,PW,H,pts2)}" alt="">`+Array.from({length:18},(_,i)=>`<i class="mp ${PC}" style="left:${(RN()*100).toFixed(1)}%;top:${(RN()*H)|0}px;animation-delay:-${(RN()*8).toFixed(1)}s;animation-duration:${(5+RN()*5).toFixed(1)}s"></i>`).join('')+
+    `<div class="mcloud" style="top:${H*.2|0}px"></div><div class="mcloud c2" style="top:${H*.62|0}px"></div>`+
+    `<img class="mboss" src="${mapFoeURL(RG[4],el)}" alt="Wächter ${esc(RG[2])}" style="left:${xs(PER-1)+(xs(PER-1)>50?-30:30)}%;top:${(PER-1)*step+50}px">`+
+    (lh&&save.cleared+1>=first&&save.cleared+1<=first+PER-1?`<img class="mlead" src="${portraitURL(lh,true)}" alt="" style="left:${xs(ci)+(xs(ci)>50?-19:19)}%;top:${ci*step+50}px">`:'');
+  path.innerHTML=deco+`<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#e8c46a88" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
     Array.from({length:PER},(_,i)=>{const L=first+i,st=L<=save.cleared?'done':L===save.cleared+1?'cur':'',lock=L>save.cleared+1;
       return`<button class="node ${st} ${L%10===0?'boss':L%10===5?'elite':''}" type="button" data-l="${L}" ${lock?'disabled':''} style="left:${xs(i)}%;top:${i*step+50}px" aria-label="Stufe ${L}">${L}</button>`}).join('');
   const cur=path.querySelector('.node.cur');if(cur)requestAnimationFrame(()=>cur.scrollIntoView({block:'center'}));
@@ -168,7 +174,9 @@ function renderDetail(){
   requestAnimationFrame(()=>$('detail').style.setProperty('--bh',$('dBands').offsetHeight+12+'px'));
 }
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));SFX.tap();renderDetail()});
-$('dBack').addEventListener('click',()=>{$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
+const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
+$('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
+$('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
 $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)equipPick(det,+b.dataset.eq)});
 const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="button" data-a="eq" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt="">
   <span><b>${esc(it.n)}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
@@ -639,7 +647,7 @@ const dcv=$('dcv'),dctx=dcv.getContext('2d');
 function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTransform(d,0,0,d,0,0);
   const g=c.createRadialGradient(W*.62,H*.42,10,W*.62,H*.42,Math.max(W,H)*.8);g.addColorStop(0,E.c);g.addColorStop(.45,E.d);g.addColorStop(1,'#07060e');c.fillStyle=g;c.fillRect(0,0,W,H);
   c.save();c.translate(W*.62,H*.42);c.rotate(time*.08);for(let i=0;i<16;i++){c.rotate(Math.PI/8);c.fillStyle=i%2?'#ffffff10':'#ffffff1c';c.beginPath();c.moveTo(0,0);c.lineTo(-40,-H);c.lineTo(40,-H);c.fill()}c.restore();
-  const bh=$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/165,avail/132)),x=W*.62,y=H-bh-34;
+  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:165),avail/(cln?120:132))),x=W*(cln?.5:.62),y=H-bh-(cln?50:34);
   let ev=detForm??evOf(h.id);
   if(evoFx){evoFx.t+=dt;const t=evoFx.t;ev=t<1.5?evoFx.from:evoFx.to;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
