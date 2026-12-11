@@ -7,12 +7,12 @@ const Music=(()=>{
 
   function ctx(){
     if(ac)return ac;
-    ac=new(window.AudioContext||window.webkitAudioContext)();
+    const AC=window.AudioContext||window.webkitAudioContext;try{ac=new AC({latencyHint:'playback'})}catch(e){ac=new AC()}
     master=ac.createDynamicsCompressor();master.threshold.value=-14;master.ratio.value=4;master.connect(ac.destination);
     musicBus=ac.createGain();musicBus.gain.value=cfg.music?cfg.mv*1.1:0;musicBus.connect(master);
     sfxBus=ac.createGain();sfxBus.gain.value=cfg.sfx?cfg.sv:0;sfxBus.connect(master);
     // Hall
-    rev=ac.createConvolver();const len=ac.sampleRate*2.6,ir=ac.createBuffer(2,len,ac.sampleRate);
+    rev=ac.createConvolver();const len=Math.round(ac.sampleRate*1.8),ir=ac.createBuffer(2,len,ac.sampleRate);
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
     rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.32;rev.connect(rg).connect(musicBus);
     // Echo
@@ -34,8 +34,8 @@ const Music=(()=>{
     if(I.vib){const v=ac.createOscillator(),vg=ac.createGain();v.frequency.value=5.5;vg.gain.value=f*.006;v.connect(vg);v.start(t+.12);v.stop(stop)}
     lp.connect(g);env(g,t,.012,I.vol||.09,.12,.7,end-.02,.12);g.connect(out);const s=ac.createGain();s.gain.value=I.wet??.5;g.connect(s);s.connect(dly);s.connect(rev)}
   function pad(out,fs,t,d,I){const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=I.padCut||1400;
-    for(const f of fs)for(const det of[-9,9])osc('sawtooth',f,t,t+d+.8,det).connect(lp);
-    lp.connect(g);env(g,t,.35,I.padVol||.022,.3,.85,t+d-.2,.6);g.connect(out);g.connect(rev)}
+    fs.forEach((f,i)=>osc('sawtooth',f,t,t+d+.8,i%2?9:-9).connect(lp));
+    lp.connect(g);env(g,t,.35,(I.padVol||.022)*1.6,.3,.85,t+d-.2,.6);g.connect(out);g.connect(rev)}
   function bass(out,f,t,d,I){const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(I.bassCut||900,t);lp.frequency.exponentialRampToValueAtTime(220,t+d);
     osc(I.bassType||'sawtooth',f,t,t+d+.1).connect(lp);osc('sine',f/2,t,t+d+.1).connect(lp);lp.connect(g);env(g,t,.008,I.bassVol||.13,.08,.6,t+d-.03,.05);g.connect(out)}
   function bell(out,f,t,I){const g=ac.createGain();osc('sine',f,t,t+1.4).connect(g);const g2=ac.createGain();g2.gain.value=.35;osc('sine',f*2.01,t,t+.8).connect(g2).connect(g);
@@ -136,9 +136,11 @@ const Music=(()=>{
     cur={name,tr:T[name],out,step:0,t:now+.08};
   }
   let pending='theme';
-  function tick(){if(!cur||cur.dead||!ac)return;const st=60/cur.tr.bpm/4,end=cur.tr.bars.length*16;
-    while(cur.t<ac.currentTime+.15){if(cur.tr.once&&cur.step>=end){cur=null;return}scheduleStep(cur,cur.step,cur.t);cur.step=cur.tr.once?cur.step+1:(cur.step+1)%end;cur.t+=st}}
-  function unlock(){ctx();if(ac.state==='suspended')ac.resume();if(!timer)timer=setInterval(tick,30);if(!cur&&pending&&cfg.music)play(pending)}
+  const AHEAD=.9;
+  function tick(){if(!cur||cur.dead||!ac||ac.state!=='running')return;const st=60/cur.tr.bpm/4,end=cur.tr.bars.length*16,now=ac.currentTime;
+    if(cur.t<now-.02){const miss=Math.ceil((now+.05-cur.t)/st);cur.t+=miss*st;cur.step=cur.tr.once?cur.step+miss:(cur.step+miss)%end}
+    while(cur.t<now+AHEAD){if(cur.tr.once&&cur.step>=end){cur=null;return}scheduleStep(cur,cur.step,cur.t);cur.step=cur.tr.once?cur.step+1:(cur.step+1)%end;cur.t+=st}}
+  function unlock(){ctx();if(ac.state==='suspended')ac.resume();if(!timer)timer=setInterval(tick,90);if(!cur&&pending&&cfg.music)play(pending)}
   ['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,unlock,{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume()});
   function set(k,v){cfg[k]=v;saveCfg();if(!ac)return;const now=ac.currentTime;
