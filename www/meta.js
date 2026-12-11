@@ -253,25 +253,46 @@ async function packSave(){const j=JSON.stringify(save);
   if(window.CompressionStream){try{const z=new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(z).arrayBuffer());
     let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return'AK2'+btoa(b)}catch(e){}}
   return btoa(unescape(encodeURIComponent(j)))}
-async function unpackSave(t){t=String(t||'').replace(/\s+/g,'');const m=t.match(/AK2[A-Za-z0-9+/=_-]+/);const z=!!m;t=z?m[0].slice(3):t;
-  t=t.replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');while(t.length%4)t+='=';const bin=atob(t);
-  if(z){const u=Uint8Array.from(bin,c=>c.charCodeAt(0));const d=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(d).text())}
-  return JSON.parse(decodeURIComponent(escape(bin)))}
+const SAVE_MAX=3e6,UKEY=SKEY+'-undo';
+const saveErr=(code)=>{const e=new Error(code);e.code=code;return e};
+async function unpackSave(t){t=String(t||'');if(!t.trim())throw saveErr('EMPTY');if(t.length>SAVE_MAX)throw saveErr('TOOBIG');
+  t=t.replace(/\s+/g,'');const m=t.match(/AK2[A-Za-z0-9+/=_-]+/);const z=!!m;t=z?m[0].slice(3):t;
+  t=t.replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');if(t.length<40)throw saveErr('TRUNC');while(t.length%4)t+='=';
+  let bin;try{bin=atob(t)}catch(e){throw saveErr('FORMAT')}
+  let txt;
+  if(z){if(!window.DecompressionStream)throw saveErr('NOSUPPORT');
+    try{const u=Uint8Array.from(bin,c=>c.charCodeAt(0));const d=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));txt=await new Response(d).text()}catch(e){throw saveErr('TRUNC')}}
+  else{try{txt=decodeURIComponent(escape(bin))}catch(e){throw saveErr('FORMAT')}}
+  let o;try{o=JSON.parse(txt)}catch(e){throw saveErr('JSON')}
+  if(!o||typeof o!=='object'||Array.isArray(o))throw saveErr('INVALID');return o}
+const SAVE_MSG={EMPTY:'Bitte füge zuerst deinen Code in das untere Feld ein.',TOOBIG:'Der eingefügte Text ist viel zu lang für einen Spielstand-Code. Bitte nur den Code einfügen.',
+  TRUNC:'Der Code ist unvollständig oder beschädigt. Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.',FORMAT:'Das sieht nicht wie ein Spielstand-Code aus. Er besteht nur aus Buchstaben, Ziffern und + / =.',
+  JSON:'Der Code lässt sich nicht lesen (beschädigt). Bitte erneut kopieren und einfügen.',NOSUPPORT:'Dieses Gerät kann den Code nicht entpacken. Bitte „Android System WebView“ aktualisieren oder den Code auf einem neueren Gerät laden.',
+  INVALID:'Der Code enthält keinen gültigen Spielstand (keine Helden oder kein Team).'};
+/* Atomar laden: bei jedem Fehler bleibt der bisherige Stand unverändert, vorher wird eine Rückgängig-Kopie angelegt */
+function applySave(s){const prev=save;let undo=null;try{undo=JSON.stringify(prev)}catch(e){}
+  try{save=s;repairSave();const j=JSON.stringify(save);if(undo){try{localStorage.setItem(UKEY,undo)}catch(e){}}
+    localStorage.setItem(SKEY,j);try{localStorage.setItem(BKEY,j)}catch(e){}try{localStorage.removeItem(IKEY)}catch(e){}
+    mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));return true}
+  catch(e){save=prev;throw e}}
 async function openSaveCode(){store();let code='';try{code=await packSave()}catch(e){code=btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
   modal(`<h2>Spielstand-Code</h2><p class="sub">Tippe auf „Kopieren“ und speichere den Code, z.&nbsp;B. in einer Notiz oder als Nachricht an dich selbst. Auf einem anderen Gerät fügst du ihn unten ein. (${code.length} Zeichen · Build ${window.AE_BUILD||'Web'})</p>
     <textarea id="scOut" class="code" readonly>${code}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
     <textarea id="scIn" class="code" placeholder="Code hier einfügen …"></textarea>
-    <div class="acts"><button class="btn sm alt" data-a="paste" type="button">Einfügen</button><button class="btn alt" data-a="load" type="button">Code laden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    <div class="acts"><button class="btn sm alt" data-a="paste" type="button">Einfügen</button><button class="btn alt" data-a="load" type="button">Code laden</button>${(()=>{try{return localStorage.getItem(UKEY)?'<button class="btn sm alt" data-a="undo" type="button">Vorherigen Stand wiederherstellen</button>':''}catch(e){return''}})()}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {copy:b=>{const t=$('scOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
        const done=()=>b.textContent='Kopiert!';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done,()=>{ok?done():b.textContent='Bitte markieren & kopieren'});else ok?done():b.textContent='Bitte markieren & kopieren'},
+     undo:()=>{let p=null;try{p=JSON.parse(localStorage.getItem(UKEY))}catch(e){}
+       if(!validSave(p)){info('Nicht möglich','Der vorherige Stand ist nicht mehr lesbar.');return}
+       try{applySave(p);try{localStorage.removeItem(UKEY)}catch(e){}closeModal();show('vHome');info('Wiederhergestellt ✔','Der vorherige Spielstand ist wieder aktiv (Stufe '+save.cleared+').')}catch(e){info('Nicht möglich','Dein jetziger Stand blieb unverändert.')}},
      paste:async()=>{try{const t=await navigator.clipboard.readText();if(t)$('scIn').value=t}catch(e){info('Einfügen','Bitte lange in das Feld tippen und „Einfügen“ wählen.')}},
-     load:async()=>{const raw=$('scIn').value;let s=null;try{s=await unpackSave(raw)}catch(e){s=null}
-       if(!validSave(s)){info('Ungültiger Code',raw.trim().length<50?'Bitte füge zuerst deinen Code in das untere Feld ein.':'Der Code konnte nicht gelesen werden. Er ist vermutlich unvollständig (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen). Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.');return}
+     load:async()=>{const raw=$('scIn').value;let s=null,code='TRUNC';try{s=await unpackSave(raw)}catch(e){code=e&&e.code||'TRUNC';s=null}
+       if(s&&!validSave(s)){code='INVALID';s=null}
+       if(!s){info('Ungültiger Code',(SAVE_MSG[code]||SAVE_MSG.TRUNC)+(code==='TRUNC'?' (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen)':''));return}
        modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
-         {y:()=>{try{save=s;repairSave();const j=JSON.stringify(save);localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j);try{localStorage.removeItem(IKEY)}catch(e){}
-           mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));closeModal();show('vHome');
-           info('Spielstand geladen ✔','Stufe '+save.cleared+' · '+Object.keys(save.owned).length+' Helden · '+fmt(save.gems)+' Juwelen. Viel Spaß!')}
-         catch(e){info('Fehler beim Laden',String(e&&e.message||e))}}})}})}
+         {y:()=>{try{applySave(s);closeModal();show('vHome');
+           info('Spielstand geladen ✔','Stufe '+save.cleared+' · '+Object.keys(save.owned).length+' Helden · '+fmt(save.gems)+' Juwelen. Viel Spaß! Den vorherigen Stand findest du unter „Spielstand sichern“ → „Vorherigen Stand wiederherstellen“.')}
+         catch(e){info('Laden nicht möglich','Dein bisheriger Spielstand blieb unverändert. '+(e&&e.name==='QuotaExceededError'?'Der Speicher des Geräts ist voll.':'Grund: '+esc(String(e&&e.message||e))))}}})}})}
 
 /* Sternenstaub-Laden */
 function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
@@ -657,9 +678,14 @@ const ico=(e,cls)=>ICOP[e]?`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-
 const PFRes=()=>Math.min([1.75,1.35,1][save.opt.q|0]*RS,window.devicePixelRatio||1);
 function perfStats(){const n=PF.n;if(!n)return{fps:0,ms:'0',p95:'0',max:'0'};const a=Array.from(PF.ring.slice(0,n)).sort((x,y)=>x-y),avg=a.reduce((s,x)=>s+x,0)/n;
   return{fps:Math.round(1/avg),ms:(avg*1000).toFixed(1),p95:(a[Math.floor(n*.95)]*1000).toFixed(0),max:(a[n-1]*1000).toFixed(0)}}
-(function(){const el=document.createElement('div');el.id='perfHud';el.hidden=true;document.body.appendChild(el);
+function perfMin(){const now=performance.now();return PF.st.filter(t=>now-t<60000).length}
+function perfAgo(){if(!PF.sp.length)return'–';const s=Math.round((performance.now()-PF.sp[PF.sp.length-1].at)/1000);return s<90?s+' s':Math.round(s/60)+' min'}
+function heapTxt(){const m=performance.memory;if(!m||!Number.isFinite(m.usedJSHeapSize)||m.usedJSHeapSize<=0)return'–';return Math.round(m.usedJSHeapSize/1048576)+' MB'+(Number.isFinite(m.jsHeapSizeLimit)&&m.jsHeapSizeLimit>0?' / '+Math.round(m.jsHeapSizeLimit/1048576):'')}
+(function(){const el=document.createElement('div');el.id='perfHud';el.hidden=true;const tx=document.createElement('div'),gr=document.createElement('canvas');gr.width=120;gr.height=30;gr.className='pfg';el.appendChild(tx);el.appendChild(gr);document.body.appendChild(el);
   setInterval(()=>{if(!save.opt.pf){el.hidden=true;return}el.hidden=false;const s=perfStats();
-    el.textContent=`${s.fps} fps · ${s.ms} ms (p95 ${s.p95})\n${['Hoch','Mittel','Sparsam'][save.opt.q|0]} · ${PFRes().toFixed(2)}x${save.opt.rs===1?' fest':' auto'}${FXSLOT>0?' · Effekte '+Math.round(1/FXSLOT)+'/s':''}`},500)})();
+    tx.textContent=`${s.fps} fps · ${s.ms} ms (p95 ${s.p95})\n${['Hoch','Mittel','Sparsam'][save.opt.q|0]} · ${PFRes().toFixed(2)}x${save.opt.rs===1?' fest':' auto'}${FXSLOT>0?' · Effekte '+Math.round(1/FXSLOT)+'/s':''}\nRuckler >50 ms: ${PF.s50} (>100: ${PF.s100}) · ${perfMin()}/min · zuletzt ${perfAgo()}\nSpitze ${Math.round(PF.smax*1000)} ms · Heap ${heapTxt()}${typeof guardInfo==='function'?' · Cache '+guardInfo().mb+' MB':''}`;
+    const g=gr.getContext('2d');g.clearRect(0,0,120,30);g.fillStyle='#ffffff22';g.fillRect(0,30-Math.round(16.7/60*30),120,1);
+    const n=Math.min(120,PF.n);for(let k=0;k<n;k++){const v=PF.ring[(PF.i-n+k+240)%240]*1000,h=Math.max(1,Math.min(30,Math.round(v/60*30)));g.fillStyle=v>100?'#ff3a3a':v>50?'#ff9a3a':v>33?'#ffe03a':'#7dffa0';g.fillRect(120-n+k,30-h,1,h)}},500)})();
 function perfReport(){const s=perfStats(),L=[];
   L.push('Aetherklingen Leistungsbericht','Version: Build '+(window.AE_BUILD||'Web'),'Gerät: '+navigator.userAgent,
     `Bildschirm: ${innerWidth}x${innerHeight} · Pixeldichte ${window.devicePixelRatio||1} · Kerne ${navigator.hardwareConcurrency||'?'} · RAM ${navigator.deviceMemory||'?'} GB`,
@@ -667,13 +693,16 @@ function perfReport(){const s=perfStats(),L=[];
     `Letzte ${PF.n} Bilder: ${s.fps} fps · Ø ${s.ms} ms · p95 ${s.p95} ms · max ${s.max} ms`,'Nach Bildschirm:');
   for(const [k,o] of Object.entries(PF.v))L.push(`  ${k}: ${o.n} Bilder · Ø ${(o.s/o.n*1000).toFixed(1)} ms · max ${(o.m*1000).toFixed(0)} ms · >33 ms: ${Math.round(o.a/o.n*100)} % · >50 ms: ${Math.round(o.b/o.n*100)} %`);
   L.push(`Auflösungs-Anpassungen: ${PF.chg} · Effekt-Zwischenspeicher aktiv in ${PF.fxOn} Bildern`);
+  L.push(`Ruckler seit Start (${Math.round((performance.now()-PF.t0)/1000)} s): >50 ms: ${PF.s50} · >100 ms: ${PF.s100} · schlimmste Spitze ${Math.round(PF.smax*1000)} ms · letzte Minute: ${perfMin()}`);
+  if(PF.sp.length){L.push('Letzte Ruckler:');for(const q of PF.sp.slice().reverse())L.push(`  vor ${Math.round((performance.now()-q.at)/1000)} s: ${Math.round(q.ms)} ms · ${q.v}${q.ph?' · '+q.ph:''} · Grafik ${['Hoch','Mittel','Sparsam'][q.q]} · Auflösung ${q.rs.toFixed(2)}${q.fx?' · Effekt-Zwischenspeicher':''}`)}
+  L.push(`Speicher: Heap ${heapTxt()}`);if(typeof guardReport==='function')L.push(...guardReport());
   if(save.opt.bench)L.push(`Gerätetest: ${save.opt.bench.ms.toFixed(1)} ms pro Bild → ${['Hoch','Mittel','Sparsam'][save.opt.bench.q]}`);
   return L.join('\n')}
 function openPerf(){const txt=perfReport();
   modal(`<h2>Leistungsbericht</h2><p class="sub">Spiele zuerst ein paar Kämpfe (am besten mit Tempo 2× und Auto), dann „Kopieren“ und den Text an mich schicken.</p>
-    <textarea id="pfOut" class="code" readonly style="height:210px;font-size:11px">${esc(txt)}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
+    <textarea id="pfOut" class="code" readonly style="height:210px;font-size:11px">${esc(txt)}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button><button class="btn sm alt" data-a="reset" type="button">Zähler zurücksetzen</button></div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {copy:b=>{const t=$('pfOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
+    {reset:()=>{PF.s50=0;PF.s100=0;PF.smax=0;PF.sp=[];PF.st=[];PF.t0=performance.now();openPerf()},copy:b=>{const t=$('pfOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
       const done=()=>b.textContent='Kopiert!';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{ok?done():b.textContent='Bitte markieren & kopieren'});else ok?done():b.textContent='Bitte markieren & kopieren'}})}
 function runBench(manual){return new Promise(res=>{if(window.__benchOn||HIMG_OK!==6)return res(null);window.__benchOn=1;
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:90;background:#06050f;display:flex;align-items:center;justify-content:center;color:#ffe9a8;font:800 16px Nunito,sans-serif';

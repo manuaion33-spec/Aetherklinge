@@ -24,6 +24,14 @@ const IKEY=SKEY+'-imp';
 if(!save)save=fresh();
 /* reparieren: ungültige Werte und Team-Einträge */
 function repairSave(){
+if(!save||typeof save!=='object'||Array.isArray(save))save=fresh();
+{const d=DEF();for(const k in d){const dv=d[k],v=save[k];if(v==null)continue;if(typeof dv!==typeof v||Array.isArray(dv)!==Array.isArray(v))save[k]=d[k]}}
+if(!save.owned||typeof save.owned!=='object'||Array.isArray(save.owned))save.owned={};
+for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!=='object'||Array.isArray(o)){delete save.owned[id];continue}
+  o.lv=Math.max(1,Math.min(999,Number.isFinite(o.lv)?Math.floor(o.lv):1));if(!Number.isFinite(o.xp)||o.xp<0)o.xp=0;o.aw=Math.max(0,Math.min(5,Number.isFinite(o.aw)?Math.floor(o.aw):0));
+  if(o.ev!=null)o.ev=Math.max(0,Math.min(14,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
+if(!Array.isArray(save.team))save.team=[];
+if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
 for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
 save.cleared=Math.min(save.cleared,MAXST);
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
@@ -33,7 +41,11 @@ if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
 {const d=DEF();for(const k in d)if(save[k]==null)save[k]=d[k];for(const e of ELS)save.ess[e]=save.ess[e]||0;for(const id in save.owned)save.dex[id]=1}
 }
 repairSave();
-let storeN=0,noStore=false;const store=()=>{if(noStore)return;try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);if(++storeN%15===0)localStorage.setItem(BKEY,j)}catch(e){}};
+let storeN=0,noStore=false,storeFail=0,storeWarned=false;
+const store=()=>{if(noStore)return;let j;try{j=JSON.stringify(save)}catch(e){storeFailed(e);return}
+  try{localStorage.setItem(SKEY,j);storeFail=0;if(++storeN%15===0)localStorage.setItem(BKEY,j)}
+  catch(e){try{localStorage.removeItem(BKEY);localStorage.removeItem(SKEY+'-undo');localStorage.setItem(SKEY,j);storeFail=0}catch(e2){storeFailed(e2)}}};
+function storeFailed(e){storeFail++;if(storeFail>=2&&!storeWarned){storeWarned=true;setTimeout(()=>{try{info('Speichern nicht möglich','Der Speicher des Geräts ist voll oder gesperrt'+(e&&e.name?' ('+esc(e.name)+')':'')+'. Dein Fortschritt wird gerade nicht gesichert. Tippe in den Einstellungen auf „Spielstand sichern“ und speichere den Code, bevor du die App schließt.')}catch(x){}},300)}}
 window.addEventListener('pagehide',()=>{if(noStore)return;try{localStorage.setItem(BKEY,JSON.stringify(save))}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -84,9 +96,9 @@ const SFX={hit:()=>tone(180,.12,'square',.05,70),crit:()=>{tone(520,.1,'square',
 $('mute').addEventListener('click',()=>{const c=Music.cfg;
   modal(`<h2>Einstellungen</h2><p class="sub">Eigene Musik für Karte, Dorf, Kampf, Bosse, Story und Beschwörung.${window.AE_BUILD?` · App-Version: Build ${window.AE_BUILD}`:''}</p><div class="opts">
     <label class="opt"><span>Musik</span><input type="checkbox" id="oM" ${c.music?'checked':''}></label>
-    <label class="opt"><span>Lautstärke Musik</span><input type="range" id="oMV" min="0" max="1" step="0.05" value="${c.mv}"></label>
+    <label class="opt"><span>Lautstärke Musik <b class="vp" id="oMVp">${Math.round(c.mv*100)} %</b></span><input type="range" id="oMV" min="0" max="1" step="0.05" value="${c.mv}"></label>
     <label class="opt"><span>Soundeffekte</span><input type="checkbox" id="oS" ${c.sfx?'checked':''}></label>
-    <label class="opt"><span>Lautstärke Effekte</span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
+    <label class="opt"><span>Lautstärke Effekte <b class="vp" id="oSVp">${Math.round(c.sv*100)} %</b></span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
     <label class="opt"><span>Heldengrafik</span><select id="oHG">${['Klassisch (gezeichnet)','Illustration'].map((n,i)=>`<option value="${i}" ${(save.opt.hg==null?0:save.opt.hg|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Helden-Politur</span><select id="oPol">${['Aus','Dezent','Kräftig'].map((n,i)=>`<option value="${i}" ${(save.opt.pol==null?1:save.opt.pol|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Grafik</span><select id="oQ">${['Hoch','Mittel','Sparsam'].map((n,i)=>`<option value="${i}" ${(save.opt.q|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -98,7 +110,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn alt" data-a="perf" type="button">Leistungsbericht</button><button class="btn alt" data-a="bench" type="button">Gerät testen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{perf:()=>openPerf(),bench:()=>{closeModal();runBench(true)},code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
   $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
-  $('oMV').addEventListener('input',e=>Music.set('mv',+e.target.value));$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);SFX.tap()})});
+  $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 function bgm(){if(story)return;let m='theme';
   if(view==='vBattle'&&sd)m=sd.music&&sd.music!=='dungeon'?sd.music:sd.kind==='arena'?'arena':sd.kind==='tower'?'tower':sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vMap'||view==='vAdv')m='map';else if(view==='vVil'||view==='vGear')m='village';else if(view==='vHome')m='home';
   Music.want(m)}
@@ -930,9 +942,11 @@ $('chron').addEventListener('click',()=>{const seen=CHAPTERS.filter(([k])=>save.
 /* Schleife */
 let last=performance.now();
 const perf={t:0,n:0,slow:0};
-const PF={ring:new Float32Array(240),i:0,n:0,ema:.0167,v:{},win:0,wsum:0,ok:0,cool:0,chg:0,fxOn:0};
+const PF={ring:new Float32Array(240),i:0,n:0,ema:.0167,v:{},win:0,wsum:0,ok:0,cool:0,chg:0,fxOn:0,s50:0,s100:0,smax:0,sp:[],st:[],t0:performance.now()};
 function perfTick(raw){if(document.hidden||raw>.5||raw<=0)return;
   PF.ring[PF.i]=raw;PF.i=(PF.i+1)%240;PF.n=Math.min(240,PF.n+1);PF.ema+=(raw-PF.ema)*.08;
+  if(raw>.05){PF.s50++;if(raw>.1)PF.s100++;if(raw>PF.smax)PF.smax=raw;const at=performance.now();PF.st.push(at);if(PF.st.length>400)PF.st.splice(0,200);
+    PF.sp.push({at,ms:raw*1000,v:view+(story?'+story':det?'+held':''),ph:typeof phase!=='undefined'?phase:'',fx:FXSLOT>0?1:0,rs:RS,q:save.opt.q|0});if(PF.sp.length>12)PF.sp.shift()}
   const k=view+(story?'+story':det?'+held':''),o=PF.v[k]||(PF.v[k]={n:0,s:0,m:0,a:0,b:0});o.n++;o.s+=raw;if(raw>o.m)o.m=raw;if(raw>.033)o.a++;if(raw>.05)o.b++;
   if(view==='vBattle'||det){PF.win++;PF.wsum+=raw;if(PF.cool>0)PF.cool--;
     if(PF.win>=40){const avg=PF.wsum/PF.win;PF.win=0;PF.wsum=0;

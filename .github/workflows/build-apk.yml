@@ -2,7 +2,7 @@ name: APK bauen
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'patch/**']
   workflow_dispatch:
 
 permissions:
@@ -45,8 +45,9 @@ jobs:
       - name: Als Download veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Aetherklingen ${{ github.run_number }}
+          tag_name: ${{ github.ref_name == 'main' && format('v1.0.{0}', github.run_number) || format('test-{0}-b{1}', replace(github.ref_name, '/', '-'), github.run_number) }}
+          name: ${{ github.ref_name == 'main' && format('Aetherklingen {0}', github.run_number) || format('TEST {0} (Build {1})', github.ref_name, github.run_number) }}
           body_path: notes.md
           files: Aetherklingen.apk
-          make_latest: true
+          prerelease: ${{ github.ref_name != 'main' }}
+          make_latest: ${{ github.ref_name == 'main' }}
