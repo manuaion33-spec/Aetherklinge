@@ -299,6 +299,8 @@ function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tip
     else if(heroes.some(h=>h.gauge>=100&&!h.dead&&!h.acted)&&!T.art)tip('art','Die Kunstleiste ist voll! Tippe auf „KUNST“, um die Spezialfähigkeit dieses Helden einzusetzen.',()=>document.querySelector('.card.ready .art'));
     else if(T.tap&&wave>=1&&!T.target)tip('target','Tippe einen Gegner an, um ihn als Ziel zu wählen. Elemente: Glut › Hain › Sturm › Flut › Glut, Licht und Schatten treffen einander hart. Ein Treffer auf die Schwäche macht 1,5-fachen Schaden.',null);
     else if(foes.some(f=>f.intent)&&!T.intent&&(T.tap||save.cleared>10))tip('intent','Neu: Über jedem Gegner siehst du, was er als Nächstes vorhat. ⚔ Angriff (mit Ziel), 💢 Wutschlag, 🛡 Abwehr (nimmt nur halben Schaden), ⚠ lädt Spezialangriff, ✦ Boss-Fähigkeit. Ein rotes Fadenkreuz zeigt, welcher Held bedroht ist.',null);
+    else if(foes.some(f=>f.cdM&&!f.dead)&&!T.guard&&(T.tap||save.cleared>10))tip('guard','Bosse zählen herunter: ☄ 3, ☄ 2 … und bei ⚠ VERHEERUNG treffen sie das ganze Team. Wische eine Heldenkarte nach unten, dann wehrt der Held ab: halber Schaden, seltener Statuseffekte und die Kunstleiste lädt schneller.','#party');
+    else if(heroes.some(h=>h.gauge>=200&&!h.dead&&!h.acted)&&!T.master)tip('master','Ab 5★ lädt die Kunstleiste doppelt! Bei 200 % wird aus KUNST die MEISTERKUNST: 1,6-fache Wirkung und 2 Runden mehr Angriff und Krit für das ganze Team.',()=>document.querySelector('.card.master .art'));
     else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')}}
 setInterval(tutCheck,700);window.addEventListener('resize',placeTip);
 
@@ -364,14 +366,14 @@ function talPick(h){const o=save.owned[h.id],cur=getTal(o.tal),list=save.tals.fi
     <div class="ilist">${list.map(t=>{const ow=talOwner(t.u);return`<button class="irow" type="button" data-a="eq" data-u="${t.u}" style="--rc:${RAR[t.r].c}"><i class="tic">${TAL[t.e].ic}</i><span><b>${TAL[t.e].n} ${stars(t.r)}</b><small>${TAL[t.e].s(t.v)}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`}).join('')||'<p class="sub">Noch keine freien Talismane. Wächter-Bosse lassen sie fallen, und in Broms Schmiede kannst du welche fertigen.</p>'}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {off:()=>{o.tal=null;store();closeModal();renderDetail()},eq:b=>{const u=+b.dataset.u,ow=talOwner(u);if(ow!=null)save.owned[ow].tal=null;o.tal=u;store();closeModal();renderDetail()}})}
-function detExtra(h){const o=save.owned[h.id],er=effR(h);let x='';if(er>=7)x+=`<button class="go sp" type="button" data-d="sp">Seelenpfad · ${o.sp||0} SP</button>`;
+function detExtra(h){const o=save.owned[h.id],er=effR(h);let x='';x+=`<button class="go lorebtn" type="button" data-d="lore">📜 Legende ${Math.max(1,er-h.r+1)}/${maxTop(h.r)-h.r+1}${loreNew(h)?' <em>neu</em>':''}</button>`;if(er>=7)x+=`<button class="go sp" type="button" data-d="sp">Seelenpfad · ${o.sp||0} SP</button>`;
   const tc=(save.bag.tHP||0)+(save.bag.tATK||0)+(save.bag.tDEF||0);if(tc)x+=`<button class="go" type="button" data-d="imp">❤ Tränke (${tc})</button>`;
   if(save.bag.kris>0&&o.lv<maxLv(h))x+=`<button class="go" type="button" data-d="kris">💠 Kristall (${save.bag.kris})</button>`;if(er>=10){const pt=o.path&&PATHS[o.path];x+=`<button class="go path" type="button" data-d="path" style="--pc:${pt?pt.c:'#ffe08a'}">${pt?'🌌 '+pt.t:'🌌 Evolutions-Pfad wählen'}</button>`}if(er<MAXR)x+=`<button class="go sf${o.lv>=maxLv(h)?' rdy':''}" type="button" data-d="sf">⭐ Sternenfusion</button>`;return x}
 const a2On=h=>effR(h)>=6&&!!save.owned[h.id].a2;
 function a2Tog(h){if(effR(h)<6)return'';const o=save.owned[h.id];return`<span class="a2t" title="Kunstwahl"><button type="button" data-a2="0" class="${o.a2?'':'on'}" aria-label="Kunst I">I</button><button type="button" data-a2="1" class="${o.a2?'on':''}" aria-label="Kunst II: ${art2(h.art).n}">II</button></span>`}
 $('dBands').addEventListener('click',e=>{const b=e.target.closest('[data-a2]');if(!b||!det)return;save.owned[det.id].a2=b.dataset.a2==='1';store();SFX.tap();renderDetail()});
 $('dSide').addEventListener('click',e=>{if(e.target.closest('[data-tal]')&&det)talPick(det)});
-$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='path')openPath(det);else if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
+$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='lore')openLore(det);else if(d==='path')openPath(det);else if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
 function openSP(h){const o=save.owned[h.id];o.sn=o.sn||{};const sp=o.sp||0;
   modal(`<h2>Seelenpfad</h2><p class="sub">${esc(h.name)} · <b style="color:#fff">${sp}</b> Seelenpunkte. Helden mit 7★ verdienen Punkte mit jedem Sieg im Team (Boss 2, Wächter 3).</p>
     <div class="ilist">${SPN.map(N=>{const n=o.sn[N.k]||0,mx=N.c.length,c=N.c[n];return`<div class="arow"><i>${'◆'.repeat(n)}${'◇'.repeat(mx-n)}</i><span><b>${N.n} <em>${n}/${mx}</em></b><small>${N.d} pro Stufe · jetzt +${N.k==='crit'?n*2:N.k==='art'?n*6:N.k==='gauge'?n*5:n*4} %</small></span><button class="btn sm" type="button" data-a="buy" data-k="${N.k}" ${n>=mx||sp<c?'disabled':''}>${n>=mx?'Max.':c+' SP'}</button></div>`}).join('')}</div>
@@ -476,6 +478,93 @@ function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=
     pedestal(c,x,y,(i===0?52:46)*s*1.25,id!=null?ELEM[HEROES[id].el].c:'#6a6a8a',time,on);
     if(id!=null){c.save();drawHero(c,{...fm(HEROES[id]),i},x,y,s*(i===0?.86:.78),time+i*.7);c.restore()}
     else{c.fillStyle='#ffffff40';c.font=`900 ${34*s}px Nunito`;c.textAlign='center';c.fillText('+',x,y-12*s)}}}
+/* Heldenlegenden: fortlaufende Lebensgeschichte pro Entwicklungsstufe */
+const LORE={
+ origin:[
+  '{N} wuchs in {R} auf, wo das Element {E} in jedem Stein und jedem Atemzug liegt. Als Kind fand {N} eine zerbrochene Klinge im Geröll – und der Gedanke an den Kampf ließ {N} nie wieder los.',
+  'In {R} erzählt man sich, {N} sei in der Nacht geboren, in der {G}, {GT}, zum ersten Mal über das Land wachte. Ob es stimmt, weiß niemand. Doch Furcht hat {N} nie gekannt.',
+  '{N} zog einst als Laufbote mit einer Karawane durch die Regionen. Ein Überfall in {R} änderte alles: Mit einer geliehenen Waffe hielt {N} die Angreifer auf, bis Hilfe kam.',
+  'Die Ältesten von {R} vertrauten {N} die heilige Waffe ihres Dorfes an, obwohl andere älter und stärker waren. „Die Waffe wählt, nicht wir“, sagten sie nur.',
+  '{N} kam als Waise nach {R} und lernte bei {M}, das Element {E} zu lenken. Die ersten Versuche endeten in Asche, Pfützen und zersplittertem Holz – aufgegeben hat {N} trotzdem nie.',
+  'Niemand kennt {N2} wahre Herkunft. Eines Morgens stand {N} am Tor von {R} – die Waffe auf dem Rücken, eine Narbe im Gesicht, über die nie gesprochen wird.'],
+ grow:[
+  'Die ersten Aufträge führten {N} durch die Grenzlande. Jeder Kampf schärfte den Blick, und bald sprachen die Händler den Namen {N} mit Respekt aus.',
+  '{M} schickte {N} auf die Pilgerreise zu den sechs Elementschreinen. Am Schrein von {R} hörte {N} zum ersten Mal das leise Singen des Aethers.',
+  'Bei einem Turnier in der Himmelsbastion unterlag {N} nur knapp gegen {F}. Seitdem trainiert {N} jeden Morgen vor Sonnenaufgang – mit dem Namen {F} im Kopf.',
+  'In einer Sturmnacht verteidigte {N} eine Herberge gegen eine Horde Schattenwesen. Am Morgen lag die Waffe gesprungen im Schlamm, aber alle Gäste lebten.',
+  '{N} begann, die Splitter des zerbrochenen Himmels zu sammeln, die über das Land verstreut liegen. Jeder einzelne flüstert von einer Zeit, bevor der Himmel brach.',
+  'Der Ruf von {N} drang bis über die Grenzen von {R} hinaus. Junge Kämpfer folgten {N} wie einem Banner, auch wenn {N} das nie gewollt hatte.'],
+ trial:[
+  'In den Ruinen von {R} kreuzten sich die Wege von {N} und {P}. Aus einem Streit um denselben Splitter wurde ein Bund – {B}, so nennt man die beiden seither.',
+  '{N} wurde zur Aetherprüfung gerufen, die nur wenige bestehen. Drei Tage stand {N} im Kreis der Elemente und trat mit leuchtenden Augen wieder heraus. Draußen wartete {P}.',
+  'Als {G} vom Splitter vergiftet wurde, gehörte {N} zu den Ersten, die das Unheil spürten. Gemeinsam mit {P} schwor {N}, den Wächter zu retten, nicht zu töten.',
+  'Ilara prüfte {N2} Aether mit einem einzigen Blick. „Du trägst mehr in dir, als du ahnst.“ Am selben Abend nahm die Splitterwacht {N} auf – und stellte {P} an {N2} Seite.'],
+ arcs:{
+  aufstieg:{n:'Aufstieg',t:['Die Belagerung','Die Wahl','Der reine Schlag','Das Lied'],x:[
+   'Ein Heer aus Leerenwesen fiel über {R} her. {N} hielt mit einer Handvoll Getreuer den Pass – sieben Tage lang, bis die Verstärkung kam.',
+   'Die Fürsten der Regionen boten {N} Land und Titel an. {N} lehnte ab und bat nur um eines: dass die Schreine wieder Tag und Nacht brennen.',
+   'Im Kampf gegen {G} erkannte {N}, dass der Wächter nur ein Gefangener des Splitters war. Mit einem einzigen, reinen Schlag durchtrennte {N} den Fluch – nicht das Herz.',
+   'Seitdem singen die Barden von {N}, und die Kinder in {R} tragen hölzerne Waffen nach {N2} Vorbild. {N} lacht darüber – und trainiert weiter.']},
+  verrat:{n:'Verrat',t:['Der Verrat','Allein','Wiedersehen','Wachsam'],x:[
+   '{F}, ein Weggefährte aus alten Tagen, verriet das Lager der Splitterwacht an Morvaths Herolde. In dieser Nacht verlor {N} fast alles.',
+   'Verwundet und allein irrte {N} durch {R}. Nur {P} glaubte noch an {N}, folgte der Blutspur und verband die Wunden.',
+   'Als {N} und {F} sich wieder gegenüberstanden, zitterte die Klinge kein einziges Mal. Doch {N} ließ {F} am Leben: „Lebe mit dem, was du getan hast.“',
+   'Aus dem Schmerz wurde Wachsamkeit. {N} prüft heute jeden neuen Verbündeten – und vertraut trotzdem. Das, sagt {P}, sei die eigentliche Stärke.']},
+  opfer:{n:'Opfer',t:['Die Flut','Abschied','Das Opfer','Rückkehr'],x:[
+   'Eine Aetherflut drohte {R} zu verschlingen. Die Gelehrten sagten: Nur wer das eigene Licht hergibt, kann sie aufhalten.',
+   '{N} verabschiedete sich von {P}, ohne zu sagen, wohin der Weg führte. Nur die Waffe blieb als Pfand zurück.',
+   'Im Herzen der Flut gab {N} den eigenen Aether frei. Das Land wurde gerettet – und {N} galt als verloren.',
+   'Doch {P} gab nicht auf. Aus Splittern, Gebeten und der zurückgelassenen Waffe rief {P} {N} zurück. Seitdem schimmert {N2} Haut wie Sternenstaub.']},
+  fall:{n:'Verderbnis',t:['Der Splitter','Die Stimme','Der Fall','Die Narbe'],x:[
+   'Ein Splitter des zerbrochenen Himmels bohrte sich in {N2} Schulter. Anfangs schenkte er nur Kraft – mehr, als je ein Training gegeben hatte.',
+   'Die Stimme im Splitter wurde lauter. {N} begann, Verbündete zu meiden, und {P} sah mit Sorge, wie dunkel {N2} Blick geworden war.',
+   'In {R} wandte sich {N} gegen die eigene Wacht. Erst als sich {P} ungeschützt vor die Klinge stellte, hielt {N} inne – und riss den Splitter selbst heraus.',
+   'Die Narbe leuchtet bis heute. {N} trägt sie als Mahnung: Macht, die man nicht versteht, versteht am Ende einen selbst.']},
+  erloesung:{n:'Erlösung',t:['Söldnerjahre','Die Flucht','Vor dem Tor','Vergebung'],x:[
+   'Früher diente {N} als Söldner Morvaths Herolden und fragte nie, wessen Dörfer brannten. Bis {N} in {R} ein Kind aus den Trümmern zog.',
+   '{N} desertierte und wurde von beiden Seiten gejagt. Nur {P} glaubte an die Reue in {N2} Stimme.',
+   'Vor dem Tor von {G} stellte sich {N} den alten Kameraden entgegen. Keiner von ihnen hatte {N} je für etwas anderes kämpfen sehen als für Gold.',
+   'Die Leute von {R} haben {N} längst vergeben. {N} selbst hat es noch nicht – und kämpft jeden Tag, um es zu verdienen.']},
+  rache:{n:'Rache',t:['Asche','Die Jagd','Das Gesicht','Gerechtigkeit'],x:[
+   'Morvaths Schattenheer brannte {N2} Heimat in {R} nieder. Aus der Asche hob {N} nur die alte Waffe der Familie.',
+   'Jahrelang jagte {N} die Heerführer der Schatten, einen nach dem anderen. {P} folgte, um zu verhindern, dass {N} selbst zum Schatten wird.',
+   'Als der letzte Heerführer vor {N} kniete, erkannte {N} das Gesicht: {F}, verzaubert und ohne eigenen Willen. Die Klinge sank.',
+   'Statt Rache wählte {N} Gerechtigkeit und brachte {F} zu den Heilern der Splitterwacht. Der Hass ist fort. Geblieben ist ein Ziel: Morvath selbst.']}},
+ legend:'Mit der zehnten Stufe wurde {N} zur Legende. Die Splitter antworten nun auf {N2} Ruf, und an einem Scheideweg aus Licht, Chaos, Elementen und Zeit wartet die Entscheidung, wer {N} am Ende sein wird.',
+ path:{licht:'{N} wählte den Pfad des Lichts. Aus der Morgenröte wuchsen Flügel aus Polarlicht – als Aurora-Seraph ist {N} der Schild aller, die nicht mehr kämpfen können.',
+  chaos:'{N} wählte den Pfad des Chaos und trank aus der Leere selbst. Die Dunkelheit gehorcht nun – noch. Als Leeren-Herrscher kämpft {N} mit den Waffen des Feindes gegen den Feind.',
+  elem:'{N} wählte den Pfad der Elemente und trat in den Kreis der Urkräfte. Als Welten-Kaiser trägt {N} Glut, Flut, Hain und Sturm wie Juwelen in einer Krone.',
+  zeit:'{N} wählte den Pfad der Zeit. Im Turm der Astraluhr lernte {N}, Augenblicke zu dehnen – der Astral-Chronist sieht jeden Schlag, bevor er fällt.'},
+ high:{11:['Sternenbund','Der Kosmos öffnete sich für {N}. Zwischen Nebeln und kreisenden Welten fand {N} den Namen {P} in die Sternbilder geschrieben – ein Bund, der Zeitalter überdauert.'],
+  12:['Heilige Geometrie','Heilige Muster umgeben {N} nun wie eine zweite Rüstung. In den Mandalas des Himmels liest {N} die Geschichte von {G} und versteht endlich, warum die Wächter einst fielen.'],
+  13:['Jenseits der Zeit','Für {N} gibt es keinen Anfang und kein Ende mehr. Durch leuchtende Dimensionstore wandert {N} in vergangene Schlachten – und kehrt jedes Mal mit einer Antwort zurück.'],
+  14:['Krone der Schöpfung','Am Ende des Weges legte der zerbrochene Himmel {N} die Krone der Schöpfung auf. Doch {N} setzt sich nicht auf den Thron, sondern reicht {P} die Hand: „Niemand wird allein zur Legende.“']}};
+const ARCK=Object.keys(LORE.arcs);
+const gen=n=>/[sxzß]$/i.test(n)?n+'’':n+'s';
+function loreCtx(h){const id=Math.abs(h.id|0),hr=k=>((Math.sin((id+3)*91.7+k*37.3)*43758.5453)%1+1)%1;
+  const regs=REGIONS.map((r,i)=>[r,i]).filter(x=>x[0][1]===h.el&&x[1]<24),rg=regs[Math.floor(hr(1)*regs.length)][0];
+  const bd=bondOf(h),P=bd?HEROES[bd.p]:HEROES[(id+7)%HEROES.length];
+  const fe=ELS.find(e=>e!==h.el&&mult(e,h.el)>1)||ELS[(ELS.indexOf(h.el)+1)%6],fs=HEROES.filter(x=>x.el===fe&&x.id!==P.id&&x.id<360),F=fs[Math.floor(hr(2)*fs.length)];
+  const ms=HEROES.filter(x=>x.el===h.el&&x.r>=5&&x.id!==h.id&&x.id<360),mi=Math.floor(hr(3)*3),M=mi===0?'Ilara':mi===1?'Brom':(ms[Math.floor(hr(4)*ms.length)]||{name:'Ilara'}).name;
+  return{arc:ARCK[Math.floor(hr(5)*ARCK.length)],hr,P,F,M,bd,v:{N:h.name,N2:gen(h.name),E:ELEM[h.el].n,R:rg[0],G:rg[2],GT:rg[3],W:WK[h.w].n,P:P.name,F:F?F.name:'Vael',M,B:bd?bd.n:'Weggefährten'}}}
+function loreChapters(h){const L=loreCtx(h),fill=t=>t.replace(/\{(\w+)\}/g,(m,k)=>L.v[k]??m),top=maxTop(h.r),pick=(arr,k,used)=>{let i=Math.floor(L.hr(k)*arr.length);for(let n=0;n<arr.length&&used.has(i);n++)i=(i+1)%arr.length;used.add(i);return arr[i]};
+  const out=[],used=new Set(),A=LORE.arcs[L.arc],path=(save.owned[h.id]||{}).path;
+  for(let s=h.r;s<=top;s++){let t,x;
+    if(s===h.r){t='Herkunft';x=pick(LORE.origin,10,new Set())}
+    else if(s<=4){t='Wanderjahre';x=pick(LORE.grow,20+s,used)}
+    else if(s===5){t='Bewährung';x=pick(LORE.trial,30,new Set())}
+    else if(s<=9){t=A.t[s-6];x=A.x[s-6]}
+    else if(s===10){t=path?PATHS[path].t:'Legende';x=path?LORE.path[path]:LORE.legend}
+    else{t=LORE.high[s][0];x=LORE.high[s][1]}
+    out.push({s,t,x:fill(x)})}
+  return{L,A,out}}
+function openLore(h){const er=effR(h),{L,A,out}=loreChapters(h),lo=save.lore||(save.lore={}),seen=lo[h.id]||0;lo[h.id]=er;store();
+  const ownP=save.owned[L.P.id],ownF=L.F&&save.owned[L.F.id];
+  modal(`<h2>Legende · ${esc(h.name)}</h2><p class="sub">Schicksal: <b>${A.n}</b> · Heimat: ${esc(L.v.R)}</p>
+  <div class="lore">${out.map(c=>{const open=c.s<=er,neu=open&&c.s>seen&&seen>0;return`<div class="lch${open?'':' lock'}" style="--lc:${RAR[c.s].c}"><div class="lh"><b>${stars(c.s)}</b><span>${open?esc(c.t):rn(c.s)}</span>${neu?'<em>neu</em>':''}</div><p>${open?esc(c.x):`🔒 Dieses Kapitel wird mit ${c.s}★ (${rn(c.s)}) enthüllt.`}</p></div>`}).join('')}</div>
+  <div class="lconn"><b>Verbindungen</b><span>🤝 ${esc(L.v.B)}: ${esc(L.P.name)} ${ownP?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>⚔ Rivalität: ${esc(L.v.F)} ${ownF?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>🧭 Lehrmeister: ${esc(L.M)}</span></div>
+  <div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:()=>{closeModal();if(det)renderDetail()}})}
+const loreNew=h=>{const lo=save.lore||{};return lo[h.id]!=null&&effR(h)>lo[h.id]};
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],

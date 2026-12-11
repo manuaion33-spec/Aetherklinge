@@ -429,3 +429,18 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .frib{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font:900 10px/1 Cinzel,serif;font-style:normal;letter-spacing:1px;background:linear-gradient(180deg,#ffe9a0,#c08a1a);color:#2a1a00;padding:3px 10px;border-radius:6px;border:1px solid #fff3c0;white-space:nowrap}
 .fhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#000c;color:#ffe9a8;font:800 12px Nunito;padding:5px 12px;border-radius:20px;white-space:nowrap}
 .flead{margin:8px 0 4px}
+/* 2.3 Abwehr, Meisterkunst, Gleichklang */
+#party .card{touch-action:none;-webkit-user-select:none;user-select:none}
+.gg{position:relative}.gg b{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#b84aff,#ff8af0);box-shadow:0 0 6px #ff8af0;transition:width .3s}
+.art.m{background:linear-gradient(90deg,#c86aff,#ffd0ff,#ff7ae0);color:#3a0040;animation:ul 1s linear infinite}
+.card.master{border-color:#ff8af0;box-shadow:0 0 16px #ff6ae0aa}
+.card.grd::before{content:"ABWEHR";position:absolute;top:22px;left:50%;transform:translateX(-50%);font:900 9px Nunito;letter-spacing:.5px;color:#06223a;background:linear-gradient(#d8f2ff,#7cc8ff);border:1px solid #fff;border-radius:6px;padding:1px 5px;z-index:2;box-shadow:0 1px 4px #000a}
+.card.grd{opacity:.8!important;filter:none!important;border-color:#9ad8ff}
+.bstat{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;font:800 12.5px Nunito;color:#9ff6ff;margin:6px 0 2px}
+.lore{display:flex;flex-direction:column;gap:7px;max-height:52vh;overflow:auto;margin:8px 0;padding-right:2px;text-align:left}
+.lch{border:1px solid color-mix(in srgb,var(--lc) 55%,#0000);border-left:4px solid var(--lc);border-radius:10px;padding:7px 9px;background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 14%,#0c0f22),#0c0f22cc)}
+.lch .lh{display:flex;align-items:center;gap:8px;font:800 12px Nunito}.lch .lh b{color:var(--lc);font-size:12px;white-space:nowrap}.lch .lh span{font:800 13px Cinzel,serif;color:#fff2c8}
+.lch .lh em{margin-left:auto;font:900 10px Nunito;color:#1a0a00;background:#ffd34a;border-radius:6px;padding:1px 6px;font-style:normal}
+.lch p{margin:4px 0 0;font:600 12.5px/1.45 Nunito;color:#e6eaf8}.lch.lock{opacity:.55}.lch.lock p{font-style:italic;color:#aab}
+.lconn{display:flex;flex-direction:column;gap:3px;text-align:left;font:700 12px Nunito;color:#cfe0ff;background:#0007;border-radius:10px;padding:7px 9px}.lconn b{font:800 12px Cinzel,serif;color:#ffd78a}.lconn i{color:#8a93b8}
+.go.lorebtn em{font:900 9px Nunito;font-style:normal;background:#ffd34a;color:#1a0a00;border-radius:5px;padding:0 4px;margin-left:3px}

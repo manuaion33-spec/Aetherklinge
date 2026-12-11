@@ -431,7 +431,7 @@ function highFront(c,h,E,t){const r=h.r;if(r>=11)ultraFront(c,h,E,t);c.save();c.
   const cols=r>=10?RBW:r>=9?['#ffffff','#ff9ab4','#ffd0dc']:['#ffffff','#ffc56a','#ffe9b0'],n=r>=10?16:r>=9?12:9;
   for(let i=0;i<n;i++){const k=(t*.35+i/n)%1,a=i*2.4+t*.7,x=Math.cos(a)*(22+8*Math.sin(i))*(1-k*.3),y=-20-k*85;c.globalAlpha=(1-k)*.9;c.fillStyle=cols[i%cols.length];
     c.save();c.translate(x,y);c.rotate(t*2+i);poly(c,[[0,-2.6],[.8,-.8],[2.6,0],[.8,.8],[0,2.6],[-.8,.8],[-2.6,0],[-.8,-.8]]);c.fill();c.restore()}
-  if(r>=10){const p=.5+.5*Math.sin(t*2.4);c.globalAlpha=.18+.12*p;const g=c.createRadialGradient(0,-45,6,0,-45,60);g.addColorStop(0,'#ffffff');g.addColorStop(.5,RBW[Math.floor(t*2)%7]+'88');g.addColorStop(1,'#ffffff00');c.fillStyle=g;ell(c,0,-45,60,66)}
+  if(r>=10){const p=.5+.5*Math.sin(t*2.4);c.globalAlpha=.12+.08*p;const g=c.createRadialGradient(0,-45,6,0,-45,64);g.addColorStop(0,'#ffffff00');g.addColorStop(.45,'#ffffff00');g.addColorStop(.72,RBW[Math.floor(t*2)%7]+'88');g.addColorStop(1,'#ffffff00');c.fillStyle=g;ell(c,0,-45,60,66)}
   c.restore()}
 /* Stufen 11–14 */
 function featherWings(c,t,o){const fl=Math.sin(t*(o.sp||1.8))*.07;for(const sd of[-1,1]){c.save();c.translate(sd*6,o.y||-46);c.scale(sd,1);c.rotate(fl-(o.lift||.2));
@@ -622,7 +622,7 @@ function heroFront(c,h,E,t){const L=h.look;weaponFx(c,h,E,t);if(h.path&&c.global
 /* Helden-Bilder (Illustrationen je Element, mit eigener Farbvariante pro Held) */
 const HIMG={},HIMGB={},HVAR=new Map();let HIMG_OK=0;
 /* Evolutions-Darstellung: wings = Flügel entfalten sich, grade = Rüstung wird kräftiger/heller, rim = Leuchtkontur, shine = Glanz läuft über die Rüstung */
-const EVO={wings:0,grade:0,rim:0,shine:0};
+const EVO={wings:1,grade:1,rim:1,shine:1};
 ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.png';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.png';HIMG[el]=i});
 const artOn=()=>!(typeof save!=='undefined'&&save&&save.opt&&save.opt.art===0)&&HIMG_OK===6;
 function rgb2hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx/255]}
@@ -641,7 +641,7 @@ function rimOf(v,col){const k='rim|'+col;if(v[k])return v[k];const pad=24,cv=doc
 const RIMC=r=>r>=14?'#fff6e0':r>=13?'#c8f0ff':r>=12?'#ffe08a':r>=11?'#b48cff':r>=10?'#ffffff':r>=7?'#ffd86a':'#ffe9a8';
 let SHC=null;
 function drawArt(c,h,t){const er=Math.min(MAXR,h.r||1),v=artVariant(h),H=132,W=H*v.w/v.h,lowQ=typeof GQ!=='undefined'&&GQ>=2;c.save();if(v.flip)c.scale(-1,1);
-  if(EVO.rim&&er>=5&&!lowQ){const R=rimOf(v,RIMC(er)),k=H/v.h,p=R.pad*k;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=(er>=10?.85:er>=7?.65:.4)*(.75+.25*Math.sin(t*2.4));c.drawImage(R.cv,-W/2-p,-H+5-p,W+p*2,H+p*2);if(er>=10){c.globalAlpha*=.6;c.drawImage(R.cv,-W/2-p*1.6,-H+5-p*1.6,W+p*3.2,H+p*3.2)}c.restore()}
+  if(EVO.rim&&er>=5&&!lowQ){const R=rimOf(v,RIMC(er)),k=H/v.h,p=R.pad*k;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=(er>=10?.7:er>=7?.6:.4)*(.75+.25*Math.sin(t*2.4));c.drawImage(R.cv,-W/2-p,-H+5-p,W+p*2,H+p*2);if(er>=10){c.globalAlpha*=.6;c.drawImage(R.cv,-W/2-p*1.6,-H+5-p*1.6,W+p*3.2,H+p*3.2)}c.restore()}
   if(EVO.wings&&h.el!=='glut'&&er<6){const wa=er>=5?.7:er>=4?.38:0;if(wa){c.globalAlpha=wa;c.drawImage(v.cv,-W/2,-H+5,W,H);c.globalAlpha=1}const b=artVariant(h,true);c.drawImage(b.cv,-W/2,-H+5,W,H)}
   else c.drawImage(v.cv,-W/2,-H+5,W,H);
   if(EVO.shine&&er>=5&&!lowQ){const per=er>=10?2.2:er>=7?3:4,q=((t+Math.abs(h.id|0)*.37)%per)/per;if(q<.35){const u=q/.35;if(!SHC)SHC=document.createElement('canvas');const S=SHC;if(S.width!==v.w||S.height!==v.h){S.width=v.w;S.height=v.h}const g=S.getContext('2d');
