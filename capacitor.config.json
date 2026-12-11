@@ -1,0 +1,6 @@
+{
+  "appId": "com.aetherklingen.game",
+  "appName": "Aetherklingen",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0c0f1e" }
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aetherklingen</title>
+<meta name="claude:search" content="Aetherklingen ist ein rundenbasiertes Fantasy-Rollenspiel für Handy und Browser mit Chibi-Anime-Helden. Man beschwört mit Juwelen zufällig neue Helden von 1 bis 5 Sternen aus 360 Figuren mit sechs Elementen und dreizehn Waffenarten, stellt ein Team aus fünf zusammen und kämpft sich über eine Weltkarte mit 500 Stufen und 25 Wächter-Bossen. Dazu kommen eine Story mit Dialogen, Ausrüstung und eine Schmiede. Im Kampf tippt man Helden zum Angreifen an, baut Ketten auf und setzt Spezialkünste ein. Ein Gacha-artiges Mobile-RPG im Stil klassischer Tipp-Kampf-Spiele.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <h1>Aetherklingen</h1>
+    <span class="gems" title="Juwelen"><i class="gem"></i><b id="gemN">0</b></span>
+    <button class="ib" id="mute" type="button" aria-pressed="false" aria-label="Klang-Einstellungen">♪</button>
+  </div>
+  <main>
+    <section class="view" id="vMap">
+      <div class="regbar">
+        <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
+        <div class="regname"><b id="rName"></b><small id="rInfo"></small></div>
+        <button class="ib" id="rNext" type="button" aria-label="Nächste Region">›</button>
+      </div>
+      <div class="maptools"><span id="shards"></span><button class="ib" id="chron" type="button">Chronik</button></div>
+      <div class="path" id="path"></div>
+    </section>
+
+    <section class="view" id="vTeam" hidden>
+      <h2 class="vh">Dein Team <small id="pow"></small></h2>
+      <div class="slots" id="slots"></div>
+      <p class="mut small">Platz 1 ist der Anführer: Seine Anführer-Fähigkeit wirkt im Kampf auf das Team.</p>
+      <div class="colhead"><h2 class="vh">Sammlung <small id="colN"></small></h2>
+        <select id="sort" aria-label="Sortierung"><option value="r">Seltenheit</option><option value="lv">Level</option><option value="el">Element</option><option value="new">Neueste</option></select></div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="view" id="vSummon" hidden>
+      <div class="altar"><canvas id="altar"></canvas></div>
+      <h2 class="vh c">Kristallbeschwörung</h2>
+      <p class="c mut">Tausche Juwelen gegen zufällige Helden. Doppelte Helden erwachen und werden bis zu fünfmal stärker.</p>
+      <div class="sbtns">
+        <button class="btn" id="s1" type="button">1× beschwören <span class="cost"><i class="gem"></i>5</span></button>
+        <button class="btn" id="s10" type="button">10× beschwören <span class="cost"><i class="gem"></i>45</span></button>
+      </div>
+      <p class="c mut small">Bei 10× ist mindestens ein Held mit 3★ oder mehr garantiert. Juwelen gibt es für jeden Erstsieg, besonders viele bei Bossen.</p>
+      <p class="c small pity" id="pity"></p>
+      <table class="rates"><thead><tr><th>Seltenheit</th><th>Chance</th><th>Max. Level</th></tr></thead><tbody id="rates"></tbody></table>
+    </section>
+
+    <section class="view" id="vGear" hidden>
+      <div class="forge">
+        <img id="bromP" alt="Brom, der Schmied">
+        <div><h2 class="vh">Broms Schmiede</h2><p class="mut small">„Gib mir Aetherstaub oder Juwelen, und ich schmiede dir was Ordentliches.“</p>
+          <p class="dustline">Aetherstaub: <b id="dust">0</b></p></div>
+      </div>
+      <div class="sbtns">
+        <button class="btn" id="f1" type="button">Schmieden <span class="cost">60 Staub · ab 2★</span></button>
+        <button class="btn" id="f2" type="button">Meisterstück <span class="cost"><i class="gem"></i>15 · ab 3★</span></button>
+      </div>
+      <p class="mut small">Ausrüstung legst du auf der Detailseite eines Helden an, zwei Plätze pro Held. Nicht benötigte Teile zerlegst du hier zu Aetherstaub.</p>
+      <div class="colhead"><h2 class="vh">Inventar <small id="gN"></small></h2></div>
+      <div class="chips" id="gchips"></div>
+      <div class="grid" id="igrid"></div>
+    </section>
+
+    <section class="view battle" id="vBattle" hidden>
+      <div class="bbar"><button class="ib" id="flee" type="button">Flucht</button><b id="stName"></b><span id="wave"></span></div>
+      <div class="field" id="field">
+        <canvas id="cv"></canvas>
+        <div class="chain" id="chain"></div>
+        <div class="banner" id="banner"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+      <div class="party" id="party"></div>
+    </section>
+  </main>
+  <nav class="nav" id="nav">
+    <button data-v="vMap" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Karte</button>
+    <button data-v="vTeam" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Team</button>
+    <button data-v="vGear" type="button"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6z M11 7l-8 8 3 3 8-8 M4 20l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Schmiede</button>
+    <button data-v="vSummon" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z M6 9h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Beschwören</button>
+  </nav>
+
+  <div class="detail" id="detail" hidden>
+    <canvas id="dcv"></canvas>
+    <div class="dtop">
+      <button class="back" id="dBack" type="button">Zurück</button>
+      <div class="plate"><div class="pno"><span id="dNo"></span><span class="pst" id="dStars"></span></div><div class="pname"><i class="edot" id="dEl"></i><span id="dName"></span></div></div>
+    </div>
+    <div class="dside" id="dSide"></div>
+    <div class="dact" id="dAct"></div>
+    <div class="dbands" id="dBands"></div>
+  </div>
+
+  <div class="story" id="story" hidden>
+    <canvas id="scv"></canvas>
+    <button class="skip" id="sSkip" type="button">Überspringen</button>
+    <div class="sbox" id="sBox"><div class="sname" id="sName"></div><p id="sTxt"></p><span class="snext" aria-hidden="true">▼</span></div>
+  </div>
+  <div class="ov" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+</div>
+<script src="data.js"></script>
+<script src="story.js"></script>
+<script src="draw.js"></script>
+<script src="music.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
