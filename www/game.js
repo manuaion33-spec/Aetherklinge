@@ -27,8 +27,8 @@ save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0
 if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
 if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
 {const d=DEF();for(const k in d)if(save[k]==null)save[k]=d[k];for(const e of ELS)save.ess[e]=save.ess[e]||0;for(const id in save.owned)save.dex[id]=1}
-let storeN=0;const store=()=>{try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);if(++storeN%15===0)localStorage.setItem(BKEY,j)}catch(e){}};
-window.addEventListener('pagehide',()=>{try{localStorage.setItem(BKEY,JSON.stringify(save))}catch(e){}});
+let storeN=0,noStore=false;const store=()=>{if(noStore)return;try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);if(++storeN%15===0)localStorage.setItem(BKEY,j)}catch(e){}};
+window.addEventListener('pagehide',()=>{if(noStore)return;try{localStorage.setItem(BKEY,JSON.stringify(save))}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const weekNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5/7+.5714);

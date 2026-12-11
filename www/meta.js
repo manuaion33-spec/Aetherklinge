@@ -231,15 +231,26 @@ function openFDex(){modal(`<h2>Gegner-Lexikon</h2><p class="sub">Was du besiegt 
   <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 
 /* Spielstand-Code */
-function openSaveCode(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(save))));
-  modal(`<h2>Spielstand-Code</h2><p class="sub">Kopiere den Code und bewahre ihn auf. Auf einem anderen Gerät fügst du ihn unten ein und lädst ihn.</p>
+async function packSave(){const j=JSON.stringify(save);
+  if(window.CompressionStream){try{const z=new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(z).arrayBuffer());
+    let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return'AK2'+btoa(b)}catch(e){}}
+  return btoa(unescape(encodeURIComponent(j)))}
+async function unpackSave(t){t=String(t||'').replace(/\s+/g,'');const m=t.match(/AK2[A-Za-z0-9+/=_-]+/);const z=!!m;t=z?m[0].slice(3):t;
+  t=t.replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');while(t.length%4)t+='=';const bin=atob(t);
+  if(z){const u=Uint8Array.from(bin,c=>c.charCodeAt(0));const d=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(d).text())}
+  return JSON.parse(decodeURIComponent(escape(bin)))}
+async function openSaveCode(){store();let code='';try{code=await packSave()}catch(e){code=btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
+  modal(`<h2>Spielstand-Code</h2><p class="sub">Tippe auf „Kopieren“ und speichere den Code, z.&nbsp;B. in einer Notiz oder als Nachricht an dich selbst. Auf einem anderen Gerät fügst du ihn unten ein. (${code.length} Zeichen)</p>
     <textarea id="scOut" class="code" readonly>${code}</textarea><div class="acts" style="margin-top:6px"><button class="btn sm" data-a="copy" type="button">Kopieren</button></div>
     <textarea id="scIn" class="code" placeholder="Code hier einfügen …"></textarea>
-    <div class="acts"><button class="btn alt" data-a="load" type="button">Code laden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {copy:b=>{const t=$('scOut');t.select();try{navigator.clipboard.writeText(t.value).then(()=>b.textContent='Kopiert!',()=>{document.execCommand('copy');b.textContent='Kopiert!'})}catch(e){document.execCommand('copy');b.textContent='Kopiert!'}},
-     load:()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('scIn').value.trim()))));if(!s||!s.owned||!s.team)throw 0;
+    <div class="acts"><button class="btn sm alt" data-a="paste" type="button">Einfügen</button><button class="btn alt" data-a="load" type="button">Code laden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {copy:b=>{const t=$('scOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
+       const done=()=>b.textContent='Kopiert!';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done,()=>{ok?done():b.textContent='Bitte markieren & kopieren'});else ok?done():b.textContent='Bitte markieren & kopieren'},
+     paste:async()=>{try{const t=await navigator.clipboard.readText();if(t)$('scIn').value=t}catch(e){info('Einfügen','Bitte lange in das Feld tippen und „Einfügen“ wählen.')}},
+     load:async()=>{const raw=$('scIn').value;let s=null;try{s=await unpackSave(raw)}catch(e){s=null}
+       if(!validSave(s)){info('Ungültiger Code',raw.trim().length<50?'Bitte füge zuerst deinen Code in das untere Feld ein.':'Der Code konnte nicht gelesen werden. Er ist vermutlich unvollständig (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen). Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.');return}
        modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
-         {y:()=>{localStorage.setItem(SKEY,JSON.stringify(s));location.reload()}})}catch(e){info('Ungültiger Code','Der Code konnte nicht gelesen werden. Bitte vollständig einfügen.')}}})}
+         {y:()=>{noStore=true;const j=JSON.stringify(s);try{localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j)}catch(e){noStore=false;info('Fehler','Speichern fehlgeschlagen.');return}location.reload()}})}})}
 
 /* Sternenstaub-Laden */
 function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
