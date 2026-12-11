@@ -14,7 +14,10 @@ function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1
 const BKEY=SKEY+'-bak';
 const validSave=s=>s&&typeof s==='object'&&s.owned&&typeof s.owned==='object'&&Object.keys(s.owned).length&&Array.isArray(s.team);
 let save,saveNote='';
+const IKEY=SKEY+'-imp';
 {let raw=null;try{raw=localStorage.getItem(SKEY);save=JSON.parse(raw)}catch(e){save=null}
+  {let imp=null,ir=null;try{ir=localStorage.getItem(IKEY);imp=JSON.parse(ir)}catch(e){}
+   if(ir){try{localStorage.removeItem(IKEY)}catch(e){}if(validSave(imp)){save=imp;raw=ir;try{localStorage.setItem(SKEY,ir)}catch(e){}saveNote='Dein Spielstand wurde erfolgreich geladen (Stufe '+(imp.cleared||0)+').'}}}
   if(!validSave(save)){let b=null;try{b=JSON.parse(localStorage.getItem(BKEY))}catch(e){}
     if(validSave(b)){save=b;saveNote='Dein Spielstand war beschädigt und wurde aus der automatischen Sicherung wiederhergestellt.'}else save=null}
   else{try{localStorage.setItem(BKEY,raw)}catch(e){}}}

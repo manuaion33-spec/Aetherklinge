@@ -250,7 +250,7 @@ async function openSaveCode(){store();let code='';try{code=await packSave()}catc
      load:async()=>{const raw=$('scIn').value;let s=null;try{s=await unpackSave(raw)}catch(e){s=null}
        if(!validSave(s)){info('Ungültiger Code',raw.trim().length<50?'Bitte füge zuerst deinen Code in das untere Feld ein.':'Der Code konnte nicht gelesen werden. Er ist vermutlich unvollständig (eingefügt: '+raw.replace(/\s+/g,'').length+' Zeichen). Bitte den ganzen Code kopieren, am besten mit dem Knopf „Kopieren“.');return}
        modal(`<h2>Spielstand laden?</h2><p class="sub">Der aktuelle Fortschritt auf diesem Gerät wird ersetzt (Stufe ${s.cleared||0}, ${Object.keys(s.owned).length} Helden).</p><div class="acts"><button class="btn" data-a="y" type="button">Laden</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,
-         {y:()=>{noStore=true;const j=JSON.stringify(s);try{localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j)}catch(e){noStore=false;info('Fehler','Speichern fehlgeschlagen.');return}location.reload()}})}})}
+         {y:()=>{noStore=true;const j=JSON.stringify(s);try{localStorage.setItem(IKEY,j);localStorage.setItem(SKEY,j);localStorage.setItem(BKEY,j)}catch(e){noStore=false;info('Fehler','Speichern fehlgeschlagen.');return}modal('<h2>Spielstand wird geladen …</h2><p class="sub">Einen Moment bitte. Falls nichts passiert, schließe die App und öffne sie neu.</p>');setTimeout(()=>{try{location.reload()}catch(e){}},150);setTimeout(()=>{location.href=location.href.split('#')[0]},2500)}})}})}
 
 /* Sternenstaub-Laden */
 function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
@@ -318,6 +318,6 @@ function showUpdate(nb,body){const m=body.match(/## Was ist neu\s*\n([^\n]+)/),w
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
 updGems();show('vMap');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand wiederhergestellt',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
