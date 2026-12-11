@@ -145,16 +145,21 @@ let det=null,detPick=false,reModal=false,detForm=null,evoFx=null;
 function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 function renderDetail(){
   const h=det,s=stats(h),er=effR(h),E=ELEM[h.el],max=maxLv(h),ti=save.team.indexOf(h.id),nx=s.lv>=max?null:need(h,s.lv),ev=evOf(h.id),mx=maxEv(h),kl=klOf(h.id);
-  $('dNo').textContent='Held Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
+  {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
+  $('dHud').innerHTML=`<div class="hp1"><div class="ht">Abenteurer</div><div class="hr"><span class="hl">Rang</span><b>${rk}</b><span class="hl">Splitter</span><b>${Math.floor(save.cleared/PER)}</b></div>
+    <div class="hbar"><span class="hb o">EP</span><i><u style="width:${Math.round(rp*100)}%"></u></i></div><div class="hbar"><span class="hb g">Helden</span><i><u class="g" style="width:${Math.round(own/HEROES.length*100)}%"></u></i><em>${own}/${HEROES.length}</em></div></div>
+    <div class="hcrest" style="--ec:${E.c};--ed:${E.d}"><span>${E.n}</span><small>${EVON[er]||stars(er)}</small></div>
+    <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
+  $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
-  const pl=(k,v,b,cls)=>`<div class="pl"><span class="k">${k}</span><span class="v ${cls||''}">${v}</span>${b?`<span class="b">+${b}</span>`:''}</div>`;
-  $('dSide').innerHTML=pl('TYP',ROLEN[h.role],0,'gold')+pl('Lv.',`${s.lv}/${max}`)+pl('Nächstes',nx?`${nx-s.xp} EP`:'– – –')+
+  const pl=(k,v,b,cls)=>`<div class="pl${b?' wb':''}"><span class="k">${k}</span><span class="v ${cls||''}">${v}</span></div>${b?`<span class="b">${fmt(b)}</span>`:''}`,row=(x)=>`<div class="prow">${x}</div>`;
+  $('dSide').innerHTML=row(pl('Typ',ROLEN[h.role],0,'gold'))+row(pl('Lv.',`${s.lv}<small>/${max}</small>`))+row(pl('Nächstes',nx?`${fmt(nx-s.xp)}`:'– – – –'))+
     `<div class="xpbar"><i style="width:${nx?Math.round(s.xp/nx*100):100}%"></i></div>`+
-    pl('HP',fmt(s.hp),s.bhp)+pl('ANG',fmt(s.atk),s.batk)+pl('VER',fmt(s.def),s.bdef)+pl('KRIT',Math.round(s.crit*100)+' %')+
+    row(pl('HP',fmt(s.hp),s.bhp))+row(pl('Ang',fmt(s.atk),s.batk))+row(pl('Ver',fmt(s.def),s.bdef))+row(pl('Krit',Math.round(s.crit*100)+' %'))+
     `<div class="sk" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i>${WK[h.w].n}</div>`+
-    [0,1].map(i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="sk eqs" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt=""><span>${esc(it.n)}<small>${itemDesc(it)}</small></span>`:'<i>+</i>Ausrüstung anlegen'}</button>`}).join('')+
+    [0,1].map(i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="sk eqs" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt=""><span>${esc(it.n)}<small>${itemDesc(it)}</small></span>`:'<i class="empty"></i>Leer'}</button>`}).join('')+
     `<div class="sk" style="--ec:#c58cff"><i>${s.aw}</i>Erwachen ${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</div>`;
-  let act=`<span class="tag">Stärke<b>${fmt(power(h))}</b></span>`;
+  let act=`<span class="tag">KRAFT<b>${fmt(power(h))}</b></span>`;
   if(detPick){act+=`<div class="slotpick">${save.team.map((id,i)=>`<button type="button" data-slot="${i}" aria-label="Platz ${i+1} ersetzen"><img src="${portraitURL(fm(HEROES[id]))}" alt="">Platz ${i+1}</button>`).join('')}
     ${save.team.length<5?'<button type="button" data-slot="add" style="height:72px;font-size:22px">+</button>':''}</div><button class="go" type="button" data-d="cancel">Abbrechen</button>`}
   else{if(ti<0)act+=`<button class="go" type="button" data-d="pick">Ins Team</button>`;
@@ -171,7 +176,7 @@ function renderDetail(){
     <div class="band ${soulOn(h)?'':'off'}"><div class="bh"><span class="bl soul">Seelenband</span><span class="bn">${esc(so.n)}</span>${soulOn(h)?'':'<span class="bv">ab 5★</span>'}</div><div class="bd">${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}</div></div>`;
   const cur=detForm??ev;
   $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
-  requestAnimationFrame(()=>$('detail').style.setProperty('--bh',$('dBands').offsetHeight+12+'px'));
+  requestAnimationFrame(()=>{$('detail').style.setProperty('--bh',$('dBands').offsetHeight+12+'px');const dt=$('dHud').offsetHeight+$('dHud').offsetTop+$("detail").querySelector('.dtop').offsetHeight;$('dForms').style.top=(dt+8)+'px'});
 }
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));SFX.tap();renderDetail()});
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
@@ -644,10 +649,16 @@ function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,
   c.restore();
   if(altarFlash>0){c.fillStyle=`rgba(255,255,255,${altarFlash*.8})`;c.fillRect(0,0,W,H)}}
 const dcv=$('dcv'),dctx=dcv.getContext('2d');
+const DRI={hain:0,glut:1,flut:2,sturm:3,licht:4,schatten:5};
 function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTransform(d,0,0,d,0,0);
-  const g=c.createRadialGradient(W*.62,H*.42,10,W*.62,H*.42,Math.max(W,H)*.8);g.addColorStop(0,E.c);g.addColorStop(.45,E.d);g.addColorStop(1,'#07060e');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();c.translate(W*.62,H*.42);c.rotate(time*.08);for(let i=0;i<16;i++){c.rotate(Math.PI/8);c.fillStyle=i%2?'#ffffff10':'#ffffff1c';c.beginPath();c.moveTo(0,0);c.lineTo(-40,-H);c.lineTo(40,-H);c.fill()}c.restore();
-  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:165),avail/(cln?120:132))),x=W*(cln?.5:.62),y=H-bh-(cln?50:34);
+  drawBg(c,time,h.el,DRI[h.el],W,H);
+  const g=c.createRadialGradient(W*.6,H*.45,10,W*.6,H*.45,Math.max(W,H)*.75);g.addColorStop(0,hexA(E.c,.4));g.addColorStop(.55,hexA(E.d,.45));g.addColorStop(1,'#07060ed0');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.save();c.globalCompositeOperation='lighter';c.translate(W*.6,H*.42);c.rotate(time*.06);for(let i=0;i<16;i++){c.rotate(Math.PI/8);c.fillStyle=i%2?'#ffffff08':'#ffffff12';c.beginPath();c.moveTo(0,0);c.lineTo(-40,-H);c.lineTo(40,-H);c.fill()}c.restore();
+  /* Energiebänder */
+  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(let j=0;j<3;j++){const y0=H*(.5+j*.09),a=time*1.2+j*2;c.beginPath();for(let i=0;i<=24;i++){const xx=-20+i*(W+40)/24,yy=y0-i*(H*.018)+Math.sin(i*.5+a)*14;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}
+    c.strokeStyle=hexA(j===1?'#ffd27a':E.l,.22);c.lineWidth=j===1?18:10;c.stroke();c.strokeStyle=hexA('#ffffff',.55);c.lineWidth=2;c.stroke()}
+  c.font='700 16px serif';c.fillStyle='#ffe2a0';c.globalAlpha=.55;const gl='ᚨᛖᛏᚺᛖᚱᚲᛚᛁᛜᛖᚾ';for(let i=0;i<22;i++){const u=((i/22)+time*.03)%1,xx=-20+u*(W+40),yy=H*.59-u*24*H*.018*1.8+Math.sin(u*12+time*1.2+2)*14;c.fillText(gl[i%gl.length],xx,yy)}c.restore();
+  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:122),avail/(cln?120:112))),x=W*(cln?.5:.62),y=H-bh-(cln?50:34);
   let ev=detForm??evOf(h.id);
   if(evoFx){evoFx.t+=dt;const t=evoFx.t;ev=t<1.5?evoFx.from:evoFx.to;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
