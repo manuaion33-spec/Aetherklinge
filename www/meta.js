@@ -430,8 +430,8 @@ function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[
   return m}
 let hBanI=0;
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
-  $('hProf').innerHTML=`<div class="hp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
-    <div class="hbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div>`;
+  $('hProf').innerHTML=`<div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
+    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div>`;
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
   const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges()}
