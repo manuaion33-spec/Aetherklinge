@@ -21,11 +21,12 @@ const SKX=(()=>{
   const main=safe((h,T)=>{if(!S||S.h!==h)return;const E=ELEM[h.el],K=KIND[S.kind]||KIND.art,hp=heroPos(h),fc=T&&!T.dead?foePos(T):foeC(),
       healSide=S.kind==='heal'||S.kind==='buff',tx=healSide?hp.x:fc.x,ty=(healSide?hp.y:fc.y)-34*(healSide?hp.s:fc.s);
     if(GQ<2)fx.push({k:'sx_rays',x:tx,y:ty,col:E.c,l:E.l,el:h.el,t:0,d:.95,n:Math.round(5*K.i),i:K.i});
+    if(h.el==='sturm'&&S.kind!=='leg')SFX.thunder(S.kind==='ult'||S.kind==='sig'?2:1);
     fx.push({k:'sx_aura',x:hp.x,y:hp.y-30*hp.s,s:hp.s,col:E.c,l:E.l,el:h.el,t:0,d:.85,i:K.i});
     EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0})});
   /* Phase 4: Treffer */
   const hit=safe((f,p,crit)=>{if(!S||S.end>1)return;const E=ELEM[S.el];fx.push({k:'sx_ring',x:p.x,y:p.y-(f.r||34)*.7*p.s,col:E.c,crit:crit?1:0,t:0,d:crit?.5:.34});
-    f.flash=Math.max(f.flash||0,.16);for(let i=0;i<Math.round((crit?8:5)*rate());i++){const a=R()*6.28,v=80+R()*140;spawn(S.el,p.x,p.y-30*p.s,Math.cos(a)*v,Math.sin(a)*v-30,.5+R()*.35,2+R()*2.4)}
+    if(S.el==='sturm'&&S.kind!=='leg')SFX.bolt();f.flash=Math.max(f.flash||0,.16);for(let i=0;i<Math.round((crit?8:5)*rate());i++){const a=R()*6.28,v=80+R()*140;spawn(S.el,p.x,p.y-30*p.s,Math.cos(a)*v,Math.sin(a)*v-30,.5+R()*.35,2+R()*2.4)}
     shake=Math.max(shake,crit?9:4)});
   /* Schlageffekt je Waffe */
   const slash=safe((h,f,p,crit)=>{const E=ELEM[h.el],y=p.y-(f.r||34)*.55*p.s;

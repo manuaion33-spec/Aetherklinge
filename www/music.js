@@ -122,6 +122,10 @@ const Music=(()=>{
     defeat:{bpm:70,once:1,ch:['Am','F','Dm','E'],bass:'whole',drums:'none',arp:'piano8',I:{type:'triangle',type2:'sine',vol:.06,cut:1800,pianoVol:.045,padVol:.016,bassType:'triangle',bassVol:.07},
       mel:['A5 - - - - - G5 - E5 - - - - - - -','F5 - - - - - E5 - C5 - - - - - - -','D5 - - - F5 - - - A5 - - - G5 - F5 -','E5 - - - - - - - - - - - - - - -']}
   };
+  /* ruhiger, melodischer und atmosphärischer: langsamer, weicher Schlagzeug, mehr Hall und Flächenklang */
+  const CALM={metal:'rock',rock:'pop'};
+  for(const k in T){const tr=T[k];if(tr.once)continue;const I=tr.I||{};tr.bpm=Math.max(62,Math.round(tr.bpm*.78));tr.drums=CALM[tr.drums]||tr.drums;if(tr.arp==='stab')tr.arp='piano8';
+    tr.I={...I,wet:Math.max(I.wet??.5,.74),padVol:(I.padVol||.02)*1.7,padCut:Math.max(I.padCut||1200,1300),bellVol:(I.bellVol||.018)*1.35,vol:(I.vol||.07)*.9,vib:1}}
   for(const k in T){const tr=T[k];tr.bars=tr.mel.map(b=>b.split(/\s+/));tr.chm=tr.ch.map(chord)}
 
   function scheduleStep(p,step,t){

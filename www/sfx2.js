@@ -1,10 +1,10 @@
 /* Klangbibliothek: erweitert SFX um Menü-, Kampf- und Belohnungsklänge.
    Alles wird live aus Tönen und gefiltertem Rauschen erzeugt, es gibt keine Audiodateien. */
 let NZB=null;
-function noise(d,v,type,f0,f1,delay,q){if(!Music.cfg.sfx)return;try{const a=Music.ctx(),t=a.currentTime+(delay||0);
+function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=Music.ctx(),t=a.currentTime+(delay||0);
   if(!NZB){NZB=a.createBuffer(1,a.sampleRate,a.sampleRate);const b=NZB.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
   const s=a.createBufferSource();s.buffer=NZB;s.loop=true;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+d);fl.Q.value=q||1;
-  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.06,d*.3));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(Music.sfx());s.start(t);s.stop(t+d+.05)}catch(e){}}
+  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(atk||Math.min(.06,d*.3)));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(Music.sfx());s.start(t);s.stop(t+d+.05)}catch(e){}}
 (()=>{
   const R=Math.random;let lastUI=0,lastHit=0;const now=()=>performance.now();
   const seq=(fs,d,type,v,gap,f2)=>fs.forEach((f,i)=>tone(f,d,type,v,f2?f*f2:0,i*gap));
@@ -50,6 +50,15 @@ function noise(d,v,type,f0,f1,delay,q){if(!Music.cfg.sfx)return;try{const a=Musi
       else if(w==='buch'||w==='stab'){tone(700,.2,'sine',.04*v,1400);tone(1050,.18,'triangle',.03*v,500,.04);noise(.12,.03*v,'highpass',3500,6000)}
       else{tone(180,.12,'square',.05*v,70)}
       if(crit){tone(520,.1,'square',.05,200);tone(260,.2,'sawtooth',.04,60,.05)}},
+    /* Blitzeinschlag: Knistern vorweg, scharfer Knall, Tiefenschlag und rollender Donner */
+    bolt(){const R2=Math.random;for(let i=0;i<5;i++)noise(.02,.07,'highpass',4000+R2()*3000,0,i*.03,1,.002);
+      noise(.07,.3,'highpass',3500,9000,.14,1,.002);noise(.35,.26,'bandpass',3000,500,.14,.7,.003);tone(90,.35,'sine',.2,35,.15);noise(.9,.12,'lowpass',1400,120,.16,.7,.01)},
+    thunder(n){const big=n>=2?1.35:1,R2=Math.random;
+      for(let i=0;i<6;i++)noise(.02,.08,'highpass',4000+R2()*3500,0,i*.028,1,.002);
+      noise(.09,.42*big,'highpass',3000,10000,.17,1,.002);noise(.45,.34*big,'bandpass',3500,400,.17,.7,.003);
+      tone(80,.7,'sine',.34*big,26,.18);tone(48,.9,'sine',.22*big,24,.2);
+      noise(2.4,.22*big,'lowpass',1100,70,.2,.7,.02);noise(1.8,.16*big,'lowpass',700,60,.75,.7,.05);noise(1.4,.11*big,'lowpass',450,50,1.25,.7,.08);
+      if(big>1){noise(.12,.2,'highpass',2500,8000,.55,1,.002);tone(60,.8,'sine',.16,25,.6)}},
     summonCharge(){tone(120,1.4,'sawtooth',.05,520);tone(240,1.4,'sine',.04,1040);noise(1.4,.06,'bandpass',300,3500,0,.7)},
     summonPop(r){const n=Math.max(1,Math.min(5,r|0));seq([523,659,784,1046,1318,1568].slice(0,n+1),.35,'triangle',.05,.09);if(n>=4){noise(.8,.06,'highpass',2500,8000,.1);tone(80,.6,'sine',.12,40)}},
     evo(){tone(220,1,'sawtooth',.05,880);seq([523,659,784,1046,1568],.4,'triangle',.05,.12);noise(1,.05,'highpass',2000,8000,.3)},
