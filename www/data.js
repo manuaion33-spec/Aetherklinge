@@ -78,7 +78,10 @@ const FOES={slime:{n:'schleim',hp:260,atk:60,def:20,r:26},falke:{n:'falke',hp:22
   ritter:{n:'ritter',hp:380,atk:78,def:36,r:30},drache:{n:'drache',hp:900,atk:96,def:34,r:40},
   titan:{n:'titan',hp:1000,atk:92,def:44,r:42},hydra:{n:'hydra',hp:950,atk:100,def:32,r:42}};
 FOES.glim={n:'Glimmerling',hp:8,atk:18,def:0,r:20};
-const POOL=['slime','falke','pilz','wisp','kaefer','golem','ritter'];
+Object.assign(FOES,{skelett:{n:'skelett',hp:270,atk:68,def:24,r:24},wolf:{n:'wolf',hp:250,atk:80,def:16,r:28},geist:{n:'geist',hp:230,atk:74,def:12,r:24},
+  imp:{n:'kobold',hp:210,atk:82,def:14,r:22},echse:{n:'echse',hp:320,atk:76,def:26,r:26},magier:{n:'magier',hp:240,atk:88,def:14,r:24},
+  kristall:{n:'kristall',hp:300,atk:66,def:38,r:26},mimik:{n:'mimik',hp:360,atk:78,def:32,r:26},daemon:{n:'dämon',hp:980,atk:100,def:38,r:42},kraken:{n:'krake',hp:1050,atk:94,def:36,r:42}});
+const POOL=['slime','falke','pilz','wisp','kaefer','skelett','wolf','golem','imp','geist','ritter','echse','magier','kristall','mimik'];
 
 /* 25 Regionen mit je einem namhaften Wächter als Endboss */
 const REGIONS=[
@@ -100,11 +103,11 @@ const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
 
 function stageData(L){
   const R=rng(L*7919+101),pick=a=>a[Math.floor(R()*a.length)],ri=Math.floor((L-1)/PER),RG=REGIONS[ri],el=RG[1];
-  const g=growth(L),named=L%PER===0,boss=L%10===0,elite=L%10===5,pool=POOL.slice(0,Math.min(7,3+Math.floor(L/12)));
+  const g=growth(L),named=L%PER===0,boss=L%10===0,elite=L%10===5,pk=Math.min(POOL.length,3+Math.floor(L/10)),pool=POOL.slice(Math.max(0,pk-8),pk);
   const nW=L<4?2:named?4:3,waves=[];
   for(let w=0;w<nW;w++){
     const last=w===nW-1;
-    if(boss&&last){const wv=[named?{t:RG[4],el,boss:1,named:1,nm:RG[2]}:{t:['golem','ritter','drache','titan','hydra'][Math.floor(L/10)%5],el,boss:1}];
+    if(boss&&last){const wv=[named?{t:RG[4],el,boss:1,named:1,nm:RG[2]}:{t:['golem','ritter','drache','titan','hydra','daemon','kraken'][Math.floor(L/10)%7],el,boss:1}];
       if(L>=40)wv.push({t:pick(pool),el:R()<.5?el:pick(ELS)});if(L>=100)wv.unshift({t:pick(pool),el});waves.push(wv);continue}
     const n=1+Math.floor(R()*Math.min(4,2+L/20));
     const wv=Array.from({length:n},()=>({t:pick(pool),el:R()<.65?el:pick(ELS)}));
@@ -184,4 +187,9 @@ const FLORE={slime:'Gallertwesen, die Aetherreste aufsaugen und mit jedem Splitt
   kaefer:'Gepanzerte Käfer mit einem Panzer härter als Stahl.',golem:'Steinerne Wächter, die von alten Runen bewegt werden.',
   ritter:'Gefallene Ritter, deren Rüstungen von Morvaths Schatten erfüllt sind.',drache:'Uralte Drachen. Jeder hütet einen Funken des alten Himmels.',
   titan:'Kolosse aus der Zeit vor dem Himmelsbruch.',hydra:'Vielköpfige Bestien. Schlägt man einen Kopf, zürnen die anderen.',
+  skelett:'Gebeine gefallener Krieger, von verirrtem Aether wieder aufgerichtet.',wolf:'Rudeljäger mit Mähnen aus knisterndem Element.',
+  geist:'Rastlose Seelen in Ketten. Klingen gleiten oft durch sie hindurch.',imp:'Freche Kobolde mit Dreizack, die in Horden angreifen.',
+  echse:'Echsenkrieger aus den Sümpfen, geschickt mit dem Speer.',magier:'Abtrünnige Zauberer, die Morvaths Lehren folgen. Sie greifen aus der Ferne an.',
+  kristall:'Schwebende Kristallwächter mit einem pulsierenden Kern.',mimik:'Sieht aus wie eine Schatztruhe. Ist keine.',
+  daemon:'Geflügelte Dämonenfürsten aus den Rissen des Himmels.',kraken:'Riesenkraken aus der Tiefe. Ihre Tentakel reißen ganze Schiffe hinab.',
   glim:'Scheue, glänzende Geschöpfe aus purem Aether. Wer sie besiegt, gewinnt enorme Erfahrung.'};
