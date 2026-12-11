@@ -322,3 +322,8 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .hcrest span{font-size:12.5px}
 .pl{min-height:34px}
 .dforms{bottom:auto;top:200px}
+/* rechte Knöpfe kleiner und leicht durchsichtig */
+.dact{gap:4px;max-width:46%}
+.dact .go{min-height:32px;padding:0 10px;font-size:13.5px;border-width:2px;border-radius:10px;background:linear-gradient(#4a6ae8cc,#1a2a8acc 55%,#0c165acc)}
+.dact .go.evo{background:linear-gradient(#a85ad8cc,#4a157acc)}
+.dact .tag{font-size:14px;padding:2px 9px}.dact .tag b{font-size:18px}
