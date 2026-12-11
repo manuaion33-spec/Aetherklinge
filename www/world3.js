@@ -81,7 +81,7 @@ const festEl=()=>ELS[wkNo3()%ELS.length];
 const vxToday=()=>{const d=dayNo3();return[0,1,2].map(k=>({...VXT[(d*3+k)%VXT.length],id:k,el:ELS[(d+k*4)%ELS.length],el2:ELS[(d*2+k*5+1)%ELS.length]}))};
 const VXDIFF=['Leicht','Mittel','Schwer'];
 function runVortex(k,diff){
-  const g=vxToday()[k],fe=festEl(),L=[.55,.9,1.2][diff]*lvBase()+[3,10,20][diff],m=[1,1.7,2.6][diff]*(g.el===fe||g.el2===fe?1.25:1);
+  const g=vxToday()[k],fe=festEl(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],m=[1,1.7,2.6][diff]*(g.el===fe||g.el2===fe?1.25:1);
   const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`});
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
@@ -94,12 +94,12 @@ function runVortex(k,diff){
     R.lines.push(`${g.n}: Tor ${k+1} · heute noch ${3-dayCount('vx'+k)}/3`);
     R.again=dayCount('vx'+k)<3?()=>runVortex(k,diff):null};
   sd.again=()=>runVortex(k,diff);startBattle(sd)}
-function runFestBoss(){
-  const el=festEl(),w=wkNo3(),L=1.5*lvBase()+25,
-    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche`,xp:Math.round(L*40)});
+function runFestBoss(diff){
+  diff=diff|0;const el=festEl(),w=wkNo3(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],
+    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${VXDIFF[diff]})`,xp:Math.round(L*40)});
   sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});
-    if(!f.done){f.done=1;R.gems+=30;R.star+=60;R.ess[el]=(R.ess[el]||0)+20;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
-    else{R.gold+=Math.round(3000+L*50);R.ess[el]=(R.ess[el]||0)+6;R.lines.push('Festwächter erneut besiegt')}
+    if(!f.done){f.done=1;R.gems+=30+diff*10;R.star+=60;R.ess[el]=(R.ess[el]||0)+20;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
+    else{R.gold+=Math.round(1500+L*40)*(1+diff*.5);R.ess[el]=(R.ess[el]||0)+6;R.lines.push('Festwächter erneut besiegt')}
     bump('dungeon');if(view==='vAdv')renderAdv()};
   startBattle(sd)}
 const _renderAdv3=renderAdv;
@@ -109,13 +109,13 @@ renderAdv=function(){
   const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
   const vx=vxToday();
   const html=card('aFest',E.c,`Wochenfest: ${E.n}woche`,`Noch ${days} Tag${days>1?'e':''} · Belohnungen der Tore mit ${E.n} ×1,25`,
-      `<button class="btn sm" data-fest="1" type="button">Festwächter${done?' (erneut)':''}</button><small class="mut">${done?'Wochenbelohnung geholt':'Erste Belohnung: Gold-Ausrüstung, Talisman, Kristalle'}</small>`)+
+      `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`)+
     card('aVx','#b07cff','Wirbel-Tore',`Heute drei Tore, wechseln täglich · jedes Tor 3× am Tag`,
       vx.map(g=>`<div class="vxrow" style="--ec:${g.c}"><span><b>${g.n}</b><small>${g.d} · <i class="edot" style="--ec:${ELEM[g.el].c}"></i>${ELEM[g.el].n}${g.el===fe||g.el2===fe?' · Festbonus':''}</small></span>${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-vx="${g.id}" data-vd="${i}" type="button" ${dayCount('vx'+g.id)>=3?'disabled':''}>${n}</button>`).join('')}</div>`).join(''));
   const anchor=l.querySelector('#aDaily');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
   const dex=l.querySelector('#aDex .ab');if(dex&&!dex.querySelector('[data-wheel]'))dex.insertAdjacentHTML('beforeend','<button class="btn sm alt" data-wheel="1" type="button">Elementrad</button>')};
 document.getElementById('advList').addEventListener('click',e=>{
   const v=e.target.closest('[data-vx]');if(v&&!v.disabled){SFX.tap();return runVortex(+v.dataset.vx,+v.dataset.vd)}
-  if(e.target.closest('[data-fest]')){SFX.tap();return runFestBoss()}
+  {const f=e.target.closest('[data-fest]');if(f){SFX.tap();return runFestBoss(+f.dataset.fest)}}
   if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
 initSearch();
