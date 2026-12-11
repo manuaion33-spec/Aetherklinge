@@ -902,8 +902,10 @@ function perfTick(raw){if(document.hidden||raw>.5||raw<=0)return;
       if(save.opt.rs!==1&&PF.cool<=0){if(avg>.027&&RS>.58){RS=Math.max(.58,RS*.86);PF.cool=50;PF.chg++;PF.ok=0}
         else if(avg<.0185&&RS<1){if(++PF.ok>=3){RS=Math.min(1,RS*1.12);PF.ok=0;PF.cool=50;PF.chg++}}else PF.ok=0}}}
   if(view==='vBattle'){if(PF.ema>.03)FXSLOT=Math.min(.1,PF.ema*1.3);else if(PF.ema<.021)FXSLOT=0;if(FXSLOT>0)PF.fxOn++}else FXSLOT=0}
-function perfCheck(raw){if(save.opt.qMan||RS>.66||view!=='vBattle'||document.hidden||raw>.25)return;perf.t+=raw;perf.n++;
-  if(perf.n>=90){const avg=perf.t/perf.n;perf.t=0;perf.n=0;if(avg>1/34&&(save.opt.q|0)<2){if(++perf.slow>=2){save.opt.q=(save.opt.q|0)+1;perf.slow=0;store();float(FW/2,FH*.16,'Grafik automatisch angepasst','#c8d0e0',13)}}else perf.slow=0}}
+function perfCheck(raw){if((RS>.66&&!save.opt.qMan)||view!=='vBattle'||document.hidden||raw>.25)return;perf.t+=raw;perf.n++;
+  if(perf.n>=90){const avg=perf.t/perf.n;perf.t=0;perf.n=0;if(avg>1/34&&(save.opt.q|0)<2){if(++perf.slow>=2){perf.slow=0;
+    if(save.opt.qMan){if(!perf.hint){perf.hint=1;float(FW/2,FH*.16,'Tipp: ⚙ → Grafik „Mittel“ läuft flüssiger','#ffe28a',13)}}
+    else{save.opt.q=(save.opt.q|0)+1;store();float(FW/2,FH*.16,'Grafik automatisch angepasst','#c8d0e0',13)}}}else perf.slow=0}}
 function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+=dt;perfTick(raw);perfCheck(raw);
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
