@@ -172,8 +172,8 @@ $('sort').addEventListener('change',e=>{sortBy=e.target.value;renderTeam()});
 for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
-let det=null,detPick=false,reModal=false,detForm=null,evoFx=null;
-function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
+let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0;
+function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;detBand='lead';reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 function renderDetail(){
   const h=det,s=stats(h),er=effR(h),E=ELEM[h.el],max=maxLv(h),ti=save.team.indexOf(h.id),nx=s.lv>=max?null:need(h,s.lv),ev=evOf(h.id),mx=maxEv(h),kl=klOf(h.id);
   {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
@@ -183,13 +183,14 @@ function renderDetail(){
     <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
-  const pl=(k,v,b,cls)=>`<div class="pl${b?' wb':''}"><span class="k">${k}</span><span class="v ${cls||''}">${v}</span></div>${b?`<span class="b">${fmt(b)}</span>`:''}`,row=(x)=>`<div class="prow">${x}</div>`;
-  $('dSide').innerHTML=row(pl('Typ',ROLEN[h.role],0,'gold'))+row(pl('Lv.',`${s.lv}<small>/${max}</small>`))+row(pl('Nächstes',nx?`${fmt(nx-s.xp)}`:'– – – –'))+
-    row(pl('HP',fmt(s.hp),s.bhp))+row(pl('Ang',fmt(s.atk),s.batk))+row(pl('Ver',fmt(s.def),s.bdef))+row(pl('Krit',Math.round(s.crit*100)+' %'))+
-    `<div class="sk" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i>${['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':''}${WK[h.w].n}<small class="tmp">⏱ ${TEMPN(h.w)}</small></div>`+
-    [0,1].map(i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="sk eqs" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt=""><span>${esc(it.n)}<small>${itemDesc(it)}</small></span>`:'<i class="empty"></i>Leer'}</button>`}).join('')+talSlotHTML(h)+
-    `<div class="sk" style="--ec:#c58cff"><i>${s.aw}</i>Erwachen ${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</div>`;
-  let act=`<span class="tag">KRAFT<b>${fmt(power(h))}</b></span>`;
+  const tl=(k,v,b,cls)=>`<div class="st ${cls||''}"><span class="kr">${k}${b?`<b>+${fmt(b)}</b>`:''}</span><span class="v">${v}</span></div>`;
+  $('dStats').innerHTML=tl('Typ',ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
+    tl('HP',fmt(s.hp),s.bhp)+tl('Ang',fmt(s.atk),s.batk)+tl('Ver',fmt(s.def),s.bdef)+tl('Krit',Math.round(s.crit*100)+' %');
+  const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
+  const eqp=i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):'Ausrüstung '+(i+1)}</small></span></button>`};
+  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+talPill(h)+
+    `<div class="pill" style="--ec:#c58cff"><i>${s.aw}</i><span><b>Erwachen</b><small>${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</small></span></div>`;
+  let act='';
   if(detPick){act+=`<div class="slotpick">${save.team.map((id,i)=>`<button type="button" data-slot="${i}" aria-label="Platz ${i+1} ersetzen"><img src="${portraitURL(fm(HEROES[id]))}" alt="">Platz ${i+1}</button>`).join('')}
     ${save.team.length<5?'<button type="button" data-slot="add" style="height:72px;font-size:22px">+</button>':''}</div><button class="go" type="button" data-d="cancel">Abbrechen</button>`}
   else{if(ti<0)act+=`<button class="go" type="button" data-d="pick">Ins Team</button>`;
@@ -200,14 +201,18 @@ function renderDetail(){
     if(h.r>=5)act+=`<button class="go" type="button" data-d="hs">Geschichte ${(save.hs[h.id]||0)}/3</button>`}
   if(!detPick)act+=detExtra(h);
   $('dAct').innerHTML=act;
-  const so=soulOf(h),bd=bondOf(h),ult=er>=6;
-  $('dBands').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${h.lead?esc(h.lead.n):'–'}</span></div><div class="bd">${leadDesc(h)}</div></div>
-    <div class="band"><div class="bh"><span class="bl art2">${isSig(h)?'✦ Signatur':'Kunst'}</span><span class="bn">${esc(isSig(h)?SIGN[h.el]:h.art.n)}</span>${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div><div class="bd">${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc(h)}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}</div></div>
-    <div class="band ${ult?'':'off'}"><div class="bh"><span class="bl ult">Ultra</span><span class="bn">${ult?ULTN[h.el]:'ab 6★'}</span></div><div class="bd">${ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'}</div></div>
-    <div class="band ${soulOn(h)?'':'off'}"><div class="bh"><span class="bl soul">Seelenband</span><span class="bn">${esc(so.n)}</span>${soulOn(h)?'':'<span class="bv">ab 5★</span>'}</div><div class="bd">${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}</div></div>`;
+  const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
+  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):'–',d:leadDesc(h)},
+    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),x:`<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`,
+      d:`${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc(h)}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`},
+    ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,d:ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'},
+    soul:{l:'Seelenband',c:'soul',n:esc(so.n),off:!son,x:son?'':'<div class="bmeta"><span class="bv">ab 5★</span></div>',
+      d:`${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}};
+  if(!BD[detBand])detBand='lead';const bs=BD[detBand];
+  $('dBands').innerHTML=`<div class="btabs">${Object.entries(BD).map(([k,b])=>`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
   const cur=detForm??ev;
   $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
-  requestAnimationFrame(()=>{$('detail').style.setProperty('--bh',$('dBands').offsetHeight+12+'px');const dt=$('dHud').offsetHeight+$('dHud').offsetTop+$("detail").querySelector('.dtop').offsetHeight;$('dForms').style.top=(dt+8)+'px'});
+  requestAnimationFrame(()=>{const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px')});
 }
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));SFX.tap();renderDetail()});
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
@@ -808,7 +813,7 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
   c.save();c.globalCompositeOperation='lighter';c.lineCap='round';for(let j=0;j<3;j++){const y0=H*(.5+j*.09),a=time*1.2+j*2;c.beginPath();for(let i=0;i<=24;i++){const xx=-20+i*(W+40)/24,yy=y0-i*(H*.018)+Math.sin(i*.5+a)*14;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}
     c.strokeStyle=hexA(j===1?'#ffd27a':E.l,.22);c.lineWidth=j===1?18:10;c.stroke();c.strokeStyle=hexA('#ffffff',.55);c.lineWidth=2;c.stroke()}
   c.font='700 16px serif';c.fillStyle='#ffe2a0';c.globalAlpha=.55;const gl='ᚨᛖᛏᚺᛖᚱᚲᛚᛁᛜᛖᚾ';for(let i=0;i<22;i++){const u=((i/22)+time*.03)%1,xx=-20+u*(W+40),yy=H*.59-u*24*H*.018*1.8+Math.sin(u*12+time*1.2+2)*14;c.fillText(gl[i%gl.length],xx,yy)}c.restore();
-  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-110,s=Math.max(.5,Math.min(W/(cln?112:122),avail/(cln?120:112))),x=W*(cln?.46:.56),y=H-bh-(cln?50:34);
+  const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight,avail=H-bh-(cln?110:(detTop||170)+16),s=Math.max(.5,Math.min(W/(cln?112:150),avail/(cln?120:124))),x=W*(cln?.46:.5),y=H-bh-(cln?50:26);
   let ev=detForm??evOf(h.id);
   if(evoFx){evoFx.t+=dt;const t=evoFx.t;ev=t<1.5?evoFx.from:evoFx.to;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
