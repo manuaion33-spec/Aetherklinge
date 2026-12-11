@@ -10,7 +10,7 @@ function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t
 
 const RAR=[null,
   {c:'#b08a66',rate:38,max:20},{c:'#bcc6d4',rate:30,max:35},{c:'#e8c46a',rate:22,max:50},{c:'#c58cff',rate:8,max:70},{c:'#ff8fd0',rate:2,max:100}];
-const stars=r=>'★'.repeat(r);
+const stars=r=>r>7?r+'★':'★'.repeat(r);
 
 const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3]};
 const WEAP=[
@@ -130,10 +130,12 @@ function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()
 const itemDesc=it=>it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 
 /* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */
-RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};
-const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht'};
-const maxEv=h=>Math.min(7,h.r+2)-h.r;
-const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0});
+RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={c:'#ffa64d',rate:0,max:170};RAR[9]={c:'#ff5577',rate:0,max:190};RAR[10]={c:'#ffe14d',rate:0,max:200};RAR[11]={c:'#9a7aff',rate:0,max:210};RAR[12]={c:'#ffd88a',rate:0,max:220};RAR[13]={c:'#c8f0ff',rate:0,max:230};RAR[14]={c:'#fff6e0',rate:0,max:250};
+['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
+const MAXR=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
+const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht'};
+const maxTop=r=>r>=5?14:Math.min(14,r+2);const maxEv=h=>maxTop(h.r)-h.r;
+const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0});
 const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz'};
 
 /* Seelenband ab 5★ (eigene passive Fähigkeit) */

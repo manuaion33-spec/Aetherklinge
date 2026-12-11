@@ -40,7 +40,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const weekNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5/7+.5714);
 const evOf=id=>(save.owned[id]||{}).ev||0;
 const fm=h=>formOf(h,evOf(h.id));
-const effR=h=>Math.min(7,h.r+evOf(h.id));
+const effR=h=>Math.min(MAXR,h.r+evOf(h.id));
 const maxLv=h=>RAR[effR(h)].max;
 const need=(h,lv)=>Math.round(25*lv*(1+.15*(effR(h)-1)));
 const klOf=id=>(save.owned[id]||{}).kl||1;
@@ -152,7 +152,7 @@ function stageInfo(L){const sd=stageData(L),first=L>save.cleared;
 /* Team und Sammlung */
 let filt='alle',sortBy='r';
 const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),er=effR(h);
-  return`<button class="tile${er>=7?' r7':''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}"><img src="${portraitURL(fm(h))}" alt=""><span class="lv">Lv ${o.lv}</span>
+  return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}"><img src="${portraitURL(fm(h))}" alt=""><span class="lv">Lv ${o.lv}</span>
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
   $('slots').innerHTML=Array.from({length:5},(_,i)=>{const id=save.team[i];return id==null?'<div class="tile empty" aria-label="Freier Platz">+</div>':tileHTML(HEROES[id])}).join('');
@@ -177,7 +177,7 @@ function renderDetail(){
   {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
   $('dHud').innerHTML=`<div class="hp1"><div class="ht">Abenteurer</div><div class="hr"><span class="hl">Rang</span><b>${rk}</b><span class="hl">Splitter</span><b>${Math.floor(save.cleared/PER)}</b></div>
     <div class="hbar"><span class="hb o">EP</span><i><u style="width:${Math.round(rp*100)}%"></u></i></div><div class="hbar"><span class="hb g">Helden</span><i><u class="g" style="width:${Math.round(own/HEROES.length*100)}%"></u></i><em>${own}/${HEROES.length}</em></div></div>
-    <div class="hcrest" style="--ec:${E.c};--ed:${E.d}"><span>${E.n}</span><small>${EVON[er]||stars(er)}</small></div>
+    <div class="hcrest" style="--ec:${E.c};--ed:${E.d}"><span>${E.n}</span><small>${rn(er)}</small></div>
     <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
@@ -204,7 +204,7 @@ function renderDetail(){
     <div class="band ${ult?'':'off'}"><div class="bh"><span class="bl ult">Ultra</span><span class="bn">${ult?ULTN[h.el]:'ab 6★'}</span></div><div class="bd">${ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'}</div></div>
     <div class="band ${soulOn(h)?'':'off'}"><div class="bh"><span class="bl soul">Seelenband</span><span class="bn">${esc(so.n)}</span>${soulOn(h)?'':'<span class="bv">ab 5★</span>'}</div><div class="bd">${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}</div></div>`;
   const cur=detForm??ev;
-  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
   requestAnimationFrame(()=>{$('detail').style.setProperty('--bh',$('dBands').offsetHeight+12+'px');const dt=$('dHud').offsetHeight+$('dHud').offsetTop+$("detail").querySelector('.dtop').offsetHeight;$('dForms').style.top=(dt+8)+'px'});
 }
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));SFX.tap();renderDetail()});
@@ -223,7 +223,7 @@ function equipPick(h,slot){const o=save.owned[h.id];o.eq=o.eq||[null,null];const
     {off:()=>{o.eq[slot]=null;store();closeModal();renderDetail()},
      eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=save.owned[ow].eq;e[e.indexOf(u)]=null}o.eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!det)return;const id=det.id,d=b.dataset.d;
-  if(d==='book'||d==='sp'||d==='imp'||d==='kris')return;if(d==='evo')return openEvo(det);if(d==='fuse')return openFusion(det);if(d==='hs')return openHeroStory(det);
+  if(d==='book'||d==='sp'||d==='imp'||d==='kris'||d==='sf')return;if(d==='evo')return openEvo(det);if(d==='fuse')return openFusion(det);if(d==='hs')return openHeroStory(det);
   if(d==='pick'){if(save.team.length<5){save.team.push(id)}else detPick=true}
   else if(d==='cancel')detPick=false;
   else if(d==='lead'){save.team=[id,...save.team.filter(x=>x!==id)]}
@@ -248,7 +248,7 @@ function renderSummon(){const B=BANN[save.banner],F=featured();
   $('c1').textContent=B.c1;$('c10').textContent=B.c10;
   $('s1').disabled=save.gems<B.c1;$('s10').disabled=save.gems<B.c10;$('sFree').hidden=save.free===today();
   $('starN').textContent=save.star;
-  $('rates').innerHTML=[5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}</td><td>${RAR[r].rate} %</td><td>${RAR[r].max} · bis ${stars(Math.min(7,r+2))}</td></tr>`).join('');
+  $('rates').innerHTML=[5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${RAR[r].rate} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
   $('pity').textContent=`Garantie: Spätestens nach ${60-save.pity} weiteren Beschwörungen erhältst du sicher einen 5★-Helden.`}
 $('bannerT').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){save.banner=b.dataset.b;store();renderSummon()}});
 $('bInfo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
@@ -263,7 +263,7 @@ function summon(n,free){const B=BANN[save.banner],cost=free?0:n===10?B.c10:B.c1;
   setTimeout(()=>{gate=null;altarFlash=1;
     modal(`<h2>${best>=5?'Legendär!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
       <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.h.r}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.h.r].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
-        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.h.r)}</span><b>${esc(x.h.name)}</b><em>${x.lab}</em></button>`).join('')}</div>
+        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.h.r)}</span><b>${esc(x.h.name)}</b><em>${rn(x.h.r)} · ${x.lab}</em></button>`).join('')}</div>
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
     res.forEach((x,i)=>setTimeout(()=>SFX.reveal(x.h.r),i*200+300));renderSummon()},best>=5?2600:1900);
 }

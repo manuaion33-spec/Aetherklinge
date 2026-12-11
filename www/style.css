@@ -403,3 +403,23 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .go.sp{background:linear-gradient(#8a4ad8,#3a1a7a)!important}
 .hmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hbtn b,.hbtn small{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:400px){.hbtn{column-gap:6px;padding:6px 8px}.hbtn b{font-size:13.5px}.hbtn i{font-size:24px}.hbtn small{font-size:11px}}
+/* Stufen 8–10 und Sternenfusion */
+.tile.r8{background:linear-gradient(135deg,#4a2a0a,#7a4a14,#3a1f08)}.tile.r9{background:linear-gradient(135deg,#4a0a1f,#7a1a3a,#2a0a24)}
+.tile.r10{background:linear-gradient(135deg,#3a1a5a,#0a4a5a,#5a4a0a,#5a0a3a);background-size:300% 300%;animation:r10bg 6s linear infinite}
+.tile.r8 .st,.tile.r9 .st,.tile.r10 .st{font-weight:900}
+.tile.r10 .st{background:linear-gradient(90deg,#ff5a5a,#ffb44a,#fff04a,#6aff7a,#4ad8ff,#8a6aff,#ff6ae0);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes r10bg{0%{background-position:0 50%}100%{background-position:300% 50%}}
+.go.sf{background:linear-gradient(#e8a83a,#8a4a10)!important}.go.sf.rdy{box-shadow:0 0 12px #ffcc4d}
+.sfuse{position:relative;height:150px;margin:6px 0}
+.sfuse img{position:absolute;top:10px;width:120px;height:120px;border-radius:16px}
+.sfuse .a{left:calc(50% - 60px);animation:sfa 1.1s ease-in forwards}.sfuse .b{left:calc(50% - 60px);animation:sfb 1.1s ease-in forwards}
+.sfuse .n{left:calc(50% - 65px);width:130px;height:130px;border:3px solid var(--rc);box-shadow:0 0 30px var(--rc);opacity:0;animation:sfn .6s 1s ease-out forwards}
+@keyframes sfa{0%{transform:translateX(-80px);opacity:1}80%{transform:translateX(0) scale(.7);opacity:1;filter:brightness(3)}100%{opacity:0;transform:scale(.4)}}
+@keyframes sfb{0%{transform:translateX(80px);opacity:1}80%{transform:translateX(0) scale(.7);opacity:1;filter:brightness(3)}100%{opacity:0;transform:scale(.4)}}
+@keyframes sfn{0%{opacity:0;transform:scale(.3);filter:brightness(4)}100%{opacity:1;transform:none;filter:none}}
+.sfh{animation:hroll .4s 1s both}
+#rates small{font:800 11px Nunito;opacity:.85}
+.tile.r11{background:radial-gradient(circle at 30% 30%,#6a4aff,#1a0a4a 70%)}.tile.r11 .st{color:#c8b8ff;font-weight:900}
+.tile.r12{background:radial-gradient(circle at 50% 40%,#fff1b0,#a0701a 75%)}.tile.r12 .st{color:#fff6d0;font-weight:900}
+.tile.r13{background:linear-gradient(135deg,#ff8aff,#8affff,#fff08a,#b48cff);background-size:300% 300%;animation:r10bg 4s linear infinite}.tile.r13 .st{color:#fff;font-weight:900}
+.tile.r14{background:radial-gradient(circle at 50% 35%,#ffffff,#ffe9a8 45%,#b08a3a);box-shadow:0 0 12px #fff6e0}.tile.r14 .st{color:#6a4a10;font-weight:900}

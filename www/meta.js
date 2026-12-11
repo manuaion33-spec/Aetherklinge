@@ -116,16 +116,16 @@ function openHeroStory(h){const ch=save.hs[h.id]||0,rv=rivalOf(h);
 
 /* Evolution */
 function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoCost(er),max=maxLv(h),ready=o.lv>=max;
-  const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems},ok=ready&&have.ess&&have.gold&&have.gems;
-  const gains=[`Max. Level ${RAR[nx].max}`,'Alle Werte +40 %',nx>=5&&er<5?'Seelenband freigeschaltet':'',nx===6?'Ultra-Kunst und Aetherform':'',nx===7?'Erwachte Form mit Elementkörper':'',nx===4?'Element-Aura':''].filter(Boolean);
-  modal(`<h2>Evolution</h2><p class="sub">${esc(h.name)} · ${stars(er)} → <b style="color:${RAR[nx].c}">${stars(nx)} ${EVON[nx]||''}</b></p>
+  const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems,kris:(save.bag.kris||0)>=c.kris},ok=ready&&have.ess&&have.gold&&have.gems&&have.kris;
+  const gains=[`Max. Level ${RAR[nx].max}`,'Alle Werte +40 %',nx>=5&&er<5?'Seelenband freigeschaltet':'',nx===6?'Ultra-Kunst und Aetherform':'',nx===7?'Erwachte Form mit Elementkörper, Seelenpfad':'',nx===8?'Sternform: Sternbild, Sonnenrüstung, Krone':'',nx===9?'Himmelsform: Lichtflügel, Himmelsrüstung':'',nx===10?'Ewige Form: Regenbogen-Ring und Prismenaura':'',nx===11?'Kosmosform: Galaxie-Flügel, kreisende Planeten, kosmische Klinge':'',nx===12?'Transzendenz: heiliges Mandala, Kristallflügel, schwebende Kristalle':'',nx===13?'Unendliche Form: Sternenflügel, Lichtringe, Dimensionstor':'',nx===14?'Allmacht: Engelsflügel, Tierkreis-Heiligenschein, Reliktschilde':'',nx>=8?'Mehr Seelenpunkte pro Sieg':'',nx===4?'Element-Aura':''].filter(Boolean);
+  modal(`<h2>Evolution</h2><p class="sub">${esc(h.name)} · ${stars(er)} ${rn(er)} → <b style="color:${RAR[nx].c}">${stars(nx)} ${rn(nx)}</b><br>Form: ${EVON[nx]||''}</p>
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
     <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
-      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}</div>
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}</div>
     <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
-    {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
+    {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
       detForm=null;evoFx={t:0,from:ev,to:ev+1};$('detail').classList.add('evoing');SFX.evo();renderDetail();checkAch()}})}
 
 /* Fusion */
@@ -366,8 +366,8 @@ function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]|
     if(sd.named){(Rw.tals=Rw.tals||[]).push(makeTal(Math.max(3,talR(10))));add(tr(),1)}if(Math.random()<.08)add('kris',1)}
   else{if(Math.random()<.12)add(tr(),1);if(Math.random()<.1)add('kris',1);if(Math.random()<.15)add(pickA(BKEYS),1)}
   for(const k in Rw.bag)if(!Rw.bag[k])delete Rw.bag[k];if(!Object.keys(Rw.bag).length)delete Rw.bag;
-  const k=sd.named?3:sd.boss?2:1,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=7){sp[id]=k;n++}}
-  if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte +${k} für ${n} Held${n>1?'en':''} mit 7★`)}}
+  const k=sd.named?3:sd.boss?2:1,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=7){sp[id]=k*(effR(H)-6);n++}}
+  if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte für ${n} Held${n>1?'en':''} ab 7★`)}}
 /* Schmiede: Talismane und Alchemie */
 function bestEss(){return ELS.reduce((a,e)=>save.ess[e]>save.ess[a]?e:a,ELS[0])}
 function renderTalGear(){const be=bestEss();$('tN').textContent=save.tals.length;$('fT').disabled=save.dust<120||save.ess[be]<3;
@@ -392,12 +392,12 @@ function talPick(h){const o=save.owned[h.id],cur=getTal(o.tal),list=save.tals.fi
     {off:()=>{o.tal=null;store();closeModal();renderDetail()},eq:b=>{const u=+b.dataset.u,ow=talOwner(u);if(ow!=null)save.owned[ow].tal=null;o.tal=u;store();closeModal();renderDetail()}})}
 function detExtra(h){const o=save.owned[h.id],er=effR(h);let x='';if(er>=7)x+=`<button class="go sp" type="button" data-d="sp">Seelenpfad · ${o.sp||0} SP</button>`;
   const tc=(save.bag.tHP||0)+(save.bag.tATK||0)+(save.bag.tDEF||0);if(tc)x+=`<button class="go" type="button" data-d="imp">❤ Tränke (${tc})</button>`;
-  if(save.bag.kris>0&&o.lv<maxLv(h))x+=`<button class="go" type="button" data-d="kris">💠 Kristall (${save.bag.kris})</button>`;return x}
+  if(save.bag.kris>0&&o.lv<maxLv(h))x+=`<button class="go" type="button" data-d="kris">💠 Kristall (${save.bag.kris})</button>`;if(er<MAXR)x+=`<button class="go sf${o.lv>=maxLv(h)?' rdy':''}" type="button" data-d="sf">⭐ Sternenfusion</button>`;return x}
 const a2On=h=>effR(h)>=6&&!!save.owned[h.id].a2;
 function a2Tog(h){if(effR(h)<6)return'';const o=save.owned[h.id];return`<span class="a2t" title="Kunstwahl"><button type="button" data-a2="0" class="${o.a2?'':'on'}" aria-label="Kunst I">I</button><button type="button" data-a2="1" class="${o.a2?'on':''}" aria-label="Kunst II: ${art2(h.art).n}">II</button></span>`}
 $('dBands').addEventListener('click',e=>{const b=e.target.closest('[data-a2]');if(!b||!det)return;save.owned[det.id].a2=b.dataset.a2==='1';store();SFX.tap();renderDetail()});
 $('dSide').addEventListener('click',e=>{if(e.target.closest('[data-tal]')&&det)talPick(det)});
-$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
+$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
 function openSP(h){const o=save.owned[h.id];o.sn=o.sn||{};const sp=o.sp||0;
   modal(`<h2>Seelenpfad</h2><p class="sub">${esc(h.name)} · <b style="color:#fff">${sp}</b> Seelenpunkte. Helden mit 7★ verdienen Punkte mit jedem Sieg im Team (Boss 2, Wächter 3).</p>
     <div class="ilist">${SPN.map(N=>{const n=o.sn[N.k]||0,mx=N.c.length,c=N.c[n];return`<div class="arow"><i>${'◆'.repeat(n)}${'◇'.repeat(mx-n)}</i><span><b>${N.n} <em>${n}/${mx}</em></b><small>${N.d} pro Stufe · jetzt +${N.k==='crit'?n*2:N.k==='art'?n*6:N.k==='gauge'?n*5:n*4} %</small></span><button class="btn sm" type="button" data-a="buy" data-k="${N.k}" ${n>=mx||sp<c?'disabled':''}>${n>=mx?'Max.':c+' SP'}</button></div>`}).join('')}</div>
@@ -411,6 +411,42 @@ function openImp(h){const o=save.owned[h.id];o.imp=o.imp||{};const rows=[['tHP',
 function useKris(h){const o=save.owned[h.id];if(!(save.bag.kris>0)||o.lv>=maxLv(h))return;const lv0=o.lv,xp=Math.round(need(h,o.lv)*2.5);save.bag.kris--;addXP(h.id,xp);store();SFX.sync();if(det)renderDetail();
   info('Aetherkristall-Wesen',`${esc(h.name)} erhält ${fmt(xp)} EP${o.lv>lv0?` und steigt auf Level ${o.lv}!`:'.'}`)}
 
+/* Sternenfusion: zwei Helden gleicher Sterne (Max. Level) ergeben einen neuen Helden mit +1★ */
+const sfCost=x=>x*x*800;
+function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360);
+  const fresh=pool.filter(H=>!save.owned[H.id]),pick=l=>l.length?l[Math.random()*l.length|0]:null;
+  return{h:pick(fresh.filter(H=>H.el===el))||pick(fresh)||pick(pool.filter(H=>H.el===el))||pick(pool),ev,r}}
+function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[id],o=save.owned[id];if(o.lv>=maxLv(H)&&effR(H)<MAXR)(byS[effR(H)]=byS[effR(H)]||[]).push(H)}
+  const rows=Object.keys(byS).map(Number).sort((a,b)=>a-b).map(x=>`<li><span><b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> → <b style="color:${RAR[x+1].c}">${rn(x+1)}</b></span><span>${byS[x].length} bereit</span></li>`).join('');
+  modal(`<h2>⭐ Sternenfusion</h2><p class="sub">Verschmilz zwei Helden mit gleich vielen Sternen, beide auf Max. Level. Daraus entsteht ein <b style="color:#fff">neuer Held mit einem Stern mehr</b>, möglichst einer, den du noch nicht hast, im Element des ersten Helden. Bis 14★ möglich.</p>
+    ${rows?`<ul>${rows}</ul>`:'<p class="sub">Noch kein Held ist auf Max. Level.</p>'}<p class="sub small">Öffne einen Helden auf Max. Level und tippe auf „⭐ Sternenfusion“.</p>
+    <div class="acts"><button class="btn" data-a="team" type="button">Zu den Helden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,{team:()=>goView('vTeam','#grid')})}
+function openStarFuse(h){const o=save.owned[h.id],x=effR(h),max=maxLv(h),cost=sfCost(x);
+  if(x>=MAXR)return info('Sternenfusion','Dieser Held hat bereits die höchste Stufe erreicht.');
+  const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
+  const ready=o.lv>=max;
+  modal(`<h2>⭐ Sternenfusion</h2><p class="sub">${esc(h.name)} <b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> + ein zweiter ${rn(x)}-Held → <b style="color:${RAR[x+1].c}">neuer ${stars(x+1)} ${rn(x+1)}-Held</b></p>
+    <p class="sub small">Beide Helden müssen auf Max. Level sein und verschwinden. Ausrüstung und Talismane kommen zurück ins Inventar. Helden im Team können nicht als Partner gewählt werden.</p>
+    ${ready?'':`<p class="sub" style="color:#ff9a8a">${esc(h.name)} ist erst Level ${o.lv}/${max}.</p>`}
+    <div class="ilist">${cand.map(H=>{const so=save.owned[H.id],ok=so.lv>=maxLv(H);return`<button class="irow" type="button" data-a="pick" data-h="${H.id}" ${ok&&ready?'':'disabled'} style="--rc:${RAR[x].c}"><img src="${portraitURL(fm(H))}" alt=""><span><b>${esc(H.name)}</b><small>Lv ${so.lv}/${maxLv(H)} · ${ELEM[H.el].n}</small></span>${ok?'':'<em>noch nicht Max.</em>'}</button>`}).join('')||`<p class="sub">Du hast keinen zweiten ${rn(x)}-Helden außerhalb des Teams.</p>`}</div>
+    <p class="sub">Kosten: <i class="coin"></i> ${fmt(cost)}</p><div class="acts"><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {pick:b=>{const p=HEROES[+b.dataset.h];confirmStarFuse(h,p,cost)}})}
+function confirmStarFuse(h,p,cost){const x=effR(h);
+  modal(`<h2>Wirklich verschmelzen?</h2><div class="evo2"><img src="${portraitURL(fm(h),true)}" alt=""><span>+</span><img src="${portraitURL(fm(p),true)}" alt=""></div>
+    <p class="sub">${esc(h.name)} und ${esc(p.name)} verschwinden. Du erhältst einen zufälligen <b style="color:${RAR[x+1].c}">${stars(x+1)} ${rn(x+1)}</b>-Helden, wenn möglich im Element ${ELEM[h.el].n}.</p>
+    <p class="sub">Kosten: <i class="coin"></i> ${fmt(cost)}${save.gold<cost?' <b style="color:#ff9a8a">(nicht genug Gold)</b>':''}</p>
+    <div class="acts"><button class="btn" data-a="go" type="button" ${save.gold<cost?'disabled':''}>Verschmelzen</button><button class="btn alt" data-a="x" type="button">Abbrechen</button></div>`,{go:()=>doStarFuse(h,p,cost)})}
+function doStarFuse(h,p,cost){const x=effR(h);if(save.gold<cost||!save.owned[h.id]||!save.owned[p.id])return;
+  const T=sfTarget(x,h.el),slot=save.team.indexOf(h.id);save.gold-=cost;delete save.owned[h.id];delete save.owned[p.id];save.team=save.team.filter(id=>id!==h.id&&id!==p.id);
+  let lab;const ex=save.owned[T.h.id];if(ex){ex.ev=Math.max(ex.ev||0,T.ev);lab='Bereits vorhanden: auf '+rn(T.r)+' gehoben'}else{save.owned[T.h.id]={lv:1,xp:0,aw:0,at:++save.n,ev:T.ev};lab='NEU'}
+  save.dex[T.h.id]=1;if(slot>=0)save.team.splice(Math.min(slot,save.team.length),0,T.h.id);else if(save.team.length<5)save.team.push(T.h.id);
+  if(!save.team.length)save.team=[T.h.id];bump('sfuse');store();updGems();
+  $('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing','clean');SFX.evo();
+  const N=formOf(T.h,T.ev);
+  modal(`<h2 class="sfh">Sternenfusion!</h2><div class="sfuse"><img class="a" src="${portraitURL(fm(h),true)}" alt=""><img class="b" src="${portraitURL(fm(p),true)}" alt=""><img class="n" src="${portraitURL(N,true)}" alt="" style="--rc:${RAR[T.r].c}"></div>
+    <p style="color:${RAR[T.r].c};font-weight:900;margin:8px 0 2px;font-size:18px">${stars(T.r)} ${rn(T.r)}</p><p class="sub"><b style="color:#fff">${esc(T.h.name)}</b> · ${ELEM[T.h.el].n} · ${ROLEN[T.h.role]} · ${lab}</p>
+    <div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">Weiter</button></div>`,
+    {see:()=>{closeModal();openDetail(T.h)},x:()=>{closeModal();if(view==='vTeam')renderTeam()}});if(view==='vTeam')renderTeam()}
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],
@@ -469,8 +505,8 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.tower+1,cl=claimables()
       subTile('std','💠','Kristall','Standard-Beschwörung',freeOK)+subTile('rate','🌟','Wochen-Highlight','Halbe Chance auf Top-Helden')+subTile('el','🔮','Element-Banner','Nur ein Element deiner Wahl')+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     const bn=b=>()=>{save.banner=b;store();goView('vSummon')};A={std:bn('std'),rate:bn('rate'),el:bn('el'),shop:()=>{closeModal();openShop()}}}
   else if(k==='heroes'){const n=Object.keys(save.owned).length;html=`<h2>👥 Helden</h2><div class="subg">`+subTile('team','⭐','Team','Fünf Helden und Anführer')+subTile('all','📚','Alle Helden',`${n} gesammelt`)+
-      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).length}/${NH}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+`</div>`;
-    A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),dex:openDex,fdex:openFDex}}
+      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).length}/${NH}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+`</div>`;
+    A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),sfus:()=>{closeModal();starFuseInfo()},dex:openDex,fdex:openFDex}}
   else if(k==='vil'){html=`<h2>🏘 Dorf</h2><div class="subg">`+subTile('build','🏠','Gebäude',vilRdy?'Bereit zum Einsammeln!':'Produktion läuft',vilRdy)+subTile('forge','⚒','Schmiede','Ausrüstung schmieden')+subTile('gear','🛡','Ausrüstung',`${save.items.length} Teile im Inventar`)+`</div>`;
     A={build:()=>goView('vVil'),forge:()=>goView('vGear'),gear:()=>goView('vGear','#igrid')}}
   else{html=`<h2>☰ Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Tag ${save.login.day}/7`,loginOK)+
