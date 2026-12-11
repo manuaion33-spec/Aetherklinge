@@ -21,6 +21,17 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Build-Nummer eintragen
+        run: |
+          echo "window.AE_BUILD=${{ github.run_number }};" > www/build.js
+          sed -i 's#<script src="data.js"></script>#<script src="build.js"></script><script src="data.js"></script>#' www/index.html
+          grep -c 'build.js' www/index.html
+      - name: Versionshinweise
+        run: |
+          echo "## Was ist neu" > notes.md
+          git log -1 --pretty=%s >> notes.md
+          echo "" >> notes.md
+          echo "Datei **Aetherklingen.apk** herunterladen und auf dem Handy öffnen. Beim ersten Mal „Installation aus unbekannten Quellen“ erlauben. Updates einfach drüber installieren, der Spielstand bleibt erhalten." >> notes.md
       - run: npx cap sync android
       - name: APK bauen
         working-directory: android
@@ -36,8 +47,6 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Aetherklingen ${{ github.run_number }}
-          body: |
-            Aetherklingen für Android. Datei **Aetherklingen.apk** herunterladen und auf dem Handy öffnen.
-            Beim ersten Mal „Installation aus unbekannten Quellen“ erlauben.
+          body_path: notes.md
           files: Aetherklingen.apk
           make_latest: true

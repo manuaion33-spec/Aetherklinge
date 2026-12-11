@@ -74,14 +74,14 @@ const SFX={hit:()=>tone(180,.12,'square',.05,70),crit:()=>{tone(520,.1,'square',
   evo:()=>{for(let i=0;i<12;i++)tone(300+i*80,.2,'triangle',.035,0,i*.1);[523,659,784,1046,1318].forEach((f,i)=>tone(f,.7,'sawtooth',.04,0,1.3+i*.09))},
   coin:()=>{tone(1400,.08,'square',.025);tone(1900,.12,'square',.025,0,.06)}};
 $('mute').addEventListener('click',()=>{const c=Music.cfg;
-  modal(`<h2>Einstellungen</h2><p class="sub">Eigene Musik für Karte, Dorf, Kampf, Bosse, Story und Beschwörung.</p><div class="opts">
+  modal(`<h2>Einstellungen</h2><p class="sub">Eigene Musik für Karte, Dorf, Kampf, Bosse, Story und Beschwörung.${window.AE_BUILD?` · App-Version: Build ${window.AE_BUILD}`:''}</p><div class="opts">
     <label class="opt"><span>Musik</span><input type="checkbox" id="oM" ${c.music?'checked':''}></label>
     <label class="opt"><span>Lautstärke Musik</span><input type="range" id="oMV" min="0" max="1" step="0.05" value="${c.mv}"></label>
     <label class="opt"><span>Soundeffekte</span><input type="checkbox" id="oS" ${c.sfx?'checked':''}></label>
     <label class="opt"><span>Lautstärke Effekte</span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
     <label class="opt"><span>Grafik</span><select id="oQ">${['Hoch','Mittel','Sparsam'].map((n,i)=>`<option value="${i}" ${(save.opt.q|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
-    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')}});
+    <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
   $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>Music.set('mv',+e.target.value));$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);SFX.tap()})});

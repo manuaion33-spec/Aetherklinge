@@ -286,9 +286,26 @@ function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tip
     else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')}}
 setInterval(tutCheck,700);window.addEventListener('resize',placeTip);
 
+/* Update-Anzeige (nur in der App) */
+const UPD_API='https://api.github.com/repos/manuaion33-spec/Aetherklinge/releases/latest',UPD_APK='https://github.com/manuaion33-spec/Aetherklinge/releases/latest/download/Aetherklingen.apk';
+const appBuild=()=>window.AE_BUILD|0;
+async function checkUpdate(manual){if(!appBuild()){if(manual)info('Updates','Die Browser-Version ist immer auf dem neuesten Stand.');return}
+  save.upd=save.upd||{};const now=Date.now();
+  if(!manual&&save.upd.t&&now-save.upd.t<3*3600e3&&!(save.upd.b>appBuild()))return;
+  let d;try{const r=await fetch(UPD_API,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;d=await r.json()}catch(e){if(manual)info('Keine Verbindung','Die Update-Prüfung braucht eine Internetverbindung. Versuch es später noch einmal.');return}
+  const nb=+((d.tag_name||'').split('.').pop())||0;save.upd.t=now;save.upd.b=nb;store();
+  if(nb>appBuild()){if(!manual&&save.upd.skip===nb)return;showUpdate(nb,d.body||'')}
+  else if(manual)info('Alles aktuell','Du hast bereits die neueste Version (Build '+appBuild()+').')}
+function showUpdate(nb,body){const m=body.match(/## Was ist neu\s*\n([^\n]+)/),what=m?m[1].trim():'';
+  const go=()=>{store();location.href=UPD_APK};
+  modal(`<h2>Neue Version!</h2><p class="sub">Build ${nb} ist da (du hast Build ${appBuild()}).</p>${what?`<p class="sub"><b style="color:#ffe27a">Neu:</b> ${esc(what)}</p>`:''}
+    <p class="sub small">Nach dem Herunterladen die Datei öffnen und auf „Aktualisieren“ tippen. Dein Spielstand bleibt erhalten.</p>
+    <div class="acts"><button class="btn" data-a="dl" type="button">Jetzt herunterladen</button><button class="btn alt" data-a="later" type="button">Später</button></div>`,
+    {dl:()=>{closeModal();go()},later:()=>{save.upd.skip=nb;store();closeModal()}})}
+
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
 updGems();show('vMap');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand wiederhergestellt',saveNote),300)},400);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);if(saveNote)setTimeout(()=>info('Spielstand wiederhergestellt',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
