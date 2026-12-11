@@ -279,7 +279,7 @@ $('shop').addEventListener('click',()=>openShop());
 
 /* Kampf */
 const cv=$('cv'),ctx=cv.getContext('2d');let FW=360,FH=400;
-function fit(c){const r=c.getBoundingClientRect();const d=Math.min([2.5,1.75,1.25][save.opt.q|0],window.devicePixelRatio||1);const w=Math.round(r.width*d),h=Math.round(r.height*d);
+function fit(c){const r=c.getBoundingClientRect();const d=Math.min([1.75,1.35,1][save.opt.q|0],window.devicePixelRatio||1);const w=Math.round(r.width*d),h=Math.round(r.height*d);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}return{W:r.width,H:r.height,d}}
 let sd=null,wave=0,heroes=[],foes=[],target=null,phase='idle',acting=0,chain=0,shield=0,buffT=0,buffA=0,critT=0,turn=1,fx=[],parts=[],tw=[],orbs=[],shake=0,time=0;
 let sparkN=0,sparkPop=0,chainMax=0,hitstop=0,cam={z:1,x:0,y:0,tz:1,tx:0,ty:0,hold:0},chainPop=0,lastChain=0,chainCall=null;
@@ -668,7 +668,7 @@ function drawFoeUnit(c,f,dt,zi){const p=foePos(f),dz=f.die||0;f.flash=Math.max(0
   else drawFoe(c,f,p.x,p.y,p.s*(f.boss?zi:1)*(1+dz*.15),time);
   c.filter='none'}
 function drawHeroUnit(c,h,dt){const p=heroPos(h);
-  if(h.dash&&GQ===0){h.tr.push({x:p.x,y:p.y});if(h.tr.length>4)h.tr.shift()}else if(h.tr.length)h.tr.shift();
+  if(h.dash&&GQ===0){h.tr.push({x:p.x,y:p.y});if(h.tr.length>2)h.tr.shift()}else if(h.tr.length)h.tr.shift();
   for(let i=0;i<h.tr.length;i++){const q=h.tr[i];c.save();c.globalAlpha=.1+.07*i;c.globalCompositeOperation='lighter';drawHero(c,h,q.x,q.y,p.s,time);c.restore()}
   if(h.jz>1){c.fillStyle='rgba(0,0,0,.28)';ell(c,p.x,p.y+h.jz,18*p.s*(1-Math.min(.5,h.jz/120)),4.5*p.s)}
   if(shield>0&&!h.dead){c.strokeStyle='#a6ff8a88';c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-36*p.s,28*p.s,44*p.s,0,0,7);c.stroke()}
