@@ -42,11 +42,22 @@ jobs:
         with:
           name: Aetherklingen-APK
           path: Aetherklingen.apk
+      - name: Release-Name festlegen
+        id: rel
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "tag=v1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "name=Aetherklingen ${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          else
+            SAFE=$(echo "$GITHUB_REF_NAME" | tr '/' '-')
+            echo "tag=test-${SAFE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "name=TEST ${GITHUB_REF_NAME} (Build ${{ github.run_number }})" >> "$GITHUB_OUTPUT"
+          fi
       - name: Als Download veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name == 'main' && format('v1.0.{0}', github.run_number) || format('test-{0}-b{1}', replace(github.ref_name, '/', '-'), github.run_number) }}
-          name: ${{ github.ref_name == 'main' && format('Aetherklingen {0}', github.run_number) || format('TEST {0} (Build {1})', github.ref_name, github.run_number) }}
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: ${{ steps.rel.outputs.name }}
           body_path: notes.md
           files: Aetherklingen.apk
           prerelease: ${{ github.ref_name != 'main' }}
