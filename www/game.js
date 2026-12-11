@@ -387,7 +387,7 @@ function hitFoe(h,f,k,o){o=o||{};
   if(f.imm&&h.el===f.imm&&f.hp>0)float(p.x-26,p.y-(f.r*1.6+36)*p.s,'Immun!','#c8c8d8',13);
   if(f.boss&&!f.rage&&f.hp>0&&f.hp<f.mhp*.5){f.rage=1;f.atk*=1.3;if(f.cdM){f.cdM=Math.max(2,f.cdM-1);f.cd=Math.min(f.cd,f.cdM)}banner(f.name.replace('★ ','')+' wird wütend!','#8a1020');shake=Math.max(shake,12);tone(90,.8,'sawtooth',.05,60);burst(p.x,p.y-40*p.s,'#ff3a3a',30,220)}const kb=(r.crit?16:8)*p.s*(f.boss?.4:1);f.kx=kb;tween(f,{kx:0},240);hitstop=Math.max(hitstop,r.crit?.09:.035);
   if(r.crit){camPunch(p.x,p.y-40*p.s,1.07,.12);vib(25)}if(chain>(save.stat.chain||0))save.stat.chain=chain;
-  if(!o.nofx)fx.push({slash:1,x:p.x,y:p.y-30*p.s,col:E.c,t:0,a:Math.random()*3});burst(p.x,p.y-30*p.s,E.c,r.crit?18:10,140);
+  if(!o.nofx&&!SKX.slash(h,f,p,r.crit))fx.push({slash:1,x:p.x,y:p.y-30*p.s,col:E.c,t:0,a:Math.random()*3});burst(p.x,p.y-30*p.s,E.c,r.crit?10:6,140);
   float(p.x+(Math.random()-.5)*34,p.y-(f.r*1.6+20)*p.s,fmt(r.d),r.crit?'#ff9a3a':r.m>1?'#ffe066':r.m<1?'#9aa3c4':'#ffffff',r.crit?34:26);if(r.crit)float(p.x,p.y-(f.r*1.6+48)*p.s,'KRITISCH!','#ff6a4a',14);
   if(r.m>1)float(p.x+20,p.y-(f.r*1.6+4)*p.s,'Schwäche!','#ffb347',14);
   if(o.sync){sparkN++;sparkPop=1;for(let i=0;i<2;i++)spawnOrb(p.x,p.y-30*p.s,i&&Math.random()<.5?'hc':'bc');float(p.x,p.y-104*p.s,'Gleichklang!','#7cf3ff',17);fx.push({spark:1,x:p.x,y:p.y-30*p.s,t:0});SFX.sync();bump('sync')}
@@ -669,7 +669,7 @@ function drawFoeUnit(c,f,dt,zi){const p=foePos(f),dz=f.die||0;f.flash=Math.max(0
   if(dz>0&&GQ<2)c.filter=`brightness(${1+dz*2.4})`;
   if(f.hero){c.save();c.globalAlpha=f.alpha;c.translate(p.x,p.y);c.scale(-1,1);drawHero(c,{...f.hero,i:f.i},0,0,p.s*(1+dz*.15),time);
     if(f.flash>0){c.globalAlpha=.5;c.fillStyle='#fff';ell(c,0,-40*p.s,24*p.s,40*p.s)}c.restore()}
-  else drawFoe(c,f,p.x,p.y,p.s*(f.boss?zi:1)*(1+dz*.15),time);
+  else{const q=f.flash>0&&!dz?Math.min(1,f.flash/.12):0;if(q>0){c.save();c.translate(p.x,p.y);c.scale(1+.09*q,1-.09*q);c.translate(-p.x,-p.y);drawFoe(c,f,p.x,p.y,p.s*(f.boss?zi:1),time);c.restore()}else drawFoe(c,f,p.x,p.y,p.s*(f.boss?zi:1)*(1+dz*.15),time)}
   c.filter='none'}
 const HLC=new Map(),HL={x0:-175,y0:-265,w:350,h:320};
 function heroLayer(c,h,s){const tr=c.getTransform(),sc=Math.hypot(tr.a,tr.b)*s,q=Math.max(.5,Math.round(sc*6)/6),key=h.id+'|'+(h.i|0)+'|'+(h.ev||0)+'|'+h.r;let e=HLC.get(key);
