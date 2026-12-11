@@ -42,6 +42,8 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
     card('aTower','#c58cff',`Turm der Prüfungen · Etage ${F}/100`,esc(rule.n),`<button class="btn sm" data-g="tower" type="button" ${F>100?'disabled':''}>${F>100?'Bezwungen':'Etage '+F}</button>`)+
     card('aWB','#ff5a4a',`Weltboss: ${wb.n} Lv ${wb.lv}`,`Seine HP bleiben zwischen den Versuchen erhalten · 3 Runden pro Versuch · heute noch ${3-dayCount('wb')}/3`,
       `<div class="wbbar"><i style="width:${save.wb.mhp?Math.round((save.wb.hp||save.wb.mhp)/save.wb.mhp*100):100}%"></i></div><button class="btn sm" data-g="wb" type="button" ${dayCount('wb')>=3?'disabled':''}>Angreifen</button>`)+
+    card('aTrial','#ff8a5a','Wächterprüfungen','Bosse mit festen Mustern: Countdown, Element-Schild, Endschlag',trialHTML())+
+    card('aHunt','#7cf3ff','Bestienjagd','Wöchentliche Punktejagd mit Bestenliste',huntHTML())+
     card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
     card('aEvent',ELEM[ev.h.el].c,`Event-Insel: ${esc(ev.h.epi)}`,`Noch ${ev.left} Tag${ev.left>1?'e':''} · ${ev.c}/10 Stufen · Belohnung: ${esc(ev.h.name)} (5★, nur hier)`,
       `<img class="evh" src="${portraitURL(fm(ev.h))}" alt=""><button class="btn sm" data-g="event" type="button">${ev.c>=10?'Erneut (Erwachen)':'Stufe '+(ev.c+1)}</button>`)+
@@ -50,7 +52,7 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),glim:runGlim,gold:runGold,tower:runTower,wb:runWB,arena:openArena,event:runEvent,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,glim:runGlim,gold:runGold,tower:runTower,wb:runWB,arena:openArena,event:runEvent,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons */
 function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
@@ -557,14 +559,80 @@ function loreChapters(h){const L=loreCtx(h),fill=t=>t.replace(/\{(\w+)\}/g,(m,k)
     else if(s===10){t=path?PATHS[path].t:'Legende';x=path?LORE.path[path]:LORE.legend}
     else{t=LORE.high[s][0];x=LORE.high[s][1]}
     out.push({s,t,x:fill(x)})}
+  if(L.bd){const both=!!save.owned[h.id]&&!!save.owned[L.P.id];out.splice(1,0,{s:'b',t:'Bund: '+L.v.B,x:fill(LBOND[L.v.B]||LBOND.Waffengefährten),lock:!both})}
   return{L,A,out}}
 function openLore(h){const er=effR(h),{L,A,out}=loreChapters(h),lo=save.lore||(save.lore={}),seen=lo[h.id]||0;lo[h.id]=er;store();
   const ownP=save.owned[L.P.id],ownF=L.F&&save.owned[L.F.id];
   modal(`<h2>Legende · ${esc(h.name)}</h2><p class="sub">Schicksal: <b>${A.n}</b> · Heimat: ${esc(L.v.R)}</p>
-  <div class="lore">${out.map(c=>{const open=c.s<=er,neu=open&&c.s>seen&&seen>0;return`<div class="lch${open?'':' lock'}" style="--lc:${RAR[c.s].c}"><div class="lh"><b>${stars(c.s)}</b><span>${open?esc(c.t):rn(c.s)}</span>${neu?'<em>neu</em>':''}</div><p>${open?esc(c.x):`🔒 Dieses Kapitel wird mit ${c.s}★ (${rn(c.s)}) enthüllt.`}</p></div>`}).join('')}</div>
-  <div class="lconn"><b>Verbindungen</b><span>🤝 ${esc(L.v.B)}: ${esc(L.P.name)} ${ownP?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>⚔ Rivalität: ${esc(L.v.F)} ${ownF?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>🧭 Lehrmeister: ${esc(L.M)}</span></div>
-  <div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:()=>{closeModal();if(det)renderDetail()}})}
+  <div class="lore">${out.map(c=>{if(c.s==='b')return`<div class="lch bund${c.lock?' lock':''}" style="--lc:#ffd78a"><div class="lh"><b>🤝</b><span>${esc(c.t)}</span></div><p>${c.lock?`🔒 Dieses gemeinsame Kapitel wird enthüllt, sobald du ${esc(L.P.name)} besitzt.`:esc(c.x)}</p></div>`;
+    const open=c.s<=er,neu=open&&c.s>seen&&seen>0;return`<div class="lch${open?'':' lock'}" style="--lc:${RAR[c.s].c}"><div class="lh"><b>${stars(c.s)}</b><span>${open?esc(c.t):rn(c.s)}</span>${neu?'<em>neu</em>':''}</div><p>${open?esc(c.x):`🔒 Dieses Kapitel wird mit ${c.s}★ (${rn(c.s)}) enthüllt.`}</p></div>`}).join('')}</div>
+  <div class="lconn"><b>Verbindungen</b><span>🤝 ${esc(L.v.B)}: ${esc(L.P.name)} ${ownP?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>⚔ Rivalität: ${esc(L.v.F)} ${ownF?'✔':'<i>(noch nicht gefunden)</i>'}</span><span>🧭 Lehrmeister: ${esc(L.M)}</span><button class="btn sm alt" type="button" data-a="net" style="margin-top:4px">🕸 Legenden-Netz</button></div>
+  <div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:()=>{closeModal();if(det)renderDetail()},net:()=>{closeModal();openNet()}})}
 const loreNew=h=>{const lo=save.lore||{};return lo[h.id]!=null&&effR(h)>lo[h.id]};
+/* Wächterprüfungen: Bosse mit festen Mustern */
+const TRIALS=[{el:'hain',reg:0,t:'golem',u:20},{el:'glut',reg:1,t:'drache',u:45},{el:'flut',reg:2,t:'ritter',u:75},{el:'sturm',reg:3,t:'drache',u:110},{el:'licht',reg:4,t:'ritter',u:150},{el:'schatten',reg:5,t:'hydra',u:200}];
+const trialN=T=>'Echo von '+REGIONS[T.reg][2];
+function trialHTML(){const tr=save.trial||(save.trial={}),left=3-dayCount('trial');
+  return`<div class="trl">${TRIALS.map((T,i)=>{const lock=save.cleared<T.u,done=tr[i],E=ELEM[T.el];
+    return`<div class="tri${lock?' lock':''}" style="--tc:${E.c}"><i class="edot" style="--ec:${E.c}"></i><span><b>${esc(trialN(T))}</b><small>${lock?`🔒 ab Stufe ${T.u}`:done?'✔ bestanden · Belohnung: Essenzen':'Erstbelohnung: 5★-Held + 50 Juwelen'}</small></span>
+      <button class="btn sm${done?' alt':''}" type="button" data-g="trial" data-t="${i}" ${lock||left<=0?'disabled':''}>${done?'Erneut':'Antreten'}</button></div>`}).join('')}</div><p class="small mut" style="margin:6px 0 0">Heute noch ${Math.max(0,left)}/3 Versuche</p>`}
+function openTrial(i){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]];
+  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · empfohlen: Stufe ${T.u+20}+</p>
+  <ul class="pat"><li><span>☄ Alle 3 Runden</span><span class="mut">Verheerung auf das ganze Team, dazu ein Statuseffekt</span></li>
+  <li><span>🛡 Ab 50 % HP</span><span class="mut">Schild gegen <b style="color:${imm.l}">${imm.n}</b>: Diese Helden machen nur noch 10 % Schaden</span></li>
+  <li><span>⚠ Ab 25 % HP</span><span class="mut">Kündigt den <b>Endschlag</b> an (3-facher Schaden). Nur mit Abwehr oder Schild zu überstehen</span></li></ul>
+  <p class="small mut">Tipp: Wische die Karten nach unten, bevor der Endschlag fällt, und setze Unterstützer-Künste (Läuterung, Bollwerk, Konter-Schild) davor ein.</p>
+  <div class="acts"><button class="btn" type="button" data-a="go">Antreten</button><button class="btn alt" type="button" data-a="x">Zurück</button></div>`,{go:()=>{closeModal();runTrial(i)},x:closeModal})}
+function runTrial(i){const T=TRIALS[i],L=T.u*1.25+15,boss={t:T.t,el:T.el,boss:1,named:1,nm:trialN(T),trial:1};
+  if(dayCount('trial')>=3)return;useDay('trial');store();
+  const el=T.el,pool=POOL.slice(0,7),mob=()=>({t:pickA(pool),el,elite:Math.random()<.5?1:0});
+  const sd=customStage({L,el,kind:'trial',title:'Wächterprüfung · '+trialN(T),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=60?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:1.3,noRetry:true}});
+  sd.win=R=>{const tr=save.trial||(save.trial={});if(!tr[i]){tr[i]=1;const pool5=HEROES.filter(h=>h.r===5&&h.el===el&&h.id<360);R.hero=pickA(pool5);R.gems+=50;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}
+    else{R.ess[el]=(R.ess[el]||0)+8;R.gold+=Math.round(2000+L*40);R.lines.push('Prüfung erneut bestanden')}bump('trial');if(view==='vAdv')renderAdv()};
+  startBattle(sd)}
+
+/* Bestienjagd: Punktejagd mit Bestenliste */
+const BEASTS=[['Panzertitan Grollmaul','titan','sturm'],['Tiefenkrake Ul’thar','kraken','flut'],['Glutdrache Ashkarr','drache','glut'],['Dornenhydra Verdis','hydra','hain'],['Sonnenkoloss Helion','golem','licht'],['Leerenfürst Vaelgor','daemon','schatten']];
+const HUNTMS=[[10000,5],[25000,10],[50000,20],[100000,30]];
+function huntInfo(){const w=weekNo(),b=BEASTS[w%BEASTS.length];let H=save.hunt;if(!H||H.w!==w)H=save.hunt={w,best:[],ms:0};return{w,n:b[0],t:b[1],el:b[2],H}}
+function huntHTML(){const I=huntInfo(),top=I.H.best[0];
+  return`<div class="hunt"><img src="${foeURL(I.t,I.el)}" alt=""><div><p class="small" style="margin:0">Diese Woche: <b style="color:${ELEM[I.el].l}">${esc(I.n)}</b></p><p class="small mut" style="margin:2px 0 6px">6 Runden · Punkte für Schaden, Gleichklang und Kette · Wochenbestwert: <b style="color:#fff">${top?fmt(top.s):'–'}</b></p>
+  <div class="hms">${HUNTMS.map((m,i)=>`<span class="${I.H.ms>i?'on':''}">${fmt(m[0])}<small>+${m[1]}💎</small></span>`).join('')}</div>
+  <button class="btn sm" type="button" data-g="hunt" ${dayCount('hunt')>=3?'disabled':''}>Jagen (${Math.max(0,3-dayCount('hunt'))}/3)</button> <button class="btn sm alt" type="button" data-g="hlist">Bestenliste</button></div></div>`}
+function runHunt(){if(dayCount('hunt')>=3)return;const I=huntInfo(),L=Math.max(20,save.cleared*1.05)+10;useDay('hunt');store();
+  const hp=Math.round(Math.max(30000,teamPower()*34));
+  const sd=customStage({L,el:I.el,kind:'hunt',title:'Bestienjagd · '+I.n,n:1,waves:[[{t:I.t,el:I.el,boss:1,named:1,nm:I.n}]],music:'boss',extra:{hunt:true,turnLimit:6,noRetry:true,hpAbs:hp}});
+  sd.endModal=how=>finishHunt(how,sd);sd.timeUp=()=>finishHunt('time',sd);startBattle(sd)}
+function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.filter(h=>!h.dead).length,killed=how==='win';
+  const parts=[['Schaden',Math.round(dmgDone/10)],['Gleichklang ×'+sparkN,sparkN*300],['Längste Kette '+chainMax,chainMax*60],['Überlebende Helden '+alive_,alive_*500]];
+  if(killed)parts.push(['Bestie erlegt!',5000+Math.max(0,(sd.turnLimit-turn+1))*2000]);
+  const sc=parts.reduce((a,p)=>a+p[1],0),prev=H.best[0]?H.best[0].s:0,rec=sc>prev;
+  H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
+  const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10)};
+  while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
+  grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>
+  <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
+  ${rewardHTML(Rw)}${huntListHTML(H)}
+  <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})}
+function huntListHTML(H){return`<div class="hlist"><b>Bestenliste dieser Woche</b>${H.best.length?H.best.map((x,i)=>`<span class="${x.n?'new':''}"><i>${i+1}.</i>${fmt(x.s)} Punkte<small>${x.d}</small></span>`).join(''):'<span class="mut">Noch keine Jagd</span>'}</div>`}
+function openHuntList(){const I=huntInfo();modal(`<h2>Bestenliste</h2><p class="sub">${esc(I.n)} · Woche ${I.w%52+1}</p>${huntListHTML(I.H)}<div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:closeModal})}
+
+/* Legenden-Netz */
+const LBOND={Geschwister:'{N} und {P} teilen mehr als nur Blut. Als Kinder versprachen sie einander, nie gegeneinander zu kämpfen – ein Versprechen, das {F} einst auf eine harte Probe stellte. Seit beide wieder vereint sind, kämpfen sie Rücken an Rücken.',
+ Rivalen:'Kein Duell zwischen {N} und {P} endete je unentschieden – bis zu jener Nacht in {R}, als beide gemeinsam gegen eine Übermacht standen. Seitdem zählen sie ihre Siege nicht mehr gegeneinander, sondern miteinander.',
+ Waffengefährten:'{N} und {P} lernten sich im Lazarett der Splitterwacht kennen, beide verwundet, beide zu stur zum Liegenbleiben. Seither hält jeder dem anderen den Rücken frei, und keiner erinnert sich, wer wem öfter das Leben gerettet hat.',
+ Seelenverwandte:'Es heißt, zwischen {N} und {P} sei ein feiner Lichtfaden zu sehen, wenn beide nebeneinander kämpfen. Fällt der eine, steht der andere auf – so war es immer, und so wird es bleiben.'};
+function netPairs(){const out=[];for(let k=0;k<180;k++){const a=HEROES[2*k],b=HEROES[2*k+1];if(!a||!b)continue;const oa=!!save.owned[a.id],ob=!!save.owned[b.id];if(oa||ob)out.push({k,a,b,oa,ob,full:oa&&ob,bn:BONDN[k%4]})}return out}
+function openNet(){const P=netPairs(),full=P.filter(p=>p.full).length,ln=save.lnet||(save.lnet={}),open=P.filter(p=>p.full&&!ln[p.k]).length;
+  const por=(h,o)=>`<img class="${o?'':'sil'}" src="${portraitURL(fm(h))}" alt="">`;
+  modal(`<h2>Legenden-Netz</h2><p class="sub">Vollständige Bünde: <b style="color:#fff">${full}</b> / 180 · Für jeden neuen Bund gibt es 5 Juwelen und ein gemeinsames Legenden-Kapitel.</p>
+  ${open?`<button class="btn free" type="button" data-a="claim">${open} Bund${open>1?'-Belohnungen':'-Belohnung'} abholen (+${open*5} 💎)</button>`:''}
+  <div class="net">${P.sort((x,y)=>(y.full-x.full)||(x.k-y.k)).map(p=>`<button type="button" class="np${p.full?' full':''}" data-k="${p.k}" style="--ca:${ELEM[p.a.el].c};--cb:${ELEM[p.b.el].c}">
+    ${por(p.a,p.oa)}<i class="lnk"></i>${por(p.b,p.ob)}<span><b>${esc(p.oa?p.a.name:'???')} & ${esc(p.ob?p.b.name:'???')}</b><small>${p.bn}${p.full?(ln[p.k]?' · ✔':' · neu!'):' · Partner fehlt'}</small></span></button>`).join('')||'<p class="mut">Sammle Helden, um ihre Bünde zu entdecken.</p>'}</div>
+  <div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,
+  {x:closeModal,claim:()=>{let n=0;for(const p of netPairs())if(p.full&&!ln[p.k]){ln[p.k]=1;n++}save.gems+=n*5;store();updGems();SFX.coin();openNet()}});
+  $('sheet').querySelectorAll('.np').forEach(b=>b.addEventListener('click',()=>{const p=P.find(x=>x.k===+b.dataset.k);const h=p.oa?p.a:p.b;closeModal();openLore(h)}))}
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],
@@ -617,14 +685,14 @@ function subTile(k,ic,t,sm,bad){return`<button class="stile${bad?' hot':''}" dat
 function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.tower+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){html=`<h2>⚔ Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons','Essenzen, Erfahrung, Gold')+subTile('tower','🗼','Turm',F>100?'Bezwungen':`Etage ${F}/100`)+
-      subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+`</div>`;
-    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:()=>goView('vAdv','#aTower'),wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent')}}
+      subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/6 bestanden`)+subTile('hunt','🏹','Bestienjagd',`noch ${Math.max(0,3-dayCount('hunt'))}/3 heute`)+`</div>`;
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:()=>goView('vAdv','#aTower'),wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent'),trial:()=>goView('vAdv','#aTrial'),hunt:()=>goView('vAdv','#aHunt')}}
   else if(k==='summon'){html=`<h2>💎 Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
       subTile('std','💠','Kristall','Standard-Beschwörung',freeOK)+subTile('rate','🌟','Wochen-Highlight','Halbe Chance auf Top-Helden')+subTile('el','🔮','Element-Banner','Nur ein Element deiner Wahl')+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     const bn=b=>()=>{save.banner=b;store();goView('vSummon')};A={std:bn('std'),rate:bn('rate'),el:bn('el'),shop:()=>{closeModal();openShop()}}}
   else if(k==='heroes'){const n=Object.keys(save.owned).length;html=`<h2>👥 Helden</h2><div class="subg">`+subTile('team','⭐','Team','Fünf Helden und Anführer')+subTile('all','📚','Alle Helden',`${n} gesammelt`)+
-      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).length}/${NH}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+`</div>`;
-    A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),sfus:()=>{closeModal();starFuseInfo()},dex:openDex,fdex:openFDex}}
+      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).length}/${NH}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+subTile('net','🕸','Legenden-Netz',`${netPairs().filter(p=>p.full).length}/180 Bünde`,netPairs().some(p=>p.full&&!(save.lnet||{})[p.k]))+`</div>`;
+    A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),sfus:()=>{closeModal();starFuseInfo()},dex:openDex,fdex:openFDex,net:()=>{closeModal();openNet()}}}
   else if(k==='vil'){html=`<h2>🏘 Dorf</h2><div class="subg">`+subTile('build','🏠','Gebäude',vilRdy?'Bereit zum Einsammeln!':'Produktion läuft',vilRdy)+subTile('forge','⚒','Schmiede','Ausrüstung schmieden')+subTile('gear','🛡','Ausrüstung',`${save.items.length} Teile im Inventar`)+`</div>`;
     A={build:()=>goView('vVil'),forge:()=>goView('vGear'),gear:()=>goView('vGear','#igrid')}}
   else{html=`<h2>☰ Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Tag ${save.login.day}/7`,loginOK)+

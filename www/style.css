@@ -444,3 +444,68 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .lch p{margin:4px 0 0;font:600 12.5px/1.45 Nunito;color:#e6eaf8}.lch.lock{opacity:.55}.lch.lock p{font-style:italic;color:#aab}
 .lconn{display:flex;flex-direction:column;gap:3px;text-align:left;font:700 12px Nunito;color:#cfe0ff;background:#0007;border-radius:10px;padding:7px 9px}.lconn b{font:800 12px Cinzel,serif;color:#ffd78a}.lconn i{color:#8a93b8}
 .go.lorebtn em{font:900 9px Nunito;font-style:normal;background:#ffd34a;color:#1a0a00;border-radius:5px;padding:0 4px;margin-left:3px}
+.sk .tmp{margin-left:auto;padding-left:6px;font:800 10px Nunito;color:#9ff6ff;white-space:nowrap}
+/* 2.4 Wächterprüfungen */
+.trl{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.tri{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:11px;border:1px solid color-mix(in srgb,var(--tc) 55%,#0000);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 18%,#0c0a1c),#0c0a1ccc)}
+.tri>span{flex:1;display:flex;flex-direction:column;text-align:left}.tri b{font:800 13.5px Cinzel,serif;color:#fff2c8}.tri small{font:700 11px Nunito;color:var(--mut)}
+.tri.lock{opacity:.55}.tri .btn{flex:none}
+.sheet ul.pat li{align-items:flex-start;text-align:left}.sheet ul.pat li>span:first-child{flex:none;width:94px;font-weight:900;color:#ffd78a}
+/* Bestienjagd */
+.hunt{display:flex;gap:10px;align-items:center;text-align:left}.hunt>img{width:84px;height:84px;flex:none;border-radius:12px;border:2px solid #7cf3ff88;object-fit:cover;background:#0006}
+.hunt>div{flex:1}.hms{display:flex;gap:4px;margin:0 0 7px;flex-wrap:wrap}
+.hms span{font:900 10.5px Nunito;padding:2px 6px;border-radius:7px;background:#0008;border:1px solid #3a4470;color:var(--mut)}.hms span small{margin-left:3px;font-weight:800}
+.hms span.on{border-color:#7cf3ff;color:#dffcff;background:#0a3a4acc}
+.sheet ul.score li b{font:900 15px Nunito;color:#fff}.sheet ul.score li.tot{border-top:2px solid var(--gold2);border-bottom:0}.sheet ul.score li.tot span,.sheet ul.score li.tot b{font:900 18px Cinzel,serif;color:var(--gold)}
+.hlist{display:flex;flex-direction:column;gap:3px;text-align:left;background:#0007;border-radius:10px;padding:8px 10px;margin:8px 0}.hlist b{font:800 13px Cinzel,serif;color:#ffd78a;margin-bottom:2px}
+.hlist span{display:flex;gap:8px;align-items:baseline;font:800 13px Nunito}.hlist span i{font-style:normal;color:var(--gold);width:18px}.hlist span small{margin-left:auto;color:var(--mut);font-weight:700}
+.hlist span.new{color:#9fff9a}
+/* Legenden-Netz */
+.net{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin:10px 0 4px;padding-right:2px}
+.np{display:flex;align-items:center;gap:0;padding:6px 8px;border-radius:12px;border:1px solid #3a3466;background:linear-gradient(90deg,color-mix(in srgb,var(--ca) 16%,#100c22),#100c22 50%,color-mix(in srgb,var(--cb) 16%,#100c22));color:inherit;cursor:pointer;text-align:left;font:inherit}
+.np img{width:42px;height:42px;flex:none;border-radius:50%;border:2px solid var(--ca);background:#0008;object-fit:cover}.np img+.lnk+img{border-color:var(--cb)}
+.np img.sil{filter:brightness(0) drop-shadow(0 0 2px #8a7aff);opacity:.7}
+.np .lnk{width:22px;height:3px;flex:none;border-radius:2px;background:#4a4470;margin:0 -2px;position:relative;z-index:0}
+.np.full{border-color:#c9a24a}.np.full .lnk{background:linear-gradient(90deg,var(--ca),#fff6c0,var(--cb));box-shadow:0 0 8px #ffe9a8}
+.np span{flex:1;display:flex;flex-direction:column;margin-left:10px}.np b{font:800 12.5px Nunito;color:#fff2c8}.np small{font:700 11px Nunito;color:var(--mut)}
+.np.full small{color:#ffd78a}
+.lch.bund{background:linear-gradient(90deg,#3a2c10,#0c0f22cc)}
+#igrid>p.mut{grid-column:1/-1;text-align:center}
+
+/* 2.4 Einheitliches Design: Sternenhimmel, Runenkreis, Goldrahmen (wie das Team-Menü) */
+:root{--panel:#1a1636;--panel2:#241e48;--line:#3a3264}
+.app{background:
+  radial-gradient(1.2px 1.2px at 12% 18%,#fff9 50%,#0000 100%),radial-gradient(1px 1px at 68% 9%,#ffe9a8bb 50%,#0000 100%),
+  radial-gradient(1.4px 1.4px at 38% 62%,#ffffffaa 50%,#0000 100%),radial-gradient(1px 1px at 86% 44%,#c8b8ffcc 50%,#0000 100%),
+  radial-gradient(1px 1px at 22% 88%,#ffffff88 50%,#0000 100%),radial-gradient(1.2px 1.2px at 55% 33%,#ffe9a899 50%,#0000 100%),
+  radial-gradient(120% 70% at 50% 0%,#2e2160,#150f2e 55%,#0a0818);
+  background-size:170px 170px,230px 230px,190px 190px,260px 260px,210px 210px,150px 150px,100% 100%}
+main::before{content:"";position:absolute;left:50%;top:46%;width:min(118vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23d8b86a' stroke-opacity='.13' stroke-width='1.6'%3E%3Ccircle cx='200' cy='200' r='192'/%3E%3Ccircle cx='200' cy='200' r='170'/%3E%3Ccircle cx='200' cy='200' r='70'/%3E%3Cpath d='M200 30 347 285H53Z M200 370 53 115h294Z'/%3E%3Cpath d='M200 8v24M200 368v24M8 200h24M368 200h24' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;animation:runespin 240s linear infinite}
+@keyframes runespin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){main::before{animation:none}}
+.top{background:linear-gradient(#2a2052,#16112e);border-bottom:2px solid #b8913a;box-shadow:0 2px 0 #0008,0 6px 14px #0007}
+.top h1{background:linear-gradient(#fff6d0,#e8c46a 55%,#b0802a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000a)}
+.gems,.ib{background:linear-gradient(#1a1436,#0e0a22);border-color:#b8913a}
+.nav{background:linear-gradient(#1c1640,#0e0a24);border-top:2px solid #b8913a;box-shadow:0 -4px 14px #0007}
+.nav button.on{color:#ffe29a;text-shadow:0 0 10px #e8c46a88}.nav button.on svg{filter:drop-shadow(0 0 6px #e8c46a)}
+.vh{background:linear-gradient(#fff6d0,#e8c46a 55%,#b0802a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000a);position:relative;padding-bottom:6px}
+.vh small{-webkit-text-fill-color:var(--mut)}
+.vh::after{content:"";position:absolute;left:0;bottom:0;width:min(220px,70%);height:2px;background:linear-gradient(90deg,#e8c46a,#e8c46a00)}
+/* Goldrahmen für Tafeln und Kacheln */
+.acard{position:relative;border:2px solid #b8913a;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 20%,#211a44),#140f2c 62%);box-shadow:inset 0 0 0 1px #0009,inset 0 0 0 3px color-mix(in srgb,var(--ac) 22%,#0000),0 3px 0 #0009}
+.acard::before{content:"";position:absolute;top:-1px;left:14px;width:48px;height:3px;border-radius:2px;background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.acard .ah b{font-family:Cinzel,serif;color:#fff2c8}
+.stile{border:2px solid #8a6a2a;background:linear-gradient(160deg,#2a2152,#130e2a);box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #e8c46a1f,0 3px 0 #0009}
+.stile:active{transform:translateY(2px)}
+.stile i{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#3a2e6a,#130e2a);border:2px solid #c9a24a;box-shadow:0 0 10px #e8c46a44}
+/* Dialoge mit Ziereckeinfassung */
+.ov{background:radial-gradient(circle at 50% 40%,#140c34cc,#05040ce6)}
+.sheet{position:relative;background:linear-gradient(170deg,#2a2052,#150f2e 45%,#0e0a22);border:2px solid #c9a24a;box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 5px #e8c46a14,0 10px 40px #000c}
+.sheet::before{content:"";position:sticky;display:block;top:-18px;margin:-18px -16px 0;height:0;pointer-events:none}
+.sheet h2{background:linear-gradient(#fff6d0,#e8c46a 55%,#a8781e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #2a1a04)}
+.sheet h2::after{content:"";display:block;width:120px;height:9px;margin:4px auto 0;background:radial-gradient(circle,#ffe9a8 0 2.5px,#0000 3px) center/9px 9px no-repeat,linear-gradient(90deg,#e8c46a00,#e8c46a 45%,#e8c46a00 45% 55%,#e8c46a 55%,#e8c46a00) center/100% 1.5px no-repeat}
+.sheet li{border-bottom-color:#3a3264}
+.btn.alt{background:linear-gradient(#2c2458,#181232);border-color:#b8913a;color:#fff2c8}
+.chips button{border-color:#6a5a3a}
+.tile{box-shadow:0 2px 0 #0009}

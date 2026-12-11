@@ -69,9 +69,9 @@ function artDesc(h){const a=h.art;switch(a.t){
   case'aoe':return`Trifft alle Gegner (${Math.round(130*a.p)} % Kraft)`;
   case'single':return`Gewaltiger Treffer auf das Ziel (${Math.round(260*a.p)} % Kraft)`;
   case'multi':return`${3+Math.floor(h.r/2)} Treffer auf zufällige Gegner (je ${Math.round(70*a.p)} %)`;
-  case'heal':return`Heilt das Team um ${20+5*h.r} %`+(h.r>=4?' und belebt K.O.-Helden wieder':'');
-  case'guard':return'Halbiert erlittenen Schaden für 2 Runden, dazu ein Treffer';
-  case'buff':return`Angriff des Teams +${25+5*h.r} % für 2 Runden, dazu ein Treffer`}}
+  case'heal':return`Heilt das Team um ${20+5*h.r} %`+(h.r>=4?', belebt K.O.-Helden wieder':'')+' und schützt 2 Runden vor Statuseffekten (Läuterung)';
+  case'guard':return'Halbiert erlittenen Schaden für 2 Runden, Schild blockt je einen Treffer und kontert (Konter-Schild), dazu ein Treffer';
+  case'buff':return`Angriff des Teams +${25+5*h.r} % und 30 % weniger Schaden (Bollwerk) für 2 Runden, dazu ein Treffer`}}
 
 const FOES={slime:{n:'schleim',hp:260,atk:60,def:20,r:26},falke:{n:'falke',hp:220,atk:74,def:14,r:26},pilz:{n:'pilz',hp:280,atk:56,def:24,r:24},
   wisp:{n:'irrlicht',hp:240,atk:80,def:16,r:24},kaefer:{n:'käfer',hp:320,atk:64,def:34,r:26},golem:{n:'golem',hp:420,atk:60,def:40,r:32},
