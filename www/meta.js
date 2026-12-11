@@ -699,7 +699,10 @@ const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar
   licht:['Das Licht führt uns zu Morvath.','Ich glaube an dich, Beschwörer.','Solange wir zusammen sind, wird es hell.'],
   schatten:['Im Dunkeln sieht man die Sterne besser.','Die Schatten gehorchen mir. Meistens.','Ich bleibe an deiner Seite. Lautlos.'],
   frost:['Kalt? Nur für unsere Gegner.','Jede Schneeflocke ist ein kleines Wunder.','Bleib ruhig. Der Winter hat Geduld.'],
-  erde:['Fest wie ein Berg, treu wie der Fels.','Der Boden unter uns hält. Immer.','Geduld, Freund. Steine wachsen langsam.']};
+  erde:['Fest wie ein Berg, treu wie der Fels.','Der Boden unter uns hält. Immer.','Geduld, Freund. Steine wachsen langsam.'],
+  zeit:['Keine Sorge, wir haben alle Zeit der Welt.','Ich habe diesen Moment schon einmal gesehen.','Jede Sekunde zählt. Nutze sie.'],
+  aether:['Die Sterne flüstern deinen Namen.','Zwischen den Welten ist Platz für uns.','Alles ist verbunden. Alles.'],
+  seuche:['Keine Angst, ich beiße nur Gegner.','Ein bisschen Fäulnis hat noch keinem geschadet.','Wo ich bin, wächst etwas. Meistens Pilze.']};
 const HQA=['Wohin geht die Reise heute?','Morvath wird uns nicht aufhalten!','Noch ein paar Splitter, dann ist der Himmel wieder ganz.','Hast du schon nach dem Dorf gesehen?','Ich bin bereit, wenn du es bist!'];
 function hToast(t){const e=$('hToast');e.textContent=t;e.hidden=false;clearTimeout(hToast.t);hToast.t=setTimeout(()=>e.hidden=true,3200)}
 function leaderId(){const id=save.team.find(x=>x!=null&&save.owned[x]);return id??+Object.keys(save.owned)[0]}

@@ -2,11 +2,14 @@
 const ELEM={glut:{n:'Glut',c:'#ff6a3d',d:'#8e2410',l:'#ffd08a'},flut:{n:'Flut',c:'#3a9cff',d:'#123f86',l:'#bfe8ff'},
   hain:{n:'Hain',c:'#46c463',d:'#17592a',l:'#d2ffa6'},sturm:{n:'Sturm',c:'#f2cf35',d:'#7d6206',l:'#fff6b8'},
   licht:{n:'Licht',c:'#ffe7a3',d:'#a9822e',l:'#ffffff'},schatten:{n:'Schatten',c:'#9a68ff',d:'#3a1d78',l:'#e2d2ff'},
-  frost:{n:'Frost',c:'#7fd8ff',d:'#1d5f8a',l:'#f0fbff'},erde:{n:'Erde',c:'#c98a4a',d:'#5a3414',l:'#f3d9a6'}};
+  frost:{n:'Frost',c:'#7fd8ff',d:'#1d5f8a',l:'#f0fbff'},erde:{n:'Erde',c:'#c98a4a',d:'#5a3414',l:'#f3d9a6'},
+  zeit:{n:'Zeit',c:'#26d9c0',d:'#0b5a4e',l:'#c9fff0'},aether:{n:'Äther',c:'#ff5fc8',d:'#7a1a78',l:'#ffd6f6'},seuche:{n:'Seuche',c:'#a8d02a',d:'#46560c',l:'#eeffa6'}};
 const ELS=Object.keys(ELEM);
 const ELS0=ELS.slice(0,6);/* die sechs Ur-Elemente */
 /* Elementrad (Patch 3.0): Glut > Hain > Erde > Sturm > Flut > Frost > Glut; Licht und Schatten stärken sich gegenseitig */
 const BEATS={glut:'hain',hain:'erde',erde:'sturm',sturm:'flut',flut:'frost',frost:'glut',licht:'schatten',schatten:'licht'};
+/* Patch 3.1/3.2: Zeit > Äther > Seuche > Zeit (eigener Kreis) */
+BEATS.zeit='aether';BEATS.aether='seuche';BEATS.seuche='zeit';
 const PAIRED={licht:1,schatten:1};
 const mult=(a,d)=>BEATS[a]===d?1.5:(BEATS[d]===a&&!PAIRED[a])?.75:1;
 
@@ -35,12 +38,17 @@ const WEAP0=WEAP.slice();/* die 13 Ur-Waffen (Reihenfolge fix, damit alte Helden
 /* Patch 3.0: vier neue Waffen */
 WEAP.push({k:'kette',n:'Kettensichel',role:'atk',art:'aoe',an:'wirbel'},{k:'chakram',n:'Chakram',role:'bal',art:'multi',an:'kreis'},
   {k:'peitsche',n:'Peitsche',role:'spd',art:'aoe',an:'geißel'},{k:'faecher',n:'Kriegsfächer',role:'sup',art:'buff',an:'windtanz'});
+/* Patch 3.1/3.2: sechs weitere Waffen */
+WEAP.push({k:'klauen',n:'Klauen',role:'spd',art:'multi',an:'riss'},{k:'harfe',n:'Harfe',role:'sup',art:'heal',an:'klang'},
+  {k:'laterne',n:'Laterne',role:'sup',art:'buff',an:'schein'},{k:'buechse',n:'Aetherbüchse',role:'bal',art:'single',an:'schuss'},
+  {k:'glefe',n:'Glefe',role:'atk',art:'aoe',an:'sichelhieb'},{k:'zwillinge',n:'Zwillingsklingen',role:'spd',art:'multi',an:'klingenspiel'});
 const WK=Object.fromEntries(WEAP.map(w=>[w.k,w]));
-const WNEW={'3.0':['kette','chakram','peitsche','faecher']};
+const WNEW={'3.0':['kette','chakram','peitsche','faecher'],'3.1':['klauen','harfe','laterne','buechse'],'3.2':['glefe','zwillinge']};
 const EW={glut:['Flammen','Glut','Aschen','Feuer','Lava','Funken'],flut:['Wellen','Gezeiten','Frost','Tiefsee','Regen','Eis'],
   hain:['Wald','Dornen','Moos','Blüten','Wurzel','Eichen'],sturm:['Donner','Blitz','Sturm','Wolken','Gewitter','Wind'],
   licht:['Sonnen','Stern','Gold','Morgen','Himmels','Glanz'],schatten:['Nacht','Schatten','Mond','Dunkel','Nebel','Abgrund'],
-  frost:['Frost','Eis','Raureif','Gletscher','Schnee','Kristall'],erde:['Fels','Stein','Erz','Granit','Lehm','Berg']};
+  frost:['Frost','Eis','Raureif','Gletscher','Schnee','Kristall'],erde:['Fels','Stein','Erz','Granit','Lehm','Berg'],
+  zeit:['Stunden','Sand','Uhr','Ewigkeits','Zeiger','Chrono'],aether:['Stern','Kosmos','Nebel','Äther','Nova','Orbit'],seuche:['Pest','Gift','Moder','Sporen','Fäulnis','Brut']};
 const EPI=['herz','klinge','schwinge','sang','auge','hand','krone','seele','ruf','wacht','funke','schwur'];
 const SY1=['Ka','Mi','Bra','Ze','Li','Ae','Sa','Tho','Ry','Ve','No','Ise','Ul','Fe','Ga','Hel','Ju','Ma','Or','Pe','Qui','Ro','Sel','Ta','Va','Wy','Xa','Yo','Za','El','Dar','Kor','Lu','Ny','So','Ti','Ari','Bel','Cy','Ei','Fa','Gry','Ha','Ilo','Jas','Kae','Le','Mor','Na','Os'];
 const SY2=['el','ra','on','is','ar','yn','ia','en','or','eth','ina','ius','ara','wen','dor','ix','a','o','ys','ane','ric','mir','lia','vin','ka','do','ren','sha','tis','lon'];
@@ -109,7 +117,9 @@ const REGIONS=[
  ['Sternenpforte','licht','Astrael','der Sternenrichter','titan'],['Leerenrand','schatten','Vael','die Leerenklinge','ritter'],
  ['Zerbrochener Himmel','schatten','Morvath','der Himmelsbrecher','titan'],
  /* Patch 3.0: Epilog – die neuen Elemente */
- ['Raureifgipfel','frost','Kryora','die Eiskönigin','drache'],['Granitkrone','erde','Terragon','der wandelnde Berg','titan']];
+ ['Raureifgipfel','frost','Kryora','die Eiskönigin','drache'],['Granitkrone','erde','Terragon','der wandelnde Berg','titan'],
+ /* Patch 3.1/3.2: Epilog II – Zeit, Äther, Seuche */
+ ['Uhrwerkturm','zeit','Chronos','der Zeitenwächter','titan'],['Sternenleere','aether','Kosmara','die Sternenweberin','hydra'],['Pestmoor','seuche','Morbus','der Seuchenfürst','daemon']];
 const PER=20,MAXST=REGIONS.length*PER;
 const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
 /* Patch 1.4: Gegner-Angriff relativ zur Stärke eines typischen Teams (per Simulation abgestimmt) */
@@ -139,7 +149,8 @@ const IPRE=['Schlichter','Solider','Feiner','Prächtiger','Legendärer'];
 function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>k!=='duo'||r>=3),t=ks[Math.floor(Math.random()*ks.length)],I=ITEMS[t];
   const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:`${IPRE[r-1]} ${I.n}`}}
 function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
-const itemDesc=it=>it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
+const itemDesc0=it=>it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
+const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 
 /* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */
 RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={c:'#ffa64d',rate:0,max:170};RAR[9]={c:'#ff5577',rate:0,max:190};RAR[10]={c:'#ffe14d',rate:0,max:200};RAR[11]={c:'#9a7aff',rate:0,max:210};RAR[12]={c:'#ffd88a',rate:0,max:220};RAR[13]={c:'#c8f0ff',rate:0,max:230};RAR[14]={c:'#fff6e0',rate:0,max:250};
@@ -178,7 +189,9 @@ const ESY={frost:['Kry','Gla','Ski','Bor','Ysa','Fri','Sno','Ilv','Hym','Tun','N
   aether:['Ark','Syl','Vex','Zir','Oph','Qua','Ely','Nox','Ast','Lyr','Cae','Ixi','Pha','Rho','Xen','Thy','Uni','Zeph','Eon','Omi','Tri','Vel','Ner','Hel'],
   seuche:['Pes','Mor','Spor','Gif','Vir','Nec','Rot','Blig','Mia','Tox','Fau','Sep','Dec','Cor','Lep','Pus','Moll','Ulc','Bub','Pox','Fun','Myz','Gan','Cadu']};
 const NEWDIST=[0,24,24,22,18,12];/* 100 Helden je Element */
-const BATCHES=[{v:'3.0',els:['frost','erde'],seed:303030,w:['kette','chakram','peitsche','faecher']}];
+const BATCHES=[{v:'3.0',els:['frost','erde'],seed:303030,w:['kette','chakram','peitsche','faecher']},
+  {v:'3.1',els:['zeit','aether'],seed:313131,w:['klauen','harfe','laterne','buechse']},
+  {v:'3.2',els:['seuche'],seed:323232,w:['glefe','zwillinge','klauen','buechse']}];
 for(const B of BATCHES){if(!B.els.every(e=>ELEM[e]))continue;
   const R=rng(B.seed),pick=a=>a[Math.floor(R()*a.length)],used=new Set(HEROES.map(h=>h.name));
   for(const el of B.els)for(let r=1;r<=5;r++)for(let k=0;k<NEWDIST[r];k++){

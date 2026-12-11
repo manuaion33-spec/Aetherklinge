@@ -7,9 +7,9 @@
 const SKX=(()=>{
   let S=null,dimV=0,P=[],EM=[];
   const KIND={leg:{n:'LEGENDÄRE KUNST',i:1.6},sig:{n:'SIGNATUR',i:1.25},ult:{n:'ULTRA-KUNST',i:1.5},ms:{n:'MEISTERKUNST',i:1.15},art:{n:'KUNST',i:1},heal:{n:'HEILUNG',i:.9},buff:{n:'STÄRKUNG',i:.9}};
-  const PTX={glut:['ember','star','diamond'],flut:['drop','ring','star'],hain:['leaf','star','diamond'],sturm:['spark','star','diamond'],licht:['mote','star','ring'],schatten:['wisp','diamond','star'],frost:['flake','diamond','star'],erde:['rock','diamond','star']};
-  const PT={glut:'ember',flut:'drop',hain:'leaf',sturm:'spark',licht:'mote',schatten:'wisp',frost:'flake',erde:'rock'};
-  const ACC={glut:['#ff3a6a','#ffd23a','#ff7a1a'],flut:['#3affd8','#8a6aff','#2a6aff'],hain:['#ff7ac8','#ffe83a','#5aff7a'],sturm:['#c28aff','#3af0ff','#ffffff'],licht:['#ff9ad8','#7ae8ff','#ffe23a'],schatten:['#ff3ab8','#3affc8','#7a3aff'],frost:['#ff9ae8','#9a8aff','#c8fff0'],erde:['#ff9a2a','#3ad8c8','#ffe28a']};
+  const PTX={glut:['ember','star','diamond'],flut:['drop','ring','star'],hain:['leaf','star','diamond'],sturm:['spark','star','diamond'],licht:['mote','star','ring'],schatten:['wisp','diamond','star'],frost:['flake','diamond','star'],erde:['rock','diamond','star'],zeit:['mote','ring','star'],aether:['star','diamond','spark'],seuche:['wisp','ring','diamond']};
+  const PT={glut:'ember',flut:'drop',hain:'leaf',sturm:'spark',licht:'mote',schatten:'wisp',frost:'flake',erde:'rock',zeit:'mote',aether:'star',seuche:'wisp'};
+  const ACC={glut:['#ff3a6a','#ffd23a','#ff7a1a'],flut:['#3affd8','#8a6aff','#2a6aff'],hain:['#ff7ac8','#ffe83a','#5aff7a'],sturm:['#c28aff','#3af0ff','#ffffff'],licht:['#ff9ad8','#7ae8ff','#ffe23a'],schatten:['#ff3ab8','#3affc8','#7a3aff'],frost:['#ff9ae8','#9a8aff','#c8fff0'],erde:['#ff9a2a','#3ad8c8','#ffe28a'],zeit:['#ffe9a8','#9af5e0','#ffffff'],aether:['#ffb0ee','#8a5aff','#ffffff'],seuche:['#eeffa6','#ff9a3a','#4a7a0c']};
   const hexRgb=h=>{const n=parseInt((h||'#ffffff').slice(1,7),16);return((n>>16)&255)+','+((n>>8)&255)+','+(n&255)};
   const cap=()=>[90,56,28][GQ|0]||28, rate=()=>[1,.6,.3][GQ|0]*(FXSLOT>0?.7:1);
   const R=Math.random;
@@ -92,6 +92,11 @@ const SKX=(()=>{
       if(w==='grossschwert'){c.strokeStyle=f.col;c.lineWidth=5*(1-k)+1;c.beginPath();c.ellipse(0,18,14+k*54,(14+k*54)*.4,0,0,6.3);c.stroke()}}
     else if(w==='katana'){ln(c,-70,-46,70,46,pr,9*(1-k)+2,f.col);ln(c,-70,-46,70,46,pr,3*(1-k)+1,'#fff');const p2=Math.max(0,Math.min(1,(k-.12)/.4));ln(c,-62,44,64,-36,p2,9*(1-k)+2,f.col);ln(c,-62,44,64,-36,p2,3*(1-k)+1,'#fff')}
     else if(w==='dolche'){for(let i=0;i<3;i++){const pp=Math.max(0,Math.min(1,(k-i*.07)/.3));ln(c,-34+i*18,-34,6+i*18,28,pp,6*(1-k)+1.5,f.col);ln(c,-34+i*18,-34,6+i*18,28,pp,2*(1-k)+.8,'#fff')}}
+    else if(w==='klauen'){for(let i=0;i<3;i++){const pp=Math.max(0,Math.min(1,(k-i*.05)/.3));ln(c,-30+i*16,-40,-6+i*16,34,pp,5*(1-k)+1.2,f.col);ln(c,-30+i*16,-40,-6+i*16,34,pp,1.8*(1-k)+.6,'#fff')}}
+    else if(w==='zwillinge'){ln(c,-52,-40,52,40,pr,7*(1-k)+1.5,f.col);ln(c,-52,-40,52,40,pr,2.4*(1-k)+.8,'#fff');const p2=Math.max(0,Math.min(1,(k-.1)/.35));ln(c,52,-40,-52,40,p2,7*(1-k)+1.5,f.col);ln(c,52,-40,-52,40,p2,2.4*(1-k)+.8,'#fff')}
+    else if(w==='harfe'||w==='laterne'){for(let i=0;i<3;i++){const r=(10+i*14)+k*40;c.strokeStyle=i?f.col:'#fff';c.lineWidth=(4-i)*(1-k)+.8;c.beginPath();c.arc(0,0,r,0,6.3);c.stroke()}}
+    else if(w==='buechse'){c.strokeStyle='#fff';c.lineWidth=2.4*(1-k)+.6;for(let i=0;i<6;i++){const a=i/6*6.283+.4;c.beginPath();c.moveTo(Math.cos(a)*(6+k*10),Math.sin(a)*(6+k*10));c.lineTo(Math.cos(a)*(16+k*34),Math.sin(a)*(16+k*34));c.stroke()}c.strokeStyle=f.col;c.lineWidth=6*(1-k)+1;c.beginPath();c.arc(0,0,6+k*22,0,6.3);c.stroke()}
+    else if(w==='glefe'){c.strokeStyle=f.col;c.lineWidth=11*(1-k)+2;c.beginPath();c.arc(-6,14,58,-2.3,-2.3+3.3*pr);c.stroke();c.strokeStyle='#fff';c.lineWidth=3*(1-k)+1;c.beginPath();c.arc(-6,14,58,-2.3,-2.3+3.3*pr);c.stroke()}
     else if(w==='axt'){const g=c.createLinearGradient(0,-90,0,40);g.addColorStop(0,f.col+'00');g.addColorStop(.7,f.col);g.addColorStop(1,'#fff');c.fillStyle=g;const hh=-90+130*pr;c.beginPath();c.moveTo(-5,-90);c.lineTo(5,-90);c.lineTo(22*(1-k),hh);c.lineTo(-22*(1-k),hh);c.closePath();c.fill();
       c.strokeStyle=f.l;c.lineWidth=4*(1-k)+1;c.beginPath();c.ellipse(0,34,10+k*58,(10+k*58)*.35,0,0,6.3);c.stroke()}
     else if(w==='hammer'){c.strokeStyle=f.col;c.lineWidth=10*(1-k)+2;c.beginPath();c.ellipse(0,30,12+k*80,(12+k*80)*.36,0,0,6.3);c.stroke();c.strokeStyle='#fff';c.lineWidth=2.2;
@@ -146,6 +151,9 @@ const SKX=(()=>{
         case'licht':c.beginPath();c.moveTo(cx*L,sy*L);c.lineTo(cx*L*.3-sy*w*.7,sy*L*.3+cx*w*.7);c.lineTo(cx*6,sy*6);c.lineTo(cx*L*.3+sy*w*.7,sy*L*.3-cx*w*.7);c.closePath();c.fill();break;
         case'schatten':c.lineWidth=w*.5+1;c.beginPath();c.moveTo(cx*10*S0,sy*10*S0);c.quadraticCurveTo(cx*L*.6-sy*24*S0,sy*L*.6+cx*24*S0,cx*L,sy*L);c.stroke();break;
         case'frost':c.lineWidth=w*.4+1;c.beginPath();c.moveTo(cx*8*S0,sy*8*S0);c.lineTo(cx*L,sy*L);c.moveTo(cx*L*.6,sy*L*.6);c.lineTo(cx*L*.6+Math.cos(a+.8)*L*.25,sy*L*.6+Math.sin(a+.8)*L*.25);c.moveTo(cx*L*.6,sy*L*.6);c.lineTo(cx*L*.6+Math.cos(a-.8)*L*.25,sy*L*.6+Math.sin(a-.8)*L*.25);c.stroke();break;
+        case'zeit':c.lineWidth=w*.5+1;c.beginPath();c.arc(0,0,L*.7,a-.5,a+.5);c.stroke();c.beginPath();c.moveTo(cx*L*.62,sy*L*.62);c.lineTo(cx*L*.82,sy*L*.82);c.stroke();break;
+        case'aether':c.save();c.translate(cx*L*.85,sy*L*.85);c.rotate(a+k*2);c.beginPath();c.moveTo(0,-w-3);c.lineTo(w*.5,0);c.lineTo(0,w+3);c.lineTo(-w*.5,0);c.closePath();c.fill();c.restore();break;
+        case'seuche':c.beginPath();c.arc(cx*L*.8,sy*L*.8-k*6,w*.9+1.5,0,6.3);c.fill();c.lineWidth=1;c.beginPath();c.moveTo(cx*10*S0,sy*10*S0);c.lineTo(cx*L*.7,sy*L*.7);c.stroke();break;
         case'erde':c.save();c.translate(cx*L*.85,sy*L*.85);c.rotate(a+k*2);c.beginPath();c.moveTo(-w-2,w);c.lineTo(-w*.3,-w-3);c.lineTo(w+2,-w*.4);c.lineTo(w*.8,w+1);c.closePath();c.fill();c.restore();break;
         default:c.lineWidth=w*.5+1;c.beginPath();c.moveTo(cx*10*S0,sy*10*S0);c.lineTo(cx*L,sy*L);c.stroke()}}
     c.restore()}

@@ -600,3 +600,12 @@ button.pill{cursor:pointer}
 .bpanel{height:80px}
 
 #perfHud{position:fixed;left:4px;top:calc(70px + env(safe-area-inset-top));z-index:60;pointer-events:none;font:700 10px/1.25 ui-monospace,Menlo,monospace;color:#9fffa8;background:#000b;border-radius:6px;padding:2px 6px;white-space:pre}
+
+.hsearch{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.hsearch input,.hsearch select{flex:1 1 120px;min-width:0;background:#12162e;color:#e9eef8;border:1px solid #c9a24a;border-radius:10px;padding:9px 10px;font:700 13px Nunito}
+.hsearch select{flex:0 1 auto}.hsearch .fbtn.sm{flex:0 0 auto;padding:8px 12px;font-size:12px}
+.wblock{margin:10px 0}.wblock h3{margin:4px 0 2px;font:800 14px Nunito;color:#ffd34a}.wblock.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wheel{width:100%;height:auto;max-height:230px;background:radial-gradient(#1b2146,#0c0f24);border:1px solid #3a3f6a;border-radius:12px}
+.vxrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-left:3px solid var(--ec);padding:5px 8px;margin:5px 0;background:#ffffff08;border-radius:8px;width:100%}
+.vxrow>span{flex:1 1 100%;display:flex;flex-direction:column}.vxrow small{color:#aab2d6;font-weight:700;font-size:11.5px}
+.pill.setp small{color:#ffe9a8}

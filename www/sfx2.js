@@ -52,6 +52,10 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
       else if(w==='chakram'){tone(1400,.16,'sine',.045*v,2400);tone(1800,.12,'triangle',.03*v,900,.03);noise(.09,.06*v,'highpass',4500,8000)}
       else if(w==='peitsche'){noise(.05,.16*v,'highpass',3500,9000,.04,1,.002);tone(500,.1,'sawtooth',.04*v,120)}
       else if(w==='faecher'){noise(.2,.07*v,'bandpass',1500,3500,0,1.5);tone(600,.15,'sine',.03*v,1100)}
+      else if(w==='klauen'||w==='zwillinge'){noise(.1,.07*v,'bandpass',w==='klauen'?3800:3000,1200,0,1.2);tone(w==='klauen'?260:320,.07,'sawtooth',.03*v,120)}
+      else if(w==='harfe'||w==='laterne'){tone(880,.3,'sine',.04*v,880);tone(1320,.26,'triangle',.03*v,1320,.04);tone(1760,.2,'sine',.02*v,1760,.08)}
+      else if(w==='buechse'){noise(.07,.12*v,'lowpass',2600,300,0,1);tone(200,.12,'square',.06*v,60);tone(1500,.05,'triangle',.03*v,500)}
+      else if(w==='glefe'){noise(.14,.07*v,'bandpass',2000,700,0,1.2);tone(170,.1,'triangle',.04*v,80)}
       else{tone(180,.12,'square',.05*v,70)}
       if(crit){tone(520,.1,'square',.05,200);tone(260,.2,'sawtooth',.04,60,.05)}},
     /* Blitzeinschlag: Knistern vorweg, scharfer Knall, Tiefenschlag und rollender Donner */
