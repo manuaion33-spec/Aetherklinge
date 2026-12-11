@@ -299,9 +299,7 @@ function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tip
     else if(heroes.some(h=>h.gauge>=100&&!h.dead&&!h.acted)&&!T.art)tip('art','Die Kunstleiste ist voll! Tippe auf „KUNST“, um die Spezialfähigkeit dieses Helden einzusetzen.',()=>document.querySelector('.card.ready .art'));
     else if(T.tap&&wave>=1&&!T.target)tip('target','Tippe einen Gegner an, um ihn als Ziel zu wählen. Elemente: Glut › Hain › Sturm › Flut › Glut, Licht und Schatten treffen einander hart. Ein Treffer auf die Schwäche macht 1,5-fachen Schaden.',null);
     else if(foes.some(f=>f.intent)&&!T.intent&&(T.tap||save.cleared>10))tip('intent','Neu: Über jedem Gegner siehst du, was er als Nächstes vorhat. ⚔ Angriff (mit Ziel), 💢 Wutschlag, 🛡 Abwehr (nimmt nur halben Schaden), ⚠ lädt Spezialangriff, ✦ Boss-Fähigkeit. Ein rotes Fadenkreuz zeigt, welcher Held bedroht ist.',null);
-    else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')
-    else if(rz>=100&&!rzT&&!T.rage)tip('rage','Deine Raserei-Leiste ist voll! Tippe auf „RASEREI“: 2 Runden lang machen alle Helden 30 % mehr Schaden und laden ihre Kunst schneller.','#bRage')
-    else if(T.tap&&!T.items&&wave>=1)tip('items','Neu: Kampf-Items! Tippe ein Item an, um es einzusetzen, eins pro Runde. Nachschub gibt es in der Alchemie in Broms Schmiede.','#bItems')}}
+    else if(T.target&&sd.kind==='main'&&sd.L>=2&&!T.auto)tip('auto','Mit „Auto“ kämpft dein Team von selbst. Mit „1ד schaltest du die Geschwindigkeit um.','#bAuto')}}
 setInterval(tutCheck,700);window.addEventListener('resize',placeTip);
 
 /* Update-Anzeige (nur in der App) */
@@ -321,12 +319,9 @@ function showUpdate(nb,body){const m=body.match(/## Was ist neu\s*\n([^\n]+)/),w
     <div class="acts"><button class="btn" data-a="dl" type="button">Jetzt herunterladen</button><button class="btn alt" data-a="later" type="button">Später</button></div>`,
     {dl:()=>{closeModal();go()},later:()=>{save.upd.skip=nb;store();closeModal()}})}
 
-/* Patch 1.8/1.9: Kampf-Items, Raserei, Talismane, Seelenpfad, Tränke, zweite Kunst, Kristalle */
-const BIT={pot:{n:'Heiltrank',ic:'🧪',d:'Heilt den schwächsten Helden um 40 %',g:400},anti:{n:'Gegengift',ic:'🌿',d:'Entfernt alle schlechten Statuseffekte vom Team',g:300},
-  phx:{n:'Phönixfeder',ic:'🪶',d:'Belebt einen K.O.-Helden mit 40 % HP',g:1500},elx:{n:'Aetherelixier',ic:'⚗',d:'Füllt die Kunstleiste aller Helden um 50 %',g:2000},
-  tHP:{n:'Trank des Lebens',ic:'❤',d:'HP eines Helden dauerhaft +1 % (bis +20 %)',s:25},tATK:{n:'Trank der Kraft',ic:'⚔',d:'ANG eines Helden dauerhaft +1 % (bis +20 %)',s:25},
+/* Patch 1.8/1.9: Talismane, Seelenpfad, Tränke, zweite Kunst, Kristalle */
+const BIT={tHP:{n:'Trank des Lebens',ic:'❤',d:'HP eines Helden dauerhaft +1 % (bis +20 %)',s:25},tATK:{n:'Trank der Kraft',ic:'⚔',d:'ANG eines Helden dauerhaft +1 % (bis +20 %)',s:25},
   tDEF:{n:'Trank des Schutzes',ic:'🛡',d:'VER eines Helden dauerhaft +1 % (bis +20 %)',s:25},kris:{n:'Aetherkristall-Wesen',ic:'💠',d:'Gibt einem Helden viel Erfahrung (etwa 2–3 Level)',s:40}};
-const BKEYS=['pot','anti','phx','elx'];
 const TAL={boss:{n:'Drachentöter',ic:'🐲',s:v=>`+${v} % Schaden gegen Bosse`},regen:{n:'Lebensquell',ic:'💚',s:v=>`heilt jede Runde ${v} % HP`},crit:{n:'Klingenherz',ic:'🗡',s:v=>`Krit-Schaden +${v} %`},
   start:{n:'Morgenröte',ic:'🌅',s:v=>`Kunstleiste startet bei ${v} %`},weak:{n:'Elementauge',ic:'🔥',s:v=>`+${v} % Schaden bei Schwächetreffern`},guard:{n:'Wächterstein',ic:'🪨',s:v=>`nimmt ${v} % weniger Schaden`},
   orb:{n:'Kugelseele',ic:'🔮',s:v=>`Aetherkugeln laden ${v} % mehr`}};
@@ -340,31 +335,10 @@ const art2=a=>{const t=ALT2[a.t]||'single';return{...a,t,n:ART2N[t],alt:1}};
 const SPN=[{k:'atk',n:'Kraft',d:'ANG +4 %',c:[2,3,4,6,8]},{k:'hp',n:'Vitalität',d:'HP +4 %',c:[2,3,4,6,8]},{k:'def',n:'Bollwerk',d:'VER +4 %',c:[2,3,4,6,8]},
   {k:'crit',n:'Schärfe',d:'Krit-Chance +2 %',c:[3,5,8]},{k:'art',n:'Kunstmeister',d:'Kunst-Schaden +6 %',c:[3,5,8]},{k:'gauge',n:'Aetherfluss',d:'Kunstleiste lädt 5 % schneller',c:[3,5,8]}];
 
-/* Raserei */
-function rzAdd(v){if(rzT||!sd)return;const was=rz>=100;rz=Math.min(100,rz+v);if(!was&&rz>=100){banner('Raserei bereit!','#b8860b');SFX.sync()}}
-function rzGo(){if(rz<100||rzT||phase!=='player')return;rz=0;rzT=2;banner('Beschwörer-Raserei!','#b8860b');flashW=.6;shake=Math.max(shake,10);vib(40);SFX.art();
-  for(const h of alive(heroes)){const q=heroPos(h);burst(q.x,q.y-30*q.s,'#ffd34a',14,120);float(q.x,q.y-90*q.s,'Schaden ↑','#ffd34a',14)}syncCards()}
-function rzEnd(){float(FW/2,FH*.3,'Raserei vorbei','#e8d8a8',15)}
-/* Kampf-Items */
-function useItem(k){if(phase!=='player'||!sd)return;const nh=sd.rule&&sd.rule.k==='noheal',msg=t=>float(FW*.3,FH*.35,t,'#e8d8a8',15);
-  if(itemUsed)return msg('Nur ein Item pro Runde');if(!(save.bag[k]>0))return;const al=alive(heroes);
-  if(k==='pot'){if(nh)return msg('Dürre: Heilen nicht möglich');const h=al.filter(x=>x.hp<x.mhp).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];if(!h)return msg('Alle Helden sind gesund');
-    h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.4));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',16,100);float(q.x,q.y-70*q.s,'+40 %','#8fffc0',20);SFX.heal()}
-  else if(k==='anti'){const bad=al.filter(x=>Object.keys(x.st).some(s=>s!=='shld'&&x.st[s]>0));if(!bad.length)return msg('Niemand hat Statuseffekte');
-    for(const x of bad){for(const s in x.st)if(s!=='shld')delete x.st[s];const q=heroPos(x);burst(q.x,q.y-30*q.s,'#c8ffb0',10,80);float(q.x,q.y-70*q.s,'Geheilt','#c8ffb0',15)}SFX.heal()}
-  else if(k==='phx'){const h=heroes.find(x=>x.dead);if(!h)return msg('Niemand ist K.O.');h.dead=false;h.koA=0;h.hp=Math.round(h.mhp*.4);h.acted=true;h.st={};const q=heroPos(h);
-    burst(q.x,q.y-30*q.s,'#ffb070',24,140);float(q.x,q.y-80*q.s,'Wiederbelebt!','#ffd08a',17);SFX.heal()}
-  else if(k==='elx'){for(const x of al){x.gauge=Math.min(100,x.gauge+50);const q=heroPos(x);burst(q.x,q.y-30*q.s,'#6fc8ff',10,90)}SFX.art()}
-  save.bag[k]--;itemUsed=true;store();vib(20);syncCards()}
-function updBI(){const el=$('bItems');if(!el)return;const pl=phase==='player';$('field').classList.toggle('rage',rzT>0);
-  el.innerHTML=`<button class="rzb${rz>=100&&!rzT?' rdy':''}${rzT?' act':''}" id="bRage" type="button" ${rz<100||rzT||!pl?'disabled':''}><i style="width:${rzT?100:rz}%"></i><span>${rzT?`RASEREI · ${rzT}`:rz>=100?'RASEREI!':`Raserei ${Math.floor(rz)} %`}</span></button>`+
-    BKEYS.map(k=>`<button class="bit" type="button" data-bi="${k}" ${!pl||itemUsed||!(save.bag[k]>0)?'disabled':''} aria-label="${BIT[k].n}"><i>${BIT[k].ic}</i><b>${save.bag[k]||0}</b></button>`).join('')}
-$('bItems').addEventListener('click',e=>{if(e.target.closest('#bRage'))return rzGo();const b=e.target.closest('[data-bi]');if(b)useItem(b.dataset.bi)});
-/* Beute */
 function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]||0)+n,tr=()=>pickA(['tHP','tATK','tDEF']);
-  if(sd.kind==='main'){if(Math.random()<.18)add('pot',1);if(sd.boss){add(pickA(BKEYS),1);if(Math.random()<.35)add(tr(),1);if(!sd.named&&Math.random()<.06)(Rw.tals=Rw.tals||[]).push(makeTal(talR(0)))}
+  if(sd.kind==='main'){if(sd.boss){if(Math.random()<.5)add(tr(),1);if(!sd.named&&Math.random()<.06)(Rw.tals=Rw.tals||[]).push(makeTal(talR(0)))}
     if(sd.named){(Rw.tals=Rw.tals||[]).push(makeTal(Math.max(3,talR(10))));add(tr(),1)}if(Math.random()<.08)add('kris',1)}
-  else{if(Math.random()<.12)add(tr(),1);if(Math.random()<.1)add('kris',1);if(Math.random()<.15)add(pickA(BKEYS),1)}
+  else{if(Math.random()<.18)add(tr(),1);if(Math.random()<.12)add('kris',1)}
   for(const k in Rw.bag)if(!Rw.bag[k])delete Rw.bag[k];if(!Object.keys(Rw.bag).length)delete Rw.bag;
   const k=sd.named?3:sd.boss?2:1,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=7){sp[id]=k*(effR(H)-6);n++}}
   if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte für ${n} Held${n>1?'en':''} ab 7★`)}}

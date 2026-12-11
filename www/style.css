@@ -74,7 +74,7 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .rates th{color:var(--mut);font-size:13px}
 
 /* Kampf */
-.view.battle{padding:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
+.view.battle{padding:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 .bbar{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:linear-gradient(#1d2242,#141834);border-bottom:2px solid var(--gold2)}
 .bbar b{flex:1;font:900 16px Cinzel,serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbar span{font-weight:800;color:var(--mut);white-space:nowrap}
 .field{position:relative;touch-action:manipulation}
@@ -376,18 +376,6 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 @media(max-height:700px){.hbtn{min-height:62px}.hbtn i{font-size:24px}.qb{min-height:46px}.hnext{min-height:50px}}
 
 /* Patch 1.8/1.9 */
-.bitems{display:grid;grid-template-columns:1.9fr repeat(4,1fr);gap:5px;padding:5px 8px 0;background:#0b0e20}
-.bit{position:relative;min-height:40px;border-radius:10px;border:2px solid #3a4070;background:#151a33;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;font:900 14px Nunito}
-.bit i{font-style:normal;font-size:18px}.bit:disabled{opacity:.4;cursor:default}
-.rzb{position:relative;min-height:40px;border-radius:10px;border:2px solid #9a7a2c;background:#1a1408;color:#ffe9a8;font:900 12.5px Nunito;overflow:hidden;cursor:pointer;padding:0}
-.rzb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#7a5410,#e8b030);opacity:.75;transition:width .25s}
-.rzb span{position:relative;text-shadow:0 1px 2px #000}
-.rzb.rdy{border-color:#ffe27a;animation:rzp 1s ease-in-out infinite;color:#fff}.rzb.act{border-color:#ffd34a;color:#fff}
-.rzb.rdy i,.rzb.act i{background:linear-gradient(90deg,#ff9a1a,#ffe27a)}
-.rzb:disabled:not(.act){cursor:default}
-@keyframes rzp{50%{box-shadow:0 0 16px #ffcc4d}}
-.field.rage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px #ffb000aa;animation:rzg 1.2s ease-in-out infinite}
-@keyframes rzg{50%{box-shadow:inset 0 0 80px #ffcc4dcc}}
 .tile.tal .tic{display:block;font-size:30px;line-height:1.3;text-align:center}
 .tic{font-style:normal}
 .irow .tic{font-size:26px;width:42px;text-align:center}
