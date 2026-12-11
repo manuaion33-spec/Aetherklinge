@@ -392,12 +392,12 @@ function talPick(h){const o=save.owned[h.id],cur=getTal(o.tal),list=save.tals.fi
     {off:()=>{o.tal=null;store();closeModal();renderDetail()},eq:b=>{const u=+b.dataset.u,ow=talOwner(u);if(ow!=null)save.owned[ow].tal=null;o.tal=u;store();closeModal();renderDetail()}})}
 function detExtra(h){const o=save.owned[h.id],er=effR(h);let x='';if(er>=7)x+=`<button class="go sp" type="button" data-d="sp">Seelenpfad · ${o.sp||0} SP</button>`;
   const tc=(save.bag.tHP||0)+(save.bag.tATK||0)+(save.bag.tDEF||0);if(tc)x+=`<button class="go" type="button" data-d="imp">❤ Tränke (${tc})</button>`;
-  if(save.bag.kris>0&&o.lv<maxLv(h))x+=`<button class="go" type="button" data-d="kris">💠 Kristall (${save.bag.kris})</button>`;if(er<MAXR)x+=`<button class="go sf${o.lv>=maxLv(h)?' rdy':''}" type="button" data-d="sf">⭐ Sternenfusion</button>`;return x}
+  if(save.bag.kris>0&&o.lv<maxLv(h))x+=`<button class="go" type="button" data-d="kris">💠 Kristall (${save.bag.kris})</button>`;if(er>=10){const pt=o.path&&PATHS[o.path];x+=`<button class="go path" type="button" data-d="path" style="--pc:${pt?pt.c:'#ffe08a'}">${pt?'🌌 '+pt.t:'🌌 Evolutions-Pfad wählen'}</button>`}if(er<MAXR)x+=`<button class="go sf${o.lv>=maxLv(h)?' rdy':''}" type="button" data-d="sf">⭐ Sternenfusion</button>`;return x}
 const a2On=h=>effR(h)>=6&&!!save.owned[h.id].a2;
 function a2Tog(h){if(effR(h)<6)return'';const o=save.owned[h.id];return`<span class="a2t" title="Kunstwahl"><button type="button" data-a2="0" class="${o.a2?'':'on'}" aria-label="Kunst I">I</button><button type="button" data-a2="1" class="${o.a2?'on':''}" aria-label="Kunst II: ${art2(h.art).n}">II</button></span>`}
 $('dBands').addEventListener('click',e=>{const b=e.target.closest('[data-a2]');if(!b||!det)return;save.owned[det.id].a2=b.dataset.a2==='1';store();SFX.tap();renderDetail()});
 $('dSide').addEventListener('click',e=>{if(e.target.closest('[data-tal]')&&det)talPick(det)});
-$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
+$('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='path')openPath(det);else if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
 function openSP(h){const o=save.owned[h.id];o.sn=o.sn||{};const sp=o.sp||0;
   modal(`<h2>Seelenpfad</h2><p class="sub">${esc(h.name)} · <b style="color:#fff">${sp}</b> Seelenpunkte. Helden mit 7★ verdienen Punkte mit jedem Sieg im Team (Boss 2, Wächter 3).</p>
     <div class="ilist">${SPN.map(N=>{const n=o.sn[N.k]||0,mx=N.c.length,c=N.c[n];return`<div class="arow"><i>${'◆'.repeat(n)}${'◇'.repeat(mx-n)}</i><span><b>${N.n} <em>${n}/${mx}</em></b><small>${N.d} pro Stufe · jetzt +${N.k==='crit'?n*2:N.k==='art'?n*6:N.k==='gauge'?n*5:n*4} %</small></span><button class="btn sm" type="button" data-a="buy" data-k="${N.k}" ${n>=mx||sp<c?'disabled':''}>${n>=mx?'Max.':c+' SP'}</button></div>`}).join('')}</div>
@@ -447,6 +447,17 @@ function doStarFuse(h,p,cost){const x=effR(h);if(save.gold<cost||!save.owned[h.i
     <p style="color:${RAR[T.r].c};font-weight:900;margin:8px 0 2px;font-size:18px">${stars(T.r)} ${rn(T.r)}</p><p class="sub"><b style="color:#fff">${esc(T.h.name)}</b> · ${ELEM[T.h.el].n} · ${ROLEN[T.h.role]} · ${lab}</p>
     <div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">Weiter</button></div>`,
     {see:()=>{closeModal();openDetail(T.h)},x:()=>{closeModal();if(view==='vTeam')renderTeam()}});if(view==='vTeam')renderTeam()}
+function onArtReady(){try{if(view==='vTeam'&&typeof renderTeam==='function')renderTeam();if(typeof renderHome==='function'&&view==='vHome')renderHome()}catch(e){}}
+const PATHS={licht:{n:'Pfad des Lichts',t:'Aurora-Seraph',c:'#fff1a8',b:{hp:.2,def:.2},e:'+20 % HP und +20 % Verteidigung · Polarlicht-Bänder und Strahlenkranz'},
+  chaos:{n:'Pfad des Chaos',t:'Leeren-Herrscher',c:'#b05aff',b:{atk:.22,crit:.06},e:'+22 % Angriff und +6 % Krit · Leerenranken und schwarze Flammen'},
+  elem:{n:'Pfad der Elemente',t:'Welten-Kaiser',c:'#6ad8a0',b:{hp:.12,atk:.12,def:.12},e:'+12 % auf HP, Angriff und Verteidigung · vier kreisende Element-Kugeln'},
+  zeit:{n:'Pfad der Zeit',t:'Astral-Chronist',c:'#ffd27a',b:{atk:.1,hp:.1,gm:.3},e:'+10 % HP und Angriff, Kunstleiste lädt 30 % schneller · Uhrenringe mit Zeigern'}};
+function openPath(h){const o=save.owned[h.id],cur=o.path,cost=cur?3:0;
+  modal(`<h2>🌌 Evolutions-Pfad</h2><p class="sub">Ab 10★ wählt ${esc(h.name)} eine eigene Endform mit Boni und eigenen Effekten.${cur?` Wechsel kostet 💠 ${cost} Aetherkristalle (du hast ${save.bag.kris||0}).`:' Die erste Wahl ist kostenlos.'}</p>
+    <div class="ilist">${Object.entries(PATHS).map(([k,p])=>`<button class="irow" type="button" data-a="pp" data-k="${k}" ${k===cur?'disabled':''} style="--rc:${p.c}"><span><b style="color:${p.c}">${p.n} · ${p.t}</b><small>${p.e}</small></span>${k===cur?'<em>aktiv</em>':''}</button>`).join('')}</div>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+  {pp:b=>{const k=b.dataset.k;if(cost&&(save.bag.kris||0)<cost)return info('Evolutions-Pfad','Nicht genug Aetherkristalle.');if(cost)save.bag.kris-=cost;o.path=k;store();closeModal();if(det)renderDetail();PCACHE.clear();
+    info(PATHS[k].t,`${esc(h.name)} folgt jetzt dem ${PATHS[k].n}. ${PATHS[k].e}.`)}})}
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],
