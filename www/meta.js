@@ -432,6 +432,50 @@ function openPath(h){const o=save.owned[h.id],cur=o.path,cost=cur?3:0;
     <div class="acts"><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
   {pp:b=>{const k=b.dataset.k;if(cost&&(save.bag.kris||0)<cost)return info('Evolutions-Pfad','Nicht genug Aetherkristalle.');if(cost)save.bag.kris-=cost;o.path=k;store();closeModal();if(det)renderDetail();PCACHE.clear();
     info(PATHS[k].t,`${esc(h.name)} folgt jetzt dem ${PATHS[k].n}. ${PATHS[k].e}.`)}})}
+/* Team-Formation: Anführer in der Mitte, vier Helden auf Sockeln */
+const FPOS=[[.5,.6,.618,.5],[.25,.315,.008,.25],[.75,.315,.008,.75],[.18,.862,.878,.25],[.82,.862,.878,.75]];// x, Fuß, Tafel-y, Tafel-x
+let fMode=null,fSel=null;const fcv=$('fcv'),fctx=fcv.getContext('2d');
+function renderFormation(){
+  $('fplates').innerHTML=FPOS.map((p,i)=>{const id=save.team[i];
+    if(id==null)return`<button class="fplate empty" type="button" data-fs="${i}" style="left:${p[3]*100}%;top:${p[2]*100}%"><b>+ Freier Platz</b><small>Held unten wählen</small></button>`;
+    const H=HEROES[id],s=stats(H),er=effR(H),sel=fSel===i;
+    return`<button class="fplate${i===0?' lead':''}${sel?' sel':''}" type="button" data-fs="${i}" style="left:${p[3]*100}%;top:${p[2]*100}%;--ec:${ELEM[H.el].c};--rc:${RAR[er].c}">${i===0?'<i class="frib">ANFÜHRER</i>':''}
+      <span class="fn"><i class="edot" style="--ec:${ELEM[H.el].c}"></i>${esc(H.name)} <em>${stars(er)}</em></span>
+      <span class="fs"><span>Lv <b>${s.lv}</b></span><span>HP <b>${fmt(s.hp)}</b></span></span><span class="fs"><span>ANG <b>${fmt(s.atk)}</b></span><span>VER <b>${fmt(s.def)}</b></span></span></button>`}).join('');
+  const L=save.team[0]!=null?HEROES[save.team[0]]:null;
+  $('flead').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${L&&L.lead?esc(L.lead.n):'–'}</span></div><div class="bd">${L?leadDesc(L):'Kein Anführer gewählt'}</div></div>`;
+  $('fLead').classList.toggle('on',fMode==='lead');$('fSwap').classList.toggle('on',fMode==='swap');
+  const hint=$('fhint');hint.hidden=!fMode;hint.textContent=fMode==='lead'?'Tippe den Helden an, der Anführer werden soll':fMode==='swap'?(fSel==null?'Tippe den ersten Helden an':'Tippe den Platz an, mit dem getauscht wird'):''}
+$('fLead').addEventListener('click',()=>{fMode=fMode==='lead'?null:'lead';fSel=null;SFX.tap();renderFormation()});
+$('fSwap').addEventListener('click',()=>{fMode=fMode==='swap'?null:'swap';fSel=null;SFX.tap();renderFormation()});
+function fTap(i){const id=save.team[i];
+  if(fMode==='lead'){if(id!=null&&i>0){const T=[...save.team];T[i]=T[0];T[0]=id;save.team=T;store();SFX.coin();fMode=null;renderTeam()}else if(i===0){fMode=null;renderFormation()}return}
+  if(fMode==='swap'){if(fSel==null){if(id!=null){fSel=i;SFX.tap();renderFormation()}return}
+    const a=save.team[fSel];if(i!==fSel){const T=[0,1,2,3,4].map(k=>save.team[k]);T[i]=a;T[fSel]=id;save.team=T.filter(x=>x!=null);store();SFX.coin()}fSel=null;fMode=null;renderTeam();return}
+  if(id!=null)openDetail(HEROES[id]);else{$('grid').scrollIntoView({behavior:'smooth',block:'start'});hToastSafe('Wähle unten einen Helden und tippe auf „Ins Team“.')}}
+function hToastSafe(t){if(typeof hToast==='function')hToast(t);else info('Team',t)}
+$('fplates').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b)fTap(+b.dataset.fs)});
+fcv.addEventListener('click',e=>{const r=fcv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;let best=-1,bd=.2;
+  FPOS.forEach((p,i)=>{const d=Math.hypot(x-p[0],(y-(p[1]-.1))*.8);if(d<bd){bd=d;best=i}});if(best>=0)fTap(best)});
+function pedestal(c,x,y,R,col,t,on){c.save();c.translate(x,y);c.scale(1,.34);
+  c.fillStyle='#0c0a1c';EP(c,0,9,R*1.04,R*1.04);c.fill();
+  const g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#5a5478');g.addColorStop(.5,'#2a2640');g.addColorStop(1,'#14122a');c.fillStyle=g;EP(c,0,0,R,R);c.fill();
+  c.strokeStyle='#b89a5a';c.lineWidth=3;c.stroke();c.strokeStyle=col;c.globalAlpha=.85;c.lineWidth=2;EP(c,0,0,R*.8,R*.8);c.stroke();
+  c.rotate(t*.4);c.globalAlpha=.7;for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle=col;c.fillRect(-1.2,-R*.72,2.4,R*.14)}
+  if(on){c.globalCompositeOperation='lighter';c.globalAlpha=.5+.3*Math.sin(t*5);c.strokeStyle='#fff6c0';c.lineWidth=4;EP(c,0,0,R*1.02,R*1.02);c.stroke()}
+  c.restore()}
+function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=fctx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+  // Hintergrund: Runenkreis
+  const g=c.createRadialGradient(W/2,H*.5,10,W/2,H*.5,Math.max(W,H)*.7);g.addColorStop(0,'#3a2c5a');g.addColorStop(.6,'#1c1534');g.addColorStop(1,'#0c0a1a');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.save();c.translate(W/2,H*.5);c.globalAlpha=.22;c.strokeStyle='#d8b86a';c.lineWidth=2;const RR=Math.min(W,H)*.46;c.rotate(time*.03);
+  c.beginPath();c.arc(0,0,RR,0,7);c.stroke();c.beginPath();c.arc(0,0,RR*.84,0,7);c.stroke();c.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI*2/8*3;i?c.lineTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84):c.moveTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84)}c.stroke();
+  c.font='bold 13px serif';c.fillStyle='#d8b86a';c.textAlign='center';for(let i=0;i<16;i++){c.save();c.rotate(i*Math.PI/8);c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ'[i],0,-RR*.92);c.restore()}c.restore();
+  for(let k=0;k<26;k++){const x=(k*137.5%100)/100*W,y=((k*61.3+time*6)%100)/100*H;c.globalAlpha=.25+.25*Math.sin(time*2+k);c.fillStyle='#ffe9a8';c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1;
+  const s=Math.min(W/400,H/520)*1.0,order=[1,2,0,3,4];
+  for(const i of order){const p=FPOS[i],x=p[0]*W,y=p[1]*H,id=save.team[i],on=fSel===i||(fMode==='lead'&&i>0&&id!=null)||(fMode==='swap'&&fSel==null&&id!=null);
+    pedestal(c,x,y,(i===0?52:46)*s*1.25,id!=null?ELEM[HEROES[id].el].c:'#6a6a8a',time,on);
+    if(id!=null){c.save();drawHero(c,{...fm(HEROES[id]),i},x,y,s*(i===0?.86:.78),time+i*.7);c.restore()}
+    else{c.fillStyle='#ffffff40';c.font=`900 ${34*s}px Nunito`;c.textAlign='center';c.fillText('+',x,y-12*s)}}}
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],

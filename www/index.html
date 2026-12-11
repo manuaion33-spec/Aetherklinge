@@ -51,9 +51,10 @@
     </section>
 
     <section class="view" id="vTeam" hidden>
-      <h2 class="vh">Dein Team <small id="pow"></small></h2>
-      <div class="slots" id="slots"></div>
-      <p class="mut small">Platz 1 ist der Anführer: Seine Anführer-Fähigkeit wirkt im Kampf auf das Team.</p>
+      <div class="fhead"><h2 class="vh">Dein Team</h2><button class="fbtn" id="fLead" type="button">Anführer<br>wählen</button><button class="fbtn" id="fSwap" type="button">Positionen<br>tauschen</button></div>
+      <div class="fpow"><span id="pow"></span></div>
+      <div class="formation" id="formation"><canvas id="fcv"></canvas><div id="fplates"></div><div class="fhint" id="fhint" hidden></div></div>
+      <div class="flead" id="flead"></div>
       <div class="colhead"><h2 class="vh">Sammlung <small id="colN"></small></h2>
         <select id="sort" aria-label="Sortierung"><option value="r">Seltenheit</option><option value="lv">Level</option><option value="el">Element</option><option value="new">Neueste</option></select></div>
       <div class="chips" id="chips"></div>

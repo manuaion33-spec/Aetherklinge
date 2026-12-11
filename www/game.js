@@ -157,9 +157,9 @@ const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),e
   return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}"><img src="${portraitURL(fm(h))}" alt=""><span class="lv">Lv ${o.lv}</span>
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
-  $('slots').innerHTML=Array.from({length:5},(_,i)=>{const id=save.team[i];return id==null?'<div class="tile empty" aria-label="Freier Platz">+</div>':tileHTML(HEROES[id])}).join('');
+  renderFormation();
   const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
-  $('pow').textContent='Stärke '+fmt(teamPower())+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
+  $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
   const ids=Object.keys(save.owned).map(Number);$('colN').textContent=`${ids.length}/${NH}`;
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>filt==='alle'||h.el===filt);
@@ -169,7 +169,7 @@ function renderTeam(){
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderTeam()}});
 $('sort').addEventListener('change',e=>{sortBy=e.target.value;renderTeam()});
-for(const id of['slots','grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
+for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
 let det=null,detPick=false,reModal=false,detForm=null,evoFx=null;
@@ -289,12 +289,13 @@ const PQ=()=>[1,.7,.4][save.opt.q|0];
 const RANGED={bogen:1,armbrust:1,stab:1,buch:1};
 const alive=a=>a.filter(x=>!x.dead);
 const scale=()=>Math.min(FW/350,FH/430);
-const HSL=[[.33,.6],[.13,.68],[.35,.78],[.14,.87],[.34,.965]];
-const heroPos=h=>{const q=HSL[h.i]||HSL[0];return{x:FW*q[0]+h.ox+(h.kx||0),y:FH*q[1]+h.oy-(h.jz||0),s:scale()*1.0}};
+const HK=.56,FK=.72;// Größe der Figuren im Kampf (Helden / Gegner)
+const HSL=[[.30,.64],[.13,.70],[.34,.78],[.15,.85],[.31,.92]];
+const heroPos=h=>{const q=HSL[h.i]||HSL[0];return{x:FW*q[0]+h.ox+(h.kx||0),y:FH*q[1]+h.oy-(h.jz||0),s:scale()*HK}};
 const FS=[[[.72,.80]],[[.66,.70],[.84,.86]],[[.64,.64],[.86,.76],[.66,.91]],[[.63,.62],[.87,.69],[.65,.83],[.88,.95]],[[.63,.6],[.87,.65],[.66,.77],[.88,.86],[.65,.96]]];
 const BSL=[.73,.84],ASL=[[.57,.63],[.92,.66],[.56,.97],[.93,.98]];
 function foeSlot(f){const n=foes.length,b=n>1&&foes.some(x=>x.boss);if(b){if(f.boss)return BSL;let k=0;for(const x of foes){if(x===f)break;if(!x.boss)k++}return ASL[k%4]}return(FS[Math.min(5,n)-1]||FS[0])[Math.min(f.i,4)]}
-function foePos(f){const q=foeSlot(f);return{x:FW*q[0]+f.ox+(f.kx||0),y:FH*q[1]+f.oy,s:scale()*(f.hero?.95:f.boss?1.55:f.elite?1.3:1.12)}}
+function foePos(f){const q=foeSlot(f);return{x:FW*q[0]+f.ox+(f.kx||0),y:FH*q[1]+f.oy,s:scale()*(f.hero?HK:FK*(f.boss?1.55:f.elite?1.3:1.12))}}
 const PIM=new Map();function pimg(h){const u=portraitURL(h,true);let im=PIM.get(u);if(!im){im=new Image();im.src=u;PIM.set(u,im)}return im}
 const STI={brand:['🔥','Brand','#ff7a3a'],gift:['☠','Gift','#7ae05a'],lahm:['⚡','Lähmung','#ffe066'],fluch:['☾','Fluch','#b48cff'],stun:['💫','Betäubt','#ffb0ff'],brk:['💔','Rüstungsbruch','#ff9a6a'],shld:['🛡','Schild','#9ad8ff']};
 const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',licht:null};
@@ -837,5 +838,5 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;time+
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   tw=tw.filter(a=>!a.done);
-  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){drawBattle(dt);autoStep(dt)}else if(view==='vSummon')drawAltar(dt);else if(view==='vVil')drawVil(dt);else if(view==='vHome')drawHome(dt);
+  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){drawBattle(dt);autoStep(dt)}else if(view==='vSummon')drawAltar(dt);else if(view==='vVil')drawVil(dt);else if(view==='vHome')drawHome(dt);else if(view==='vTeam'&&typeof drawFormation==='function')drawFormation(dt);
   requestAnimationFrame(loop)}
