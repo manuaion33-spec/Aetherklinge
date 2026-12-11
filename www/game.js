@@ -184,7 +184,7 @@ function renderDetail(){
   const pl=(k,v,b,cls)=>`<div class="pl${b?' wb':''}"><span class="k">${k}</span><span class="v ${cls||''}">${v}</span></div>${b?`<span class="b">${fmt(b)}</span>`:''}`,row=(x)=>`<div class="prow">${x}</div>`;
   $('dSide').innerHTML=row(pl('Typ',ROLEN[h.role],0,'gold'))+row(pl('Lv.',`${s.lv}<small>/${max}</small>`))+row(pl('Nächstes',nx?`${fmt(nx-s.xp)}`:'– – – –'))+
     row(pl('HP',fmt(s.hp),s.bhp))+row(pl('Ang',fmt(s.atk),s.batk))+row(pl('Ver',fmt(s.def),s.bdef))+row(pl('Krit',Math.round(s.crit*100)+' %'))+
-    `<div class="sk" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i>${WK[h.w].n}</div>`+
+    `<div class="sk" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i>${['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':''}${WK[h.w].n}</div>`+
     [0,1].map(i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="sk eqs" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt=""><span>${esc(it.n)}<small>${itemDesc(it)}</small></span>`:'<i class="empty"></i>Leer'}</button>`}).join('')+
     `<div class="sk" style="--ec:#c58cff"><i>${s.aw}</i>Erwachen ${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</div>`;
   let act=`<span class="tag">KRAFT<b>${fmt(power(h))}</b></span>`;
