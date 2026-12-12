@@ -10,8 +10,15 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FEHLER:',m)}};
 /* 1) Jede Stufe 1–14 hat Name und Farbe, jede Prestige-Stufe Palette, Schichten und Grenzen */
 for(let t=1;t<=14;t++){ok(RAR[t]&&RAR[t].n&&RAR[t].c,'RAR['+t+'] unvollständig');ok(!!TIER_CFG[t],'TIER_CFG['+t+'] fehlt')}
 for(let t=10;t<=14;t++){const c=TIER_CFG[t];ok(c.n===RAR[t].n,'Name Stufe '+t+' nicht aus einer Quelle');ok(c.pal&&c.pal.main&&c.pal.deep&&c.pal.acc&&c.pal.edge&&c.pal.glow,'Palette '+t);
-  ok(Array.isArray(c.layers)&&c.layers.length>0,'Schichten '+t);ok(c.lim&&typeof c.lim.motes==='number'&&c.lim.auraA>0&&c.lim.auraA<=.4,'Grenzen '+t+' (Aura ≤ 0,4 gegen Überstrahlen)');
-  ok(c.lim.motes<=6,'Funken ≤ 6 (Stufe '+t+')')}
+  ok(Array.isArray(c.layers)&&['seal','aura','sig','wings'].every(l=>c.layers.includes(l)),'Pflicht-Schichten Siegel/Aura/Aufbau/Flügel '+t);
+  ok(c.lim&&c.lim.auraA>0&&c.lim.auraA<=.9,'Aura-Deckkraft '+t);ok(c.lim.orbit>=0&&c.lim.orbit<=6,'Begleiter ≤ 6 (Stufe '+t+')');
+  ok(c.wing&&c.wing.n>=5&&c.wing.rows>=1&&c.wing.rows<=3,'Flügel '+t);ok(!!c.sig&&!!c.seal,'Aufbau und Siegel '+t);
+  ok(!c.orbit||c.orbit.n<=c.lim.orbit||c.orbit.kind==='arc','Begleiterzahl passt zur Grenze '+t)}
+/* Jede Stufe hat eigene Formen: Aufbau, Siegel und Hauptfarbe sind paarweise verschieden */
+for(const key of['sig','seal']){const v=[10,11,12,13,14].map(t=>TIER_CFG[t][key]);ok(new Set(v).size===5,key+' je Stufe verschieden: '+v)}
+ok(new Set([10,11,12,13,14].map(t=>TIER_CFG[t].pal.main)).size===5,'Hauptfarben verschieden');
+ok(TIER_CFG[12].wing.kind==='crystal'&&TIER_CFG[11].wing.kind==='feather','Flügelform Stufe 12 Kristall, sonst Federn');
+ok(TIER_CFG[14].layers.includes('mark')&&!TIER_CFG[13].layers.includes('mark'),'Kennzeichen nur Stufe 14');
 const expectNames=['Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'];
 for(let i=0;i<5;i++)ok(RAR[10+i].n===expectNames[i],'Name '+(10+i)+': '+RAR[10+i].n);
 console.log('1) Namen/Paletten/Grenzen geprüft');
@@ -23,7 +30,7 @@ console.log('2) Stufe 1–9 ohne Prestige-Schichten (alle Elemente, alle Grafiks
 /* 3) Grafikstufen: Hoch ⊇ Mittel ⊇ Sparsam, Sparsam nur Siegel, ohne Funken und Bewegung */
 for(let t=10;t<=14;t++)for(const el of ELS){const a=TIERS.plan(t,el,0),b=TIERS.plan(t,el,1),c=TIERS.plan(t,el,2);
   ok(b.layers.every(l=>a.layers.includes(l))&&c.layers.every(l=>b.layers.includes(l)),'Schichten Hoch ⊇ Mittel ⊇ Sparsam '+t+el);
-  ok(c.layers.join()==='seal'&&c.motes===0&&c.pulse===0,'Sparsam nur Siegel '+t+el);ok(b.motes<=a.motes,'Mittel nie mehr Funken '+t+el)}
+  ok(c.layers.join()==='seal,wings'&&c.pulse===0,'Sparsam nur Siegel und Flügel, ohne Bewegung '+t+el);ok(!b.layers.includes('orbit'),'Mittel ohne Begleiter '+t+el)}
 console.log('3) Grafikstufen Hoch/Mittel/Sparsam gestaffelt');
 
 /* 4) Kontrast: für alle 11 Elemente × 5 Stufen eine Kontrastkante, Leuchten bei ähnlicher Farbe gedämpft */

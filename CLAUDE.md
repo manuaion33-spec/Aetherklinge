@@ -39,10 +39,13 @@ Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
   `pullTier` enthält die Garantie. `rateCheck()` meldet, wenn die Summe nicht 1.000.000 ist. Raten nie an anderer Stelle nachbauen.
 - **Stufen 1–14:** Name und Hauptfarbe kommen aus `TIER_CFG` (`tiers.js`) und werden in `RAR` übernommen. Eine Quelle.
 - **Prestige-Stufen 10–14:** Daten und Auflösung (welche Schichten für Stufe, Element, Grafikstufe) in `tiers.js`, Zeichnen nur in `tierfx.js`.
-  Schichten: `under` (Bodensiegel), `mid` (Aura, Heiligenschein, Stufe-14-Kennzeichen, hinter der Figur), `over` (wenige Funken).
-  Hooks in `drawHero` nur für `h.r>=10`. Stufen 1–9 bleiben unberührt.
-- Siegel, Aura, Ringe und Kennzeichen sind vorgezeichnete Bilder im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` angemeldet). Nichts davon im Bild neu berechnen.
-- Neue Stufen-Optik: Aura-Stärke ≤ 0,4 (gegen Überstrahlen), höchstens 6 Funken, Kontrastkante für alle Elemente. Prüfung: `tests/stufen.js`, `tests/raten.js`.
+  Schichten: `under` (Bodensiegel + dunkle Aura-Fläche), `mid` (Signature-Aufbau, Flügel, Heiligenschein, Stufe-14-Kennzeichen, hinter der Figur), `over` (Begleiter, nur Grafikstufe Hoch).
+  Hooks in `drawHero` nur für `h.r>=10`. Die alten Rückschichten (`highBack`/`highFront`) zeichnen ab Stufe 10 nichts mehr. Stufen 1–9 bleiben unberührt.
+- **Unterscheidung:** Stufe = Form und Metallfarbe (Flügelart, Aufbau, Siegel, Heiligenschein), Element = Farbton von Aura, Flügelspitzen, Siegelkern und Begleitern.
+  Jede Stufe hat einen eigenen Aufbau und ein eigenes Siegel (`tests/stufen.js` prüft, dass sie paarweise verschieden sind).
+- Alles Vorgezeichnete liegt im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` mit 6 MB angemeldet). Im Bild nur `drawImage`, nichts neu berechnen.
+- **Kein additives Weiß** (`globalCompositeOperation='lighter'`) für Stufe 10–14: normal überblenden, dunkle Kontur (`pal.edge`), satte Farben. Höchstens 6 Begleiter.
+  Prüfung: `tests/stufen.js`, `tests/raten.js`.
 - Farben für `hexA()` immer als `#rrggbb` liefern (`hslHex`), nie als `hsl(...)`: `hexA` schneidet auf 7 Zeichen ab.
 
 ## 8. Vor jedem Release
