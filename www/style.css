@@ -647,3 +647,5 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 .upline{margin:6px 0 2px;font-size:13px;line-height:1.35}
 .twprev{display:flex;flex-direction:column;gap:1px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid var(--ec);background:#0f1428}
 .twprev small{opacity:.8}.twstart{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.hpick{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.hpick button{font:800 11px Nunito;color:#dfe6ff;background:#141a38;border:1px solid #3a4470;border-radius:999px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.hpick button.on{border-color:var(--gold2);color:#fff;background:#2a2450}.hpick .edot{background:var(--ec)}

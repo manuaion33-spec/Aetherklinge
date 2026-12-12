@@ -34,7 +34,9 @@ function warmTeam(){
   for(const id of save.team){const B=HEROES[id];if(!B)continue;const b=fm(B);
     for(const big of[false,true])if(!portraitCached(b,big)&&!warmHas('p',b,big))WARM.q.push({k:'p',h:b,big})}
   warmKick()}
-function warmStageArt(d){try{const i=pbgIdx(d);pbImg(i)}catch(e){}}
+function warmStageArt(d){try{const i=pbgIdx(d);pbImg(i)}catch(e){}
+  /* Sprite-Bosse (sboss.js) vor dem Kampf laden */
+  try{if(typeof SBR!=='undefined'&&d&&d.waves)for(const w of d.waves)for(const e of w)if(e&&SBR.has(e.t))SBR.warm(e.t)}catch(e){}}
 
 /* ── 2) Dirty-Flags ── */
 function hash32(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+':'+s.length}

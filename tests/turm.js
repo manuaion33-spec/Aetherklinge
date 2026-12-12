@@ -6,7 +6,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www'),PORT=process.argv[3];
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','gear.js','tower.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','gear.js','tower.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__T=TOWER;this.__G=GEAR;this.__I=ITEMS;this.__E=ELS;this.__F=FOES;this.__M=MODES;this.__A=ABIL;this.__mk=makeItem;this.__d0=itemDesc0;this.__RAR=RAR;this.__tr=towerRule',ctx);
 const T=ctx.__T,G=ctx.__G,I=ctx.__I,ELS=ctx.__E,FO=ctx.__F,M=ctx.__M,A=ctx.__A;let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};

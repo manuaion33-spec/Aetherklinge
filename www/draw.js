@@ -822,6 +822,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
    nur kopiert (statt Verläufe, Schatten und Pfade jedes Bild neu). Die Aura bleibt live. */
 const FOEQ=[0,.25,.5];
 function drawFoe(c,f,x,y,s,t){
+  if(typeof SBR!=='undefined'&&SBR.has(f.type)){if(SBR.draw(c,f,x,y,s,t))return;SBR.warm(f.type);return drawFoeLive(c,SBR.fallback(f),x,y,s,t)}
   if(!(c.canvas&&c.canvas.id==='cv')||f.hp==null||save.opt.fsp===0)return drawFoeLive(c,f,x,y,s,t);
   const tr=c.getTransform(),px=Math.hypot(tr.a,tr.b)*s,q=Math.pow(2,Math.round(Math.log2(Math.max(.3,px))*4)/4),fl=f.flash>0?1:0,HW=110,HU=150,HD=22;
   let S=f.__sc;const need=!S||S.q!==q||S.fl!==fl||S.type!==f.type||S.el!==f.el||(t-S.t0>.083)||(t<S.t0);
@@ -1312,4 +1313,4 @@ function mapArt(el,ri,W,H,pts){const d=Math.min(2,window.devicePixelRatio||1),ke
   const u=cv.toDataURL('image/jpeg',.86);MAPC.set(key,u);return u}
 const MFC=new Map();
 function mapFoeURL(t,el){const k=t+el;if(MFC.has(k))return MFC.get(k);const S=200,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t];
-  drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r,named:1},S/2,S*.92,S/(B.r*2.7),1);const u=cv.toDataURL();MFC.set(k,u);return u}
+  drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r,named:1},S/2,S*.92,S/(B.r*2.7),1);const u=cv.toDataURL();if(!(typeof SBR!=='undefined'&&SBR.has(t)&&!SBR.ready(t)))MFC.set(k,u);return u}

@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, gear, tower, vfxdata, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, sboss, gear, tower, vfxdata, tiers, draw, elem3, sbossfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -154,6 +154,20 @@ Regeln als Daten und reine Funktionen: **`gear.js` (`GEAR`)** für Ausrüstung, 
 - **Anzeige:** Inventar mit Stufenname auf jeder Kachel, Filter „Legendär+“ (ab 5) und „Prestige 10–14“, Prestige-Rahmen ab 10 (Kachel-Glanz, Zackenkranz im Symbol). Symbole liegen im begrenzten `ICACHE` (Schlüssel Teil+Stufe+Element).
 - **Prüfung:** `tests/turm.js <www> [Port]` (ohne Port: Etagen, Bosse, Checkpoints, Belohnungen, Stufen bis 14, Werte, Aufwerten, Bausteine mit Effekt-Grenzen, Spielstand-Reparatur, Quelltext; mit Port: echte Etagen 1–11, Checkpoint-Pause mit Team- und Ausrüstungswechsel, Reset je Etage, Boss-Etage 25 Runden ohne Abbruch, alter Spielstand, Inventar-Filter).
 
+## 18. Sprite-Bosse aus Bildern (ab Patch 0.14)
+Bosse aus gelieferten Pixel-Bildern (Greifenritter, Gezeitengeist, Rotmantel-Ritter). **Daten und Zugregeln in `sboss.js` (`SBOSS`), Zeichnen nur in `sbossfx.js` (`SBR`).**
+- **Bilder:** WebP in `img/` (`boss_*.webp`). Atlas mit fester Bildgröße `fw×fh`: Zeilen je Animation (`row`, z. B. Greifenritter 5×8) oder Raster (`grid`, `cols`, z. B. Geist 4×3 = 12). Fußpunkt `ax/ay` im Einzelbild, Blickrichtung `face` (1 = schaut nach rechts, wird gespiegelt), Größe `h` auf der Bühne.
+  Schwarzer Hintergrund wird **vor** dem Einbinden transparent gemacht (Randfüllung nur, wenn der Rand deckend schwarz ist; halbtransparente Konturen bleiben).
+- **Takt:** `SBOSS.frame(t,anim,zeit)` (Schleife oder bleibt auf dem letzten Bild), `dur` = Bilder/Bildrate. Einzelbild-Bosse bewegen sich prozedural (`proc`: Atmen, Schweben, Vorstoß `lunge`, Neigung).
+- **Züge sind Daten:** je Boss 4 Züge (Angriff, Spezial, Wuchtschlag, Abwehr) mit `mul`, `all`, `st/stP`, `splash`, `drain`, `heal`, `shield`, Animationsfolge `seq`, Effekt-Typ `fx`. Reihenfolge `cycle`, unter 50 % HP `rage`.
+  `SBOSS.plan(t,zug,L)` rechnet die Effekt-Multiplikatoren über `ABIL.pwr`/`ABIL.shieldCut` (Schild −50 % bis −75 %, Heilung höchstens 20 %, Status-Kraft `pw`). Keine eigenen Zahlen im Kampfcode.
+- **Kampf:** `mkFoe` setzt `f.sb`; `planIntents` wählt den Zug (`f.sbMv`, Schild `f.sbCut`); `enemyTurn` ruft `sbossTurn` (game.js) für Ablauf, Schaden, Status und `VFX.emit`. `f.sbA/f.sbT` sind nur optische Zähler für den Zeichner.
+- **Zeichnen:** `drawFoe` fragt zuerst `SBR.has`; solange das Bild lädt, zeichnet die Ersatzfigur `fb`. Zwischen Laden und Zeichnen keine neuen Objekte (`tests/sprite-bosse.js` prüft den Quelltext). Porträts werden erst nach dem Laden in `FCACHE`/`MFC` gemerkt.
+- **Einbindung:** Turm-Thema Licht (Sonnensaal) hat den Greifenritter als Boss, die Bestienjagd bietet neben der Wochenbestie alle Sprite-Bosse zur Wahl (`HUNT_SB`, `save.hunt.sel`). Jagd-Regeln wie §15 (kein Rundenlimit, Wertung bei Niederlage/Rückzug).
+- **Speicher:** `SBR.IMG` in `guard.js` („Sprite-Bosse“). Vorladen über `warmStageArt`.
+- **Neuer Sprite-Boss:** Bild nach `img/`, Eintrag in `SBOSS.DEF` (Sprite-Maße, Animationen, Züge), Test-Erwartung in `tests/sprite-bosse.js` (`ATL`). Kein neuer Code in `game.js`.
+- **Prüfung:** `tests/sprite-bosse.js <www> [Port]` (ohne Port: Daten, WebP-Maße, 8 Bilder je Animation, 4×3-Raster, Takt, Zugfolge, Multiplikatoren, Jagd/Turm ohne Limit, Quelltext; mit Port: transparenter Rand, echte Jagd je Boss über 12+ Runden mit allen Zugarten, Wut-Muster, Status, Ende nur durch Niederlage mit Wertung, Speicher stabil).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

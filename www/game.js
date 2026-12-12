@@ -377,6 +377,7 @@ function mkFoe(d,i){const g=sd.g;
   const f={sz:d.sz||1,type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:ELEM[d.el].n+B.n),
     mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);if(sd.hpAbs&&f.boss)f.mhp=sd.hpAbs;
+  if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
   if(d.trial){f.trial=1;f.cdM=3;f.cd=3}
@@ -428,7 +429,7 @@ function strike(att,def,k,elem){
   const dd=def.m?def.def*def.m.def:def.def,red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
-  if(att.isHero){const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=.5}
+  if(att.isHero){const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
   else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7}
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m)d*=def.m.taken;
   if(def.metal)d=crit?2:1;
@@ -570,6 +571,7 @@ async function enemyTurn(){
     const it=f.intent||{k:'atk'};
     if(f.st.stun>0){float(fp.x,fp.y-90*fp.s,'Betäubt','#ffb0ff',15);await wait(180);continue}
     if((f.st.lahm||f.st.frier||f.st.verz)&&Math.random()<.6){float(fp.x,fp.y-90*fp.s,f.st.frier?'Eingefroren':f.st.verz?'Zeitriss':'Gelähmt',f.st.frier?'#9ad8ff':f.st.verz?'#5ee8d0':'#ffe066',14);await wait(150);continue}
+    if(f.sb&&!f.charge&&f.sbMv){await sbossTurn(f,it);syncCards();await wait(120);continue}
     if(it.k==='guard'&&!f.charge){float(fp.x,fp.y-90*fp.s,'Abwehr','#c8d0e0',14);await wait(120);continue}
     if(f.charge){const ek=f.endK;f.charge=0;f.endK=0;if(f.cdM)f.cd=f.cdM+1;banner(ek?'Endschlag':'Verheerung',ek?'#3a0010':'#6a1020');if(ek){flashW=.8;camPunch(FW*.3,FH*.7,1.12,.6)}await tween(f,{oy:-20},250);await wait(200);
       for(const h of alive(heroes)){foeAttack(f,h,ek?3:1.45);if(f.trial)addSt(h,ELST[f.el]||'fluch',2)}shake=ek?22:14;vib(ek?120:60);await tween(f,{oy:0},250)}
@@ -593,12 +595,34 @@ async function enemyTurn(){
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
   chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
+/* Zug eines Sprite-Bosses (sboss.js liefert die Zahlen, hier nur Ablauf, Treffer und Rückmeldung).
+   f.sbA/f.sbT sind optische Zähler für den Zeichner (welche Animation seit wann). */
+async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,fp=foePos(f),lv=SBOSS.vfxLevel(P,f.rage),col=ELEM[f.el].c;
+  f.sbN++;f.sbMv=null;const anim=a=>{f.sbA=a;f.sbT=time};const emit=(t,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,f.el,lv,f,u)};
+  if(P.k==='skill'||P.k==='strong'){banner(P.n,ELEM[f.el].d);tone(120,.45,'sawtooth',.045,200)}else float(fp.x,fp.y-118*fp.s,P.n,ELEM[f.el].l||'#fff',15);
+  if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal);if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
+    emit(P.fx,f);if(P.fx!=='shield')emit('shield',f);burst(fp.x,fp.y-50*fp.s,col,10,90);tone(300,.3,'triangle',.04,520);f.sbCut=0;await wait(420);return}
+  const al=alive(heroes);if(!al.length)return;const main=it&&it.tg&&!it.tg.dead?it.tg:al[Math.random()*al.length|0],tgs=P.all?al:[main],hp=heroPos(main);
+  if(P.seq.length>1){anim(P.seq[0]);if(!P.ranged)await tween(f,{ox:(hp.x-fp.x)*.55+30*fp.s,oy:(hp.y-fp.y)*.55},Math.round(Math.min(420,SBOSS.dur(f.type,P.seq[0])*600)));else await wait(200)}
+  if(seq!==bseq)return;const last=P.seq[P.seq.length-1];anim(last);
+  if(last==='jump'){await tween(f,{oy:-46*fp.s,ox:(hp.x-fp.x)*.4},300);if(seq!==bseq)return;await tween(f,{oy:(hp.y-fp.y)*.3},140)}
+  else await wait(Math.round(Math.min(360,SBOSS.dur(f.type,last)*450)));
+  if(seq!==bseq)return;
+  if(P.ranged)for(const h of tgs){const q=heroPos(h);fx.push({k:'proj',w:'orb',x0:fp.x-20*fp.s,y0:fp.y-60*fp.s,x1:q.x,y1:q.y-34*q.s,col,t:0,d:.22})}
+  if(P.ranged)await wait(200);
+  let dealt=0;for(const h of tgs){const h0=h.hp;foeAttack(f,h,P.mul);dealt+=Math.max(0,h0-h.hp);emit('dmg',h);
+    if(P.st&&!h.dead&&Math.random()<P.stP){addSt(h,P.st,2,P.pw);emit('debuff',h)}}
+  if(P.splash)for(const h of alive(heroes))if(h!==main){const h0=h.hp;foeAttack(f,h,P.mul*P.splash);dealt+=Math.max(0,h0-h.hp)}
+  if(P.drain&&dealt>0){const g=Math.round(dealt*P.drain);f.hp=Math.min(f.mhp,f.hp+g);float(fp.x,fp.y-92*fp.s,'+'+fmt(g),'#8fffc0',16);emit('heal',f)}
+  if(P.heavy){shake=Math.max(shake,20);hitstop=Math.max(hitstop,.08);camPunch(hp.x,hp.y,1.1,.4);vib(80)}else shake=Math.max(shake,8);
+  await tween(f,{ox:0,oy:0},230)}
 const RANGEDF={magier:1,wisp:1,kristall:1,geist:1};
 const STUNW={hammer:1,axt:1,grossschwert:1,schild:1};
 const INTI={atk:['⚔','#ffd0a0'],strong:['💢','#ff6b6b'],charge:['⚠','#ff6b6b'],skill:['✦','#ff9af0'],guard:['🛡','#c8d0e0'],stun:['💫','#ffb0ff'],flee:['💨','#fff'],blast:['☄','#ff4a4a']};
 function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=hs.filter(h=>h.role==='tank');
   for(const f of alive(foes)){const r=Math.random();let k='atk';
     if(f.st.stun>0)k='stun';else if(f.charge)k='blast';else if(f.metal)k='flee';
+    else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0}
     else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<(f.rage?.4:.3)&&BSK[f.type])?'skill':r<.58?'strong':'atk'}
     else if(!f.hero)k=r<.13?'guard':r<.3?'strong':'atk';
     let tg=null;if(k==='atk'||k==='strong')tg=tanks.length&&Math.random()<.5?tanks[Math.random()*tanks.length|0]:hs[Math.random()*hs.length|0];

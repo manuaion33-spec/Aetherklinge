@@ -60,7 +60,7 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),giant:runGiant,arena:openArena,event:runEvent,isl:()=>runIsland(b.dataset.i),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,hpick:()=>{huntInfo();save.hunt.sel=b.dataset.hp||null;store();renderAdv()},glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),giant:runGiant,arena:openArena,event:runEvent,isl:()=>runIsland(b.dataset.i),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons */
 function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
@@ -286,7 +286,7 @@ function showDex(h,fromDex){const top=formOf(h,maxEv(h));
 const FCACHE=new Map();
 function foeURL(t){if(FCACHE.has(t))return FCACHE.get(t);const S=150,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t],el=t==='glim'?'licht':'schatten';
   const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S*.7);g.addColorStop(0,'#3a3a5a');g.addColorStop(1,'#101020');c.fillStyle=g;c.fillRect(0,0,S,S);
-  drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r},S/2,S*.86,S/(B.r*2.6),1);const u=cv.toDataURL();FCACHE.set(t,u);return u}
+  drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r},S/2,S*.86,S/(B.r*2.6),1);const u=cv.toDataURL();if(!(typeof SBR!=='undefined'&&SBR.has(t)&&!SBR.ready(t)))FCACHE.set(t,u);return u}   /* Sprite-Boss erst nach dem Laden zwischenspeichern */
 function openFDex(){modal(`<h2>Gegner-Lexikon</h2><p class="sub">Was du besiegt hast, wird hier festgehalten.</p>
   <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return`<div class="irow fd${k?'':' unk'}"><img src="${foeURL(t)}" alt=""><span><b>${k?esc(FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1)):'???'}</b><small>${k?FLORE[t]+' · '+fmt(k)+' besiegt':'Noch nicht besiegt'}</small></span></div>`}).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
@@ -734,9 +734,13 @@ function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',
 /* Bestienjagd: Punktejagd mit Bestenliste */
 const BEASTS=[['Panzertitan Grollmaul','titan','sturm'],['Tiefenkrake Ul’thar','kraken','flut'],['Glutdrache Ashkarr','drache','glut'],['Dornenhydra Verdis','hydra','hain'],['Sonnenkoloss Helion','golem','licht'],['Leerenfürst Vaelgor','daemon','schatten']];
 const HUNTMS=[[10000,5],[25000,10],[50000,20],[100000,30]];
-function huntInfo(){const w=weekNo(),b=BEASTS[w%BEASTS.length];let H=save.hunt;if(!H||H.w!==w)H=save.hunt={w,best:[],ms:0};return{w,n:b[0],t:b[1],el:b[2],H}}
+/* Sprite-Bestien (Patch 0.14): jederzeit wählbar neben der Wochenbestie; Punkte zählen in dieselbe Wochen-Bestenliste */
+const HUNT_SB=SBOSS.KEYS.map(t=>[SBOSS.DEF[t].nm,t,SBOSS.DEF[t].el]);
+function huntPicks(){const w=weekNo();return[BEASTS[w%BEASTS.length],...HUNT_SB]}
+function huntInfo(){const w=weekNo(),P=huntPicks();let H=save.hunt;if(!H||H.w!==w)H=save.hunt={w,best:[],ms:0};const b=P.find(p=>p[1]===H.sel)||P[0];return{w,n:b[0],t:b[1],el:b[2],H,P,sb:SBOSS.has(b[1])}}
 function huntHTML(){const I=huntInfo(),top=I.H.best[0];
-  return`<div class="hunt"><img src="${foeURL(I.t,I.el)}" alt=""><div><p class="small" style="margin:0">Diese Woche: <b style="color:${ELEM[I.el].l}">${esc(I.n)}</b></p><p class="small mut" style="margin:2px 0 6px">${MODES.BOSS.hint} · Punkte für Schaden, Gleichklang und Kette · Wochenbestwert: <b style="color:#fff">${top?fmt(top.s):'–'}</b></p>
+  return`<div class="hunt"><img src="${foeURL(I.t,I.el)}" alt=""><div><p class="small" style="margin:0">${I.sb?'Herausforderung':'Diese Woche'}: <b style="color:${ELEM[I.el].l}">${esc(I.n)}</b></p>
+  <div class="hpick">${I.P.map((p,i)=>`<button type="button" class="${p[1]===I.t?'on':''}" data-g="hpick" data-hp="${i?p[1]:''}" style="--ec:${ELEM[p[2]].c}"><i class="edot"></i>${i?esc(p[0].split(' ')[0]):'Wochenbestie'}</button>`).join('')}</div><p class="small mut" style="margin:2px 0 6px">${MODES.BOSS.hint} · Punkte für Schaden, Gleichklang und Kette · Wochenbestwert: <b style="color:#fff">${top?fmt(top.s):'–'}</b></p>
   <div class="hms">${HUNTMS.map((m,i)=>`<span class="${I.H.ms>i?'on':''}">${fmt(m[0])}<small>+${m[1]}💎</small></span>`).join('')}</div>
   <button class="btn sm" type="button" data-g="hunt" ${dayCount('hunt')>=3?'disabled':''}>Jagen (${Math.max(0,3-dayCount('hunt'))}/3)</button> <button class="btn sm alt" type="button" data-g="hlist">Bestenliste</button></div></div>`}
 function runHunt(){if(dayCount('hunt')>=3)return;const I=huntInfo(),L=Math.max(20,save.cleared*1.05)+10;useDay('hunt');store();

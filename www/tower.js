@@ -21,7 +21,7 @@ const TOWER=(()=>{
     Object.freeze({el:'flut',n:'Gezeitengrotte',pool:Object.freeze(['slime','kristall','geist','echse']),boss:'hydra'}),
     Object.freeze({el:'hain',n:'Wurzelhallen',pool:Object.freeze(['pilz','kaefer','wolf','wisp']),boss:'golem'}),
     Object.freeze({el:'sturm',n:'Sturmgalerie',pool:Object.freeze(['falke','wisp','magier','kristall']),boss:'titan'}),
-    Object.freeze({el:'licht',n:'Sonnensaal',pool:Object.freeze(['wisp','ritter','magier','kristall']),boss:'ritter'}),
+    Object.freeze({el:'licht',n:'Sonnensaal',pool:Object.freeze(['wisp','ritter','magier','kristall']),boss:'greif'}),
     Object.freeze({el:'schatten',n:'Schattenkrypta',pool:Object.freeze(['skelett','geist','imp','mimik']),boss:'hydra'}),
     Object.freeze({el:'frost',n:'Frostspitze',pool:Object.freeze(['kristall','wolf','golem','slime']),boss:'titan'}),
     Object.freeze({el:'erde',n:'Steinherz',pool:Object.freeze(['golem','kaefer','echse','mimik']),boss:'golem'}),

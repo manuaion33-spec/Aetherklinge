@@ -96,6 +96,13 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - Boss-Etagen und Meilensteine sind die Quelle: Je höher die Etage, desto höher die Stufe. Etwa ab Etage 120 fällt Stufe 10, ab Etage 200 Stufe 14.
 - Deine bisherige Ausrüstung behält genau ihre Werte.
 
+## ⚔️ Neu: Bosse aus Pixel-Bildern
+- **Greifenritter Aurex** (Licht) mit fünf Animationen: Bereitschaft, Gehen, Vorstürmen, Sprung und Schwerthieb. Er ist jetzt der Boss im Sonnensaal des Endlosen Turms.
+- **Gezeitengeist Nerelith** (Flut): schwebt, lähmt mit Wasserschlägen, heilt sich im Nebel und saugt mit dem Mahlstrom Leben ab.
+- **Rotmantel Kael** (Glut): stößt mit dem Schwert vor, setzt Brand und schützt sich mit der Eisenparade.
+- In der **Bestienjagd** kannst du neben der Wochenbestie jetzt auch diese drei Bosse herausfordern. Die Wertung zählt in die Wochenrangliste, die 3 Versuche pro Tag gelten für alle zusammen.
+- Unter 50 % HP wechseln alle drei in ein härteres Angriffsmuster.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
