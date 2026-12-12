@@ -148,10 +148,10 @@ function stageData(L){
 const ITEMS={atk:{n:'Ring der Kraft',k:'ANG',b:6,c:'#ff7a4a'},hp:{n:'Amulett des Lebens',k:'HP',b:7,c:'#4ade80'},def:{n:'Panzerplatte',k:'VER',b:7,c:'#9ab0ff'},
   crit:{n:'Falkenfeder',k:'KRIT',b:3,c:'#ffe066'},gauge:{n:'Aetherkristall',k:'Kunst',b:8,c:'#c58cff'},duo:{n:'Zwillingsstein',k:'ANG+HP',b:4,c:'#ff8fd0'}};
 const IPRE=['Schlichter','Solider','Feiner','Prächtiger','Legendärer'];
-function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>k!=='duo'||r>=3),t=ks[Math.floor(Math.random()*ks.length)],I=ITEMS[t];
+function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>!ITEMS[k].g&&(k!=='duo'||r>=3)),t=ks[Math.floor(Math.random()*ks.length)],I=ITEMS[t];
   const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:`${IPRE[r-1]} ${I.n}`}}
 function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
-const itemDesc0=it=>it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
+const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 
 /* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */

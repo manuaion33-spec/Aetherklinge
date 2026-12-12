@@ -8,7 +8,7 @@ const SKEY='aetherklingen-v2';
 function starters(){const want={glut:'aoe',flut:'heal',hain:'guard',sturm:'multi',licht:'single'};
   return Object.entries(want).map(([el,t])=>(HEROES.find(h=>h.el===el&&h.r===3&&h.art.t===t)||HEROES.find(h=>h.el===el&&h.r===3)).id)}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
-  vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
+  vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut',bag:{},tals:[],tu:0,stk:0,spity:0,sgift:0});
 function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i});return{...DEF(),owned,team:st.slice()}}
 const BKEY=SKEY+'-bak';
@@ -34,6 +34,8 @@ if(!Array.isArray(save.team))save.team=[];
 if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
 for(const k of['gems','gold','star','books','dust','cleared','stk','spity'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;save.stk=Math.min(9999,Math.floor(save.stk));
 save.cleared=Math.min(save.cleared,MAXST);
+/* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
+save.twr=TOWER.migrate(save.twr,save.tower);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
 if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
@@ -60,8 +62,8 @@ const soulOn=h=>effR(h)>=5;
 const fmt=n=>Math.round(n).toLocaleString('de-DE');
 const getItem=u=>u==null?null:save.items.find(x=>x.u===u)||null;
 function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e&&(e[0]===u||e[1]===u))return +id}return null}
-function eqBonus(id){const o=save.owned[id],b={atk:0,hp:0,def:0,crit:0,gauge:0};if(!o||!o.eq)return b;
-  for(const u of o.eq){const it=getItem(u);if(!it)continue;if(it.t==='duo'){b.atk+=it.v;b.hp+=it.v}else b[it.t]+=it.v}
+function eqBonus(id){const o=save.owned[id];if(!o||!o.eq)return GEAR.bonus([],null);
+  const b=GEAR.bonus(o.eq.map(getItem),HEROES[id]?HEROES[id].el:null);
   if(typeof setBonus==='function'){const sb=setBonus(id);for(const k of['atk','hp','def','crit','gauge'])b[k]+=sb[k]}return b}
 function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.lv-1))*(1+.4*ev),a=1+.1*o.aw,e=eqBonus(h.id),so=soulOn(h)?soulOf(h).t:'',im=o.imp||{},sn=o.sn||{};
   const PB=(o.path&&typeof PATHS!=='undefined'&&PATHS[o.path]&&h.r+ev>=10)?PATHS[o.path].b:{};
@@ -364,6 +366,7 @@ const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',l
 function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[lid]:null,ler=ldr?effR(ldr):0,td=save.team.map(id=>HEROES[id]),rule=sd.rule||{};
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
+    u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);   /* Ausrüstungs-Bausteine (gear.js) */
     ABIL.applyAura(u,B,ldr,ler,td,mult);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
     const bd=bondOf(B);if(bd&&save.team.includes(bd.p)){u.atk*=1.15;u.mhp=Math.round(u.mhp*1.15);u.bond=1}
     if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+.06*((o.sn||{}).art||0)}if(rule.k==='swift')u.gauge=100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
@@ -423,7 +426,7 @@ function strike(att,def,k,elem){
   const m=mult(elem||att.el,def.el),so=att.soul||'',crit=Math.random()<(att.crit||.08)+(att.isHero&&critT>0?att.crit:0)+(att.m?att.m.crit:0);
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1;
   const dd=def.m?def.def*def.m.def:def.def,red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
-  let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5):1)*k*red;
+  let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
   if(att.isHero){const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=.5}
   else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7}
@@ -531,15 +534,15 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
     if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,q(f),{st,nofx:s.nofx});vfxE('dmg',h,f);if(s.gap)await wait(s.gap)}}
     else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,q(t),{st});vfxE('dmg',h,t);if(s.shake)shake=s.shake;await wait(s.gap||0)}}
     else{const t=ABIL.targets(s,x)[0]||x.t;if(t){hitFoe(h,t,q(t),{st});vfxE('dmg',h,t)}}}
-  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,pw);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
+  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,GOODST[sk]||!h.gx?pw:pw*h.gx.dot);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true}
-      else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk+ABIL.lowHeal(pw,u.hp/u.mhp),akl);u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
+      else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk+ABIL.lowHeal(pw,u.hp/u.mhp),akl*(h.gx?h.gx.heal:1));u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
       if(s.cleanse)u.st={};if(rg>0&&!u.dead)addSt(u,'reg',2,0),(u.sp||(u.sp={})).reg=Math.max(u.sp.reg||0,rg);const q=heroPos(u);burst(q.x,q.y-30*q.s,'#8fffc0',12,90);SKX.heal(u);if(!noheal&&!u.dead)vfxE('heal',h,u);float(q.x,q.y-64*q.s,noheal?'Dürre':'+'+(u.healed||''),'#8fffc0',noheal?14:24);u.healed=0}
     if(s.rein)for(const u of alive(heroes))addSt(u,'rein',s.rein)}
   else if(op==='gauge'){for(const u of ABIL.targets(s,x)){u.gauge=Math.min(u.er>=5?200:100,u.gauge+s.v);const q=heroPos(u);float(q.x,q.y-70*q.s,'+'+s.v+' Leiste','#9affd0',12)}}
-  else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl);for(const u of alive(heroes))vfxE('shield',h,u)}
+  else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl)*(h.gx?h.gx.shld:1);for(const u of alive(heroes))vfxE('shield',h,u)}
   else if(op==='tbuff'){buffT=s.n;buffA=Math.max(buffA,ABIL.buffPow(s.base,s.per,h.er,akl))}}
 async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1)*(isSig(h)?1:1),p=a.p*akl*(isSig(h)?1.1:1)*(h.spa||1)*(ms?1.6:1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
   const sig=isSig(h),pm=sig?1.1:1,legPlay=sig&&!ms&&LEG.ok(h);await doCut(h,false,ms);if(ms){flashW=.55;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.12,.6);vib(50);shake=Math.max(shake,10)}await arcTo(h,30*heroPos(h).s,0,170,26*heroPos(h).s);h.jz=18*heroPos(h).s;if(legPlay){await LEG.run(h,T)}else if(sig){sigFx(h);SKX.main(h,T);await wait(420)}else{artFx(h,T);SKX.main(h,T)}await wait(a.t==='aoe'?260:180);
@@ -965,12 +968,12 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
 
 /* Schmiede und Ausrüstung */
 let gfilt='alle';
-function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${save.items.length}/300`;$('f1').disabled=save.dust<60;$('f2').disabled=save.gems<15;
+function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${save.items.length}/300 · ◆ ${save.twr.tsp} Turm-Splitter`;$('f1').disabled=save.dust<60;$('f2').disabled=save.gems<15;
   $('bromP').src=portraitURL(CAST.brom.h);$('fLv').textContent=save.vil.forge;
-  $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
-  const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='frei')===(itemOwner(it.u)==null)).sort((a,b)=>b.r-a.r||b.v-a.v);
-  $('igrid').innerHTML=list.map(it=>`<button class="tile" type="button" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)}</span>
-    <span class="tn">${ITEMS[it.t].k} +${it.v} %</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Ausrüstung. Besiege Gegner oder lass Brom etwas schmieden.</p>';
+  $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt'],['leg','Legendär+'],['pr','Prestige 10–14']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
+  const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='leg'?it.r>=5:gfilt==='pr'?it.r>=10:(gfilt==='frei')===(itemOwner(it.u)==null))).sort((a,b)=>b.r-a.r||b.v-a.v);
+  $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}" type="button" data-u="${it.u}" title="${esc(it.n)} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
+    <span class="tn">${GEAR.short(it)}</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Ausrüstung. Besiege Gegner oder lass Brom etwas schmieden.</p>';
   if(typeof renderTalGear==='function')renderTalGear()}
 $('gchips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){gfilt=b.dataset.g;renderGear()}});
 $('gBack').addEventListener('click',()=>show('vVil'));
@@ -982,10 +985,13 @@ function forge(gem){const L=Math.max(1,save.cleared),fb=(save.vil.forge-1)*3;let
     <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
 $('f1').addEventListener('click',()=>forge(false));$('f2').addEventListener('click',()=>forge(true));
 $('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=it.r*it.r*3;
-  modal(`<h2 style="font-size:24px">${esc(it.n)}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${stars(it.r)}</p>
+  const up=GEAR.upgraded(it),uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&save.twr.tsp>=uc&&save.dust>=ud;
+  modal(`<h2 style="font-size:24px">${esc(it.n)}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
     <p class="sub">${itemDesc(it)}<br>Gefunden auf Stufe ${it.L}${ow!=null?` · angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
-    <div class="acts">${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn" data-a="x" type="button">Schließen</button></div>`,
-    {off:()=>{const e=save.owned[ow].eq;e[e.indexOf(it.u)]=null;store();closeModal();renderGear()},
+    ${up?`<p class="upline">Aufwerten auf <b style="color:${RAR[up.r].c}">${GEAR.label(up.r)}</b>: ${GEAR.short(it)} → <b>${GEAR.short(up)}</b><br><small>Kosten: ◆ ${uc} Turm-Splitter (du hast ${save.twr.tsp}) · ${ud} Aetherstaub</small></p>`:'<p class="upline"><small>Höchste Stufe erreicht.</small></p>'}
+    <div class="acts">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {up:()=>{if(!canUp)return;save.twr.tsp-=uc;save.dust-=ud;Object.assign(it,GEAR.upgraded(it));store();SFX.tap();closeModal();renderGear();tone(700,.15,'triangle',.04,1200);tone(1100,.25,'sine',.04,1600,.1)},
+     off:()=>{const e=save.owned[ow].eq;e[e.indexOf(it.u)]=null;store();closeModal();renderGear()},
      sal:()=>{save.items=save.items.filter(x=>x.u!==it.u);save.dust+=dv;store();closeModal();renderGear();tone(300,.2,'square',.04,120)}})});
 
 /* Story */

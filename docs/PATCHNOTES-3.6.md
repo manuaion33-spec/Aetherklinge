@@ -79,6 +79,23 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - Flügel, Kronen und lange Waffen werden nicht mehr abgeschnitten und überdecken keine Texte oder Knöpfe mehr.
 - Die Figuren bleiben beim Durchblättern ähnlich groß.
 
+## 🗼 Neu: Endloser Turm mit Checkpoints
+- Der Turm endet nicht mehr bei Etage 100. Es geht unbegrenzt weiter.
+- Alle 10 Etagen wechselt das Thema: eigenes Element, eigene Gegner und ein eigener Boss (zum Beispiel Glutkammern, Gezeitengrotte, Frostspitze, Fäulnisgrube).
+- Jede 10. Etage ist eine **Boss-Etage ohne Rundenlimit** und ein **Checkpoint**. Erreichte Checkpoints bleiben gespeichert: Du kannst jederzeit ab Etage 11, 21, 31 … wieder einsteigen.
+- Nach jedem Checkpoint gibt es eine Pause: **Team anpassen**, **Ausrüstung wechseln** oder direkt weiter.
+- Jeder Checkpoint gibt einmal eine **Meilenstein-Belohnung**: Juwelen, Turm-Splitter und ein Ausrüstungsteil der höchsten Stufe, die auf dieser Etage fallen kann.
+- Wer schon weit im alten Turm war, kann die verpassten Meilensteine im Turm-Menü nachträglich abholen.
+
+## 🛡️ Neu: Ausrüstung bis Stufe 14
+- Ausrüstung gibt es jetzt in allen 14 Stufen, von Gewöhnlich bis Allmächtig, genau wie die Helden.
+- Ab Stufe 10 wachsen die Werte in größeren Schritten, und die Teile bekommen einen Prestige-Rahmen.
+- **6 neue Teile:** Lebenskelch (Heilung), Runenschild (Schild), Dornenfessel (Debuffs), Windschwinge (Startleiste), Henkersklinge (Krit-Schaden), Elementsiegel (starker Bonus für ein Element).
+- **Aufwerten:** Mit Turm-Splittern und Aetherstaub hebst du jedes Teil um eine Stufe an, bis höchstens Stufe 14.
+- Im Inventar steht der Stufenname auf jeder Kachel. Neue Filter: **Legendär+** und **Prestige 10–14**.
+- Boss-Etagen und Meilensteine sind die Quelle: Je höher die Etage, desto höher die Stufe. Etwa ab Etage 120 fällt Stufe 10, ab Etage 200 Stufe 14.
+- Deine bisherige Ausrüstung behält genau ihre Werte.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
@@ -86,5 +103,6 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 ---
 
 ### Bekannt / bitte beachten
+- Turm und Ausrüstung bis Stufe 14 sind neu ausbalanciert. Hohe Ausrüstungsstufen machen Helden deutlich stärker. Wenn es zu leicht wird, passen wir es an.
 - Auf echten Handys noch nicht getestet. Bitte melde, wenn bei den Riesen oder vielen Effekten etwas ruckelt (dann hilft Grafik „Mittel“).
 - Der Weltboss „Normal“ behält die Lebenspunkte, die beim ersten Erscheinen aus deiner damaligen Teamstärke berechnet wurden. Neue Grade rechnen mit deinem aktuellen Team. Deshalb kann „Leicht“ anfangs mehr Lebenspunkte haben als dein alter „Normal“-Boss.

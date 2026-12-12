@@ -640,3 +640,10 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 .islrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #ffffff14}.islrow:last-of-type{border-bottom:0}.islrow>div{flex:1;min-width:0}.islrow b{display:block}.islrow small{display:block;color:#b8c2dc;margin:2px 0 4px}.islrow .hms{margin:2px 0 6px}
 /* Weltbosse und Großjagd (Patch 0.10) */
 .wbrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff14}.wbrow>span{flex:1;min-width:0}.wbrow b{display:block}.wbrow small{display:block;color:#b8c2dc;margin:1px 0 3px}.wbrow.lock{opacity:.6}.hunt.giant img{width:84px;height:84px}
+
+/* Patch 0.13: Turm und Ausrüstung bis Stufe 14 */
+.tile .irn{font-style:normal;font-weight:800;letter-spacing:0;font-size:9.5px;opacity:.85}
+.tile.ipr{box-shadow:0 0 0 1.5px var(--rc),0 0 10px -2px var(--rc)}
+.upline{margin:6px 0 2px;font-size:13px;line-height:1.35}
+.twprev{display:flex;flex-direction:column;gap:1px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid var(--ec);background:#0f1428}
+.twprev small{opacity:.8}.twstart{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}

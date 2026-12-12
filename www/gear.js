@@ -1,0 +1,66 @@
+/* Ausrüstung bis Stufe 14 (ab Patch 0.13)
+   Daten und reine Regeln: kein DOM, kein Zeichnen, kein Speichern.
+   · Stufen 1–14 wie die Helden (Namen und Farben aus RAR / TIER_CFG).
+   · Stufe 1–5 rechnen exakt wie vorher (makeItem in data.js bleibt unverändert).
+   · Neue Teile mit Effekt-Bausteinen: Heilung, Schild, Debuff, Tempo, Krit-Schaden, Element.
+   · Effekte wirken über die bestehenden Multiplikatoren (ABIL.healCalc, shieldCut, dotMul)
+     und sind dort weiter durch deren Obergrenzen begrenzt.                                  */
+const GEAR=(()=>{
+  const MAXR=14;
+  /* Stärke je Stufe (Index = Stufe). 1–5 = 1+0,25·(r−1) wie bisher, 10–14 mit größeren Schritten */
+  const MUL=Object.freeze([0,1,1.25,1.5,1.75,2,2.3,2.6,2.9,3.2,3.7,4.2,4.7,5.2,5.8]);
+  /* Namensvorsilben: Stamm + Endung nach Geschlecht des Teils (der → -er, das → -es, die → -e) */
+  const STEM=Object.freeze(['Schlicht','Solid','Fein','Prächtig','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig']);
+  const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es'});
+  const PRE=Object.freeze(STEM.map(x=>x+'er'));
+  /* Neue Teile (Bausteine). fx: welcher Kampfwert, minR: niedrigste Stufe, in der das Teil fällt, lv: Gewicht der Fundstufe */
+  const NEW=Object.freeze({
+    heal:{n:'Lebenskelch',k:'Heilung',b:6,c:'#7dffb0',fx:'heal',minR:2,lv:600,d:v=>`Heilung der eigenen Künste +${v} %`},
+    shld:{n:'Runenschild',k:'Schild',b:5,c:'#8fd8ff',fx:'shld',minR:2,lv:600,d:v=>`Schildkraft der eigenen Künste +${v} %`},
+    dot:{n:'Dornenfessel',k:'Debuff',b:6,c:'#b8ff5a',fx:'dot',minR:2,lv:600,d:v=>`Brand, Gift und Seuche der eigenen Künste +${v} %`},
+    spd:{n:'Windschwinge',k:'Tempo',b:6,c:'#d6f5ff',fx:'spd',minR:1,lv:600,d:v=>`Kunstleiste startet mit ${v} %`},
+    crd:{n:'Henkersklinge',k:'Krit-Schaden',b:8,c:'#ff5a7a',fx:'crd',minR:3,lv:600,d:v=>`Kritische Treffer +${v} % Schaden`},
+    elem:{n:'Elementsiegel',k:'Element',b:7,c:'#ffd36a',fx:'elem',minR:3,lv:150,d:(v,el)=>`${el&&ELEM[el]?ELEM[el].n:'Element'}-Helden: ANG +${v} % und HP +${Math.round(v/2)} %, alle anderen ANG +${Math.round(v/4)} %`}});
+  /* in die gemeinsame Teile-Tabelle einhängen (g:1 = neues Teil; makeItem würfelt nur alte Teile) */
+  for(const k in NEW)ITEMS[k]={n:NEW[k].n,k:NEW[k].k,b:NEW[k].b,c:NEW[k].c,g:1};
+  const OLD=Object.freeze(['atk','hp','def','crit','gauge','duo']);
+  /* Obergrenzen: je Teil (Wert in %) und für alle angelegten Teile zusammen */
+  const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160});
+  const TOT=Object.freeze({heal:80,shld:80,dot:80,spd:80,crd:100});
+  const clampR=r=>Math.max(1,Math.min(MAXR,Number.isFinite(+r)?Math.floor(+r):1));
+  const isNew=t=>!!NEW[t];
+  const lvF=(t,L)=>t==='crit'?1+L/400:NEW[t]?1+L/NEW[t].lv:1+L/150;
+  const value=(t,r,L)=>{const I=ITEMS[t];if(!I)return 0;return Math.min(CAP[t]||999,Math.round(I.b*MUL[clampR(r)]*lvF(t,Math.max(1,L|0))))};
+  const nameOf=(t,r,el)=>{const p=STEM[clampR(r)-1]+(GEN[t]||'er');return t==='elem'&&el&&ELEM[el]?`${p} ${ELEM[el].n}-Siegel`:`${p} ${ITEMS[t]?ITEMS[t].n:'Teil'}`};
+  function make(t,r,L,uid,el){r=clampR(r);const it={u:uid|0,t,r,L:Math.max(1,L|0),v:value(t,r,L),n:nameOf(t,r,el)};if(t==='elem')it.el=el&&ELEM[el]?el:'glut';return it}
+  /* Aufwerten: eine Stufe höher, Fundstufe bleibt. Liefert ein neues Objekt (kein Eingriff in den Spielstand) */
+  const upCost=r=>r>=MAXR?Infinity:r+Math.ceil(r*r/4);
+  const upDust=r=>r>=MAXR?Infinity:40*r;
+  function upgraded(it){const r=clampR(it.r);if(r>=MAXR)return null;const o={...it,r:r+1,v:value(it.t,r+1,it.L)};o.n=nameOf(it.t,r+1,it.el);return o}
+  /* Werte aller angelegten Teile eines Helden zusammenzählen */
+  function bonus(items,heroEl){const b={atk:0,hp:0,def:0,crit:0,gauge:0,heal:0,shld:0,dot:0,spd:0,crd:0};
+    for(const it of items){if(!it)continue;const v=it.v|0;
+      if(it.t==='duo'){b.atk+=v;b.hp+=v}
+      else if(it.t==='elem'){if(it.el===heroEl){b.atk+=v;b.hp+=Math.round(v/2)}else b.atk+=Math.round(v/4)}
+      else if(it.t in b)b[it.t]+=v}
+    return b}
+  /* Kampf-Faktoren aus dem Bonus: gemeinsames neutrales Objekt, wenn keine neuen Teile angelegt sind */
+  const NEUTRAL=Object.freeze({heal:1,shld:1,dot:1,spd:0,crd:0});
+  function fxOf(b){if(!b||!(b.heal||b.shld||b.dot||b.spd||b.crd))return NEUTRAL;
+    return Object.freeze({heal:1+Math.min(TOT.heal,b.heal||0)/100,shld:1+Math.min(TOT.shld,b.shld||0)/100,dot:1+Math.min(TOT.dot,b.dot||0)/100,
+      spd:Math.min(TOT.spd,b.spd||0),crd:Math.min(TOT.crd,b.crd||0)/100})}
+  const desc=it=>NEW[it.t]?NEW[it.t].d(it.v,it.el):null;
+  const short=it=>it.t==='elem'?`${it.el&&ELEM[it.el]?ELEM[it.el].n:'Element'} +${it.v} %`:it.t==='spd'?`Start +${it.v} %`:`${ITEMS[it.t]?ITEMS[it.t].k:'?'} +${it.v} %`;
+  const label=r=>`${stars(clampR(r))} ${rn(clampR(r))}`;
+  /* Spielstand: Teile reparieren (alte Spielstände bleiben gültig) */
+  function migrate(items){if(!Array.isArray(items))return[];const out=[];
+    for(const it of items){if(!it||typeof it!=='object'||!ITEMS[it.t])continue;
+      it.r=clampR(it.r);it.L=Math.max(1,Number.isFinite(+it.L)?Math.floor(+it.L):1);if(!Number.isFinite(+it.v))it.v=value(it.t,it.r,it.L);
+      if(it.t==='elem'&&!(it.el&&ELEM[it.el]))it.el='glut';if(typeof it.n!=='string')it.n=nameOf(it.t,it.r,it.el);out.push(it)}
+    return out}
+  /* Ein Teil würfeln: Stufe kommt vom Aufrufer, Teil-Art aus dem Zufallsstrom rnd */
+  function rollType(r,rnd){const ks=OLD.filter(k=>k!=='duo'||r>=3).concat(Object.keys(NEW).filter(k=>r>=NEW[k].minR));
+    /* neue Teile etwas häufiger als ihr Anteil, damit der Turm sie wirklich liefert */
+    const w=ks.map(k=>NEW[k]?3:2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
+    for(let i=0;i<ks.length;i++){if(x<w[i])return ks[i];x-=w[i]}return ks[ks.length-1]}
+  return Object.freeze({MAXR,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,NEUTRAL,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();

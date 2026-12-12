@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, vfxdata, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, gear, tower, vfxdata, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -141,6 +141,19 @@ Element- und typgerechte Pixel-Effekte für Schaden, Heilung, Schwächung und Sc
 - **Neues Element oder neuer Typ:** Eintrag in `VFXD.EL`/`TYPE` (+ Glyphe in `GLY` in `vfx.js`), kein Sonder-Code. `tests/effekte.js` prüft Eindeutigkeit und Vollständigkeit.
 - **Prüfung:** `tests/effekte.js <www>` (ohne Browser: Zuordnung aller Elemente und Typen, Stufen-Skalierung, Ablauf bis alles frei ist, Budgets je Grafikstufe, Pools ohne neue Objekte, kein Math.random, Trennung Logik/Zeichnen, Ladereihenfolge).
 
+## 17. Endloser Turm und Ausrüstung bis Stufe 14 (ab Patch 0.13)
+Regeln als Daten und reine Funktionen: **`gear.js` (`GEAR`)** für Ausrüstung, **`tower.js` (`TOWER`)** für den Turm. Kein DOM, kein Zeichnen, kein Spielstand, kein Math.random. `meta.js` startet Etagen und schreibt Belohnungen, `game.js` liest die Kampf-Faktoren.
+- **Ausrüstungsstufen 1–14** wie die Helden (Name/Farbe aus `RAR`). Stärke `GEAR.MUL[r]`; Stufe 1–5 = `1+0,25·(r−1)` wie bisher, **alte Teile rechnen exakt gleich**. Obergrenzen je Teil `GEAR.CAP`, für alle Teile zusammen `GEAR.TOT`.
+- **Neue Teile sind Bausteine** in `GEAR.NEW` (Heilung `heal`, Schild `shld`, Debuff `dot`, Tempo `spd`, Krit-Schaden `crd`, Element `elem`), eingehängt in `ITEMS` mit `g:1`. `makeItem` (Story, Schmiede) würfelt **nur alte Teile** (`!ITEMS[k].g`); neue Teile kommen aus dem Turm. Neues Teil = Eintrag in `GEAR.NEW` + Symbol in `itemURL` (`draw.js`).
+- **Kampf:** `makeHeroes` setzt einmal `u.gx=GEAR.fxOf(eqBonus(id))` (ohne neue Teile das gemeinsame `GEAR.NEUTRAL`, keine Zuteilung). Wirkung nur über die bestehenden Multiplikatoren: Heilung als Faktor auf `akl` in `healCalc`, Schild auf `shieldPw`, Debuffs auf `pw` in `addSt`, Krit-Schaden im Krit-Faktor von `strike`, Tempo als Startleiste. Die Grenzen aus `ABIL.POW` gelten weiter.
+- **Aufwerten:** `GEAR.upgraded(it)` (neues Objekt, eine Stufe höher, höchstens 14), Kosten `upCost` (Turm-Splitter `save.twr.tsp`) und `upDust`. Das Spiel übernimmt das Ergebnis mit `Object.assign` und speichert.
+- **Turm:** Etagen ohne Ende. Thema je 10 Etagen (`TOWER.THEMES`, eins je Element), Gegnerstufe `level(F)` (bis 100 wie bisher `6+5·F`, danach langsamer). **Jede 10. Etage ist Boss-Etage und Checkpoint**; Boss-Etagen laufen über die Bosskampf-Regel (§15, kein Rundenlimit).
+- **Checkpoints:** `save.twr={best,ms,tsp,dn,runs}`. Einstieg nur auf Etage 1, nach einem erreichten Checkpoint (11, 21, …) oder am Bestwert+1 (`starts`/`canStart`), kein Direkteinstieg auf Boss-Etagen unter dem Bestwert. Meilenstein (`ms[F]`) einmal je Checkpoint mit garantiertem Teil der höchsten Etagen-Stufe (`maxTier`: 4 → 9 auf Etage 100 → 14 ab Etage 200). Alte Spielstände: `migrate(save.twr, save.tower)`, verpasste Meilensteine sind nachträglich abholbar.
+- **Nach dem Sieg** liefert `TOWER.clear(st,F,mk)` die Belohnung als Daten; nach einer Checkpoint-Etage folgt die Checkpoint-Pause (`openTowerCP`: Weiter, Team, Ausrüstung). **Deterministisch:** Zufall nur über `rng(TOWER.seedOf(F, st.dn))`, `dn` zählt mit.
+- **Reset:** Jede Etage ist ein eigener Kampf über `startBattle` (setzt Kampfzustand, `VFX.reset()`, Konfetti/Kristalle zurück). Neue Turm-Zustände, die über Etagen hinweg leben, gehören in `save.twr`, nie in Kampfvariablen.
+- **Anzeige:** Inventar mit Stufenname auf jeder Kachel, Filter „Legendär+“ (ab 5) und „Prestige 10–14“, Prestige-Rahmen ab 10 (Kachel-Glanz, Zackenkranz im Symbol). Symbole liegen im begrenzten `ICACHE` (Schlüssel Teil+Stufe+Element).
+- **Prüfung:** `tests/turm.js <www> [Port]` (ohne Port: Etagen, Bosse, Checkpoints, Belohnungen, Stufen bis 14, Werte, Aufwerten, Bausteine mit Effekt-Grenzen, Spielstand-Reparatur, Quelltext; mit Port: echte Etagen 1–11, Checkpoint-Pause mit Team- und Ausrüstungswechsel, Reset je Etage, Boss-Etage 25 Runden ohne Abbruch, alter Spielstand, Inventar-Filter).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
