@@ -18,6 +18,28 @@ const ABIL=(()=>{
      static     Bedingungen, die für Auren Sinn haben (Aura wird einmal bei Kampfbeginn berechnet, ohne HP und Ziel) */
   const LEAD={teamShare:.5,evPer:.05,evMax:1.5,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5},keys:['atk','hp','def','gauge','crit','dmg','taken'],static:['teamN','er']};
   const LI={};LEAD.keys.forEach((k,i)=>LI[k]=i);const LSUM=new Float64Array(LEAD.keys.length);   // wiederverwendet: keine Zuteilung pro Aufruf
+  /* Wirkungsstärke der Künste (ab Patch 0.8): Schaden wächst über die Werte mit der Stufe, Debuffs, Schilde und Heilung hatten feste Stärken.
+     pwr = Kunstkraft des Wirkenden aus Stufe und Skill-Level (wie bisher art.p: +18 % je Stufe, +6 % je Skill-Level).
+     Bis zur Referenz ref (5★, Skill-Level 1) bleibt alles wie vorher; darüber wachsen die Effekte mit dem Überschuss, jeweils mit Deckel.
+       dot    Gift/Brand/Seuche: Schaden je Runde als Vielfaches            mark  Rüstungsbruch/Aetherbruch: Zusatzschaden (base) wächst, Deckel cap
+       shield globale Minderung (cut) und Treffer, die ein Schildstatus abfängt   heal  Überschuss über 100 % der Max-HP wird zu Regeneration; Wiederbelebung und Ultra-Heilung wachsen
+       buffCap Obergrenze des Angriffs-Buffs (vorher unbegrenzt, bis +146 %) */
+  const POW={tier:.18,lvl:.06,ref:1.72,
+    dot:{w:.5,max:2.2},mark:{brk:{base:.3,cap:.75},aeth:{base:.2,cap:.5},w:.6},
+    shield:{cut:.5,cutW:.07,cutMax:.75,hits:{step:1.2,max:3}},
+    heal:{regen:{rounds:2,w:.5,max:.15},revive:{w:.25,max:.6},ult:{base:.3,w:.06,max:.6}},
+    buffCap:1.5};
+  const pwr=(er,kl)=>(1+POW.tier*((er||1)-1))*(1+POW.lvl*((kl||1)-1));
+  const over=pw=>pw>POW.ref?pw-POW.ref:0;
+  const dotMul=pw=>Math.min(POW.dot.max,1+POW.dot.w*over(pw));
+  const markBonus=(k,pw)=>{const m=POW.mark[k];return m?Math.min(m.cap,m.base*(1+POW.mark.w*over(pw))):0};
+  const shieldCut=pw=>Math.min(POW.shield.cutMax,POW.shield.cut+POW.shield.cutW*over(pw));
+  const shieldHits=pw=>Math.min(POW.shield.hits.max,1+Math.floor(over(pw)/POW.shield.hits.step));
+  /* Heilanteil einer Heilkunst: wie bisher (base + per·Stufe + Bonus) · Skill-Faktor, höchstens 100 % der Max-HP; der Überschuss (over) wird zu Regeneration (reg) für 2 Runden */
+  function healCalc(s,er,bk,akl){const f=((s.base||0)+(s.per||0)*er+(bk||0))*akl,R=POW.heal.regen,ov=f>1?f-1:0;return{frac:Math.min(1,f),over:ov,reg:ov>0?Math.min(R.max,R.w*ov):0,rounds:R.rounds}}
+  const reviveFrac=(base,pw)=>Math.min(POW.heal.revive.max,base*(1+POW.heal.revive.w*over(pw)));
+  const ultHeal=pw=>Math.min(POW.heal.ult.max,POW.heal.ult.base+POW.heal.ult.w*over(pw));
+  const buffPow=(base,per,er,akl)=>Math.min(POW.buffCap,(base+per*er)*akl);
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
@@ -217,7 +239,7 @@ const ABIL=(()=>{
     for(const k in stepCache)delete stepCache[k]}
   const showIds=()=>Object.keys(SHOW).map(Number);
 
-  return{LIM,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,buffPow,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

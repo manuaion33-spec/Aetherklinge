@@ -96,6 +96,17 @@ Alle Zahlen stehen in `ABIL.LEAD` (`abilities.js`), die Bausteine in `leadOf(h)`
 - **Anzeige:** `leadRows` (Heldenseite und Aufstellung: Team-Zeilen zuerst, dann Förderungen mit Gesamtwert), `leadText` (Lexikon, Langtext), `leadShort` (Kampfvorschau). Alle drei kommen aus denselben Bausteinen, nie eigene Texte pro Held.
 - **Prüfung:** `tests/anfuehrer.js <www>` (ohne Browser: Team-weit, Förderung, Nicht-Doppelung, Skalierung, Grenzen, Wechsel/K.O., Anzeige), dazu `tests/faehigkeiten.js`.
 
+## 13. Wirkungsstärke der Künste (ab Patch 0.8)
+Schaden, Heilung, Debuffs und Schilde wachsen mit Entwicklungsstufe und Skill-Level. Alle Zahlen stehen in `ABIL.POW` (`abilities.js`), die Rechnung in reinen Funktionen; `game.js` ruft sie nur auf.
+- **Kunstkraft:** `ABIL.pwr(er,kl)` = `(1+.18·(er-1))·(1+.06·(kl-1))`. Der Stufenanteil ist derselbe wie `art.p`, der Skill-Anteil derselbe wie `akl`; eine zweite Quelle für die Stärke gibt es nicht.
+  Bis zur Referenz `POW.ref` (5★, Skill-Level 1) bleiben alle Werte wie vorher. Darüber wachsen die Effekte mit dem Überschuss, jeweils mit Obergrenze.
+- **Schaden** wächst weiter über die Werte (Stufe, Level) und `art.p`/`akl` und ist unverändert.
+- **Debuffs:** `dotMul` (Brand/Gift/Seuche, bis ×2,2), `markBonus('brk'|'aeth')` (Rüstungs-/Aetherbruch, Grundwerte +30 %/+20 %, bis +75 %/+50 %). Die Kunstkraft des Wirkenden wird je Ziel gespeichert (`x.sp[k]`, in `addSt(x,k,n,pw)`; nur Künste übergeben `pw`, Gegner und Waffentreffer nutzen die Grundwerte).
+- **Schilde:** globaler Schild (`shield`, Kraft `shieldPw`): `shieldCut` (Grundwert −50 %, bis −75 %). Schildstatus `shld`: `shieldHits` (1 bis 3 Treffer, Zähler `h.shc`).
+- **Heilung:** `healCalc` begrenzt den Heilanteil wie bisher auf 100 % der Max-HP; der Überschuss wird zu Regeneration (`reg`, 2 Runden, bis 15 % je Runde, in `tickSt`, nicht bei „Dürre“). `reviveFrac` und `ultHeal` wachsen mit der Kunstkraft (Grenzen 60 %). Der Angriffs-Buff hat jetzt eine Obergrenze (`buffCap`, 150 %).
+- **Neuer Effekt = Funktion in `ABIL` + Konstanten in `POW`**, nie feste Zahlen im Kampfcode. Nichts davon darf im Zeichner (`draw*`) laufen.
+- **Prüfung:** `tests/skalierung.js <www>` (ohne Browser: Grundwerte bis zur Referenz, nicht fallend über Stufen und Skill-Level, Obergrenzen, Heilung/Regeneration, keine Rechnung im Zeichner), dazu `tests/faehigkeiten.js`, `tests/anfuehrer.js` und `tests/kampf-aequivalenz.js` (Grundwerte unverändert).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
