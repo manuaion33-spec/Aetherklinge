@@ -404,7 +404,7 @@ function syncCards(){for(const h of heroes){const el=$('c-'+h.i);if(!el)continue
   el.classList.toggle('ready',(h.gauge>=100||ult)&&!h.dead);el.classList.toggle('done',h.acted&&!h.dead);el.classList.toggle('ko',h.dead);
   el.querySelector('.sts').textContent=Object.keys(h.st).filter(k=>h.st[k]>0).map(k=>STI[k][0]).join('')+ABIL.iconsOf(h)}
 
-  $('wave').textContent=sd?(sd.turnLimit?`Runde ${Math.min(turn,sd.turnLimit)}/${sd.turnLimit}`:`Welle ${wave+1}/${sd.waves.length}`):'';
+  $('wave').textContent=sd?(sd.capN?`Runde ${Math.min(turn,sd.capN)}/${sd.capN}`:sd.bossOpen?`Runde ${turn} · ${MODES.BOSS.hint}`:`Welle ${wave+1}/${sd.waves.length}`):'';
   $('hint').textContent=phase==='player'?(turn===1&&wave===0&&sd.L<=3&&sd.kind==='main'?'Tippe deine Helden an, um anzugreifen':''):phase==='enemy'?'Gegner greifen an …':'';
   $('bAuto').classList.toggle('on',!!save.opt.auto);$('bAuto').setAttribute('aria-pressed',!!save.opt.auto);$('bSpd').textContent=spd()+'×';$('bSpd').classList.toggle('on',spd()>1);
 }
@@ -585,7 +585,7 @@ async function enemyTurn(){
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes))if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
   if(!alive(heroes).length)return defeat();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
-  if(sd.turnLimit&&turn>sd.turnLimit)return timeUp();
+  if(sd.capN&&turn>sd.capN)return timeUp();
   chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
 const RANGEDF={magier:1,wisp:1,kristall:1,geist:1};
 const STUNW={hammer:1,axt:1,grossschwert:1,schild:1};
@@ -626,10 +626,11 @@ async function startStage(L){
   if(L%PER===0&&!save.seen[k+'.boss'])await playStory(k+'.boss',ri);
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
 function startBattle(d){SFX.go();warmStageArt(d);
-  bseq++;sd=d;sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
+  bseq++;sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
   story=null;closeModal();makeHeroes();show('vBattle');buildParty();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   phase='player';if(!intro)banner(sd.bannerT||('Stufe '+sd.L),ELEM[sd.el].d);if(sd.field)setTimeout(()=>float(FW/2,FH*.24,ELEM[sd.field].n+'feld: '+ELEM[sd.field].n+' +20 %',ELEM[sd.field].l,17),900);
   if(sd.rule&&sd.rule.k!=='none')setTimeout(()=>float(FW/2,FH*.2,sd.rule.n.split(':')[0],'#ffe27a',18),300);
+  if(sd.bossOpen)setTimeout(()=>float(FW/2,FH*.3,MODES.BOSS.hint,'#ffd0a0',15),1300);
   const bonds=heroes.filter(h=>h.bond);if(bonds.length)setTimeout(()=>{for(const h of bonds){const p=heroPos(h);float(p.x,p.y-100*p.s,'Bund!','#ff8fd0',14)}},700);
   syncCards()}
 function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
@@ -669,8 +670,9 @@ function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back
     {again:()=>{closeModal();sd.again?sd.again():startStage(sd.L)},team:()=>{closeModal();show('vTeam')},back:()=>{closeModal();show(back)}})}
 function timeUp(){phase='end';if(sd.timeUp)sd.timeUp();else defeat()}
 $('flee').addEventListener('click',()=>{if(phase==='end')return show(sd&&sd.back||stageBack);
-  modal(`<h2>Flucht?</h2><p class="sub">Der Kampf endet ohne Belohnung.</p><div class="acts"><button class="btn" data-a="y" type="button">Fliehen</button><button class="btn alt" data-a="x" type="button">Weiterkämpfen</button></div>`,
-    {y:()=>{closeModal();bseq++;phase='idle';if(sd.flee)sd.flee();show(sd.back||stageBack)}})});
+  const rz=!!(sd.retreat&&sd.endModal);
+  modal(`<h2>${rz?'Rückzug?':'Flucht?'}</h2><p class="sub">${rz?'Der Kampf endet, dein bisheriger Schaden wird gewertet.':'Der Kampf endet ohne Belohnung.'}</p><div class="acts"><button class="btn" data-a="y" type="button">${rz?'Zurückziehen':'Fliehen'}</button><button class="btn alt" data-a="x" type="button">Weiterkämpfen</button></div>`,
+    {y:()=>{closeModal();bseq++;if(sd.flee)sd.flee();if(rz){phase='end';return sd.endModal('flee')}phase='idle';show(sd.back||stageBack)}})});
 $('bAuto').addEventListener('click',()=>{save.opt.auto=!save.opt.auto;store();syncCards()});
 $('bSpd').addEventListener('click',()=>{save.opt.spd=spd()===1?2:1;store();syncCards()});
 cv.addEventListener('pointerdown',e=>{if(phase!=='player')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;

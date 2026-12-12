@@ -29,13 +29,19 @@ Jedes Element hat jetzt seine eigene Wächterprüfung, also 11 statt 6.
   - **Schwer:** ab Stufe 80, 1,8-fache Belohnung
   - **Albtraum:** ab Stufe 200, 3-fache Belohnung, dazu ein Talisman beim Sieg
 - Jeder Grad merkt sich seinen eigenen Boss und dessen Lebenspunkte. Die Tagesversuche gelten für alle Grade zusammen.
+- **Kein Rundenlimit mehr:** Du kämpfst, bis der Boss fällt, dein Team fällt oder du dich zurückziehst. Bei Niederlage und Rückzug bekommst du die Belohnung für deinen Schaden, die Lebenspunkte des Bosses bleiben.
 - **Fünf neue Weltbosse**, einer je neues Element: Frostwyrm Kryos, Erdkoloss Mahrok, Chronodämon Tikkar, Sternenkrake Ozael und Pesthydra Vashgor.
 
 ## 🦣 Neu: Großjagd auf Riesen
 - Jede Woche erscheint ein **Riese**, bis zu 1,6-mal so groß wie ein normaler Boss. Die Kamera zoomt dafür heraus, damit er ganz auf das Schlachtfeld passt.
 - Acht Riesen wechseln sich ab, zum Beispiel Urtitan Kolgrim, Weltendrache Ignivar und Zeitkoloss Aeonar.
-- **8 Runden, 2 Jagden am Tag.** Punkte gibt es für Schaden, Funken, Ketten, überlebende Helden und übrige Runden, viele Punkte für den Sieg.
+- **Kein Rundenlimit, 2 Jagden am Tag.** Punkte gibt es für Schaden, Funken, Ketten und überlebende Helden, viele Punkte für den Sieg und einen **Tempo-Bonus**, wenn du in 8 Runden oder weniger gewinnst. Auch ein Rückzug wird gewertet.
 - **Fünf Beute-Stufen** (Essenzen, Ausrüstung, Talismane) und **vier Wochenziele** mit 8, 15, 25 und 40 Juwelen.
+
+## ⚔️ Bosskämpfe ohne Rundenlimit
+- **Alle Bosskämpfe** (Weltbosse, Bestienjagd, Großjagd, Wächterprüfungen, Event-Inseln, Bosse der Hauptstufen) enden nur noch durch Sieg, Niederlage oder deinen Rückzug.
+- Bei der **Bestienjagd** gibt es statt der 6 Runden jetzt einen Tempo-Bonus für Siege in 6 Runden oder weniger.
+- Im Kampf steht oben „Runde N · Kein Rundenlimit“.
 
 ## 👑 Anführerfähigkeiten: Bonus für das ganze Team
 - Ein Anführer stärkt jetzt **immer das ganze Team**. Helden seines Elements (oder seiner Waffe oder Kunstart) bekommen zusätzlich einen **stärkeren Bonus**.

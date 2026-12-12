@@ -52,7 +52,7 @@ const MODES=(()=>{
 
   /* ── Weltbosse (ab Patch 0.10): vier Schwierigkeitsgrade mit eigenem Fortschritt. „Normal“ ist der bisherige Weltboss (save.wb), die anderen liegen in save.wbs[k].
        Werte von „Normal“ = bisherige Formeln (gleiche Belohnung wie vorher). ── */
-  const WB={tries:3,turns:3,minL:15,Lk:1.05,Lperlv:6,hpMin:20000,hpK:20,hpPerLv:.25,atkK:1.1,
+  const WB={tries:3,minL:15,Lk:1.05,Lperlv:6,hpMin:20000,hpK:20,hpPerLv:.25,atkK:1.1,
     gold:{per:8,cap:20000},star:{base:5,cap:15,k:60},kill:{gems:20,star:40,itemR:5,itemMin:50}};
   const WB_DIFF=[{k:'leicht',n:'Leicht',L:.75,hp:.6,rw:.6,need:0},{k:'normal',n:'Normal',L:1,hp:1,rw:1,need:0},
     {k:'schwer',n:'Schwer',L:1.3,hp:1.8,rw:1.8,need:80},{k:'albtraum',n:'Albtraum',L:1.65,hp:3,rw:3,need:200,tal:1}].map(Object.freeze);
@@ -68,7 +68,7 @@ const MODES=(()=>{
   const wbKill=d=>({gems:Math.round(WB.kill.gems*d.rw),star:Math.round(WB.kill.star*d.rw),itemR:WB.kill.itemR,tal:d.tal||0});
 
   /* ── Großjagden (ab Patch 0.10): Wochen-Riese, spürbar größer als normale Bosse (sz), eigene Bühne (camZ zoomt heraus), Punkte und Beute-Stufen. ── */
-  const GIANT={tries:2,turns:8,hpMin:60000,hpK:52,Ladd:20,Lk:1.05,camZ:.84,szMax:1.6,
+  const GIANT={tries:2,par:8,hpMin:60000,hpK:52,Ladd:20,Lk:1.05,camZ:.84,szMax:1.6,
     pts:{dmg:.1,spark:300,chain:60,alive:500,kill:8000,turnLeft:2500},
     ms:[6000,15000,30000,60000],msGems:[8,15,25,40],
     loot:[{ess:4},{ess:8,items:1},{ess:12,items:1,tal:1},{ess:18,items:2,tal:1},{ess:26,items:2,tal:2}]};
@@ -78,6 +78,14 @@ const MODES=(()=>{
   const giantOf=w=>GIANTS[((w%GIANTS.length)+GIANTS.length)%GIANTS.length];
   const giantL=cleared=>Math.max(20,cleared*GIANT.Lk)+GIANT.Ladd;
   const giantHP=tp=>Math.round(Math.max(GIANT.hpMin,tp*GIANT.hpK));
+  /* Bosskämpfe (ab 0.11): kein Runden- oder Zeitlimit. Ein Kampf mit Boss endet nur durch Sieg (alle Gegner besiegt),
+     Niederlage (alle Helden gefallen) oder Rückzug. turnCap ist die einzige Stelle, die über ein Limit entscheidet. */
+  const BOSS={noLimit:true,hint:'Kein Rundenlimit'};
+  const HUNT={par:6};
+  const isBossStage=sd=>!!sd&&(!!sd.wb||!!sd.hunt||(sd.waves||[]).some(w=>(w||[]).some(f=>!!f&&!!f.boss)));
+  const turnCap=sd=>!sd||(BOSS.noLimit&&isBossStage(sd))?0:Math.max(0,sd.turnLimit|0);
+  /* Tempo-Bonus statt Restrunden: Runden unter der Richtzahl par zählen beim Sieg */
+  const speedLeft=(turn,par)=>Math.max(0,par-turn+1);
   /* Punkte: Teile einzeln (für die Anzeige) und Summe */
   const giantParts=o=>{const P=GIANT.pts,a=[['Schaden',Math.round(o.dmg*P.dmg)],['Gleichklang ×'+o.sparks,o.sparks*P.spark],['Längste Kette '+o.chain,o.chain*P.chain],['Überlebende Helden '+o.alive,o.alive*P.alive]];
     if(o.killed)a.push(['Riese gefällt!',P.kill+Math.max(0,o.turnsLeft)*P.turnLeft]);return a};
@@ -88,4 +96,4 @@ const MODES=(()=>{
   const giantNewMs=(msDone,best)=>{const out=[];for(let i=msDone;i<GIANT.ms.length&&best>=GIANT.ms[i];i++)out.push({i,pts:GIANT.ms[i],gems:GIANT.msGems[i]});return out};
 
   return{EVD,NEWEV,EVALL,NSTD,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
-    WB,WB_DIFF,WB_BOSSES,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();
+    BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();
