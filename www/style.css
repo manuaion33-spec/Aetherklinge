@@ -638,3 +638,5 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 
 /* Event-Inseln (Patch 0.9) */
 .islrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #ffffff14}.islrow:last-of-type{border-bottom:0}.islrow>div{flex:1;min-width:0}.islrow b{display:block}.islrow small{display:block;color:#b8c2dc;margin:2px 0 4px}.islrow .hms{margin:2px 0 6px}
+/* Weltbosse und Großjagd (Patch 0.10) */
+.wbrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff14}.wbrow>span{flex:1;min-width:0}.wbrow b{display:block}.wbrow small{display:block;color:#b8c2dc;margin:1px 0 3px}.wbrow.lock{opacity:.6}.hunt.giant img{width:84px;height:84px}

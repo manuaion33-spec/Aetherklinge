@@ -353,7 +353,9 @@ const heroPos=h=>{const q=HSL[h.i]||HSL[0];return{x:FW*q[0]+h.ox+(h.kx||0),y:FH*
 const FS=[[[.72,.80]],[[.66,.70],[.84,.86]],[[.64,.64],[.86,.76],[.66,.91]],[[.63,.62],[.87,.69],[.65,.83],[.88,.95]],[[.63,.6],[.87,.65],[.66,.77],[.88,.86],[.65,.96]]];
 const BSL=[.73,.84],ASL=[[.57,.63],[.92,.66],[.56,.97],[.93,.98]];
 function foeSlot(f){const n=foes.length,b=n>1&&foes.some(x=>x.boss);if(b){if(f.boss)return BSL;let k=0;for(const x of foes){if(x===f)break;if(!x.boss)k++}return ASL[k%4]}return(FS[Math.min(5,n)-1]||FS[0])[Math.min(f.i,4)]}
-function foePos(f){const q=foeSlot(f);return{x:FW*q[0]+f.ox+(f.kx||0),y:FH*q[1]+f.oy,s:scale()*(f.hero?HK:FK*(f.boss?1.55:f.elite?1.3:1.12))}}
+/* Riesen (f.sz>1, Großjagd) rücken je Größenstufe etwas zur Mitte, damit Leiste und Anzeige im Bild bleiben */
+const GIANT_X=.16;
+function foePos(f){const q=foeSlot(f);return{x:FW*(q[0]-(f.sz-1)*GIANT_X)+f.ox+(f.kx||0),y:FH*q[1]+f.oy,s:scale()*(f.hero?HK:FK*(f.boss?1.55:f.elite?1.3:1.12))*f.sz}}
 const PIM=new Map();function pimg(h){const u=portraitURL(h,true);let im=PIM.get(u);if(!im){im=new Image();im.src=u;PIM.set(u,im)}return im}
 const STI={reg:['♻','Regeneration','#8fffc0'],brand:['🔥','Brand','#ff7a3a'],gift:['☠','Gift','#7ae05a'],lahm:['⚡','Lähmung','#ffe066'],fluch:['☾','Fluch','#b48cff'],stun:['💫','Betäubt','#ffb0ff'],brk:['💔','Rüstungsbruch','#ff9a6a'],shld:['🛡','Schild','#9ad8ff'],rein:['✚','Läuterung','#8fffc0'],wall:['🧱','Bollwerk','#e8c890'],kont:['⚔','Konter','#ffd08a'],frier:['❄','Eingefroren','#9ad8ff'],verz:['⏳','Zeitriss','#5ee8d0'],aeth:['✦','Aetherbruch','#ff8ae0'],seuche:['☣','Seuche','#b8e03a']};
 const GOODST={reg:1,shld:1,rein:1,wall:1,kont:1};
@@ -369,10 +371,10 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
-  const f={type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:ELEM[d.el].n+B.n),
+  const f={sz:d.sz||1,type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:ELEM[d.el].n+B.n),
     mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);if(sd.hpAbs&&f.boss)f.mhp=sd.hpAbs;
-  f.hp=f.mhp;if(sd.wb&&f.boss){f.mhp=save.wb.mhp;f.hp=save.wb.hp||save.wb.mhp;f.atk*=1.1}
+  f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
   if(d.trial){f.trial=1;f.cdM=3;f.cd=3}
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
@@ -837,7 +839,7 @@ function stepBattle(dt){const L=fit(cv);FW=L.W;FH=L.H;const hs=hitstop>0;BDT=hs?
 function drawBattle(dt){
   const {W,H,d}=fit(cv);FW=W;FH=H;GQ=save.opt.q|0;const c=ctx;while(CD>0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0;c.filter='none';c.setTransform(d,0,0,d,0,0);const bdt=BDT;
   const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*40);
-  if(cam.hold>0)cam.hold-=dt;else cam.tz=1;const ck=Math.min(1,dt*9);cam.z+=(cam.tz-cam.z)*ck;cam.x+=(cam.tx-cam.x)*ck;cam.y+=(cam.ty-cam.y)*ck;
+  if(cam.hold>0)cam.hold-=dt;else cam.tz=sd&&sd.camZ||1;const ck=Math.min(1,dt*9);cam.z+=(cam.tz-cam.z)*ck;cam.x+=(cam.tx-cam.x)*ck;cam.y+=(cam.ty-cam.y)*ck;
   const cx=Math.max(0,Math.min(W,cam.x)),cy=Math.max(0,Math.min(H,cam.y));
   c.save();c.translate(sx,sy);if(cam.z>1.001){c.translate(cx,cy);c.scale(cam.z,cam.z);c.translate(-cx,-cy)}
   if(!drawPixBg(c,time,W,H,sd)){BGD=d;drawBg(c,time,sd.el,sd.ri,W,H);BGD=0}if(GQ<2)drawWeather(c,time,sd.el,W,H);

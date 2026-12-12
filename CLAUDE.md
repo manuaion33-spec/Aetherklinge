@@ -108,7 +108,7 @@ Schaden, Heilung, Debuffs und Schilde wachsen mit Entwicklungsstufe und Skill-Le
 - **Prüfung:** `tests/skalierung.js <www>` (ohne Browser: Grundwerte bis zur Referenz, nicht fallend über Stufen und Skill-Level, Obergrenzen, Heilung/Regeneration, keine Rechnung im Zeichner), dazu `tests/faehigkeiten.js`, `tests/anfuehrer.js` und `tests/kampf-aequivalenz.js` (Grundwerte unverändert).
 
 ## 14. Spielmodi als Daten (ab Patch 0.9)
-Wächterprüfungen, Event-Inseln (ab 0.10 auch Weltboss-Schwierigkeiten und Großjagden) stehen als **Daten und reine Regeln in `modes.js`** (`MODES`, kein DOM, kein Zeichnen, kein Speichern).
+Wächterprüfungen, Event-Inseln, Weltboss-Schwierigkeiten und Großjagden stehen als **Daten und reine Regeln in `modes.js`** (`MODES`, kein DOM, kein Zeichnen, kein Speichern).
 `meta.js` startet nur den Kampf (`customStage`/`startBattle`), schreibt die Belohnung in `R` und speichert. Neue Prüfung, Insel oder Boss = neuer Dateneintrag, kein neuer Code.
 - **Ladereihenfolge:** `modes.js` kommt **nach `sonder.js`**: die 5 neuen Event-Helden (Frost, Erde, Zeit, Aether, Seuche) bekommen die IDs 1064–1068, alle bisherigen IDs bleiben gleich (eigener Zufallsstrom `rng(909090)`).
   `NH` (866) bleibt die Zahl aus `data.js`; **für Zählungen im Lexikon `MODES.NSTD` und `!h.cat` nutzen**, nie `id<NH`.
@@ -116,7 +116,9 @@ Wächterprüfungen, Event-Inseln (ab 0.10 auch Weltboss-Schwierigkeiten und Gro�
   Muster als Bausteine (`MECH`, Anzeige), ausgeführt über `f.trial` im Kampf. Belohnung `trialReward(T,first)`, Belohnungs-Helden `trialPool(el)` (5★, Standard, ohne Event/Sonder).
 - **Event-Inseln:** `MODES.ISLANDS` (eine je Element mit ihrem Event-Helden), `islOpen(woche)` = zwei Inseln je Woche, Fortschritt in `save.isl[k]` bleibt über die Wochen. Meilensteine `ISL.ms`: Held auf Grundstufe, später **direkt in höheren Entwicklungsstufen** (`tier`, vergeben über `gainHero(h,tier)`; `R.heroTier` in `grant`). Gesperrte Etappe über `need` (Mindest-Spielstufe).
   Die alte Wochen-Event-Insel (`runEvent`, `save.evc`) bleibt unverändert daneben.
-- **Prüfung:** `tests/modi.js <www>` (ohne Browser: IDs, je Element genau ein Eintrag, alte Prüfungen unverändert, Belohnungen, Wochenwechsel, Meilensteine und Sperren, Einbindung).
+- **Weltbosse (ab 0.10):** `MODES.WB_DIFF` (Leicht, Normal, Schwer, Albtraum) mit Faktoren für Stufe (`L`), HP (`hp`) und Belohnung (`rw`) und Freischaltung (`need`). **Normal ist der bisherige Weltboss** (`save.wb`, Formeln exakt wie vorher), die anderen Grade haben eigenen Fortschritt in `save.wbs[k]`; der Kampf liest den Stand über `sd.wbS`. Versuche pro Tag gelten für alle Grade zusammen. `WB_BOSSES`: die drei bisherigen zuerst, dann je ein Boss der neuen Elemente.
+- **Großjagd (ab 0.10):** `MODES.GIANTS` (Wochen-Riese, `giantOf(woche)`), Größe `sz` (höchstens `GIANT.szMax` = 1,6) wird in `mkFoe` zu `f.sz` und in `foePos` in den Maßstab eingerechnet; Riesen rücken über `GIANT_X` zur Mitte. Die Bühne zoomt über `sd.camZ` heraus (Kamera im Zeichner, optischer Zähler). Punkte `giantParts/giantScore`, Beute-Stufen `giantTier/giantLoot`, Wochenziele einmalig über `giantNewMs` (`save.gh`). Ablauf und Endfenster wie die Bestienjagd (`sd.hunt`, `sd.endModal`).
+- **Prüfung:** `tests/modi.js <www>` (ohne Browser: IDs, je Element genau ein Eintrag, alte Prüfungen unverändert, Belohnungen, Wochenwechsel, Meilensteine und Sperren, Weltboss-Grade mit „Normal“ wie bisher, Riesen-Größen, Punkte und Beute, Einbindung).
 
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),

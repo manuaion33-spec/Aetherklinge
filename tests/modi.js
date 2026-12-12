@@ -49,11 +49,47 @@ ok(M.islCanRun(0,0)&&M.islCanRun(8,0)&&!M.islCanRun(9,149)&&M.islCanRun(9,150)&&
 ok(M.islBoss(4)&&M.islBoss(9)&&!M.islBoss(0),'Boss auf Etappe 5 und 10');
 ok(M.islRepeat(9).gems>M.islRepeat(3).gems,'Wiederholung der letzten Etappe lohnt mehr');
 
+/* 3b) Weltbosse: Schwierigkeitsgrade (ab Patch 0.10) */
+const D=M.WB_DIFF;ok(D.length===4&&D.map(d=>d.k).join()==='leicht,normal,schwer,albtraum','vier Schwierigkeitsgrade');
+for(let i=1;i<D.length;i++){ok(D[i].L>D[i-1].L&&D[i].hp>D[i-1].hp&&D[i].rw>D[i-1].rw,'Grad '+D[i].n+': stärker, mehr HP, mehr Belohnung');ok(D[i].need>=D[i-1].need,'Freischaltung steigt')}
+const N=M.wbDiff('normal');ok(N.L===1&&N.hp===1&&N.rw===1&&N.need===0,'Normal = bisheriger Weltboss');ok(M.wbDiff('gibtsnicht')===N,'unbekannter Grad = Normal');
+/* Normal rechnet exakt wie vorher */
+for(const [cl,lv] of [[0,1],[50,2],[300,7]])ok(M.wbL(cl,lv,N)===Math.max(15,cl*1.05)+lv*6,'Normal: Stufe wie bisher');
+for(const [tp,lv] of [[100,1],[5000,3],[80000,9]])ok(M.wbMHP(tp,lv,N)===Math.round(Math.max(20000,tp*20*(1+lv*.25))),'Normal: HP wie bisher');
+for(const [dmg,mhp] of [[0,20000],[9999,20000],[500000,30000]]){const r=M.wbReward(dmg,mhp,N);ok(r.gold===Math.min(20000,Math.round(dmg/8))&&r.star===5+Math.min(15,Math.floor(dmg/Math.max(1,mhp)*60)),'Normal: Belohnung wie bisher ('+dmg+')')}
+{const k=M.wbKill(N);ok(k.gems===20&&k.star===40&&k.itemR===5&&!k.tal,'Normal: Sieg-Belohnung wie bisher')}
+for(let i=1;i<D.length;i++){ok(M.wbReward(10000,50000,D[i]).gold>=M.wbReward(10000,50000,D[i-1]).gold,'mehr Gold auf höherem Grad');ok(M.wbKill(D[i]).gems>M.wbKill(D[i-1]).gems,'mehr Juwelen für den Sieg');ok(M.wbMHP(5000,3,D[i])>M.wbMHP(5000,3,D[i-1]),'mehr HP')}
+ok(M.wbKill(D[3]).tal===1,'Albtraum gibt einen Talisman');
+ok(M.wbOpen(D[0],0)&&M.wbOpen(N,0)&&!M.wbOpen(D[2],79)&&M.wbOpen(D[2],80)&&!M.wbOpen(D[3],199),'Freischaltung Schwer 80, Albtraum 200');
+ok(M.WB_BOSSES.length===8&&M.WB_BOSSES.slice(0,3).map(b=>b[0]).join()==='Aetherdrache Vyrm,Koloss Gorran,Hydra Sseth','acht Weltbosse, die bisherigen drei zuerst');
+for(let lv=1;lv<=3;lv++){const w=M.wbBoss(lv);ok(w.el===ELS[(lv*5)%ELS.length]&&w.lv===lv,'bisherige Weltbosse behalten ihr Element (Lv '+lv+')')}
+for(let lv=1;lv<=40;lv++){const w=M.wbBoss(lv);ok(!!w.n&&ELS.includes(w.el)&&ctx.__H&&['drache','titan','hydra','daemon','kraken'].includes(w.t),'Weltboss Lv '+lv+' gültig')}
+ok(new Set(M.WB_BOSSES.filter(b=>b[2]).map(b=>b[2])).size===5,'neue Weltbosse decken die 5 neuen Elemente ab');
+
+/* 3c) Großjagd: größere Bosse, Punkte, Beute */
+const GI=M.GIANTS;ok(GI.length>=6&&new Set(GI.map(g=>g.el)).size===GI.length,'Riesen mit verschiedenen Elementen');
+for(const g of GI){ok(g.sz>1.3&&g.sz<=M.GIANT.szMax,'Riese '+g.n+' ist spürbar größer, aber begrenzt ('+g.sz+')');ok(['titan','kraken','drache','hydra','daemon','golem'].includes(g.t)&&ELS.includes(g.el),'Riese '+g.n+' hat gültigen Typ/Element');ok(Object.isFrozen(g),'Riese unveränderlich')}
+for(let w=0;w<30;w++)ok(M.giantOf(w)===GI[w%GI.length]&&M.giantOf(-w-1),'Riese der Woche '+w);
+ok(M.GIANT.camZ<1&&M.GIANT.camZ>=.75,'Bühne zoomt heraus, aber nicht zu weit');
+ok(M.giantHP(0)===M.GIANT.hpMin&&M.giantHP(10000)===10000*M.GIANT.hpK,'Riesen-HP mit Mindestwert');
+ok(M.giantHP(1000)>=M.GIANT.hpMin,'Riese zäher als die Bestienjagd-Untergrenze');
+const base={dmg:100000,sparks:3,chain:8,alive:4,killed:false,turnsLeft:0};
+ok(M.giantScore(base)===10000+900+480+2000,'Punkte zählen Schaden, Gleichklang, Kette, Überlebende');
+ok(M.giantScore({...base,killed:true,turnsLeft:3})===M.giantScore(base)+8000+3*2500,'Sieg-Bonus mit übrigen Runden');
+ok(M.giantParts(base).length===4&&M.giantParts({...base,killed:true,turnsLeft:1}).length===5,'Punkte-Teile für die Anzeige');
+ok(M.giantScore({...base,killed:true,turnsLeft:-2})===M.giantScore(base)+8000,'negative Restrunden zählen nicht');
+ok(M.giantTier(0)===0&&M.giantTier(6000)===1&&M.giantTier(59999)===3&&M.giantTier(1e9)===4,'Beute-Stufen');
+for(let t=1;t<=4;t++){const a=M.giantLoot(t),b=M.giantLoot(t-1);ok(a.ess>b.ess&&(a.items||0)>=(b.items||0)&&(a.tal||0)>=(b.tal||0),'mehr Beute auf Stufe '+t)}
+ok(M.giantLoot(99)===M.giantLoot(4)&&M.giantLoot(-1)===M.giantLoot(0),'Beute-Stufe begrenzt');
+ok(M.giantNewMs(0,5000).length===0&&M.giantNewMs(0,16000).length===2&&M.giantNewMs(2,16000).length===0&&M.giantNewMs(2,70000).map(m=>m.i).join()==='2,3','Wochenziele nur einmal');
+
 /* 4) Einbindung (Quelltext): Spiel nutzt die Daten, gainHero bekommt die Stufe */
 const G=fs.readFileSync(path.join(dir,'game.js'),'utf8'),Me=fs.readFileSync(path.join(dir,'meta.js'),'utf8'),IX=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 ok(/gainHero\(Rw\.hero,Rw\.heroTier\)/.test(G),'Belohnung vergibt Helden mit Stufe');
 ok(/const TRIALS=MODES\.TRIALS/.test(Me)&&!/h\.id<360/.test(Me),'Prüfungen aus modes.js, kein fester ID-Bereich');
 ok(IX.indexOf('sonder.js')<IX.indexOf('modes.js')&&IX.indexOf('modes.js')<IX.indexOf('game.js'),'Ladereihenfolge sonder → modes → game');
+ok(/sd\.wbS\|\|save\.wb/.test(G)&&/\*f\.sz\}\}/.test(G)&&/sd&&sd\.camZ\|\|1/.test(G),'Kampf liest Weltboss-Stand, Größe und Bühne aus den Daten');
+ok(/wbS:S/.test(Me)&&/sz:g\.sz/.test(Me)&&/camZ:MODES\.GIANT\.camZ/.test(Me),'Abenteuer übergibt Stand, Größe und Zoom');
 ok(!/\bNH\b/.test(Me.replace(/\/\*[\s\S]*?\*\//g,'')),'Lexikon zählt nicht mehr über NH');
 
 console.log(n+' Prüfungen, '+bad+' Fehler');process.exit(bad?1:0);

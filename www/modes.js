@@ -50,4 +50,42 @@ const MODES=(()=>{
   const islMilestone=at=>ISL.ms.find(x=>x.at===at)||null;
   const islRepeat=stage=>({gems:stage+1>=ISL.stages?3:1});
 
-  return{EVD,NEWEV,EVALL,NSTD,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat}})();
+  /* ── Weltbosse (ab Patch 0.10): vier Schwierigkeitsgrade mit eigenem Fortschritt. „Normal“ ist der bisherige Weltboss (save.wb), die anderen liegen in save.wbs[k].
+       Werte von „Normal“ = bisherige Formeln (gleiche Belohnung wie vorher). ── */
+  const WB={tries:3,turns:3,minL:15,Lk:1.05,Lperlv:6,hpMin:20000,hpK:20,hpPerLv:.25,atkK:1.1,
+    gold:{per:8,cap:20000},star:{base:5,cap:15,k:60},kill:{gems:20,star:40,itemR:5,itemMin:50}};
+  const WB_DIFF=[{k:'leicht',n:'Leicht',L:.75,hp:.6,rw:.6,need:0},{k:'normal',n:'Normal',L:1,hp:1,rw:1,need:0},
+    {k:'schwer',n:'Schwer',L:1.3,hp:1.8,rw:1.8,need:80},{k:'albtraum',n:'Albtraum',L:1.65,hp:3,rw:3,need:200,tal:1}].map(Object.freeze);
+  const WB_BOSSES=[['Aetherdrache Vyrm','drache'],['Koloss Gorran','titan'],['Hydra Sseth','hydra'],['Frostwyrm Kryos','drache','frost'],
+    ['Erdkoloss Mahrok','titan','erde'],['Chronodämon Tikkar','daemon','zeit'],['Sternenkrake Ozael','kraken','aether'],['Pesthydra Morgul','hydra','seuche']];
+  const wbDiff=k=>WB_DIFF.find(d=>d.k===k)||WB_DIFF[1];
+  const wbBoss=lv=>{const b=WB_BOSSES[((lv-1)%WB_BOSSES.length+WB_BOSSES.length)%WB_BOSSES.length];return{n:b[0],t:b[1],el:b[2]||ELS[(lv*5)%ELS.length],lv}};
+  const wbOpen=(d,cleared)=>cleared>=d.need;
+  const wbL=(cleared,lv,d)=>(Math.max(WB.minL,cleared*WB.Lk)+lv*WB.Lperlv)*d.L;
+  const wbMHP=(tp,lv,d)=>Math.round(Math.max(WB.hpMin,tp*WB.hpK*(1+lv*WB.hpPerLv))*d.hp);
+  /* Belohnung je Versuch (Zeit abgelaufen) und für den Sieg; rw skaliert alles, „Normal“ hat rw 1 */
+  const wbReward=(dmg,mhp,d)=>({gold:Math.round(Math.min(WB.gold.cap,dmg/WB.gold.per)*d.rw),star:Math.round((WB.star.base+Math.min(WB.star.cap,Math.floor(dmg/Math.max(1,mhp)*WB.star.k)))*d.rw)});
+  const wbKill=d=>({gems:Math.round(WB.kill.gems*d.rw),star:Math.round(WB.kill.star*d.rw),itemR:WB.kill.itemR,tal:d.tal||0});
+
+  /* ── Großjagden (ab Patch 0.10): Wochen-Riese, spürbar größer als normale Bosse (sz), eigene Bühne (camZ zoomt heraus), Punkte und Beute-Stufen. ── */
+  const GIANT={tries:2,turns:8,hpMin:60000,hpK:52,Ladd:20,Lk:1.05,camZ:.84,szMax:1.6,
+    pts:{dmg:.1,spark:300,chain:60,alive:500,kill:8000,turnLeft:2500},
+    ms:[6000,15000,30000,60000],msGems:[8,15,25,40],
+    loot:[{ess:4},{ess:8,items:1},{ess:12,items:1,tal:1},{ess:18,items:2,tal:1},{ess:26,items:2,tal:2}]};
+  const GIANTS=[{n:'Urtitan Kolgrim',t:'titan',el:'erde',sz:1.5},{n:'Abgrundkrake Thalassa',t:'kraken',el:'flut',sz:1.55},{n:'Weltendrache Ignivar',t:'drache',el:'glut',sz:1.6},
+    {n:'Frosthydra Vinterhal',t:'hydra',el:'frost',sz:1.5},{n:'Sternenfresser Nul',t:'daemon',el:'aether',sz:1.45},{n:'Zeitkoloss Aeonar',t:'golem',el:'zeit',sz:1.6},
+    {n:'Pestwurm Morrax',t:'drache',el:'seuche',sz:1.55},{n:'Sturmriese Thrymm',t:'titan',el:'sturm',sz:1.5}].map(Object.freeze);
+  const giantOf=w=>GIANTS[((w%GIANTS.length)+GIANTS.length)%GIANTS.length];
+  const giantL=cleared=>Math.max(20,cleared*GIANT.Lk)+GIANT.Ladd;
+  const giantHP=tp=>Math.round(Math.max(GIANT.hpMin,tp*GIANT.hpK));
+  /* Punkte: Teile einzeln (für die Anzeige) und Summe */
+  const giantParts=o=>{const P=GIANT.pts,a=[['Schaden',Math.round(o.dmg*P.dmg)],['Gleichklang ×'+o.sparks,o.sparks*P.spark],['Längste Kette '+o.chain,o.chain*P.chain],['Überlebende Helden '+o.alive,o.alive*P.alive]];
+    if(o.killed)a.push(['Riese gefällt!',P.kill+Math.max(0,o.turnsLeft)*P.turnLeft]);return a};
+  const giantScore=o=>giantParts(o).reduce((s,p)=>s+p[1],0);
+  const giantTier=sc=>GIANT.ms.filter(m=>sc>=m).length;      /* 0 … 4 */
+  const giantLoot=tier=>GIANT.loot[Math.max(0,Math.min(GIANT.loot.length-1,tier))];
+  /* neue Wochenziele: von bisher erreicht (msDone) bis zur neuen Bestleistung */
+  const giantNewMs=(msDone,best)=>{const out=[];for(let i=msDone;i<GIANT.ms.length&&best>=GIANT.ms[i];i++)out.push({i,pts:GIANT.ms[i],gems:GIANT.msGems[i]});return out};
+
+  return{EVD,NEWEV,EVALL,NSTD,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
+    WB,WB_DIFF,WB_BOSSES,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();

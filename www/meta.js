@@ -17,8 +17,15 @@ function customStage(o){const L=Math.max(1,Math.round(o.L)),el=o.el,pool=o.pool|
 /* Abenteuer-Übersicht */
 const RANKS=[[0,'Bronze','#c08a5a'],[200,'Silber','#cfd6e2'],[500,'Gold','#ffd34a'],[900,'Platin','#7cf3ff'],[1400,'Aether','#ff8fd0']];
 const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
-const WBN=[['Aetherdrache Vyrm','drache'],['Koloss Gorran','titan'],['Hydra Sseth','hydra']];
-const wbInfo=()=>{const lv=save.wb.lv,[n,t]=WBN[(lv-1)%3];return{n:`${n}`,t,el:ELS[(lv*5)%ELS.length],lv}};
+/* Weltbosse: Daten und Formeln in MODES (modes.js). „Normal“ = save.wb (bisheriger Weltboss), andere Schwierigkeiten in save.wbs[k]. */
+const wbInfo=()=>MODES.wbBoss(save.wb.lv);
+const wbPeek=k=>k==='normal'?save.wb:(save.wbs&&save.wbs[k])||{lv:1,hp:0,mhp:0};
+const wbState=k=>{if(k==='normal')return save.wb;const W=save.wbs||(save.wbs={});return W[k]||(W[k]={lv:1,hp:0,mhp:0})};
+function wbHTML(){const left=MODES.WB.tries-dayCount('wb');
+  return MODES.WB_DIFF.map(d=>{const S=wbPeek(d.k),w=MODES.wbBoss(S.lv),open=MODES.wbOpen(d,save.cleared),pct=S.mhp?Math.round((S.hp||S.mhp)/S.mhp*100):100;
+    return`<div class="wbrow${open?'':' lock'}"><span><b>${d.n}</b><small><i class="edot" style="--ec:${ELEM[w.el].c}"></i>${esc(w.n)} · Lv ${S.lv}${open?` · Belohnung ×${String(d.rw).replace('.',',')}`:` · 🔒 ab Stufe ${d.need}`}</small><div class="wbbar"><i style="width:${pct}%"></i></div></span>
+      <button class="btn sm${d.k==='normal'?'':' alt'}" data-g="wb" data-wd="${d.k}" type="button" ${!open||left<=0?'disabled':''}>Angreifen</button></div>`}).join('')+
+    `<p class="small mut" style="margin:6px 0 0">Heute noch ${Math.max(0,left)}/${MODES.WB.tries} Versuche, für alle Schwierigkeitsgrade zusammen</p>`}
 function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=EVH[w%EVH.length];
   const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
@@ -40,10 +47,10 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
     card('aGlim','#dfe6f0','Glimmerling-Höhle','Glänzende Wesen mit riesiger Erfahrung. Sie fliehen nach 3 Runden · heute noch '+(3-dayCount('glim'))+'/3',`<button class="btn sm" data-g="glim" type="button" ${dayCount('glim')>=3?'disabled':''}>Betreten</button>`)+
     card('aGold','#ffd34a','Schatzkammer','Viel Gold für Evolution, Fusion und das Dorf · heute noch '+(3-dayCount('gold'))+'/3',`<button class="btn sm" data-g="gold" type="button" ${dayCount('gold')>=3?'disabled':''}>Betreten</button>`)+
     card('aTower','#c58cff',`Turm der Prüfungen · Etage ${F}/100`,esc(rule.n),`<button class="btn sm" data-g="tower" type="button" ${F>100?'disabled':''}>${F>100?'Bezwungen':'Etage '+F}</button>`)+
-    card('aWB','#ff5a4a',`Weltboss: ${wb.n} Lv ${wb.lv}`,`Seine HP bleiben zwischen den Versuchen erhalten · 3 Runden pro Versuch · heute noch ${3-dayCount('wb')}/3`,
-      `<div class="wbbar"><i style="width:${save.wb.mhp?Math.round((save.wb.hp||save.wb.mhp)/save.wb.mhp*100):100}%"></i></div><button class="btn sm" data-g="wb" type="button" ${dayCount('wb')>=3?'disabled':''}>Angreifen</button>`)+
+    card('aWB','#ff5a4a','Weltbosse',`HP bleiben zwischen den Versuchen erhalten · ${MODES.WB.turns} Runden pro Versuch · jeder Schwierigkeitsgrad hat eigenen Fortschritt`,wbHTML())+
     card('aTrial','#ff8a5a','Wächterprüfungen','Bosse mit festen Mustern: Countdown, Element-Schild, Endschlag',trialHTML())+
     card('aHunt','#7cf3ff','Bestienjagd','Wöchentliche Punktejagd mit Bestenliste',huntHTML())+
+    card('aGiant','#ffb84a','Großjagd','Ein Riese pro Woche · größer und zäher als jeder Boss · Beute wächst mit den Punkten',giantHTML())+
     card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
     card('aEvent',ELEM[ev.h.el].c,`Event-Insel: ${esc(ev.h.epi)}`,`Noch ${ev.left} Tag${ev.left>1?'e':''} · ${ev.c}/10 Stufen · Belohnung: ${esc(ev.h.name)} (5★, nur hier)`,
       `<img class="evh" src="${portraitURL(fm(ev.h))}" alt=""><button class="btn sm" data-g="event" type="button">${ev.c>=10?'Erneut (Erwachen)':'Stufe '+(ev.c+1)}</button>`)+
@@ -53,7 +60,7 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,glim:runGlim,gold:runGold,tower:runTower,wb:runWB,arena:openArena,event:runEvent,isl:()=>runIsland(b.dataset.i),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,glim:runGlim,gold:runGold,tower:runTower,wb:()=>runWB(b.dataset.wd),giant:runGiant,arena:openArena,event:runEvent,isl:()=>runIsland(b.dataset.i),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons */
 function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
@@ -68,17 +75,18 @@ function runGold(){const L=lvBase()*.9+4,sd=customStage({L,el:'sturm',kind:'gold
 function runTower(){const F=save.tower+1;if(F>100)return;const rule=towerRule(F),el=ELS[(F*3)%ELS.length],sd=customStage({L:6+F*5,el,kind:'tower',title:`Turm · Etage ${F}`,boss:F%10===0,mixed:true,music:F%10===0?'boss':'dungeon'});
   sd.rule=rule;sd.win=R=>{save.tower=Math.max(save.tower,F);R.gems+=F%10===0?10:2;if(F%10===0)R.items.push(makeItem(F*5,4,0));R.lines.push(`Etage ${F} bezwungen`);if(F<100)R.next=runTower};
   sd.again=runTower;startBattle(sd)}
-function runWB(){if(dayCount('wb')>=3)return;const w=wbInfo(),L=Math.max(15,save.cleared*1.05)+w.lv*6;
-  if(!save.wb.hp||!save.wb.mhp){save.wb.mhp=Math.round(Math.max(20000,teamPower()*20*(1+w.lv*.25)));save.wb.hp=save.wb.mhp}
-  useDay('wb');store();
-  const sd=customStage({L,el:w.el,kind:'wb',title:`Weltboss · ${w.n}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,turnLimit:3,noRetry:true}});
-  const rec=()=>{const b=foes.find(f=>f.boss);if(b){save.wb.hp=Math.max(1,Math.round(b.hp))}store()};
-  const reward=()=>{const dmg=Math.round(dmgDone);return{gold:Math.min(20000,Math.round(dmg/8)),star:5+Math.min(15,Math.floor(dmg/Math.max(1,save.wb.mhp)*60))}};
-  sd.timeUp=()=>{rec();const r=reward(),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0};grant(Rw);store();updGems();Music.want('defeat');
-    modal(`<h2>Zeit abgelaufen</h2><p class="sub">Du hast ${w.n} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(save.wb.hp)} / ${fmt(save.wb.mhp)}</p>${rewardHTML(Rw)}
+function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES.WB.tries||!MODES.wbOpen(d,save.cleared))return;
+  const S=wbState(d.k),w=MODES.wbBoss(S.lv),L=MODES.wbL(save.cleared,S.lv,d);
+  if(!S.hp||!S.mhp){S.mhp=MODES.wbMHP(teamPower(),S.lv,d);S.hp=S.mhp}
+  useDay('wb');store();const tag=d.k==='normal'?'':` (${d.n})`;
+  const sd=customStage({L,el:w.el,kind:'wb',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,turnLimit:MODES.WB.turns,noRetry:true}});
+  const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
+  sd.timeUp=()=>{rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0};grant(Rw);store();updGems();Music.want('defeat');
+    modal(`<h2>Zeit abgelaufen</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})};
   sd.flee=rec;sd.lose=rec;
-  sd.win=R=>{R.gems+=20;R.star+=40;R.items.push(makeItem(Math.max(50,save.cleared),5,0));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);save.wb.lv++;save.wb.hp=0;save.wb.mhp=0;R.title='Weltboss besiegt!'};
+  sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
+    if(K.tal)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
 function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);
@@ -675,6 +683,29 @@ function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;
     else R.gems+=MODES.islRepeat(i).gems;
     if(view==='vAdv')renderAdv()};
   sd.again=()=>runIsland(k);startBattle(sd)}
+
+/* Großjagd: Daten, Punkte und Beute in MODES (modes.js); Wochenstand in save.gh */
+const ghState=()=>{const w=weekNo();let G=save.gh;if(!G||G.w!==w)G=save.gh={w,best:0,ms:0};return G};
+function giantHTML(){const g=MODES.giantOf(weekNo()),G=ghState(),left=MODES.GIANT.tries-dayCount('giant');
+  return`<div class="hunt giant"><img src="${foeURL(g.t,g.el)}" alt=""><div><p class="small" style="margin:0">Diese Woche: <b style="color:${ELEM[g.el].l}">${esc(g.n)}</b> · Größe ×${g.sz.toFixed(2).replace('.',',')}</p>
+  <p class="small mut" style="margin:2px 0 6px">${MODES.GIANT.turns} Runden · Wochenbestwert: <b style="color:#fff">${G.best?fmt(G.best):'–'}</b> · Beute: ${ESSN[g.el]}en, Ausrüstung, Talismane</p>
+  <div class="hms">${MODES.GIANT.ms.map((m,i)=>`<span class="${G.ms>i?'on':''}">${fmt(m)}<small>+${MODES.GIANT.msGems[i]}💎</small></span>`).join('')}</div>
+  <button class="btn sm" type="button" data-g="giant" ${left<=0?'disabled':''}>Jagen (${Math.max(0,left)}/${MODES.GIANT.tries})</button></div></div>`}
+function runGiant(){if(dayCount('giant')>=MODES.GIANT.tries)return;const g=MODES.giantOf(weekNo());useDay('giant');store();
+  const sd=customStage({L:MODES.giantL(save.cleared),el:g.el,kind:'hunt',title:'Großjagd · '+g.n,n:1,waves:[[{t:g.t,el:g.el,boss:1,named:1,nm:g.n,sz:g.sz}]],music:'boss',
+    extra:{hunt:true,turnLimit:MODES.GIANT.turns,noRetry:true,hpAbs:MODES.giantHP(teamPower()),camZ:MODES.GIANT.camZ}});
+  sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
+function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',o={dmg:dmgDone,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:sd.turnLimit-turn+1};
+  const parts=MODES.giantParts(o),sc=MODES.giantScore(o),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),rec=sc>G.best;if(rec)G.best=sc;
+  const Rw={gems:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10)};
+  for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
+  if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
+  for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
+  grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
+  <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
+  ${rewardHTML(Rw)}
+  <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})}
 
 /* Bestienjagd: Punktejagd mit Bestenliste */
 const BEASTS=[['Panzertitan Grollmaul','titan','sturm'],['Tiefenkrake Ul’thar','kraken','flut'],['Glutdrache Ashkarr','drache','glut'],['Dornenhydra Verdis','hydra','hain'],['Sonnenkoloss Helion','golem','licht'],['Leerenfürst Vaelgor','daemon','schatten']];
