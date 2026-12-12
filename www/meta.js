@@ -515,6 +515,26 @@ function pedestal(c,x,y,R,col,t,on){c.save();c.translate(x,y);c.scale(1,.34);
   c.rotate(t*.4);c.globalAlpha=.7;for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle=col;c.fillRect(-1.2,-R*.72,2.4,R*.14)}
   if(on){c.globalCompositeOperation='lighter';c.globalAlpha=.5+.3*Math.sin(t*5);c.strokeStyle='#fff6c0';c.lineWidth=4;EP(c,0,0,R*1.02,R*1.02);c.stroke()}
   c.restore()}
+/* Platzierung der fünf Helden in der Aufstellung (ab Patch 0.6). Ein gemeinsamer Maßstab für alle Plätze, damit die Körper gleich groß wirken:
+   – keine Figur ragt über den Rand (zu nah am Rand wird sie nach innen geschoben, nicht verkleinert),
+   – bei den oberen Plätzen bleibt der Kopf (Kernstreifen) unter dem Namensschild darüber.
+   Gerechnet wird nur bei Änderung von Team, Form, Größe oder Grafik; die Schildmaße werden dabei einmal aus der Seite gelesen. */
+const FREL=[.86,.78,.78,.78,.78],FLAY={sig:-1,s:1,sc:[1,1,1,1,1],x:[0,0,0,0,0],f:[null,null,null,null,null]};
+function formLay(W,H){
+  const m=HLAY.mode(),q=typeof GQ!=='undefined'?GQ:0,pl=typeof polLv==='function'?polLv():1;let g1=HLAY.sig(W,H,m,q*8+pl,0,0,0,0,0,0,0,0);
+  for(let i=0;i<5;i++){const id=save.team[i];g1=HLAY.sig(g1,i,id==null?-1:id,id==null?0:evOf(id),0,0,0,0,0,0,0,0)}
+  const sg=g1;if(sg===FLAY.sig)return FLAY;
+  const base=Math.min(W/400,H/520),pads=$('fplates').children,cr=fcv.getBoundingClientRect();let s=base;
+  for(let i=0;i<5;i++){const id=save.team[i];if(id==null){FLAY.f[i]=null;continue}
+    const f=FLAY.f[i]=fm(HEROES[id]),b=HLAY.box(f),rel=FREL[i],ax=FPOS[i][0]*W,ay=FPOS[i][1]*H;
+    /* Höhe: Oberkante nicht über den Rand, bei den oberen Plätzen der Kopf unter dem Schild */
+    s=Math.min(s,HLAY.maxScale(b,ax,ay,-1e6,2,1e6,H-2,.4)/rel,(W-6)/(b.l+b.r)/rel);
+    if(i===1||i===2){const pe=pads[i];if(pe){const r=pe.getBoundingClientRect();s=Math.min(s,HLAY.coreScale(b,ay,r.bottom-cr.top+3)/rel)}}}
+  FLAY.s=s;
+  for(let i=0;i<5;i++){const f=FLAY.f[i];const sc=FLAY.sc[i]=s*FREL[i];
+    if(!f){FLAY.x[i]=FPOS[i][0]*W;continue}
+    const b=HLAY.box(f),ax=FPOS[i][0]*W;FLAY.x[i]=Math.max(b.l*sc+3,Math.min(W-b.r*sc-3,ax))}
+  FLAY.sig=sg;return FLAY}
 function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=fctx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
   // Hintergrund: Runenkreis
   const g=c.createRadialGradient(W/2,H*.5,10,W/2,H*.5,Math.max(W,H)*.7);g.addColorStop(0,'#3a2c5a');g.addColorStop(.6,'#1c1534');g.addColorStop(1,'#0c0a1a');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -522,10 +542,10 @@ function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=
   c.beginPath();c.arc(0,0,RR,0,7);c.stroke();c.beginPath();c.arc(0,0,RR*.84,0,7);c.stroke();c.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI*2/8*3;i?c.lineTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84):c.moveTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84)}c.stroke();
   c.font='bold 13px serif';c.fillStyle='#d8b86a';c.textAlign='center';for(let i=0;i<16;i++){c.save();c.rotate(i*Math.PI/8);c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ'[i],0,-RR*.92);c.restore()}c.restore();
   for(let k=0;k<26;k++){const x=(k*137.5%100)/100*W,y=((k*61.3+time*6)%100)/100*H;c.globalAlpha=.25+.25*Math.sin(time*2+k);c.fillStyle='#ffe9a8';c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1;
-  const s=Math.min(W/400,H/520)*1.0,order=[1,2,0,3,4];
-  for(const i of order){const p=FPOS[i],x=p[0]*W,y=p[1]*H,id=save.team[i],on=fSel===i||(fMode==='lead'&&i>0&&id!=null)||(fMode==='swap'&&fSel==null&&id!=null);
+  const LY=formLay(W,H),s=LY.s,order=[1,2,0,3,4];
+  for(const i of order){const p=FPOS[i],x=LY.x[i],y=p[1]*H,id=save.team[i],on=fSel===i||(fMode==='lead'&&i>0&&id!=null)||(fMode==='swap'&&fSel==null&&id!=null);
     pedestal(c,x,y,(i===0?52:46)*s*1.25,id!=null?ELEM[HEROES[id].el].c:'#6a6a8a',time,on);
-    if(id!=null){c.save();drawHero(c,{...fm(HEROES[id]),i},x,y,s*(i===0?.86:.78),time+i*.7);c.restore()}
+    if(id!=null){c.save();drawHero(c,{...LY.f[i],i},x,y,LY.sc[i],time+i*.7);c.restore()}
     else{c.fillStyle='#ffffff40';c.font=`900 ${34*s}px Nunito`;c.textAlign='center';c.fillText('+',x,y-12*s)}}}
 /* Heldenlegenden: fortlaufende Lebensgeschichte pro Entwicklungsstufe */
 const LORE={
@@ -759,6 +779,12 @@ function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save
   $('hNext').disabled=save.cleared>=MAXST;
   const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges()}
 setInterval(()=>{if(view==='vHome'&&!story){hBanI++;const n=hNotes(),b=$('hBan');b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');b.textContent=n[hBanI%n.length]}},4500);
+/* Platzierung des Anführers auf dem Startbild (ab Patch 0.6): Fußpunkt bleibt am Boden (by), die Figur passt unter die Titelleiste. */
+const HLY={sig:-1,s:1,x:0,y:0};
+function homeLay(fh,W,top,by){
+  const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,top,by,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1,0,0,0);
+  if(sg===HLY.sig)return HLY;
+  HLAY.fit(HLY,HLAY.box(fh),0,top+8,W,by,{ref:HLAY.REF[m],bs:0});HLY.sig=sg;return HLY}
 function drawHome(dt){const {W,H,d}=fit(hcv),c=hctx;c.setTransform(d,0,0,d,0,0);const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER)),el=REGIONS[ri][1];
   drawBg(c,time,el,ri,W,H);
   const hr=new Date().getHours();let tint=null;
@@ -768,11 +794,11 @@ function drawHome(dt){const {W,H,d}=fit(hcv),c=hctx;c.setTransform(d,0,0,d,0,0);
   if(save.opt.q<2)drawWeather(c,time,el,W,H);
   const id=leaderId();if(id==null||!HEROES[id])return;const h=HEROES[id],E=ELEM[h.el];
   const low=$('vHome').querySelector('.hlow'),top=$('hBan').getBoundingClientRect().bottom-hcv.getBoundingClientRect().top;
-  const by=H-(low?low.offsetHeight:H*.5)-14,avail=Math.max(60,by-top-20),s=Math.max(.45,Math.min(W/130,avail/118)),x=W*.5,y=by;
+  const by=H-(low?low.offsetHeight:H*.5)-14,fhm=formOf(h,evOf(id)),HL=homeLay(fhm,W,top,by),s=HL.s,x=HL.x,y=HL.y;
   const g=c.createRadialGradient(x,y-55*s,5,x,y-55*s,90*s);g.addColorStop(0,hexA(E.l,.45));g.addColorStop(1,hexA(E.d,0));c.fillStyle=g;c.fillRect(0,0,W,H);
   c.save();c.globalCompositeOperation='lighter';c.strokeStyle=hexA(E.l,.5);c.lineWidth=2;for(let i=0;i<2;i++){const k=(time*.5+i*.5)%1;c.globalAlpha=1-k;c.beginPath();c.ellipse(x,y,(26+k*40)*s,(7+k*10)*s,0,0,7);c.stroke()}c.restore();
   c.fillStyle='#0006';ell(c,x,y,26*s,6*s);
-  const ev=evOf(id);drawHero(c,{...formOf(h,ev),i:0},x,y+Math.sin(time*1.6)*2,s,time);
+  drawHero(c,{...fhm,i:0},x,y+Math.sin(time*1.6)*2,s,time);
   hcv._hero={x,y:y-55*s,r:55*s,name:h.name,el:h.el}}
 hcv.addEventListener('click',e=>{const H=hcv._hero;if(!H)return;const r=hcv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   if(Math.hypot(px-H.x,py-H.y)>H.r*1.3)return;SFX.tap();const q=Math.random()<.6?pickA(HQ[H.el]):pickA(HQA),b=$('hSay');

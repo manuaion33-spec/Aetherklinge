@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, tiers, draw, elem3, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -74,6 +74,17 @@ Ungewöhnliche Waffen und neue Helden-Archetypen sind eine **eigene Kategorie** 
 - **Prüfung:** `tests/sonder.js <www>` (ohne Browser: Kategorie, Waffen, Bausteine, Tickets, Tausch, Pools, Garantie, Spielstand), dazu `tests/faehigkeiten.js`.
 - **Balance:** Sonder-Helden nutzen dieselbe Werteformel wie Standard-Helden nach Rolle und Stufe. Wirkung und Zahlen der Archetyp-Bausteine nur in eigenen Balance-Patches ändern.
 
+## 11. Große Helden im Menü platzieren (ab Patch 0.6)
+Jede Ansicht, die einen Helden groß zeichnet (Heldenseite, Aufstellung, Portal-Altar, Startbild, große Porträts), nutzt **`layout.js` (`HLAY`)**. Keine eigenen Zahlen wie „150 breit, 124 hoch“ in Ansichten.
+- **Echte Maße statt Annahmen:** Figuren sind je nach Stufe, Waffe und Grafikart 73–211 Einheiten hoch und bis etwa 230 breit (Flügel, Kronen, lange Waffen). `HLAY.box(h)` misst die Ausdehnung einmal pro Figur, Form, Grafikart, Qualität und Politur mit dem echten Zeichner
+  (kleine Probefläche, jeder Zeitpunkt einzeln, dann vereinigt: übereinander gezeichnete blasse Spiegelungen würden sich sonst aufaddieren) und merkt sie sich. Danach nur Nachschlagen. Schwächeres als die Alpha-Schwelle `CFG.thr` (weiches Leuchten, Spiegelung) zählt nicht als Figur.
+- **Reine Rechnung getrennt vom Zeichnen:** `fit` (größter Maßstab, mittig, unten verankert), `maxScale` (fester Fußpunkt), `coreScale` (Kopf und Rumpf unter einer Kante), `sig` (Änderungs-Zahl ohne Speicherzuteilung). Kein Zeichnen, kein DOM in der Rechnung.
+- **Rechnen nur bei Änderung, nie pro Bild:** Jede Ansicht hat ein kleines Ergebnisobjekt (`DLAY`, `FLAY`, `HLY`, `ALAY`, `PLO`) und rechnet nur neu, wenn sich die `sig` ändert (Held, Form, Größe, Grafikart, Schildhöhe). Bildschirm-Maße (DOM) werden nur beim Neurechnen gelesen.
+- **Bezugsfigur `REF`:** Kein Held wird größer als ein Schwertträger in derselben Fläche; nur Figuren mit mehr Ausdehnung werden kleiner. So bleibt die Körpergröße beim Wechsel ähnlich.
+- **Speicher:** `HLAY.cache` ist ein LRU mit `CFG.lru` = 96 Einträgen und in `guard.js` angemeldet. Kann nicht gemessen werden, gilt das großzügige Ersatzmaß `FALL`.
+- **Neue Ansicht mit großem Helden:** `HLAY.box(formOf(h,ev))` holen, Fläche und Ankerpunkt festlegen, `fit`/`maxScale` rufen, mit `sig` absichern, dann `drawHero`. In `tests/layout-ansichten.js` einen Prüfblock mit der freien Fläche ergänzen.
+- **Prüfung:** `tests/layout.js <www>` (reine Rechnung, ohne Browser), `tests/layout-ansichten.js [URL]` (echte Ansichten in beiden Grafikarten: nichts abgeschnitten, nichts pro Bild neu gemessen; braucht Playwright und einen Server auf `www`).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

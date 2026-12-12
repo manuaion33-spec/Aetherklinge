@@ -25,13 +25,23 @@ function portalMove(d){
   const i=PORD.indexOf(save.banner),n=PORD[(i+d+PORD.length)%PORD.length];
   save.banner=n;store();SFX.tap();portalSwitch=.5;renderSummon()}
 const _drawAltar0=drawAltar;
+/* Platzierung der drei Helden im Portal (ab Patch 0.6): gemeinsamer Maßstab, keine Figur über Titelleiste, Namensleiste oder Rand.
+   Die Mitte ist die größte Figur; Seitenfiguren sind kleiner (pos[k].s). Gerechnet wird nur bei Änderung von Banner, Größe oder Grafik. */
+const ALAY={sig:-1,s:1},ALT_H=.58;   // ALT_H: Anteil der Höhe, den eine Bezugsfigur einnimmt
+function altarLay(W,H,order,pos){
+  const m=HLAY.mode(),q=typeof GQ!=='undefined'?GQ:0,pl=typeof polLv==='function'?polLv():1,a=order[0],b=order[1],c=order[2];
+  const sg=HLAY.sig(W,H,m,q*8+pl,a?a.id:-1,a?a.r:0,b?b.id:-1,b?b.r:0,c?c.id:-1,c?c.r:0,0,0);if(sg===ALAY.sig)return ALAY;
+  const top=44,R=HLAY.REF[m];let s=H*ALT_H/(R.t+R.b*.3);
+  for(let k=0;k<3;k++){const h=order[k];if(!h)continue;const bx=HLAY.box(h),p=pos[k];
+    s=Math.min(s,HLAY.maxScale(bx,W*p.x,H*p.y,0,top,W,H,.3)/p.s)}
+  ALAY.s=s;ALAY.sig=sg;return ALAY}
 drawAltar=function(dt){
   _drawAltar0(dt);
   if(gate)return;
   const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,0);
   portalSwitch=Math.max(0,portalSwitch-dt);
-  const B=BANN[save.banner],pc=portalCol()||'#e8c46a',ak=artOn()?.74:1,s0=H*.64/124*ak;
-  const order=[SHOW[0],SHOW[1],SHOW[2]],pos=[{x:.5,y:.93,s:1,a:1},{x:.22,y:.88,s:.72,a:.95},{x:.78,y:.88,s:.72,a:.95}];
+  const B=BANN[save.banner],pc=portalCol()||'#e8c46a';
+  const order=[SHOW[0],SHOW[1],SHOW[2]],pos=[{x:.5,y:.93,s:1,a:1},{x:.22,y:.88,s:.72,a:.95},{x:.78,y:.88,s:.72,a:.95}],s0=altarLay(W,H,order,pos).s;
   SHOWHIT=[];
   for(const k of [1,2,0]){const h=order[k];if(!h)continue;const p=pos[k];
     c.save();c.globalAlpha=Math.min(1,p.a*(1-portalSwitch*1.4));

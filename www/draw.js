@@ -1203,13 +1203,14 @@ function drawBg(c,t,el,ri,W,H){
 }
 
 /* Porträts (zwischengespeichert) */
-const PCACHE=new Map();
+const PCACHE=new Map();const PLO={s:1,x:0,y:0};
 const pKey=(h,big)=>h.id+'e'+(h.ev||0)+(big?'b':'')+(artOn()?'A':'D');
 const portraitCached=(h,big)=>PCACHE.has(pKey(h,big));
 function portraitURL(h,big){const key=pKey(h,big);if(PCACHE.has(key))return PCACHE.get(key);
   const S=big?440:180,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),E=ELEM[h.el];
   if(!big){const g=c.createRadialGradient(S/2,S*.4,4,S/2,S/2,S*.75);g.addColorStop(0,E.c);g.addColorStop(1,E.d);c.fillStyle=g;c.fillRect(0,0,S,S);
     drawHero(c,{...h,i:0},S/2,S*(artOn()?1.2:1.13),S/(artOn()?92:76),1.2)}
+  else if(typeof HLAY!=='undefined'){const b=HLAY.box(h);HLAY.fit(PLO,b,0,0,S,S,{ref:HLAY.REF[HLAY.mode()],bs:.85,pad:.04});drawHero(c,{...h,i:0},PLO.x,PLO.y,PLO.s,1.2)}   /* ganze Figur im Quadrat, nichts abgeschnitten (Patch 0.6) */
   else drawHero(c,{...h,i:0},S/2,S*.93,S/(artOn()?150:118),1.2);
   let u;try{u=cv.toDataURL('image/webp',.9);if(u.slice(5,15)!=='image/webp')u=cv.toDataURL('image/png')}catch(e){const o=ARTOFF;ARTOFF=true;PCACHE.delete(key);u=portraitURL(h,big);ARTOFF=o;return u}PCACHE.set(key,u);return u}
 
