@@ -412,6 +412,7 @@ function burst(x,y,col,n,sp){n=Math.ceil(n*PQ());for(let i=0;i<n;i++){const a=Ma
 function souls(x,y,col,n){n=Math.ceil(n*PQ());for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*40,y:y+(Math.random()-.5)*30,vx:(Math.random()-.5)*20,vy:-40-Math.random()*70,l:.7+Math.random()*.6,col,r:1.5+Math.random()*2,fl:1})}
 function gain(h,v){if(h.dead||h.st.fluch||h.st.aeth)return;h.gauge=Math.min(h.er>=5?200:100,h.gauge+v*h.gm*(h.m?h.m.gm:1));if(h.er>=6)h.ug=Math.min(100,h.ug+v*h.gm*.32)}
 /* pw = Kunstkraft des Wirkenden (ABIL.pwr), nur bei Künsten gesetzt; ohne pw gelten die Grundwerte. Kraft und Schildtreffer liegen je Ziel (x.sp, x.shc), Regeln in ABIL.POW. */
+function debuffN(x){let n=0;for(const k in x.st)if(x.st[k]>0&&!GOODST[k])n++;return n}
 function addSt(x,k,n,pw){if(!k||x.dead||(x.isHero&&(x.soul==='pure'||(x.st.rein>0))&&!GOODST[k])||x.metal)return;const was=x.st[k]>0;x.st[k]=Math.max(x.st[k]||0,n);
   if(pw){const sp=x.sp||(x.sp={});sp[k]=was?Math.max(sp[k]||0,pw):pw}else if(!was&&x.sp)x.sp[k]=0;
   if(k==='shld'){const c=ABIL.shieldHits(pw);x.shc=was?Math.max(x.shc||1,c):c}
@@ -521,15 +522,15 @@ async function runArt(h,p,akl,T,st,noheal){
   for(const s of set.extra)if(ABIL.ok(s,x))await runStep(h,s,x,p,akl,st,noheal,0)}
 async function runStep(h,s,x,p,akl,st,noheal,bk){
   const op=s.op;
-  if(op==='dmg'){
-    if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,(s.k+bk)*p,{st,nofx:s.nofx});if(s.gap)await wait(s.gap)}}
-    else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,(s.k+bk)*p,{st});if(s.shake)shake=s.shake;await wait(s.gap||0)}}
-    else{const t=ABIL.targets(s,x)[0];if(t)hitFoe(h,t,(s.k+bk)*p,{st});else if(x.t)hitFoe(h,x.t,(s.k+bk)*p,{st})}}
-  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl);for(const u of ABIL.targets(s,x)){addSt(u,sk,s.n,pw);if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
+  if(op==='dmg'){const pw=ABIL.pwr(h.er,h.kl),q=t=>(s.k+bk)*p*ABIL.stateDmg(pw,debuffN(t));
+    if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,q(f),{st,nofx:s.nofx});if(s.gap)await wait(s.gap)}}
+    else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,q(t),{st});if(s.shake)shake=s.shake;await wait(s.gap||0)}}
+    else{const t=ABIL.targets(s,x)[0]||x.t;if(t)hitFoe(h,t,q(t),{st})}}
+  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,pw);if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true}
-      else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk,akl);u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
+      else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk+ABIL.lowHeal(pw,u.hp/u.mhp),akl);u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
       if(s.cleanse)u.st={};if(rg>0&&!u.dead)addSt(u,'reg',2,0),(u.sp||(u.sp={})).reg=Math.max(u.sp.reg||0,rg);const q=heroPos(u);burst(q.x,q.y-30*q.s,'#8fffc0',12,90);SKX.heal(u);float(q.x,q.y-64*q.s,noheal?'Dürre':'+'+(u.healed||''),'#8fffc0',noheal?14:24);u.healed=0}
     if(s.rein)for(const u of alive(heroes))addSt(u,'rein',s.rein)}
   else if(op==='gauge'){for(const u of ABIL.targets(s,x)){u.gauge=Math.min(u.er>=5?200:100,u.gauge+s.v);const q=heroPos(u);float(q.x,q.y-70*q.s,'+'+s.v+' Leiste','#9affd0',12)}}

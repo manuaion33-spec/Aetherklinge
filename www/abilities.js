@@ -28,7 +28,10 @@ const ABIL=(()=>{
     dot:{w:.5,max:2.2},mark:{brk:{base:.3,cap:.75},aeth:{base:.2,cap:.5},w:.6},
     shield:{cut:.5,cutW:.07,cutMax:.75,hits:{step:1.2,max:3}},
     heal:{regen:{rounds:2,w:.5,max:.15},revive:{w:.25,max:.6},ult:{base:.3,w:.06,max:.6}},
-    buffCap:1.5};
+    buffCap:1.5,
+    /* Synergie- und Zustands-Boni, ebenfalls erst über der Referenz:
+       debuff  Schaden je Schwächung auf dem Ziel   low  Notfall-Heilung für Ziele unter thr der Max-HP   dur  eigenes Element-Status hält eine Runde länger ab need Überschuss */
+    syn:{debuff:{per:.05,cap:.3},low:{thr:.3,w:.1,cap:.25},dur:{need:1.5,n:1}}};
   const pwr=(er,kl)=>(1+POW.tier*((er||1)-1))*(1+POW.lvl*((kl||1)-1));
   const over=pw=>pw>POW.ref?pw-POW.ref:0;
   const dotMul=pw=>Math.min(POW.dot.max,1+POW.dot.w*over(pw));
@@ -40,6 +43,9 @@ const ABIL=(()=>{
   const reviveFrac=(base,pw)=>Math.min(POW.heal.revive.max,base*(1+POW.heal.revive.w*over(pw)));
   const ultHeal=pw=>Math.min(POW.heal.ult.max,POW.heal.ult.base+POW.heal.ult.w*over(pw));
   const buffPow=(base,per,er,akl)=>Math.min(POW.buffCap,(base+per*er)*akl);
+  const stateDmg=(pw,n)=>n>0?1+Math.min(POW.syn.debuff.cap,n*POW.syn.debuff.per*over(pw)):1;
+  const lowHeal=(pw,frac)=>frac<POW.syn.low.thr?Math.min(POW.syn.low.cap,POW.syn.low.w*over(pw)):0;
+  const durBonus=(pw,own)=>own&&over(pw)>=POW.syn.dur.need?POW.syn.dur.n:0;
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
@@ -239,7 +245,7 @@ const ABIL=(()=>{
     for(const k in stepCache)delete stepCache[k]}
   const showIds=()=>Object.keys(SHOW).map(Number);
 
-  return{LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,buffPow,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

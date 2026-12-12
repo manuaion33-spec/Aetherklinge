@@ -60,11 +60,23 @@ ok(hc(14,1).over>0||hc(14,10).over>0,'auf hohen Stufen entsteht Überschuss');
 ok(hc(14,10).reg>hc(10,1).reg||hc(14,10).reg===P.heal.regen.max,'Regeneration wächst auf hohen Stufen');
 near(A.healCalc({base:.2},5,.1,1).frac,Math.min(1,(.2+.1)),'Bonus bk wird addiert, per fehlt = 0');
 
+/* 5b) Synergie- und Zustands-Boni: bis zur Referenz neutral, darüber wachsend, mit Grenzen */
+for(const e of[1,3,5]){const p=pw(e,1);for(const n of[0,1,2,5])near(A.stateDmg(p,n),1,'Zustands-Bonus neutral bis Referenz '+e+'★ n'+n);near(A.lowHeal(p,.1),0,'Notfall-Heilung neutral bis Referenz');ok(A.durBonus(p,true)===0,'Dauer-Bonus neutral bis Referenz')}
+for(const k of KLS)for(const e of ERS){const p=pw(e,k);near(A.stateDmg(p,0),1,'ohne Schwächung kein Zustands-Bonus');near(A.lowHeal(p,.5),0,'Notfall-Heilung nur unter der Schwelle');ok(A.durBonus(p,false)===0,'Dauer-Bonus nur für eigenes Element');
+  for(const n of[1,2,3,6])ok(A.stateDmg(p,n)<=1+P.syn.debuff.cap+1e-12,'Zustands-Bonus-Grenze');ok(A.lowHeal(p,.1)<=P.syn.low.cap+1e-12,'Notfall-Grenze');ok(A.durBonus(p,true)<=P.syn.dur.n,'Dauer-Grenze')}
+mono((e,k)=>A.stateDmg(pw(e,k),2),'Zustands-Bonus (2 Schwächungen)');
+mono((e,k)=>A.lowHeal(pw(e,k),.1),'Notfall-Heilung');
+mono((e,k)=>A.durBonus(pw(e,k),true),'Dauer-Bonus');
+for(const e of ERS){let q=0;for(const n of[0,1,2,3,4,5,6]){const v=A.stateDmg(pw(e,10),n);ok(v>=q-1e-12,'mehr Schwächungen = nicht weniger Schaden ('+e+'★)');q=v}}
+ok(A.stateDmg(pw(14,10),3)>A.stateDmg(pw(7,1),3),'Zustands-Bonus wächst von 7★ auf 14★');
+ok(A.lowHeal(pw(14,10),.1)>A.lowHeal(pw(7,1),.1),'Notfall-Heilung wächst');
+ok(A.durBonus(pw(14,10),true)===1&&A.durBonus(pw(6,1),true)===0,'Dauer-Bonus erst auf hohen Stufen');
+
 /* 6) Spiel-Einbindung (Quelltext): keine Logik im Zeichner, keine festen Werte mehr an den Stellen */
 const G=fs.readFileSync(path.join(dir,'game.js'),'utf8');
 ok(!/d\*=1\.3;if\(def\.st&&def\.st\.aeth/.test(G),'Rüstungsbruch nicht mehr fest ×1,3');
-ok(/ABIL\.markBonus\('brk'/.test(G)&&/ABIL\.shieldCut\(shieldPw\)/.test(G)&&/ABIL\.dotMul\(/.test(G)&&/ABIL\.healCalc\(/.test(G)&&/ABIL\.ultHeal\(/.test(G)&&/ABIL\.buffPow\(/.test(G),'Spiel nutzt die zentralen Funktionen');
+ok(/ABIL\.markBonus\('brk'/.test(G)&&/ABIL\.shieldCut\(shieldPw\)/.test(G)&&/ABIL\.dotMul\(/.test(G)&&/ABIL\.healCalc\(/.test(G)&&/ABIL\.ultHeal\(/.test(G)&&/ABIL\.buffPow\(/.test(G)&&/ABIL\.stateDmg\(/.test(G)&&/ABIL\.lowHeal\(/.test(G)&&/ABIL\.durBonus\(/.test(G),'Spiel nutzt die zentralen Funktionen');
 const draw=G.slice(G.indexOf('function drawBattle'),G.indexOf('function drawBattle')+6000);
-ok(!/ABIL\.(pwr|dotMul|markBonus|shieldCut|healCalc)/.test(draw),'drawBattle ruft keine Wirkungs-Rechnung');
+ok(!/ABIL\.(pwr|dotMul|markBonus|shieldCut|healCalc|stateDmg|lowHeal|durBonus)/.test(draw),'drawBattle ruft keine Wirkungs-Rechnung');
 
 console.log(n+' Prüfungen, '+bad+' Fehler');process.exit(bad?1:0);

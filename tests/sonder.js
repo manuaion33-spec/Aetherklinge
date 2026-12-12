@@ -44,7 +44,8 @@ const OPS=['dmg','status','fx','heal','gauge','shield','tbuff'],ELST=A.ARCH;
 ok(A.isArch&&S.ARCHK.every(k=>A.ARCH[k]),'Alle 6 Archetypen haben Bausteine');
 for(const k of S.ARCHK){const h=SO.find(q=>q.arch===k&&q.r===5),ld=A.leadOf(h),st=A.stepsOf(h);
   ok(ld.length>=2,k+': mehrere Anführer-Bausteine ('+ld.length+')');
-  ok(ld[0].stat===({atk:'atk',hp:'hp',def:'def',gauge:'gauge',crit:'crit'}[h.lead.t]||h.lead.t)&&ld[0].v===h.lead.v,k+': alter Anführerwert bleibt erster Baustein');
+  /* Regel ab Patch 0.7: Basis fürs Team + Förderung fürs Element; zusammen ergibt es den alten Wert (ohne Element: ein Baustein mit dem vollen Wert) */
+  ok(ld[0].stat===({atk:'atk',hp:'hp',def:'def',gauge:'gauge',crit:'crit'}[h.lead.t]||h.lead.t)&&ld[0].v+(h.lead.el&&ld[1].grp==='boost'?ld[1].v:0)===h.lead.v,k+': alter Anführerwert bleibt erhalten (Basis + Förderung)');
   for(const b of ld){ok(b.t==='aura','aura '+k);if(b.if)for(const c in b.if)ok(!!A.CONDS[c],'Bedingung '+c+' bekannt ('+k+')')}
   for(const s of[...st.steps,...st.extra,...A.passivesOf(h)]){ok(OPS.includes(s.op),'Op '+s.op+' bekannt ('+k+')');if(s.if)for(const c in s.if)ok(!!A.CONDS[c],'Bedingung '+c+' bekannt ('+k+')')}
   for(const b of st.bonus)for(const c in b.if)ok(!!A.CONDS[c],'Bonus-Bedingung '+c+' ('+k+')');
@@ -56,7 +57,7 @@ ok(A.CONDS.foeAnySt,'Bedingung foeAnySt vorhanden');
  ok(A.CONDS.foeAnySt(true,x)||A.CONDS.foeAnySt(true,{...x,t:{st:{brand:2}}}),'foeAnySt: Ziel mit Status');
  ok(!A.CONDS.foeAnySt(true,{...x,t:{st:{}},foes:[{st:{}}]}),'foeAnySt: kein Status → nicht erfüllt')}
 /* Normale Helden bekommen keine Archetyp-Bausteine */
-{const p=ST.find(h=>h.r===5&&h.lead&&!A.isShow(h));ok(A.leadOf(p).length===1&&A.artRows(p).length===0,'Standard-Held: unverändert (1 Baustein, keine Twist-Zeilen)')}
+{const p=ST.find(h=>h.r===5&&h.lead&&!A.isShow(h));ok(A.leadOf(p).length===(p.lead.el?2:1)&&A.artRows(p).length===0,'Standard-Held: nur Anführer-Basis (+ Förderung bei Element), keine Twist-Zeilen')}
 /* Wirkung: Anführer-Bausteine verändern Werte nur bei erfüllter Bedingung */
 {const unit=(o={})=>Object.assign({atk:100,def:50,mhp:1000,hp:1000,gm:1,crit:.08,el:'glut',w:'anker',art:{t:'aoe'},role:'tank',er:5,dead:false,st:{}},o);
  const h=SO.find(q=>q.arch==='wachter'&&q.r===5),guardH=Object.assign({},SO.find(q=>q.arch==='schirmherr'&&q.r===5));
