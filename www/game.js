@@ -185,7 +185,7 @@ function renderTeam(){
   renderFormation();
   const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
   $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
-  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${NH}`+(so?` · Sonder ${so}/${SND.list().length}`:'')}
+  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${MODES.NSTD}`+(so?` · Sonder ${so}/${SND.list().length}`:'')}
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
   const so={r:(a,b)=>effR(b)-effR(a)||save.owned[b.id].lv-save.owned[a.id].lv,lv:(a,b)=>save.owned[b.id].lv-save.owned[a.id].lv||effR(b)-effR(a),
@@ -653,7 +653,7 @@ async function victory(){
 function grant(Rw){save.gems+=Rw.gems||0;save.gold+=Rw.gold||0;save.star+=Rw.star||0;save.books+=Rw.book||0;for(const e in Rw.ess)save.ess[e]+=Rw.ess[e];
   for(const it of Rw.items){it.u=++save.iu;if(save.items.length>=300){save.dust+=it.r*it.r*3;it.auto=1}else save.items.push(it)}
   if(Rw.bag)for(const k in Rw.bag)save.bag[k]=(save.bag[k]||0)+Rw.bag[k];if(Rw.tals)for(const t of Rw.tals){t.u=++save.tu;save.tals.push(t)}if(Rw.sp)for(const id in Rw.sp){const o=save.owned[id];if(o)o.sp=(o.sp||0)+Rw.sp[id]}
-  if(Rw.hero){Rw.heroLab=gainHero(Rw.hero)}}
+  if(Rw.hero){Rw.heroLab=gainHero(Rw.hero,Rw.heroTier)}}
 function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="gem"></i>+${Rw.gems}</span>`);if(Rw.gold)chips.push(`<span><i class="coin"></i>+${fmt(Rw.gold)}</span>`);
   for(const e in Rw.ess)if(Rw.ess[e])chips.push(`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>+${Rw.ess[e]} ${ESSN[e]}</span>`);
   if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k])chips.push(`<span>${BIT[k].ic} +${Rw.bag[k]} ${BIT[k].n}</span>`);if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);

@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -107,6 +107,17 @@ Schaden, Heilung, Debuffs und Schilde wachsen mit Entwicklungsstufe und Skill-Le
 - **Neuer Effekt = Funktion in `ABIL` + Konstanten in `POW`**, nie feste Zahlen im Kampfcode. Nichts davon darf im Zeichner (`draw*`) laufen.
 - **Prüfung:** `tests/skalierung.js <www>` (ohne Browser: Grundwerte bis zur Referenz, nicht fallend über Stufen und Skill-Level, Obergrenzen, Heilung/Regeneration, keine Rechnung im Zeichner), dazu `tests/faehigkeiten.js`, `tests/anfuehrer.js` und `tests/kampf-aequivalenz.js` (Grundwerte unverändert).
 
+## 14. Spielmodi als Daten (ab Patch 0.9)
+Wächterprüfungen, Event-Inseln (ab 0.10 auch Weltboss-Schwierigkeiten und Großjagden) stehen als **Daten und reine Regeln in `modes.js`** (`MODES`, kein DOM, kein Zeichnen, kein Speichern).
+`meta.js` startet nur den Kampf (`customStage`/`startBattle`), schreibt die Belohnung in `R` und speichert. Neue Prüfung, Insel oder Boss = neuer Dateneintrag, kein neuer Code.
+- **Ladereihenfolge:** `modes.js` kommt **nach `sonder.js`**: die 5 neuen Event-Helden (Frost, Erde, Zeit, Aether, Seuche) bekommen die IDs 1064–1068, alle bisherigen IDs bleiben gleich (eigener Zufallsstrom `rng(909090)`).
+  `NH` (866) bleibt die Zahl aus `data.js`; **für Zählungen im Lexikon `MODES.NSTD` und `!h.cat` nutzen**, nie `id<NH`.
+- **Wächterprüfungen:** `MODES.TRIALS` (11, eine je Element). Die ersten sechs sind die bisherigen in gleicher Reihenfolge, weil `save.trial[i]` über den Index speichert: neue Prüfungen nur **hinten** anhängen.
+  Muster als Bausteine (`MECH`, Anzeige), ausgeführt über `f.trial` im Kampf. Belohnung `trialReward(T,first)`, Belohnungs-Helden `trialPool(el)` (5★, Standard, ohne Event/Sonder).
+- **Event-Inseln:** `MODES.ISLANDS` (eine je Element mit ihrem Event-Helden), `islOpen(woche)` = zwei Inseln je Woche, Fortschritt in `save.isl[k]` bleibt über die Wochen. Meilensteine `ISL.ms`: Held auf Grundstufe, später **direkt in höheren Entwicklungsstufen** (`tier`, vergeben über `gainHero(h,tier)`; `R.heroTier` in `grant`). Gesperrte Etappe über `need` (Mindest-Spielstufe).
+  Die alte Wochen-Event-Insel (`runEvent`, `save.evc`) bleibt unverändert daneben.
+- **Prüfung:** `tests/modi.js <www>` (ohne Browser: IDs, je Element genau ein Eintrag, alte Prüfungen unverändert, Belohnungen, Wochenwechsel, Meilensteine und Sperren, Einbindung).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

@@ -1,0 +1,53 @@
+/* Spielmodi als Daten + reine Regeln (ab Patch 0.9). Kein DOM, kein Zeichnen, kein Speichern.
+   Kampf starten, Belohnung gutschreiben und speichern macht meta.js; hier steht nur, WAS es gibt und WIE es sich berechnet.
+   Lädt nach sonder.js: neue Event-Helden bekommen die IDs hinter den Sonder-Helden, alle bisherigen IDs bleiben gleich. */
+const MODES=(()=>{
+  /* ── Event-Helden der neuen Elemente (wie die sechs alten: 5★, nur auf Event-Inseln) ── */
+  const R=rng(909090),pk=a=>a[Math.floor(R()*a.length)];
+  const EVD=[['Kryanthe','frost','speer','Eiskrone'],['Terravon','erde','hammer','Bergherz'],['Chronia','zeit','stab','Uhrwerkherz'],
+    ['Astralis','aether','bogen','Sternenkrone'],['Morbhild','seuche','sense','Pestsichel']];
+  const NEWEV=[];
+  for(const [nm,el,w,epi] of EVD){const W=WK[w],ro=ROLE[W.role];
+    const h={id:HEROES.length,name:nm,epi,el,r:5,ex:1,w,role:W.role,hp:Math.round(1350*ro[0]),atk:Math.round(165*ro[1]),def:Math.round(72*ro[2]),
+      crit:W.role==='spd'?.28:.13,lead:{t:'atk',v:60,el:null,n:'Ruf der Legende'},art:{t:W.art,n:epi.replace(/krone|herz|sichel/,'')+W.an,p:1.9},
+      look:{skin:pk(SKIN),hair:pk(HAIRC),hs:pk(HS),acc:'#e8c46a',cape:true,eye:pk(EYE),metal:'gold',gear:'crown',wings:true},nw:'5.1'};
+    HEROES.push(h);NEWEV.push(h)}
+  const EVALL=HEROES.filter(h=>h.ex);                 /* alle 11 Event-Helden, je Element einer */
+  const NSTD=HEROES.filter(h=>!h.cat).length;          /* Zahl der Standard-Helden inkl. neuer Event-Helden (Lexikon) */
+  const regFor=el=>Math.max(0,REGIONS.findIndex(r=>r[1]===el));
+
+  /* ── Wächterprüfungen: eine je Element. Die ersten sechs sind die bisherigen (gleiche Reihenfolge = Spielstände bleiben gültig). ── */
+  const TRIAL={tries:3,Lk:1.25,Ladd:15,hpm:1.3,bossWaveMin:60,eliteP:.5,
+    first:{gems:50,ess:20},again:{ess:8,gold:2000,goldL:40},recLv:20};
+  const TRIALS=[{el:'hain',reg:0,t:'golem',u:20},{el:'glut',reg:1,t:'drache',u:45},{el:'flut',reg:2,t:'ritter',u:75},{el:'sturm',reg:3,t:'drache',u:110},
+    {el:'licht',reg:4,t:'ritter',u:150},{el:'schatten',reg:5,t:'hydra',u:200},
+    {el:'frost',t:'titan',u:240},{el:'erde',t:'golem',u:280},{el:'zeit',t:'daemon',u:320},{el:'aether',t:'kraken',u:360},{el:'seuche',t:'hydra',u:400}]
+    .map(T=>Object.freeze({...T,reg:T.reg??regFor(T.el)}));
+  /* Muster jeder Prüfung als Bausteine (Anzeige im Prüfungsfenster); ausgeführt werden sie vom Kampf über f.trial */
+  const MECH=[{k:'rot',ic:'☄',when:'Alle 3 Runden',txt:'Verheerung auf das ganze Team, dazu {st}'},
+    {k:'imm',ic:'🛡',when:'Ab 50 % HP',txt:'Schild gegen {imm}: Diese Helden machen nur noch 10 % Schaden'},
+    {k:'fin',ic:'⚠',when:'Ab 25 % HP',txt:'Kündigt den Endschlag an (3-facher Schaden). Nur mit Abwehr oder Schild zu überstehen'}];
+  const trialL=T=>T.u*TRIAL.Lk+TRIAL.Ladd;
+  /* Belohnung als reine Beschreibung; first = noch nie bestanden */
+  const trialReward=(T,first)=>first?{hero:'el5',gems:TRIAL.first.gems,ess:{[T.el]:TRIAL.first.ess}}
+    :{ess:{[T.el]:TRIAL.again.ess},gold:Math.round(TRIAL.again.gold+trialL(T)*TRIAL.again.goldL)};
+  /* Belohnungs-Helden: 5★ dieses Elements, Standard, keine Event- oder Sonder-Helden */
+  const trialPool=el=>HEROES.filter(h=>h.r===5&&h.el===el&&!h.ex&&!h.cat);
+
+  /* ── Event-Inseln: eine je Element mit ihrem Event-Helden. Zwei Inseln sind je Woche offen, der Fortschritt bleibt erhalten.
+       Meilensteine: Held auf seiner Grundstufe, dann direkt in höheren Entwicklungsstufen (tier = Ziel-Sterne über gainHero). ── */
+  const ISL={stages:10,perDay:5,open:2,step:4,Lk:.75,Lmin:12,Lstep:7,bossAt:[5,10],
+    ms:[{at:3,gems:15},{at:5,tier:5},{at:8,tier:7},{at:10,tier:9,need:150}]};
+  const ISLN={glut:'Phönix-Atoll',flut:'Korallenkrone',hain:'Smaragdinsel',sturm:'Donnerklippe',licht:'Sonneninsel',schatten:'Mondschatten-Insel',
+    frost:'Raureif-Insel',erde:'Basaltinsel',zeit:'Uhrwerk-Insel',aether:'Sterneninsel',seuche:'Pestinsel'};
+  const ISLANDS=ELS.map(el=>Object.freeze({k:el,el,n:ISLN[el],hero:EVALL.find(h=>h.el===el).id}));
+  const islOpen=w=>{const n=ISLANDS.length,a=((w%n)+n)%n;return[ISLANDS[a],ISLANDS[(a+ISL.step)%n]]};
+  const islL=(stage,cleared)=>Math.max(ISL.Lmin,cleared*ISL.Lk)+stage*ISL.Lstep;   /* stage ab 0 */
+  const islBoss=stage=>ISL.bossAt.includes(stage+1);
+  /* Darf die Etappe stage (ab 0) gespielt werden? Gesperrt, wenn ein Meilenstein darauf eine Mindeststufe verlangt */
+  const islCanRun=(stage,cleared)=>{if(stage>=ISL.stages)return false;const m=ISL.ms.find(x=>x.at===stage+1);return!m||!m.need||cleared>=m.need};
+  /* Meilenstein-Belohnung für das erste Erreichen von Etappe at (ab 1), sonst null */
+  const islMilestone=at=>ISL.ms.find(x=>x.at===at)||null;
+  const islRepeat=stage=>({gems:stage+1>=ISL.stages?3:1});
+
+  return{EVD,NEWEV,EVALL,NSTD,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat}})();
