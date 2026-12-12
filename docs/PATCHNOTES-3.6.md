@@ -124,6 +124,15 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 ## 🔧 Arena repariert
 - In der Arena waren die gegnerischen Helden unsichtbar. Sie erscheinen wieder.
 
+## ◆ Neu: Aufstieg über Stufe 14
+Jeder Held auf Stufe 14 (Allmächtig) kann jetzt fünfmal weiter aufsteigen: **Erwacht, Entfesselt, Erhaben, Unsterblich, Apex**.
+- Pro Rang mehr HP, Angriff und Verteidigung (bis +25 %) und stärkere Künste (Schaden, Heilung, Debuffs und Schilde wachsen mit).
+- Ab Rang II startet der Held mit gefüllter Leiste, ab Rang III bekommt er Element-Synergie und prächtigere Effekte.
+- Ab Rang IV gibt es die **Überladung**: Nach einigen Runden leuchtet der Held auf und macht mehrere Runden lang mehr Schaden.
+- Im Kampf steht der Held auf einem Siegel, das mit jedem Rang reicher wird, mit Lichtsäule und Funken.
+- **Aufstiegskerne** gibt es im Endlosen Turm (Boss-Etagen ab 100), bei Weltbossen auf Schwer und Albtraum, in der Bestienjagd und in der Großjagd.
+- Zu finden auf der Heldenseite unter „◆ Aufstieg“. Dein Spielstand bleibt unverändert.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.

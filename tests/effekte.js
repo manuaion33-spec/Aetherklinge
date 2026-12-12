@@ -85,7 +85,7 @@ for(const [re,m] of [[/\bnew\s/,'new'],[/=>/,'Pfeilfunktion'],[/\.push\(/,'push'
 ok(!/\b(hp|mhp|gauge|gems|gold|save)\s*[+\-*]?=/.test(VS)&&!/\.(hp|mhp|gauge|dead|st)\s*=/.test(VS),'vfx.js verändert keinen Spielzustand');
 const DS=src('vfxdata.js');ok(!/document|canvas|Math\.random|fillRect/.test(DS),'vfxdata.js ist reine Daten-Rechnung');
 const G=src('game.js');
-ok(/VFX\.emit\(t,h\.el,VFXD\.level\(h\.er,artKind\),h,u\)/.test(G),'Kampflogik meldet Typ, Element, Stufe, Quelle, Ziel');
+ok(/VFX\.emit\(t,h\.el,(Math\.min\(5,)?VFXD\.level\(h\.er,artKind\)[^,]*,h,u\)/.test(G),'Kampflogik meldet Typ, Element, Stufe, Quelle, Ziel');
 ok((G.match(/vfxE\('dmg'/g)||[]).length>=4&&/vfxE\('heal'/.test(G)&&/vfxE\('shield'/.test(G)&&/typeOfStatus\(sk/.test(G),'alle vier Effekt-Typen werden aus der Logik gemeldet');
 {const i=G.indexOf('function drawBattle('),j=G.indexOf('\nfunction ',i+10),d=G.slice(i,j);ok(/VFX\.draw\(c,bdt\)/.test(d)&&!/VFX\.emit|vfxE\(/.test(d),'drawBattle zeichnet nur, meldet nichts')}
 ok(/VFX\.reset\(\)/.test(G),'Kampfstart leert die Pools');

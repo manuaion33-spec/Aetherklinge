@@ -77,7 +77,7 @@ const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 function runTower(F){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(!TOWER.canStart(T,F))F=T.best+1;const fl=TOWER.floor(F);
   const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
-  sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;for(const it of o.items)R.items.push(it);
+  sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);
     R.lines.push(`Etage ${F} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein Etage ${F}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1)};
@@ -106,11 +106,11 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const sd=customStage({L,el:w.el,kind:'wb',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
-  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0};grant(Rw);store();updGems();Music.want('defeat');
+  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};grant(Rw);store();updGems();Music.want('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
-  sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
+  sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
     if(K.tal)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
@@ -163,6 +163,19 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
       detForm=null;evoFx={t:0,from:ev,to:ev+1};$('detail').classList.add('evoing');SFX.evo();renderDetail();checkAch()}})}
+
+/* Aufstieg über Stufe 14 (ascend.js): Regeln dort, hier nur Fenster, Abzug und Speichern */
+function openAscend(h){const o=save.owned[h.id],er=effR(h),max=maxLv(h),r=ASC.rankOf(o,er),
+    k=ASC.check(o,er,max,{kern:save.akern||0,gold:save.gold,ess:save.ess[h.el]||0}),nx=k.nx;
+  const pips=n=>`<span style="letter-spacing:2px;color:#ffe9a8">${'◆'.repeat(n)}<span style="opacity:.3">${'◆'.repeat(ASC.MAX-n)}</span></span>`;
+  const cur=r?`<p class="sub"><b>${ASC.label(r)}</b> ${pips(r)}<br>${ASC.rows(r).join('<br>')}</p>`:`<p class="sub">Noch kein Aufstieg ${pips(0)}</p>`;
+  const nxt=nx?`<h3 style="margin:6px 0 2px">Nächster Rang: ${ASC.label(nx)}</h3><p class="sub">${ASC.rows(nx).join('<br>')}</p>
+    <div class="rw cost"><span class="${k.why==='level'?'no':''}">Level ${o.lv}/${max}</span><span class="${k.have&&!k.have.kern?'no':''}">◆ ${save.akern||0}/${k.c.kern} Kerne</span><span class="${k.have&&!k.have.gold?'no':''}"><i class="coin"></i>${fmt(k.c.gold)}</span><span class="${k.have&&!k.have.ess?'no':''}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]||0}/${k.c.ess} ${ESSN[h.el]}</span></div>
+    <p class="sub">${k.why==='level'?'Erreiche zuerst das Max. Level. ':''}Aufstiegskerne gibt es auf Turm-Boss-Etagen ab Etage 100, beim Weltboss (Schwer, Albtraum), für erlegte Bestien und für hohe Großjagd-Wertungen. Das Level bleibt beim Aufstieg erhalten.</p>`:'<p class="sub">Höchster Rang erreicht.</p>';
+  modal(`<h2>◆ Aufstieg</h2>${cur}${nxt}<div class="acts">${nx?`<button class="btn" data-a="go" type="button" ${k.ok?'':'disabled'}>Aufsteigen</button>`:''}<button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {go:()=>{const k2=ASC.apply(o,er,max,{kern:save.akern||0,gold:save.gold,ess:save.ess[h.el]||0});if(!k2)return;
+      save.akern-=k2.kern;save.gold-=k2.gold;save.ess[h.el]-=k2.ess;o.asc=k2.asc;bump('asc');store();updGems();closeModal();
+      if(typeof ASCFX!=='undefined')ASCFX.seal(k2.asc,h.el);SFX.evo();detBand='asc';renderDetail();info('◆ '+ASC.label(k2.asc),`${esc(h.name)} ist aufgestiegen.<br>${ASC.rows(k2.asc).join('<br>')}`)}})}
 
 /* Fusion */
 function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*f.r*(1+o.aw*.2)*(f.el===h.el?1.5:1))}
@@ -724,7 +737,7 @@ function runGiant(){if(dayCount('giant')>=MODES.GIANT.tries)return;const g=MODES
   sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
 function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',o={dmg:dmgDone,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:MODES.speedLeft(turn,MODES.GIANT.par)};
   const parts=MODES.giantParts(o),sc=MODES.giantScore(o),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),rec=sc>G.best;if(rec)G.best=sc;
-  const Rw={gems:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10)};
+  const Rw={gems:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreGiant(tier)};
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
@@ -755,7 +768,7 @@ function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.f
   if(killed)parts.push(['Bestie erlegt!',5000+MODES.speedLeft(turn,MODES.HUNT.par)*2000]);
   const sc=parts.reduce((a,p)=>a+p[1],0),prev=H.best[0]?H.best[0].s:0,rec=sc>prev;
   H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
-  const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10)};
+  const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
   while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
   grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>

@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, ascend, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, ascendfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -190,6 +190,21 @@ Beliebig viele Boss-Bilder ohne neuen Kampfcode. **Quelle `assets/turm-bosse/` (
 - **Neue Bilder:** siehe `assets/turm-bosse/LIESMICH.md`. Neue Kampfart = Eintrag in `KINDS` (Werkzeug) und `SBOSS.ARCH`.
 - **Prüfung:** `tests/turm-bosse.js <www> [Port]` (ohne Port: Werkzeug mit Testbildern, Registry gegen Bilder, kein Hintergrund-Rest, Vorlagen/Züge/Multiplikatoren, Turm-Rotation und Wächter, Quelltext; mit Port: echte Wächter- und Boss-Etage, Ausholen, Ende durch Sieg, Bestiarium ohne Kampfspeicher). Braucht python3 mit Pillow/numpy/scipy.
 
+## 21. Aufstieg über Stufe 14 (ab Patch 0.19)
+Für jeden Helden, der Entwicklungsstufe 14 erreicht hat: Ränge I–V (Erwacht, Entfesselt, Erhaben, Unsterblich, Apex). **Regeln und Zahlen in `ascend.js` (`ASC`), Zeichnen nur in `ascendfx.js` (`ASCFX`).**
+- **Spielstand:** `save.owned[id].asc` (0–5, fehlt = 0) und `save.akern` (Aufstiegskerne). `ASC.migrate` beim Laden repariert ungültige Werte; alte Spielstände laden unverändert. Stufe-14-Helden ohne Rang rechnen exakt wie vorher (`ASC.statMul(0)=1` usw.).
+- **Aufsteigen:** `ASC.check/apply` (Stufe 14, Max-Level, Kerne, Gold, Essenz des Elements), Kosten `ASC.COST`. Das Spiel zieht ab und speichert (`openAscend` in `meta.js`); `ascend.js` ändert nie den Spielstand.
+- **Boni (`ASC.B`, Index = Rang):** Werte (`stat`, bis +25 % in `stats()`), Kunstkraft über `u.kl` (`kl`, +1 je Rang: wirkt über `ABIL.pwr` auf Schaden, Heilung, Debuffs, Schilde, **alle Grenzen aus `ABIL.POW` gelten weiter**), Startleiste (`gauge`), Element-Synergie (`syn`, je weiterem Teamhelden gleichen Elements, höchstens `synMax`), Effektstufe (`vfx`, +1 auf `VFXD.level`, höchstens 5).
+- **Überladung (Rang IV–V):** `ASC.tick(u)` am Rundenende lädt `u.ov`; bei 100 startet sie für `ovDur` Runden (`u.ovT`) mit `ovDmg` mehr Schaden in `strike` und `ovGauge` Leiste. Deterministisch, gefallene Helden laden nicht.
+- **Kerne:** `ASC.SRC` und `core*`: Turm-Boss-Etagen ab 100 (Erstbesteigung), Weltboss Schwer/Albtraum (Teilnahme ab 5 % Schaden, mehr beim Sieg), Bestienjagd (Sieg), Großjagd (ab Beute-Stufe 3). Belohnung als `R.akern` über `grant`.
+- **Zeichnen:** `ASCFX.under` (Bodensiegel, je Rang mehr Schichten: Ring, Zacken, Innenring, Hexagramm, 12-Stern, Rauten), `over` (Lichtsäule, Teilchen), `frame` (Teilchen einmal je Bild). Siegel und Säulen vorgezeichnet im LRU `ASCFX.SEAL` (`CFG.lim` = 16, in `guard.js` „Aufstieg-Siegel“), Teilchen in einem festen `Float32Array` (`CFG.pool`). Zwischen „BILD-SCHLEIFE“-Markierungen keine neuen Objekte. Nachbild nur in der Überladung und nur auf Grafikstufe Hoch.
+- **Anzeige:** Knopf „◆ Aufstieg“/„◆ Apex“ und Reiter „Aufstieg“ auf der Heldenseite (`ASC.rows`), Rang-Abzeichen auf der Kampfkarte, Klasse `ovl` während der Überladung.
+- **Balance:** Alle Zahlen nur in `ASC.B`, `ASC.COST`, `ASC.SRC` ändern.
+- **Prüfung:** `tests/aufstieg.js <www> [Port]` (ohne Port: Ränge, Kosten, Prüfung, Boni, Überladung, Kerne, Spielstand, Quelltext; mit Port: Heldenseite, 5× aufsteigen, Kampf mit Überladung, Cache und Pool).
+
+## 22. Schnelle Tests
+`sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`, `tests/aufstieg.js` (schnell: `tests/schnell.sh`). Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
