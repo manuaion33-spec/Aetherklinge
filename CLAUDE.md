@@ -49,6 +49,7 @@ Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 - Alles Vorgezeichnete liegt im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` mit 8 MB und mindestens 40 Einträgen angemeldet, `TLIM` 160). Im Bild nur `drawImage`, nichts neu berechnen.
 - **Kein additives Weiß** (`globalCompositeOperation='lighter'`) für Stufe 10–14: normal überblenden, dunkle Kontur (`pal.edge`), satte Farben. Höchstens 6 Begleiter.
   Prüfung: `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`.
+- **Dämpfung (ab 0.20):** `TIER_CFG[t].soft` (`a` Deckkraft, `sat` Sättigung, 10: 0,7 → 14: 0,78) wirkt auf alle Prestige-Schichten (`p.sa` im Zeichnen, Entsättigen einmal beim Erzeugen in `tget(key,make,p.sat)`) und auf die Karten-Kacheln (`softHex` in `css()`). Steigerung über Formen, nicht über Farbdichte.
 - Farben für `hexA()` immer als `#rrggbb` liefern (`hslHex`), nie als `hsl(...)`: `hexA` schneidet auf 7 Zeichen ab.
 
 ## 9. Fähigkeiten aus Bausteinen (ab Patch 0.4)
@@ -204,13 +205,14 @@ Für jeden Helden, der Entwicklungsstufe 14 erreicht hat: Ränge I–V (Erwacht,
 
 ## 23. Entwicklungs-Auren aus Sprite-Sheets (ab Patch 0.20)
 Auren hinter dem Helden ab Stufe 5 aus dem Effekt-Pack (17 Effekte). **Quelle `assets/auren/` (`<effekt>_{behind,front,glow}.png`, 8×4 Bilder à 516 px), Werkzeug `tools/auren.py`, Atlas-Maße `aurasheets.js` (`AUS`, erzeugt, nicht von Hand ändern), Regeln `auradata.js` (`AURA`), Zeichnen `aurafx.js` (`AURFX`).**
-- **Werkzeug:** legt die Schichten zusammen (hinten voll, vorne `FRONT_A`, Leuchten `GLOW_A`), macht dunkle, trübe Pixel durchsichtig (`DARK`), nimmt jedes 2. Bild (16), schneidet auf die gemeinsame Ausdehnung zu, Höhe 112, 4×4-Atlas als WebP nach `img/au/`. Fußpunkt `ay` = breiteste Zeile im unteren Fünftel. Bricht ab, wenn deckend schwarze Pixel bleiben. Aufruf `python3 tools/auren.py assets/auren www`.
+- **Werkzeug:** legt die Schichten zusammen (hinten voll, vorne `FRONT_A`, Leuchten `GLOW_A`), macht dunkle, trübe Pixel durchsichtig (`DARK`), nimmt jedes 2. Bild (16), schneidet auf die gemeinsame Ausdehnung zu, Höhe 112, 4×4-Atlas als WebP nach `img/au/`. Misst je Atlas die Mitte (`cx` = Alpha-Schwerpunkt waagrecht, `cy` = Mitte des Inhaltsbands, Zeilen ab `ROW_MIN`) und die halbe Höhe `hh`. Bricht ab, wenn deckend schwarze Pixel bleiben. Aufruf `python3 tools/auren.py assets/auren www`.
 - **Stufen (`AURA.STAGES`):** 5 Runen-Siegel, 6 Puls-Wellen, 7 Mond-Orbit, 8 Gyroskop (ruhige Basis), ab 9 die Element-Aura (`AURA.EL`, eine je Element), 10–14 Element-Aura + eine ruhige Zweitschicht (Siegel, Orbit, Gyroskop, Sternenfall), die mit der Stufe wächst. Höchstens 2 Schichten, **alle hinter dem Helden**. Überladung (Aufstieg IV–V) ersetzt die Zweitschicht auf 14 durch Seraph-Strahlen.
-- **Element-Farben ohne doppelte Texturen:** Sheets ohne eigenes Element (`AURA.OWN`) werden einmal je Element umgefärbt (Farbverlauf aus `VFXD.EL[el].pal`, `AURFX.lut`), gemerkt im LRU `AURFX.TINT` (`CFG.lim` = 10). Zeit nutzt das umgefärbte Gyroskop.
+- **Zentrierung:** Jede Schicht liegt mit ihrer Mitte (`cx/cy`) auf der **Körpermitte** des Helden (`AURA.CFG.TY` Einheiten über dem Fußpunkt), Größe = `CFG.R`·`sz`/`hh` (gleich große Auren, Wachstum konzentrisch um die Mitte). Nie am Fußpunkt `ax/ay` ausrichten: sonst sitzen Kugeln über dem Kopf und Säulen neben dem Helden.
+- **Element-Farben ohne doppelte Texturen:** Sheets ohne eigenes Element (`AURA.OWN`) werden einmal je Element umgefärbt (Farbverlauf aus `VFXD.EL[el].pal`, gedämpft mit `CFG.tintMix`, `AURFX.lut`), gemerkt im LRU `AURFX.TINT` (`CFG.lim` = 10). Zeit nutzt das umgefärbte Gyroskop.
 - **Grafikstufen:** Hoch = alle Schichten mit 12 fps, Mittel = nur Hauptschicht mit 8 fps, Sparsam = Standbild, etwas blasser. Alles vorab in `TAB` berechnet; im Bild nur `AURA.layers` (eingefroren, keine Zuteilung).
 - **Zeichnen:** `AURFX.under` in `drawHeroUnit` (vor `ASCFX.under`) und auf der Heldenseite, zwischen „BILD-SCHLEIFE“-Markierungen keine neuen Objekte. Vorladen über `AURFX.warm(heroes)` in `makeHeroes`. Caches „Auren“ und „Auren-Farben“ in `guard.js`.
 - **Neue Aura:** Schichten nach `assets/auren/`, Werkzeug laufen lassen, Eintrag in `STAGES` oder `EL`.
-- **Prüfung:** `tests/auren.js <www> [Port]` (ohne Port: Stufen, Elemente, Takt, Atlanten mit Pillow, Umfärben, Grafikstufen, Quelltext; mit Port: Kampf mit Stufen 5–14, Held bleibt sichtbar, Zeichenzeit, LRU, Heldenseite).
+- **Prüfung:** `tests/auren.js <www> [Port]` (ohne Port: Stufen, Elemente, Zentrierungsdaten, Prestige-Dämpfung, Takt, Atlanten mit Pillow, Umfärben, Grafikstufen, Quelltext; mit Port: gemessene Mitte jeder Aura auf der Körpermitte, Kampf mit Stufen 5–14, Held bleibt sichtbar, Zeichenzeit, LRU, Heldenseite).
 
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.

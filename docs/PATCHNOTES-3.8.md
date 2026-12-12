@@ -20,6 +20,11 @@ Helden bekommen ab Stufe 5 eine animierte Aura **hinter** der Figur. Mit jeder S
 
 Die ruhigen Basis-Auren nehmen automatisch die Farbe des Helden-Elements an.
 
+## Feinschliff
+- **Mittig um den Helden:** Jede Aura liegt mit ihrer Mitte genau auf der Körpermitte, nicht mehr über dem Kopf oder als Säule daneben. Höhere Stufen wachsen gleichmäßig nach außen.
+- **Ruhigere Stufen 10–14:** Flügel, Spitzen, Strahlen und die Karten-Kacheln sind weniger dicht und weniger gesättigt. Die Steigerung kommt über mehr Formen, nicht über grellere Farben.
+- **Sanftere Element-Farben** bei den umgefärbten Basis-Auren.
+
 ## Leistung
 - Auren sind vorbereitete Bildstreifen (16 Bilder, zusammen 2,1 MB). Im Kampf werden sie nur noch abgespielt.
 - Grafik „Mittel“: nur die Hauptaura, langsamer. „Sparsam“: Standbild.

@@ -1,8 +1,8 @@
 /* Entwicklungs-Auren aus Sprite-Sheets (Patch 0.20).
    node tests/auren.js <www> [Port]
-   ohne Port: Stufen-Zuordnung 5–14, 11 Elemente, Frame-Slicing und Schleife, Atlanten (Maße, Transparenz, keine Kästen/Linien),
+   ohne Port: Stufen-Zuordnung 5–14, 11 Elemente, Zentrierung (Mitte/halbe Höhe je Atlas), Prestige-Dämpfung 10–14, Frame-Slicing und Schleife, Atlanten (Maße, Transparenz, keine Kästen/Linien),
               Umfärben (Farbverlauf je Element), Grafikstufen, Überladung, Quelltext (Trennung, Bild-Schleife, Cache, Reihenfolge).
-   mit Port (Server auf <www>): Kampf und Heldenseite mit Auren, alle Elemente × Stufen, Cache bleibt im Limit, keine Fehler. */
+   mit Port (Server auf <www>): Aura liegt mittig auf der Körpermitte, Kampf und Heldenseite mit Auren, alle Elemente × Stufen, Cache bleibt im Limit, keine Fehler. */
 const fs=require('fs'),path=require('path'),vm=require('vm'),cp=require('child_process');
 const W=path.resolve(process.argv[2]||'www'),PORT=+process.argv[3]||0;
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
@@ -50,8 +50,33 @@ for(let r=5;r<=14;r++)for(const e of ELS)for(const L of AURA.layers(r,e,0,0)){
   ok(new Set(luts.map(t=>Array.from(t.slice(600,603)).join())).size===11,'jedes Element eigene Farbe');
   for(let i=0;i<11;i++){const t=luts[i],hi=t[255*3]+t[255*3+1]+t[255*3+2],mid=t[128*3]+t[128*3+1]+t[128*3+2],lo=t[0]+t[1]+t[2];
     ok(mid>=lo&&hi>lo,'Verlauf beginnt dunkel '+ELS[i]);
-    const p=VFXD.EL[ELS[i]].pal[3],P=[1,3,5].map(k=>parseInt(p.slice(k,k+2),16));ok(Math.abs(t[765]-P[0])<3&&Math.abs(t[766]-P[1])<3&&Math.abs(t[767]-P[2])<3,'hellste Stufe = Palette '+ELS[i])}
+    const p=VFXD.EL[ELS[i]].pal[3],m=AURA.CFG.tintMix,P=[1,3,5].map(k=>255+(parseInt(p.slice(k,k+2),16)-255)*m);ok(Math.abs(t[765]-P[0])<3&&Math.abs(t[766]-P[1])<3&&Math.abs(t[767]-P[2])<3,'hellste Stufe = Palette, gedämpft '+ELS[i])}
   ok(AURFX.lut('glut')===AURFX.lut('glut'),'Farbverlauf gemerkt')}
+
+/* Zentrierung: jede Aura wird mit ihrer Mitte (cx/cy) auf die Körpermitte gelegt, Größe über die halbe Höhe hh */
+ok(AURA.CFG.TY>=40&&AURA.CFG.TY<=60&&AURA.CFG.R>=50&&AURA.CFG.R<=80,'Körpermitte und Aura-Radius gesetzt (TY '+AURA.CFG.TY+', R '+AURA.CFG.R+')');
+ok(AURA.CFG.tintMix>.5&&AURA.CFG.tintMix<1,'Umfärben gedämpft (tintMix '+AURA.CFG.tintMix+')');
+for(const s of Object.keys(AUS)){const d=AUS[s];
+  ok(d.cx>d.fw*.4&&d.cx<d.fw*.6,'waagrechte Mitte nahe der Bildmitte '+s+' ('+d.cx+'/'+d.fw+')');
+  ok(d.cy>d.fh*.3&&d.cy<d.fh*.7&&d.hh>d.fh*.3&&d.hh<=d.fh*.5+.5,'senkrechte Mitte und halbe Höhe '+s);
+  ok(d.cy-d.hh>=-.5&&d.cy+d.hh<=d.fh+.5,'Inhaltsband im Bild '+s)}
+/* Größe der Hauptschicht: von Stufe 5 bis 14 nie kleiner, Unterschied zwischen Elementen nur über das Sheet, nicht über die Größe */
+{const sz=r=>{const L=AURA.layers(r,'hain',0,0);return L[L.length-1].sz};for(let r=6;r<=14;r++)ok(sz(r)>=sz(r-1),'Hauptschicht wächst konzentrisch '+r);
+  for(let r=10;r<=14;r++){const L=AURA.layers(r,'hain',0,0);ok(L[0].sz>L[1].sz&&L[0].a<L[1].a,'Zweitschicht '+r+': größer und blasser als die Hauptschicht')}}
+
+/* Prestige-Dämpfung 10–14 (tiers.js): Deckkraft und Sättigung < 1, mit der Stufe leicht steigend */
+{const tc={console,Math,Object,RAR:{}};for(let t=1;t<=14;t++)tc.RAR[t]={n:'',c:'#fff'};vm.createContext(tc);
+  try{vm.runInContext(src('tiers.js')+';this.TIER_CFG=TIER_CFG;this.TIERS=TIERS;this.softHex=softHex',tc);const C=tc.TIER_CFG;
+    for(let t=10;t<=14;t++){const f=C[t].soft;ok(f&&f.a>=.6&&f.a<1&&f.sat>=.6&&f.sat<1,'Stufe '+t+': Dämpfung gesetzt');
+      if(t>10)ok(f.a>=C[t-1].soft.a&&f.sat>=C[t-1].soft.sat,'Stufe '+t+': Steigerung bleibt erhalten');
+      for(const el of ELS){const pl=tc.TIERS.plan(t,el,0);ok(pl.sa===f.a&&pl.sat===f.sat,'Plan trägt Dämpfung '+t+' '+el)}}
+    const g=tc.softHex('#ff0000',.5);ok(g!=='#ff0000'&&parseInt(g.slice(3,5),16)>0,'softHex entsättigt ('+g+')');ok(tc.softHex('#808080',.5)==='#808080','Grau bleibt grau')}
+  catch(e){ok(false,'tiers.js laden: '+e.message)}
+  const f=src('tierfx.js');const calls=f.match(/tget\([^;]*?Sprite\([^)]*\)[^;]*?\)/g)||[];
+  ok(calls.length>=10&&calls.every(x=>/,p\.sat\)$/.test(x)),'jedes vorgezeichnete Prestige-Bild wird gedämpft ('+calls.length+')');
+  ok((f.match(/\*p\.sa\b|globalAlpha=p\.sa\b|a0\*p\.sa/g)||[]).length>=12,'Deckkraft-Dämpfung in allen Schichten');
+  ok(/function tget\(key,make,sat\)[\s\S]{0,120}tdesat\(make\(\),sat\)/.test(f),'Entsättigen nur beim Erzeugen (Cache), nicht pro Bild');
+  ok(/softHex\(P0\[q\],k\)/.test(f),'Karten-Kacheln mit gedämpften Farben')}
 
 /* Frame-Takt und Schleife */
 for(const s of Object.keys(AUS)){const d=AUS[s];ok(d.n===16&&d.cols===4,'16 Bilder, 4×4 '+s);
@@ -89,6 +114,7 @@ print(json.dumps(out))`;
   ok(!/document|window|getContext|Image\(|save\./.test(d),'auradata.js: kein DOM, kein Spielstand');
   const loop=f.slice(f.indexOf('BILD-SCHLEIFE'),f.indexOf('ENDE BILD-SCHLEIFE'));ok(loop.length>100,'Bild-Schleife markiert');
   ok(!/\bnew\b|=>|\.push\(|\.map\(|\.filter\(|\.slice\(|document|Math\.random/.test(loop),'Bild-Schleife ohne neue Objekte/Zufall');
+  ok(/AURA\.CFG\.TY\*s/.test(loop)&&/d\.cx\*k/.test(loop)&&/d\.cy\*k/.test(loop)&&/\/d\.hh/.test(loop)&&!/d\.a[xy]/.test(loop),'Zeichnen mittig auf der Körpermitte (cx/cy/hh statt Fußpunkt)');
   ok(!/save\.|\.hp\s*=|gauge\s*=/.test(f),'aurafx.js ändert keinen Spielzustand');
   ok(/\['Auren',\(\)=>AURFX\.IMG/.test(gu)&&/\['Auren-Farben',\(\)=>AURFX\.TINT/.test(gu),'Caches in guard.js angemeldet');
   ok(/while\(TINT\.size>AURA\.CFG\.lim\)/.test(f),'Umfärb-Cache mit LRU-Grenze');
@@ -116,6 +142,21 @@ async function browser(){const {chromium,devices}=require('playwright');const b=
     let same=0,tot=0;for(let i=0;i<a.length;i+=4){if(a[i+3]&&(a[i]+a[i+1]+a[i+2])>60){tot++;if(Math.abs(a[i]-b2[i])+Math.abs(a[i+1]-b2[i+1])+Math.abs(a[i+2]-b2[i+2])<30)same++}}
     let t0=performance.now();for(let i=0;i<500;i++)AURFX.under(c,u,150,280,1,i*.03,0);const ms=(performance.now()-t0)/500;return{same,tot,ms}});
   ok(r2.tot>20&&r2.same/r2.tot>.85,'Held bleibt sichtbar: '+r2.same+'/'+r2.tot+' Figur-Pixel unverändert');ok(r2.ms<1.5,'Zeichnen je Held '+r2.ms.toFixed(3)+' ms');
+  /* Zentrierung gemessen: Aura allein zeichnen (alle 16 Bilder), Schwerpunkt waagrecht und Mitte des Inhaltsbands senkrecht */
+  const rc=await pg.evaluate(async()=>{const out=[],cv=document.createElement('canvas');cv.width=320;cv.height=360;const c=cv.getContext('2d',{willReadFrequently:true});
+    const X=160,Y=300,S=1,TY=AURA.CFG.TY;
+    for(const el of ELS)for(const r of[5,8,9,12,14])AURFX.under(c,{r,el,i:0,ovT:0},X,Y,S,0,0);await new Promise(r=>setTimeout(r,1800));
+    for(const el of ELS)for(const r of[5,8,9,12,14]){const acc=new Float32Array(320*360);const u={r,el,i:0,ovT:0};
+      for(let f=0;f<16;f++){c.clearRect(0,0,320,360);AURFX.under(c,u,X,Y,S,f/12+.001,0);const d=c.getImageData(0,0,320,360).data;for(let i=0;i<acc.length;i++)acc[i]+=d[i*4+3]}
+      let sx=0,sa=0;const rows=new Float32Array(360);for(let y=0;y<360;y++)for(let x=0;x<320;x++){const a=acc[y*320+x];sx+=a*x;sa+=a;rows[y]+=a}
+      if(!sa){out.push({el,r,empty:1});continue}
+      let mx=0;for(const v of rows)if(v>mx)mx=v;let t=-1,b=-1;for(let y=0;y<360;y++)if(rows[y]>mx*.04){if(t<0)t=y;b=y}
+      out.push({el,r,dx:sx/sa-X,dy:(t+b+1)/2-(Y-TY*S)})}
+    return out});
+  {const empt=rc.filter(o=>o.empty);ok(!empt.length,'jede Aura sichtbar ('+empt.length+' leer)');
+    const bx=rc.filter(o=>!o.empty&&Math.abs(o.dx)>3),by=rc.filter(o=>!o.empty&&Math.abs(o.dy)>5);
+    ok(!bx.length,'waagrecht mittig (±3 px): '+bx.map(o=>o.el+o.r+':'+o.dx.toFixed(1)).join(' '));
+    ok(!by.length,'senkrecht auf der Körpermitte (±5 px): '+by.map(o=>o.el+o.r+':'+o.dy.toFixed(1)).join(' '))}
   /* alle Elemente × Stufen: Cache bleibt im Limit, nichts wirft */
   const r3=await pg.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=cv.height=200;const c=cv.getContext('2d');
     for(let pass=0;pass<2;pass++){for(const el of ELS)for(let r=5;r<=14;r++)AURFX.under(c,{r,el,i:0,ovT:pass},100,190,1,r*.1,0);await new Promise(r=>setTimeout(r,800))}

@@ -23,6 +23,7 @@ STEP = 2            # jedes zweite Bild -> 16 Bilder
 FH = 112            # Höhe eines Atlas-Bildes in Pixeln
 ACOLS = 4           # Spalten im Atlas
 FRONT_A = 0.6
+ROW_MIN = 0.04       # Zeile zählt zum Inhalt, wenn sie mindestens 4 % der vollsten Zeile hat
 DARK = (0.10, 0.30)  # dunkle, trübe Pixel werden durchsichtig: Alpha × Rampe über die Helligkeit (max r,g,b)
 GLOW_A = 0.5
 A_MIN = 10          # schwächere Pixel zählen als leer
@@ -79,10 +80,19 @@ def build(src, name, outdir):
         black += int(((q[..., :3].max(-1) < 16) & (q[..., 3] > 200)).sum())
         atlas.paste(im, ((i % ACOLS) * fw, (i // ACOLS) * FH))
     if black: raise SystemExit(f'{name}: {black} deckend schwarze Pixel')
+    # Mitte der sichtbaren Aura (für die Ausrichtung auf die Körpermitte des Helden):
+    # waagrecht der Alpha-Schwerpunkt über alle Bilder, senkrecht die Mitte der Zeilen mit nennenswertem Inhalt
+    # (vereinzelte blasse Funken am Rand zählen nicht), hh = halbe Höhe dieses Bereichs.
+    A = np.asarray(atlas, dtype=np.float32)[..., 3] / 255.0
+    acc = sum(A[(i // ACOLS) * FH:(i // ACOLS + 1) * FH, (i % ACOLS) * fw:(i % ACOLS + 1) * fw] for i in range(n))
+    cx = float((acc.sum(0) * np.arange(fw)).sum() / acc.sum())
+    rs = acc.sum(1); on = np.where(rs > rs.max() * ROW_MIN)[0]
+    top, bot = int(on[0]), int(on[-1]) + 1
     os.makedirs(os.path.join(outdir, 'img', 'au'), exist_ok=True)
     atlas.save(os.path.join(outdir, 'img', 'au', name + '.webp'), 'WEBP', quality=QUALITY, alpha_quality=90, method=6)
     return dict(f=f'img/au/{name}.webp', fw=fw, fh=FH, cols=ACOLS, n=n,
-                ax=round((CELL / 2 - x0) * k, 1), ay=round((gy - y0) * k, 1))
+                ax=round((CELL / 2 - x0) * k, 1), ay=round((gy - y0) * k, 1),
+                cx=round(cx, 1), cy=round((top + bot) / 2, 1), hh=round((bot - top) / 2, 1))
 
 def main(src, www):
     names = sorted({f.rsplit('_', 1)[0] for f in os.listdir(src) if f.endswith('.png')})
@@ -95,7 +105,7 @@ def main(src, www):
         if f not in keep: os.remove(os.path.join(d, f))
     body = ',\n'.join(f'  {k}:{json.dumps(v, separators=(",", ":"))}' for k, v in reg.items())
     open(os.path.join(www, 'aurasheets.js'), 'w').write(
-        '/* Erzeugt von tools/auren.py – nicht von Hand ändern. Atlas je Effekt: 16 Bilder, Fußpunkt ax/ay im Einzelbild. */\n'
+        '/* Erzeugt von tools/auren.py – nicht von Hand ändern. Atlas je Effekt: 16 Bilder, Fußpunkt ax/ay, Mitte cx/cy und halbe Höhe hh im Einzelbild. */\n'
         f'const AUS={{\n{body}\n}};\n')
 
 if __name__ == '__main__':
