@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, story, rates, tiers, draw, elem3, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, tiers, draw, elem3, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -47,8 +47,18 @@ Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
   Höhere Stufen bekommen **mehr und markantere Formen** statt nur Helligkeit: Siegel-Zacken (12: 6, 13: 16, 14: 24), Sicheln (2 → 5), Lichtbalken (0 → 11), Waffen-Zungen (2 → 6), eigene Krone/Wappen ab 11 und ein Spitzenstern an der Klinge ab 12. Scharfe Kanten (Splitter, Spitzfedern), keine weichen Lichtflecken.
 - Alles Vorgezeichnete liegt im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` mit 8 MB und mindestens 40 Einträgen angemeldet, `TLIM` 160). Im Bild nur `drawImage`, nichts neu berechnen.
 - **Kein additives Weiß** (`globalCompositeOperation='lighter'`) für Stufe 10–14: normal überblenden, dunkle Kontur (`pal.edge`), satte Farben. Höchstens 6 Begleiter.
-  Prüfung: `tests/stufen.js`, `tests/raten.js`.
+  Prüfung: `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`.
 - Farben für `hexA()` immer als `#rrggbb` liefern (`hslHex`), nie als `hsl(...)`: `hexA` schneidet auf 7 Zeichen ab.
+
+## 9. Fähigkeiten aus Bausteinen (ab Patch 0.4)
+Anführer und aktive Künste nutzen **einen** Kern: `abilities.js` (`ABIL`, reine Daten + Rechnung, keine Zeichenfunktionen, kein DOM).
+- **Daten statt Sonderfälle:** Ein Anführer ist eine Liste von Auren `{t:'aura',stat,v,to:{el,w,art,role},if:{…},sc:{from,per,max}}`. Eine Kunst ist die Vorlage ihrer Art (`ART_TPL`) plus Twists des Helden (`bonus` für mehr Schlagkraft bei erfüllter Bedingung, `extra` für Zusatzbausteine).
+  Alte `h.lead`-Werte werden unverändert als erster Baustein übernommen. Neue Fähigkeit = neuer Eintrag in `SHOWCASE` (oder später in einer Datentabelle), kein neuer Code in `game.js`.
+- **Bausteine (`op`):** `dmg` (foeT/foeAll/foeRand), `status`, `fx` (Wert-Effekt mit Dauer), `heal`, `gauge`, `shield`, `tbuff`. **Bedingungen (`if`):** `ABIL.CONDS` (hpLt, hpGt, tHpLt, tHpGt, foeSt, selfSt, el, weak, boss, w, art, role, foesN, turn, chain, er, allyLow, teamN). Unbekannte Bedingung = nie erfüllt.
+- **Limits:** `ABIL.LIM` (6 Plätze je Einheit, höchstens 3 Stapel, Werte begrenzt). Stapelregeln je Effekt: `refresh` (Dauer erneuern), `replace` (Wert ersetzen), `add` (begrenzt stapeln).
+- **Kampfeinbindung:** `makeHeroes` ruft `ABIL.applyAura` auf; `strike`/`gain` lesen nur `u.m` (fertig berechnete Faktoren, keine Allokation); `doArt` ruft `runArt/runStep` in `game.js` (Ausführung, Anzeige); Rundenende ruft `ABIL.tickFx`. Regeln und Zeichnen bleiben getrennt.
+- **Echtzeit:** `ABIL.clock/advance/rtState/rtTick/canCast/cast/autoPick` sind der geprüfte, bildraten-unabhängige Takt (fester Schritt 1/30 s, Pause, Obergrenze für große dt). Das Spiel selbst bleibt rundenbasiert; der Takt ist die Grundlage für einen späteren Echtzeitmodus.
+- **Tests:** `tests/faehigkeiten.js <www>` (ohne Browser), `tests/kampf-aequivalenz.js` (gleicher Kampf, gleicher Seed, alter gegen neuer Stand muss identisch enden).
 
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),

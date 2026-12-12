@@ -65,8 +65,9 @@ function mkLead(R,el,r){const t=['atk','hp','def','gauge','crit'][Math.floor(R()
   const v={atk:10+r*8,hp:8+r*7,def:8+r*8,gauge:10+r*8,crit:4+r*4}[t]*(elOnly?1.4:1);
   return{t,v:Math.round(v),el:elOnly?el:null,n:LEADN[t][Math.floor(R()*3)]}}
 function leadDesc(h){const l=h.lead;if(!l)return'Keine Anführer-Fähigkeit';const who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
-  return{atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,
-    gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t]}
+  const base={atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,
+    gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t];
+  return base+(typeof ABIL!=='undefined'&&ABIL.isShow(h)?' · '+ABIL.leadExtra(h).join(' · '):'')}
 const ROLEN={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinkling',tank:'Beschützer'};
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
@@ -83,7 +84,8 @@ const HEROES=(()=>{
   return L;
 })();
 
-function artDesc(h){const a=h.art;switch(a.t){
+function artDesc(h){return artDesc0(h)+(typeof ABIL!=='undefined'&&ABIL.isShow(h)?' · <b>Twist:</b> '+ABIL.artExtra(h).concat(ABIL.passiveExtra(h)).join(' · '):'')}
+function artDesc0(h){const a=h.art;switch(a.t){
   case'aoe':return`Trifft alle Gegner (${Math.round(130*a.p)} % Kraft)`;
   case'single':return`Gewaltiger Treffer auf das Ziel (${Math.round(260*a.p)} % Kraft)`;
   case'multi':return`${3+Math.floor(h.r/2)} Treffer auf zufällige Gegner (je ${Math.round(70*a.p)} %)`;
