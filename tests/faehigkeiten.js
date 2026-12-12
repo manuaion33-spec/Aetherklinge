@@ -104,6 +104,11 @@ ok(SHOW.length===11,'11 Showcase-Helden ('+SHOW.length+')');
  ok(A.autoPick([u1,u2,u3],'lowHp')===u2,'Auto wählt schwächsten lebenden');ok(A.autoPick([u1,u2],'first')===u1,'Auto „erster bereiter“');
  ok(A.autoPick([u5],'first')===null,'Auto wirkt nichts, wenn nichts bereit ist');ok(A.toSec(2)===2*A.CLK.ROUND,'Runden→Sekunden')}
 
+/* 8b) Zeilen für die Heldenseite */
+{const lr=A.leadRows(H.find(q=>q.id===SHOW[0]));ok(lr.length>=3&&lr.every(r=>r.chip&&r.val&&r.who),'leadRows: Zeilen mit Chip, Wert, Ziel');
+ const nl=A.leadRows(H.find(q=>q.lead&&!SHOW.includes(q.id)));ok(nl.length===1&&!nl[0].extra,'Normaler Held: eine Zeile');
+ const ar=A.artRows(H.find(q=>q.id===SHOW[0]));ok(ar.length>=2,'artRows: Twists als Zeilen');ok(A.artRows(H.find(q=>!SHOW.includes(q.id))).length===0,'Normale Kunst ohne Twist-Zeilen')}
+
 /* 9) Beschreibungen im Spiel */
 if(ctx.__LD){const h=H.find(q=>SHOW.includes(q.id)&&q.el==='glut');const d=ctx.__LD(h);ok(d.includes('·'),'leadDesc zeigt Zusatz');const a2=ctx.__AD(h);ok(a2.includes('Twist'),'artDesc zeigt Twist');
   const pl=H.find(q=>q.lead&&!SHOW.includes(q.id));ok(!ctx.__LD(pl).includes('·'),'Normale Helden unverändert')}

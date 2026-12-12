@@ -607,3 +607,15 @@ button.pill{cursor:pointer}
 .opt .vp{margin-left:6px;color:#ffe9a8;font:800 12px Nunito,sans-serif}
 
 /* Stufen 10–14: Rahmen, Verläufe und Glanz kommen aus tierfx.js (aus den Paletten in tiers.js erzeugt) */
+
+/* Fähigkeits-Bausteine (Patch 0.4): Anführer-/Kunst-Zeilen */
+.abh{font:900 10.5px Nunito;letter-spacing:.04em;text-transform:uppercase;color:#9aa6d8;margin:0 0 3px}
+.abr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:3px 0;border-top:1px solid #20254a;font:800 12px/1.25 Nunito}
+.abr:first-of-type{border-top:0}
+.abr b{color:#ffe08a;font-weight:900}.abr span{color:#e9eef8}
+.abr em{flex:0 1 auto;max-width:100%;padding:0 7px;border-radius:7px;background:#1a2150;border:1px solid #3a4590;color:#a9c4ff;font:800 10.5px/1.25 Nunito;font-style:normal}
+.abr small{flex-basis:100%;color:#7fe0b0;font:800 10.5px Nunito}
+.abr.ex{background:linear-gradient(90deg,#ffd04a14,transparent)}
+.abc{display:inline-block;min-width:34px;padding:1px 6px;border-radius:6px;text-align:center;font:900 10.5px Nunito;font-style:normal;color:#10142e;background:#ffd04a}
+.abc.c-atk{background:#ff8a5c}.abc.c-hp{background:#7fe08a}.abc.c-def{background:#7fb6ff}.abc.c-gauge{background:#c79bff}.abc.c-crit{background:#ffd04a}.abc.c-dmg{background:#ff6b8a}.abc.c-taken{background:#6fe0d0}.abc.c-bonus{background:#ffb347}.abc.c-twist{background:#e0e6ff}
+.bpanel{height:110px}

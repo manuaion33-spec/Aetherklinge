@@ -123,6 +123,15 @@ const ABIL=(()=>{
     else if(s.op==='heal')d=`heilt ${tg} um ${pc(s.base)} %`;else if(s.op==='gauge')d=`Kunstladung ${sign(s.v)} für ${tg}`;else if(s.op==='cleanse')d=`entfernt Statuseffekte von ${tg}`;else d=s.op;
     return d+(c?', '+c:'')}
   const descBonus=(b,t)=>`+${pc(b.k)} % ${t==='heal'?'Heilung':'Kraft'} ${ifText(b)}`;
+  /* Strukturierte Zeilen für die Heldenseite: eine Zeile je Baustein (alle Helden, auch mit altem Anführer) */
+  const CHIP={atk:['ANG','atk'],hp:['HP','hp'],def:['VER','def'],gauge:['LAD','gauge'],crit:['KRT','crit'],dmg:['SCH','dmg'],taken:['RED','taken']};
+  const scShort=b=>b.sc?`+${pc(b.sc.per)} % je Stufe ab ${b.sc.from}★ (max. ×${b.sc.max})`:'';
+  function leadRows(h){const out=[];for(const b of leadOf(h)){if(b.t!=='aura')continue;const c=CHIP[b.stat]||['?','atk'];
+    out.push({chip:c[0],cls:c[1],val:`${sign(b.v)} %`,who:who(b.to),cond:ifText(b),sc:scShort(b),extra:!!b.if||!!b.sc||(b.to&&(b.to.w||b.to.art||b.to.role))})}return out}
+  function artRows(h){const sh=SHOW[h.id]&&SHOW[h.id].art,out=[];if(!sh)return out;
+    for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
+    for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
+    for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});return out}
   const leadExtra=h=>(SHOW[h.id]&&SHOW[h.id].lead||[]).map(descAura);
   const artExtra=h=>{const s=SHOW[h.id]&&SHOW[h.id].art;return s?[...s.bonus.map(b=>descBonus(b,h.art.t)),...s.extra.map(descStep)]:[]};
   const passiveExtra=h=>passivesOf(h).map(s=>`Rundenende: ${descStep(s)}`);
@@ -161,5 +170,5 @@ const ABIL=(()=>{
 
   return{LIM,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
-    descAura,descStep,descBonus,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!SHOW[h.id]}})();
+    descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!SHOW[h.id]}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);
