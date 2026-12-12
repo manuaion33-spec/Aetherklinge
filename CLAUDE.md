@@ -30,10 +30,21 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, story, draw, elem3, music, game, sfx2, skillfx, legend, meta, world3, portal3, guard, flow`.
+`data, story, rates, tiers, draw, elem3, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
-## 7. Vor jedem Release
+## 7. Beschwörungsraten und Entwicklungsstufen (ab Patch 0.3)
+- **Raten stehen nur in `rates.js`** (`SUMMON.weights`, ganze Zahlen, kein Fließkomma). `rollWeighted` würfelt über ganzzahlige Summen,
+  `pullTier` enthält die Garantie. `rateCheck()` meldet, wenn die Summe nicht 1.000.000 ist. Raten nie an anderer Stelle nachbauen.
+- **Stufen 1–14:** Name und Hauptfarbe kommen aus `TIER_CFG` (`tiers.js`) und werden in `RAR` übernommen. Eine Quelle.
+- **Prestige-Stufen 10–14:** Daten und Auflösung (welche Schichten für Stufe, Element, Grafikstufe) in `tiers.js`, Zeichnen nur in `tierfx.js`.
+  Schichten: `under` (Bodensiegel), `mid` (Aura, Heiligenschein, Stufe-14-Kennzeichen, hinter der Figur), `over` (wenige Funken).
+  Hooks in `drawHero` nur für `h.r>=10`. Stufen 1–9 bleiben unberührt.
+- Siegel, Aura, Ringe und Kennzeichen sind vorgezeichnete Bilder im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` angemeldet). Nichts davon im Bild neu berechnen.
+- Neue Stufen-Optik: Aura-Stärke ≤ 0,4 (gegen Überstrahlen), höchstens 6 Funken, Kontrastkante für alle Elemente. Prüfung: `tests/stufen.js`, `tests/raten.js`.
+- Farben für `hexA()` immer als `#rrggbb` liefern (`hslHex`), nie als `hsl(...)`: `hexA` schneidet auf 7 Zeichen ab.
+
+## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js`, `tests/dirty-flags.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

@@ -1,0 +1,40 @@
+/* Siehe CLAUDE.md · Prüft die Prestige-Konfiguration (tiers.js) ohne Browser.  Start: node tests/stufen.js [Ordner mit den Skripten, Standard www] */
+const vm=require('vm'),fs=require('fs'),path=require('path');
+const dir=process.argv[2]||path.join(__dirname,'..','www');
+const ctx={Math,console,navigator:{},document:{},window:{}};vm.createContext(ctx);
+for(const f of['data.js','rates.js','tiers.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
+vm.runInContext('this.X={TIERS,TIER_CFG,TIER_QUALITY,RAR,ELEM,ELS,SUMMON,rateCheck,rateTotal}',ctx);
+const {TIERS,TIER_CFG,TIER_QUALITY,RAR,ELEM,ELS,SUMMON,rateCheck,rateTotal}=ctx.X;
+let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FEHLER:',m)}};
+
+/* 1) Jede Stufe 1–14 hat Name und Farbe, jede Prestige-Stufe Palette, Schichten und Grenzen */
+for(let t=1;t<=14;t++){ok(RAR[t]&&RAR[t].n&&RAR[t].c,'RAR['+t+'] unvollständig');ok(!!TIER_CFG[t],'TIER_CFG['+t+'] fehlt')}
+for(let t=10;t<=14;t++){const c=TIER_CFG[t];ok(c.n===RAR[t].n,'Name Stufe '+t+' nicht aus einer Quelle');ok(c.pal&&c.pal.main&&c.pal.deep&&c.pal.acc&&c.pal.edge&&c.pal.glow,'Palette '+t);
+  ok(Array.isArray(c.layers)&&c.layers.length>0,'Schichten '+t);ok(c.lim&&typeof c.lim.motes==='number'&&c.lim.auraA>0&&c.lim.auraA<=.4,'Grenzen '+t+' (Aura ≤ 0,4 gegen Überstrahlen)');
+  ok(c.lim.motes<=6,'Funken ≤ 6 (Stufe '+t+')')}
+const expectNames=['Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'];
+for(let i=0;i<5;i++)ok(RAR[10+i].n===expectNames[i],'Name '+(10+i)+': '+RAR[10+i].n);
+console.log('1) Namen/Paletten/Grenzen geprüft');
+
+/* 2) Stufen 1–9 bleiben unberührt: keine Prestige-Schichten, Plan inaktiv */
+for(let t=1;t<=9;t++)for(const el of ELS)for(let q=0;q<3;q++){const p=TIERS.plan(t,el,q);ok(!p.active&&p.layers.length===0,'Stufe '+t+' darf keine Schichten haben')}
+console.log('2) Stufe 1–9 ohne Prestige-Schichten (alle Elemente, alle Grafikstufen)');
+
+/* 3) Grafikstufen: Hoch ⊇ Mittel ⊇ Sparsam, Sparsam nur Siegel, ohne Funken und Bewegung */
+for(let t=10;t<=14;t++)for(const el of ELS){const a=TIERS.plan(t,el,0),b=TIERS.plan(t,el,1),c=TIERS.plan(t,el,2);
+  ok(b.layers.every(l=>a.layers.includes(l))&&c.layers.every(l=>b.layers.includes(l)),'Schichten Hoch ⊇ Mittel ⊇ Sparsam '+t+el);
+  ok(c.layers.join()==='seal'&&c.motes===0&&c.pulse===0,'Sparsam nur Siegel '+t+el);ok(b.motes<=a.motes,'Mittel nie mehr Funken '+t+el)}
+console.log('3) Grafikstufen Hoch/Mittel/Sparsam gestaffelt');
+
+/* 4) Kontrast: für alle 11 Elemente × 5 Stufen eine Kontrastkante, Leuchten bei ähnlicher Farbe gedämpft */
+let low=0;for(let t=10;t<=14;t++)for(const el of ELS){const p=TIERS.plan(t,el,0);ok(p.con&&p.con.edgeCol&&p.con.edgeA>=.6&&p.con.glowMul>0,'Kontrast '+t+el);if(p.con.glowMul<1)low++}
+console.log('4) Kontrastkante für',ELS.length,'Elemente ×5 Stufen; gedämpft bei ähnlicher Farbe:',low,'Fälle');
+
+/* 5) Plan-Cache hat festes Limit und gibt gleiche Pläne wieder zurück */
+const p1=TIERS.plan(12,'glut',0),p2=TIERS.plan(12,'glut',0);ok(p1===p2,'Plan wird wiederverwendet');
+for(let i=0;i<5000;i++)TIERS.plan(10+i%5,ELS[i%ELS.length],i%3);ok(TIERS.size()<=200,'Plan-Cache über Limit: '+TIERS.size());
+console.log('5) Plan-Cache begrenzt: höchstens',TIERS.size(),'Einträge');
+
+/* 6) Beschwörungsraten */
+const rc=rateCheck();console.log('6) Raten: Summe',rateTotal(SUMMON.weights),'→',JSON.stringify(rc.warn));
+console.log(bad?'FEHLER: '+bad:'ALLES OK');process.exit(bad?1:0);

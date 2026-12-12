@@ -74,9 +74,11 @@ function updGems(){$('gemN').textContent=fmt(save.gems);$('goldN').textContent=f
 function bump(k,n){n=n||1;save.stat[k]=(save.stat[k]||0)+n;if(typeof misBump==='function')misBump(k,n)}
 function addXP(id,xp){const h=HEROES[id],o=save.owned[id],max=maxLv(h);let up=0;if(o.lv>=max)return 0;o.xp+=xp;
   while(o.lv<max&&o.xp>=need(h,o.lv)){o.xp-=need(h,o.lv);o.lv++;up++}if(o.lv>=max)o.xp=0;return up}
-function gainHero(h){save.dex[h.id]=1;const o=save.owned[h.id];
-  if(!o){save.owned[h.id]={lv:1,xp:0,aw:0,at:++save.n};if(save.team.length<5)save.team.push(h.id);return'NEU'}
-  if(o.aw<5){o.aw++;return'Erwacht +1'}if((o.kl||1)<10){o.kl=(o.kl||1)+1;return'Kunst +1'}addXP(h.id,need(h,o.lv));return'+EP'}
+/* tier (optional): gezogene Stufe. Über der Grundstufe des Helden kommt er gleich entwickelt (ev = Stufe − Grundstufe). */
+function gainHero(h,tier){save.dex[h.id]=1;const o=save.owned[h.id],ev=tier?Math.max(0,Math.min(maxEv(h),tier-h.r)):0;
+  if(!o){save.owned[h.id]={lv:1,xp:0,aw:0,at:++save.n};if(ev)save.owned[h.id].ev=ev;if(save.team.length<5)save.team.push(h.id);return'NEU'}
+  const up=ev>(o.ev||0);if(up)o.ev=ev;const pre=up?'Aufstieg · ':'';
+  if(o.aw<5){o.aw++;return pre+'Erwacht +1'}if((o.kl||1)<10){o.kl=(o.kl||1)+1;return pre+'Kunst +1'}addXP(h.id,need(h,o.lv));return pre+'+EP'}
 
 /* Ton */
 let ac=null;
@@ -263,9 +265,8 @@ const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>h.r===r&&!h.ex));
 const featured=()=>{const R=rng(weekNo()*31+7),p=a=>{const c=a.slice(),o=[];for(let i=0;i<3;i++)o.push(c.splice(Math.floor(R()*c.length),1)[0]);return o};return{f5:p(BYR[5]),f4:p(BYR[4])}};
 const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108}};
 const weekWeap=()=>WEAP[weekNo()%WEAP.length].k;
-function rollMyth(min){const x=Math.random()*100;let r=x<6?5:x<30?4:3;if(r<(min||3))r=Math.random()<.2?5:4;return r}
-function rollR(min){const x=Math.random()*100;let r=x<2?5:x<10?4:x<32?3:x<62?2:1;if(r<(min||1)){const y=Math.random()*32;r=y<2?5:y<10?4:3}return r}
-function rollHero(r){const b=save.banner;let pool=BYR[r];
+/* Würfeln und Garantie liegen in rates.js (SUMMON, pullTier). Hier nur: welcher Held zur Stufe gehört. */
+function rollHero(tier){const b=save.banner,r=Math.min(SUMMON.base,tier);let pool=BYR[r];
   if(b==='el')pool=pool.filter(h=>h.el===save.bel);
   if(b==='weap'){const k=weekWeap(),q=pool.filter(h=>h.w===k);if(q.length)pool=q}
   if(b==='rate'&&r>=4&&Math.random()<.5){const F=featured();pool=r===5?F.f5:F.f4}
@@ -280,24 +281,26 @@ function renderSummon(){const B=BANN[save.banner],F=featured();
   $('c1').textContent=B.c1;$('c10').textContent=B.c10;
   $('s1').disabled=save.gems<B.c1;$('s10').disabled=save.gems<B.c10;$('sFree').hidden=save.free===today()||save.banner==='myth';
   $('starN').textContent=save.star;
-  $('rates').innerHTML=(save.banner==='myth'?[5,4,3]:[5,4,3,2,1]).map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${save.banner==='myth'?[0,0,0,70,24,6][r]:RAR[r].rate} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
-  $('pity').textContent=`Garantie: Spätestens nach ${60-save.pity} weiteren Beschwörungen erhältst du sicher einen 5★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
+  $('rates').innerHTML=save.banner==='myth'?[5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r,SUMMON.myth).toFixed(0)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
+    :[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
+  $('pity').textContent=`Garantie: Spätestens nach ${SUMMON.pityAfter-save.pity} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
 $('bannerT').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){save.banner=b.dataset.b;store();renderSummon()}});
 $('bInfo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
   const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null;
 function summon(n,free){const B=BANN[save.banner],cost=free?0:n===10?B.c10:B.c1;if(save.gems<cost||gate)return;save.gems-=cost;if(free)save.free=today();updGems();
-  const res=[];for(let i=0;i<n;i++){let r=save.banner==='myth'?rollMyth(n===10&&i===n-1&&!res.some(x=>x.h.r>=4)?4:3):rollR(n===10&&i===n-1&&!res.some(x=>x.h.r>=3)?3:1);save.pity++;if(save.pity>=60)r=5;if(r===5)save.pity=0;
-    const h=rollHero(r);res.push({h,lab:gainHero(h)})}
+  const myth=save.banner==='myth',W=myth?SUMMON.myth:SUMMON.weights,tenMin=myth?SUMMON.ten.myth:SUMMON.ten.std,base=myth?3:1,res=[];
+  for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=tenMin)?tenMin:base;
+    const tier=pullTier(save,W,min),h=rollHero(tier);res.push({h,tier,lab:gainHero(h,tier)})}
   save.star+=n;bump('summons',n);store();
-  const best=Math.max(...res.map(x=>x.h.r));gate={t:0,best};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
+  const best=Math.max(...res.map(x=>x.tier)),pres=best>=10&&typeof TIERS!=='undefined';gate={t:0,best,pal:pres?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
   $('s1').disabled=$('s10').disabled=true;$('sFree').hidden=true;
   setTimeout(()=>{gate=null;altarFlash=1;
-    modal(`<h2>${best>=5?'Legendär!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
-      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.h.r}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.h.r].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
-        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.h.r)}</span><b>${esc(x.h.name)}</b><em>${rn(x.h.r)} · ${x.lab}</em></button>`).join('')}</div>
+    modal(`<h2>${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
+      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
+        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
-    SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>SFX.reveal(x.h.r),i*200+300));renderSummon()},best>=5?2600:1900);
+    SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()},best>=10?3400:best>=5?2600:1900);
 }
 $('s1').addEventListener('click',()=>summon(1));$('s10').addEventListener('click',()=>summon(10));$('sFree').addEventListener('click',()=>summon(1,true));
 $('shop').addEventListener('click',()=>openShop());
@@ -356,7 +359,7 @@ function mkFoe(d,i){const g=sd.g;
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
   const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');tone(70,1.4,'sawtooth',.05,45)}}
 function buildParty(){
-  $('party').innerHTML=heroes.map(h=>`<div class="card" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)} angreifen">
+  $('party').innerHTML=heroes.map(h=>`<div class="card${h.er>=10?' tp'+h.er:''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)} angreifen">
     <img src="${portraitURL(h)}" alt=""><span class="lv">Lv ${h.lv}</span><span class="sts"></span><span class="nm">${esc(h.name)}</span>
     <div class="bars"><div class="hp"><i></i></div><div class="gg"><i></i>${h.er>=5?'<b></b>':''}</div>${h.er>=6?'<div class="ug"><i></i></div>':''}</div><button class="art" type="button">KUNST</button></div>`).join('');
   heroes.forEach(h=>{const el=$('c-'+h.i);
@@ -828,13 +831,18 @@ function applyOrb(o){const h=o.h;if(h.dead)return;if(o.k==='bc')gain(h,3.2);else
 /* Altar und Detail-Bühne */
 const altar=$('altar'),actx=altar.getContext('2d');
 const GATEC=[null,'#b08a66','#b08a66','#dfe6f0','#ffd34a','rainbow'];
+/* Torfarbe je höchster Stufe: 1–5 wie bisher, 6–9 warm abgestuft, 10–14 aus der Prestige-Palette (tiers.js) */
+const GATE69={6:'#ff9a4a',7:'#ff7a5a',8:'#ff5a8a',9:'#e85aff'};
+/* hexA() in draw.js versteht nur #rrggbb: Regenbogenfarben deshalb als Hex ausgeben (Farbton in 24 Stufen, damit der hexA-Zwischenspeicher klein bleibt) */
+function hslHex(h,sa,l){h=((Math.round(h/15)*15)%360+360)%360;sa/=100;l/=100;const k=n=>(n+h/30)%12,a=sa*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))),x=v=>Math.round(v*255).toString(16).padStart(2,'0');return'#'+x(f(0))+x(f(8))+x(f(4))}
+function gateCol(b){if(b>=10&&typeof TIERS!=='undefined')return b===14?hslHex(time*90,70,88):TIERS.main(b);const g=b>=6?GATE69[b]:GATEC[b];return g==='rainbow'?hslHex(time*240,90,65):(g||'#ffd34a')}
 function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,0);altarFlash=Math.max(0,altarFlash-dt*.9);
   const g=c.createRadialGradient(W/2,H*.55,10,W/2,H*.55,W*.7);g.addColorStop(0,'#3a2a6e');g.addColorStop(1,'#0a0818');c.fillStyle=g;c.fillRect(0,0,W,H);
   c.save();if(gate&&gate.best>=5){c.translate((Math.random()-.5)*6,(Math.random()-.5)*6)}
   c.save();c.translate(W/2,H*.5);c.rotate(time*.2*(gate?4:1));c.strokeStyle='#e8c46a55';c.lineWidth=1.5;for(const r of[60,78,96]){c.beginPath();c.arc(0,0,r*H/260,0,7);c.stroke()}
   for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle='#e8c46a88';c.fillRect(-1.5,-96*H/260,3,8)}c.restore();
   const k=H/260,cx=W/2;
-  {const pc=gate?(GATEC[gate.best]==='rainbow'?`hsl(${(time*240)%360},90%,65%)`:GATEC[gate.best]):(typeof portalCol==='function'&&portalCol())||ELEM[ELS[Math.floor(time/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(time*1.7);
+  {const pc=gate?gateCol(gate.best):(typeof portalCol==='function'&&portalCol())||ELEM[ELS[Math.floor(time/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(time*1.7);
    // Nebel am Boden
    for(let i=0;i<3;i++){const x=cx+Math.sin(time*.4+i*2)*40*k,y=H*(.84+i*.02);c.fillStyle=hexA(pc,.1);ell(c,x,y,110*k,13*k)}
    // Energiewirbel im Bogen
@@ -851,14 +859,15 @@ function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,
    c.fillStyle=lg(c,0,py-ph*.78,0,py-ph*.62,['#ffe9a0','#9a6a18']);poly(c,[[cx-9*k,py-ph*.64],[cx,py-ph*.8],[cx+9*k,py-ph*.64],[cx,py-ph*.58]]);c.fill();c.fillStyle=pc;ell(c,cx,py-ph*.68,2.6*k,2.6*k);
    // aufsteigende Funken
    c.save();c.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const u=(time*.25+i*.0556)%1,x=cx+Math.sin(i*5.1+time)*pw*.9,y=py+ph*.5-u*ph*1.1;c.globalAlpha=Math.sin(u*3.14)*.9;c.fillStyle=i%3?pc:'#fff';c.fillRect(x,y,2*k,2*k)}c.restore()}
-  if(gate){gate.t+=dt;const gt=gate.t,col=GATEC[gate.best]==='rainbow'?`hsl(${(time*240)%360},90%,65%)`:GATEC[gate.best],op=Math.min(1,Math.max(0,(gt-.5)/.9));
+  if(gate){gate.t+=dt;const gt=gate.t,col=gateCol(gate.best),op=Math.min(1,Math.max(0,(gt-.5)/.9));
     const gw=70*k,gh=110*k,gy=H*.5;c.save();c.shadowColor=col;c.shadowBlur=30+op*40;c.fillStyle=col;c.globalAlpha=.25+op*.75;c.fillRect(cx-gw,gy-gh/2,gw*2,gh);c.restore();
     c.fillStyle='#fff';c.globalAlpha=op;c.fillRect(cx-gw*op*.9,gy-gh/2+4,gw*op*1.8,gh-8);c.globalAlpha=1;
     for(const sg of[-1,1]){c.save();c.translate(cx+sg*gw*(1+op*.9),gy);c.fillStyle=lg(c,-gw/2,0,gw/2,0,['#2a2040','#4a3a70','#2a2040']);c.fillRect(sg>0?0:-gw,-gh/2,gw,gh);
       c.strokeStyle=col;c.lineWidth=2;c.strokeRect(sg>0?0:-gw,-gh/2,gw,gh);c.restore()}
     poly(c,[[cx-gw-8,gy-gh/2],[cx,gy-gh/2-30*k],[cx+gw+8,gy-gh/2]]);F(c,lg(c,0,gy-gh/2-30*k,0,gy-gh/2,['#ffe9a0','#7a5410']),1.5);
     for(let i=0;i<16;i++){const a=time*2+i*.4,r=(60+gt*90)*k;star4(c,cx+Math.cos(a)*r,gy+Math.sin(a)*r*.6,3*k,col)}
-    if(gate.best>=5&&gt>1.4){c.globalAlpha=Math.min(.7,(gt-1.4));c.fillStyle=`hsl(${(time*300)%360},90%,70%)`;c.fillRect(0,0,W,H);c.globalAlpha=1}}
+    if(gate.pal)TFX.altarOverlay(c,W,H,gate,time);
+    else if(gate.best>=5&&gt>1.4){c.globalAlpha=Math.min(.7,(gt-1.4));c.fillStyle=`hsl(${(time*300)%360},90%,70%)`;c.fillRect(0,0,W,H);c.globalAlpha=1}}
   else{const cy=H*.5+Math.sin(time*1.5)*4*k,E=ELEM[ELS[Math.floor(time/2)%ELS.length]];
     c.fillStyle='#e8c46a';ell(c,cx,H*.9,74*k,11*k);c.fillStyle='#7a5410';ell(c,cx,H*.915,64*k,7*k);
     c.save();c.shadowColor=E.c;c.shadowBlur=30+altarFlash*60;

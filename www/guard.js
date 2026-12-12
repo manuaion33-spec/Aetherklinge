@@ -38,7 +38,7 @@ const guardInfo=()=>GUARD.info(),guardReport=()=>GUARD.report();
 for(const [name,get,mb,keep] of [
    ['Figuren',()=>SPR,20,6],['Heldenbilder',()=>HVAR,18,6],['Heldenebenen',()=>HLC,8,5],['Waffen',()=>WSPR,4,4],['Hintergrund',()=>BGC,10,1],['Pixel-Hintergrund',()=>PBC,10,1],
    ['Edelsteine',()=>GEMS,2,8],['Platten',()=>PLC,2,8],['Leuchten',()=>GLC,2,8],['Glanz',()=>GSP,3,8],['Porträts',()=>PCACHE,12,24],['Karten',()=>MAPC,8,2],
-   ['Karten-Gegner',()=>MFC,3,8],['Bilder',()=>PIM,8,6],['Ausrüstung',()=>ICACHE,2,12],['Gegnerbilder',()=>FCACHE,2,10]]){
+   ['Karten-Gegner',()=>MFC,3,8],['Bilder',()=>PIM,8,6],['Ausrüstung',()=>ICACHE,2,12],['Gegnerbilder',()=>FCACHE,2,10],['Prestige',()=>TSPR,3,6]]){
   try{GUARD.reg(name,get(),mb,keep)}catch(e){}}
 setInterval(()=>GUARD.trim(),1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)GUARD.trim(true)});
