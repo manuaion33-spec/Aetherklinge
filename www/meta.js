@@ -27,7 +27,7 @@ function updBadges(){const n=claimables();const b=document.querySelector('.nav [
   const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
 function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.dunEl||'glut'):el,wb=wbInfo(),ar=rankOf(save.arena.pts),ev=evInfo(),F=save.tower+1,rule=towerRule(F),cl=claimables();
-  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).length;
+  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>+i<NH).length,seenS=Object.keys(save.dex).length-seen;
   $('advTop').innerHTML=`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${owned} Helden · Stufe ${save.cleared}/${MAXST}</small></div>
     <div class="res"><span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span><span>✦ ${fmt(save.star)}</span><span>📖 ${save.books}</span></div>
     <div class="essrow">${ELS.map(e=>`<span title="${ESSN[e]}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}</div>`;
@@ -47,7 +47,7 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
     card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
     card('aEvent',ELEM[ev.h.el].c,`Event-Insel: ${esc(ev.h.epi)}`,`Noch ${ev.left} Tag${ev.left>1?'e':''} · ${ev.c}/10 Stufen · Belohnung: ${esc(ev.h.name)} (5★, nur hier)`,
       `<img class="evh" src="${portraitURL(fm(ev.h))}" alt=""><button class="btn sm" data-g="event" type="button">${ev.c>=10?'Erneut (Erwachen)':'Stufe '+(ev.c+1)}</button>`)+
-    card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${NH} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
+    card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${NH}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
     card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
@@ -81,7 +81,7 @@ function runWB(){if(dayCount('wb')>=3)return;const w=wbInfo(),L=Math.max(15,save
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
 function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);
-  const pool=HEROES.filter(h=>!h.ex&&h.r>=rMin&&h.r<=rMax),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]);
+  const pool=HEROES.filter(h=>!h.ex&&!h.cat&&h.r>=rMin&&h.r<=rMax),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]);
   const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
   const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
   return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map(h=>({id:h.id,ev:Math.min(ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
@@ -235,16 +235,16 @@ function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.queryS
   if(!('IntersectionObserver' in window)){imgs.forEach(load);return}
   const io=root._io||(root._io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);load(e.target)}},{root:viewport?null:root,rootMargin:'160px'}));
   imgs.forEach(im=>io.observe(im))}
-function openDex(){const list=HEROES.filter(h=>dexF==='alle'||h.el===dexF);
-  modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).length}/${NH} entdeckt. Unbekannte Helden erscheinen als Schatten.</p>
-    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':ELEM[e].n}</button>`).join('')}</div>
+function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
+  modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).filter(i=>+i<NH).length}/${NH} entdeckt${dexF==='sonder'?` · Sonder ${Object.keys(save.dex).filter(i=>+i>=NH).length}/${SND.list().length}`:''}. Unbekannte Helden erscheinen als Schatten.</p>
+    <div class="chips">${['alle',...ELS,'sonder'].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
     <div class="grid dgrid"></div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
   /* 866 Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
   fillChunked($('sheet').querySelector('.dgrid'),list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}))}
 function showDex(h,fromDex){const top=formOf(h,maxEv(h));
-  modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
+  modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${SND.isSonder(h)?'Sonder · '+SND.archName(h):ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
     <div class="evo2"><img src="${portraitURL(h,true)}" alt="Grundform"><span>➜</span><img src="${portraitURL(top,true)}" alt="Höchste Form"></div>
     <ul><li><span>Kunst: ${esc(h.art.n)}</span><span class="mut">${artDesc(h)}</span></li><li><span>Anführer</span><span class="mut">${leadDesc(h)}</span></li>
       <li><span>Seelenband: ${soulOf(h).n}</span><span class="mut">${soulOf(h).d}</span></li><li><span>Grundwerte</span><span class="mut">HP ${h.hp} · ANG ${h.atk} · VER ${h.def}</span></li></ul>

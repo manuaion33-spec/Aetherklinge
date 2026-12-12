@@ -30,22 +30,25 @@ function setPill(h){
 function setLine(it){return it?`Set: ${SETS[setOf(it)].n}`:''}
 
 /* ───────── Sammlungs-Suche ───────── */
-const HQ3={q:'',r:'0',w:'0'};
+const HQ3={q:'',r:'0',w:'0',c:'alle'};
 function heroQ(h){
   if(HQ3.q){const t=(h.name+' '+(h.epi||'')).toLowerCase();if(!t.includes(HQ3.q))return false}
   const er=effR(h);if(HQ3.r==='6'?er<6:HQ3.r!=='0'&&er!==+HQ3.r)return false;
-  if(HQ3.w!=='0'&&h.w!==HQ3.w)return false;return true}
+  if(HQ3.w!=='0'&&h.w!==HQ3.w)return false;
+  if(HQ3.c!=='alle'&&!SND.matches(h,HQ3.c))return false;return true}
 function initSearch(){
   const chips=document.getElementById('chips');if(!chips||document.getElementById('hq'))return;
   const d=document.createElement('div');d.className='hsearch';
   d.innerHTML=`<input id="hq" type="search" placeholder="Held suchen …" aria-label="Held suchen" autocomplete="off">
     <select id="hqR" aria-label="Seltenheit"><option value="0">Alle ★</option><option value="1">1 ★</option><option value="2">2 ★</option><option value="3">3 ★</option><option value="4">4 ★</option><option value="5">5 ★</option><option value="6">6 ★ und mehr</option></select>
     <select id="hqW" aria-label="Waffe"><option value="0">Alle Waffen</option>${Object.keys(WK).map(k=>`<option value="${k}">${WK[k].n}</option>`).join('')}</select>
+    <select id="hqC" aria-label="Kategorie"><option value="alle">Alle Kategorien</option><option value="standard">Standard</option><option value="sonder">Sonder (alle)</option>${SND.ARCHK.map(k=>`<option value="${k}">Sonder: ${SND.ARCH[k].n}</option>`).join('')}</select>
     <button id="hqWheel" type="button" class="fbtn sm">Elementrad</button>`;
   chips.parentNode.insertBefore(d,chips);
   let tm=0;document.getElementById('hq').addEventListener('input',e=>{HQ3.q=e.target.value.trim().toLowerCase();clearTimeout(tm);tm=setTimeout(()=>renderTeam(),140)});
   document.getElementById('hqR').addEventListener('change',e=>{HQ3.r=e.target.value;renderTeam()});
   document.getElementById('hqW').addEventListener('change',e=>{HQ3.w=e.target.value;renderTeam()});
+  document.getElementById('hqC').addEventListener('change',e=>{HQ3.c=e.target.value;renderTeam()});
   document.getElementById('hqWheel').addEventListener('click',openWheel)}
 
 /* ───────── Elementrad ───────── */

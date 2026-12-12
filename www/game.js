@@ -9,7 +9,7 @@ function starters(){const want={glut:'aoe',flut:'heal',hain:'guard',sturm:'multi
   return Object.entries(want).map(([el,t])=>(HEROES.find(h=>h.el===el&&h.r===3&&h.art.t===t)||HEROES.find(h=>h.el===el&&h.r===3)).id)}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
-  opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut',bag:{},tals:[],tu:0});
+  opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut',bag:{},tals:[],tu:0,stk:0,spity:0,sgift:0});
 function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i});return{...DEF(),owned,team:st.slice()}}
 const BKEY=SKEY+'-bak';
 const validSave=s=>s&&typeof s==='object'&&s.owned&&typeof s.owned==='object'&&Object.keys(s.owned).length&&Array.isArray(s.team);
@@ -32,7 +32,7 @@ for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!
   if(o.ev!=null)o.ev=Math.max(0,Math.min(14,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
 if(!Array.isArray(save.team))save.team=[];
 if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
-for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
+for(const k of['gems','gold','star','books','dust','cleared','stk','spity'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;save.stk=Math.min(9999,Math.floor(save.stk));
 save.cleared=Math.min(save.cleared,MAXST);
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
@@ -177,12 +177,12 @@ let filt='alle',sortBy='r';
 const tileImg=h=>{const f=fm(h);return portraitCached(f)?`<img src="${portraitURL(f)}" alt="">`:`<img src="${PXL}" data-p="${h.id}" data-e="${evOf(h.id)}" alt="">`};
 const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),er=effR(h);
   return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}">${tileImg(h)}<span class="lv">Lv ${o.lv}</span>
-    ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
+    ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}${SND.isSonder(h)?'<span class="sb" title="'+esc(SND.archName(h))+'">S</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
   renderFormation();
   const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
   $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
-  const ids=Object.keys(save.owned).map(Number);$('colN').textContent=`${ids.length}/${NH}`;
+  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${NH}`+(so?` · Sonder ${so}/${SND.list().length}`:'')}
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
   const so={r:(a,b)=>effR(b)-effR(a)||save.owned[b.id].lv-save.owned[a.id].lv,lv:(a,b)=>save.owned[b.id].lv-save.owned[a.id].lv||effR(b)-effR(a),
@@ -208,7 +208,7 @@ function renderDetail(){
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
   const tl=(k,v,b,cls)=>`<div class="st ${cls||''}"><span class="kr">${k}${b?`<b>+${fmt(b)}</b>`:''}</span><span class="v">${v}</span></div>`;
-  $('dStats').innerHTML=tl('Typ',ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
+  $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
     tl('HP',fmt(s.hp),s.bhp)+tl('Ang',fmt(s.atk),s.batk)+tl('Ver',fmt(s.def),s.bdef)+tl('Krit',Math.round(s.crit*100)+' %');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
   const eqp=i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):'Ausrüstung '+(i+1)}</small></span></button>`};
@@ -263,37 +263,52 @@ $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
   store();SFX.tap();renderDetail()});
 
 /* Beschwörung */
-const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>h.r===r&&!h.ex));
+const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>h.r===r&&!h.ex&&!h.cat));   /* Standard-Pools ohne Event- und Sonder-Helden */
 const featured=()=>{const R=rng(weekNo()*31+7),p=a=>{const c=a.slice(),o=[];for(let i=0;i<3;i++)o.push(c.splice(Math.floor(R()*c.length),1)[0]);return o};return{f5:p(BYR[5]),f4:p(BYR[4])}};
-const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108}};
-const weekWeap=()=>WEAP[weekNo()%WEAP.length].k;
+const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108},
+  sonder:{n:'Sonder',t:'Sonderportal',c1:SND.cfg.c1,c10:SND.cfg.c10,cur:'stk'}};   /* cur:'stk' = bezahlt mit Sonder-Tickets statt Juwelen */
+const WSTD=WEAP.filter(w=>!w.sonder);   /* das Waffenportal wechselt nur durch Standard-Waffen, Sonder-Waffen haben ein eigenes Portal */
+const weekWeap=()=>WSTD[weekNo()%WSTD.length].k;
 /* Würfeln und Garantie liegen in rates.js (SUMMON, pullTier). Hier nur: welcher Held zur Stufe gehört. */
 function rollHero(tier){const b=save.banner,r=Math.min(SUMMON.base,tier);let pool=BYR[r];
   if(b==='el')pool=pool.filter(h=>h.el===save.bel);
   if(b==='weap'){const k=weekWeap(),q=pool.filter(h=>h.w===k);if(q.length)pool=q}
   if(b==='rate'&&r>=4&&Math.random()<.5){const F=featured();pool=r===5?F.f5:F.f4}
   return pool[Math.floor(Math.random()*pool.length)]}
-function renderSummon(){const B=BANN[save.banner],F=featured();
+function sonderInfo(){const n=SND.stock(save),ex=SND.cfg.exch;
+  return`<p class="mut small c">Sonder-Kategorie: ungewöhnliche Waffen und sechs neue Helden-Archetypen (3★ bis 5★, höhere Stufen als Entwicklung). Bezahlt wird mit <b>Sonder-Tickets</b>, nicht mit Juwelen.</p>
+    <div class="tixbar"><span class="tixn"><i class="tix"></i><b id="tixN">${n}</b> Sonder-Tickets</span><button type="button" class="btn sm alt" data-x="1" ${save.gems<ex?'disabled':''}>1 Ticket · ${ex} <i class="gem"></i></button><button type="button" class="btn sm alt" data-x="5" ${save.gems<ex*5?'disabled':''}>5 Tickets · ${ex*5} <i class="gem"></i></button></div>
+    <div class="archs">${SND.ARCHK.map(k=>{const a=SND.ARCH[k];return`<span title="${a.tag}"><b>${a.n}</b><small>${WK[a.w].n}</small></span>`}).join('')}</div>
+    ${SND.owned(save)?`<p class="mut small c">Gesammelt: ${SND.owned(save)}/${SND.list().length} Sonder-Helden</p>`:''}`}
+let sGiftNote=0;
+function renderSummon(){if(save.banner==='sonder'&&!save.sgift){sGiftNote=SND.gift(save);store()}   /* einmaliges Willkommensgeschenk: Tickets */
+  const B=BANN[save.banner],F=featured(),stk=B.cur==='stk',have=stk?SND.stock(save):save.gems;if(save.banner!=='sonder')sGiftNote=0;
   $('bannerT').innerHTML=Object.entries(BANN).map(([k,v])=>`<button type="button" data-b="${k}" class="${save.banner===k?'on':''}">${v.n}</button>`).join('');
-  $('bInfo').innerHTML=save.banner==='weap'?`<p class="mut small c">Diese Woche nur Helden mit der Waffe <b>${WK[weekWeap()].n}</b>. Die Waffe wechselt jede Woche.</p>`
+  $('bInfo').innerHTML=stk?sonderInfo()+(sGiftNote?`<p class="c small gift">Willkommensgeschenk: +${sGiftNote} Sonder-Tickets</p>`:''):save.banner==='weap'?`<p class="mut small c">Diese Woche nur Helden mit der Waffe <b>${WK[weekWeap()].n}</b>. Die Waffe wechselt jede Woche.</p>`
     :save.banner==='myth'?`<p class="mut small c">Mindestens 3★ · 6 % auf 5★ und 24 % auf 4★ · bei 10× mindestens ein 4★-Held. Keine Gratis-Beschwörung.</p>`
     :save.banner==='rate'?`<p class="mut small c">Diese Woche mit halber Chance bei 4★ und 5★:</p><div class="feat">${[...F.f5,...F.f4].map(h=>`<button type="button" data-h="${h.id}" style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</button>`).join('')}</div>`
     :save.banner==='el'?`<p class="mut small c">Nur Helden dieses Elements, dafür etwas teurer:</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-e="${e}" class="${save.bel===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}</button>`).join('')}</div>`
-    :`<p class="mut small c">Alle ${HEROES.filter(h=>!h.ex).length} Helden. Doppelte Helden erwachen, danach steigt ihre Kunst-Stufe.</p>`;
+    :`<p class="mut small c">Alle ${HEROES.filter(h=>!h.ex&&!h.cat).length} Helden. Doppelte Helden erwachen, danach steigt ihre Kunst-Stufe.</p>`;
   $('c1').textContent=B.c1;$('c10').textContent=B.c10;
-  $('s1').disabled=save.gems<B.c1;$('s10').disabled=save.gems<B.c10;$('sFree').hidden=save.free===today()||save.banner==='myth';
+  for(const i of document.querySelectorAll('#s1 .cost i,#s10 .cost i'))i.className=stk?'tix':'gem';
+  $('s1').disabled=have<B.c1;$('s10').disabled=have<B.c10;$('sFree').hidden=save.free===today()||save.banner==='myth'||stk;
   $('starN').textContent=save.star;
-  $('rates').innerHTML=save.banner==='myth'?[5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r,SUMMON.myth).toFixed(0)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
+  $('rates').innerHTML=stk?[10,9,8,7,6,5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${SND.pct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
+    :save.banner==='myth'?[5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r,SUMMON.myth).toFixed(0)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
     :[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
-  $('pity').textContent=`Garantie: Spätestens nach ${SUMMON.pityAfter-save.pity} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
+  $('pity').textContent=stk?`Garantie: Spätestens nach ${Math.max(0,SND.cfg.pityAfter-(save.spity|0))} weiteren Sonder-Beschwörungen erhältst du sicher mindestens einen ${SND.cfg.pityMin}★-Helden. Bei 10× ist mindestens ein ${SND.cfg.tenMin}★-Held garantiert.`:`Garantie: Spätestens nach ${SUMMON.pityAfter-save.pity} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
 $('bannerT').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){save.banner=b.dataset.b;store();renderSummon()}});
-$('bInfo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
+$('bInfo').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){if(SND.exchange(save,+x.dataset.x)){store();updGems();SFX.coin();renderSummon()}return}
+  const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
   const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null;
-function summon(n,free){const B=BANN[save.banner],cost=free?0:n===10?B.c10:B.c1;if(save.gems<cost||gate)return;save.gems-=cost;if(free)save.free=today();updGems();
-  const myth=save.banner==='myth',W=myth?SUMMON.myth:SUMMON.weights,tenMin=myth?SUMMON.ten.myth:SUMMON.ten.std,base=myth?3:1,res=[];
-  for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=tenMin)?tenMin:base;
-    const tier=pullTier(save,W,min),h=rollHero(tier);res.push({h,tier,lab:gainHero(h,tier)})}
+function summon(n,free){const B=BANN[save.banner];if(gate)return;let res=[];
+  if(B.cur==='stk'){const r=SND.pull(save,n);if(!r){renderSummon();return}   /* prüft den Ticket-Bestand, zieht ab, würfelt mit eigener Garantie */
+    for(const x of r)res.push({h:x.h,tier:x.tier,lab:gainHero(x.h,x.tier)});updGems()}
+  else{const cost=free?0:n===10?B.c10:B.c1;if(save.gems<cost)return;save.gems-=cost;if(free)save.free=today();updGems();
+    const myth=save.banner==='myth',W=myth?SUMMON.myth:SUMMON.weights,tenMin=myth?SUMMON.ten.myth:SUMMON.ten.std,base=myth?3:1;
+    for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=tenMin)?tenMin:base;
+      const tier=pullTier(save,W,min),h=rollHero(tier);res.push({h,tier,lab:gainHero(h,tier)})}}
   save.star+=n;bump('summons',n);store();
   const best=Math.max(...res.map(x=>x.tier)),pres=best>=10&&typeof TIERS!=='undefined';gate={t:0,best,pal:pres?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
   $('s1').disabled=$('s10').disabled=true;$('sFree').hidden=true;
@@ -326,7 +341,7 @@ function arcTo(h,tx,ty,ms,jh){const x0=h.ox,y0=h.oy,q={k:0};return tween(q,{k:1}
 function camPunch(x,y,z,hold){cam.tz=z;cam.tx=x;cam.ty=y;cam.hold=hold/spd()}
 function vib(ms){try{if(save.opt.vib!==false&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 const PQ=()=>[1,.7,.4][save.opt.q|0];
-const RANGED={bogen:1,armbrust:1,stab:1,buch:1,chakram:1,faecher:1,buechse:1,harfe:1,laterne:1};
+const RANGED={orgel:1,angel:1,glocke:1,bogen:1,armbrust:1,stab:1,buch:1,chakram:1,faecher:1,buechse:1,harfe:1,laterne:1};
 const alive=a=>a.filter(x=>!x.dead);
 const scale=()=>Math.min(FW/350,FH/430);
 const HK=.56,FK=.72;// Größe der Figuren im Kampf (Helden / Gegner)
@@ -373,7 +388,7 @@ function buildParty(){
     el.querySelector('.art').addEventListener('click',e=>{if(el._sw){el._sw=0;e.stopPropagation();return}heroAct(h,bestMode(h,1))})});
 }
 const bestMode=(h,min)=>h.er>=6&&h.ug>=100?2:h.er>=5&&h.gauge>=200?3:h.gauge>=100?1:(min||0);
-const TEMPO={dolche:0,katana:40,bogen:50,schwert:90,stab:100,speer:110,armbrust:120,buch:120,sense:150,schild:170,axt:190,grossschwert:230,hammer:270,kette:160,chakram:90,peitsche:70,faecher:60,klauen:30,harfe:120,laterne:140,buechse:100,glefe:200,zwillinge:20};
+const TEMPO={dolche:0,katana:40,bogen:50,schwert:90,stab:100,speer:110,armbrust:120,buch:120,sense:150,schild:170,axt:190,grossschwert:230,hammer:270,kette:160,chakram:90,peitsche:70,faecher:60,klauen:30,harfe:120,laterne:140,buechse:100,glefe:200,zwillinge:20,anker:260,schirm:170,orgel:130,angel:60,glocke:150,schluessel:110};
 const TEMPN=w=>{const t=TEMPO[w]||0;return t<=50?'sehr schnell':t<=120?'schnell':t<=190?'mittel':'langsam'};
 function heroGuard(h){if(phase!=='player'||h.dead||h.acted)return;h.acted=true;h.guard=1;SFX.guard();const q=heroPos(h);float(q.x,q.y-88*q.s,'Abwehr!','#9ad8ff',16);burst(q.x+18*q.s,q.y-34*q.s,'#9ad8ff',10,90);tone(700,.09,'triangle',.03,900);vib(12);bump('guard');syncCards();after()
 }
@@ -470,7 +485,12 @@ function artFx(h,T){const E=ELEM[h.el],hp=heroPos(h),al=alive(foes),tp=T?foePos(
   else if(W==='peitsche')for(let i=0;i<4;i++)fx.push({k:'lash',col,t:-i*.09,d:.35,big,y:fc.y-60*fc.s+i*22*fc.s,s:fc.s});
   else if(W==='faecher')fx.push({k:'gale',col,t:0,d:.9,big,y:fc.y-30*fc.s});
   else if(W==='glefe')fx.push({k:'sickle',col,t:0,d:.6,big,x:fc.x,y:fc.y-40*fc.s});
-  else if(W==='harfe')fx.push({k:'runes',col,t:0,d:1,big});
+  else if(W==='harfe'||W==='orgel')fx.push({k:'runes',col,t:0,d:1,big});
+  else if(W==='anker'){fx.push({k:'quake',col,t:0,d:.8,big,y:fc.y+6});shake=14}
+  else if(W==='schirm')fx.push({k:'dome',col,t:0,d:1,big});
+  else if(W==='glocke')fx.push({k:'circle',col,t:0,d:1,big});
+  else if(W==='angel')fx.push({k:'chain',col,t:0,d:.7,big,x:fc.x,y:fc.y-30*fc.s});
+  else if(W==='schluessel')for(let i=0;i<3;i++){const f=al[i%al.length];if(f){const p=foePos(f);fx.push({k:'x',x:p.x+(Math.random()-.5)*16,y:p.y-30*p.s,col,t:-i*.09,d:.32,big})}}
   else if(W==='laterne')fx.push({k:'dome',col,t:0,d:1,big});
   else if(W==='buechse')fx.push({k:'rain',col,t:0,d:.7,big,xs:al.map(f=>foePos(f).x),ys:al.map(f=>foePos(f).y-20)});
   else if(W==='klauen'||W==='zwillinge')for(let i=0;i<(W==='klauen'?6:5);i++){const f=al[i%al.length];if(f){const p=foePos(f);fx.push({k:'x',x:p.x+(Math.random()-.5)*20,y:p.y-30*p.s,col,t:-i*.07,d:.3,big})}}
@@ -499,7 +519,7 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
     if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,(s.k+bk)*p,{st,nofx:s.nofx});if(s.gap)await wait(s.gap)}}
     else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,(s.k+bk)*p,{st});if(s.shake)shake=s.shake;await wait(s.gap||0)}}
     else{const t=ABIL.targets(s,x)[0];if(t)hitFoe(h,t,(s.k+bk)*p,{st});else if(x.t)hitFoe(h,x.t,(s.k+bk)*p,{st})}}
-  else if(op==='status'){for(const u of ABIL.targets(s,x)){addSt(u,s.k,s.n);if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
+  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;for(const u of ABIL.targets(s,x)){addSt(u,sk,s.n);if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes;SFX.heal();
     for(const u of tl){if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*s.revive.hp);u.acted=true}

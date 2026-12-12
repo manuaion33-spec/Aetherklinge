@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, tiers, draw, elem3, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, tiers, draw, elem3, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -60,6 +60,20 @@ Anführer und aktive Künste nutzen **einen** Kern: `abilities.js` (`ABIL`, rein
 - **Echtzeit:** `ABIL.clock/advance/rtState/rtTick/canCast/cast/autoPick` sind der geprüfte, bildraten-unabhängige Takt (fester Schritt 1/30 s, Pause, Obergrenze für große dt). Das Spiel selbst bleibt rundenbasiert; der Takt ist die Grundlage für einen späteren Echtzeitmodus.
 - **Tests:** `tests/faehigkeiten.js <www>` (ohne Browser), `tests/kampf-aequivalenz.js` (gleicher Kampf, gleicher Seed, alter gegen neuer Stand muss identisch enden).
 
+## 10. Sonder-Kategorie (ab Patch 0.5)
+Ungewöhnliche Waffen und neue Helden-Archetypen sind eine **eigene Kategorie** (`h.cat==='sonder'`, `h.arch`), die getrennt beschworen wird.
+- **Daten und Regeln nur in `sonder.js`** (`SND`, ohne DOM, ohne Zeichnen): 6 Waffen (`SND.WEAPONS`, hängen sich in `WEAP`/`WK`/`WNEW['5.0']` ein, `sonder:1`), 6 Archetypen (`SND.ARCH`), 198 Helden (ids ab 866, eigener Zufallsstrom `rng(505050)`, die ids 0–865 bleiben unverändert),
+  Tickets (`stk`), Kosten, Tausch (`exchange`), Willkommensgeschenk (`gift`), Raten (`SND.weights`, ganze Zahlen, Summe 1.000.000), eigene Garantie (`spity`), `pull(s,n,rnd)` (prüft Bestand, zieht ab, würfelt; `null` bei fehlenden Mitteln).
+  Alle Zahlen stehen in `SND.cfg` und `SND.weights`, nirgends sonst.
+- **Aufnehmen ins Inventar und Speichern macht das Spiel** (`summon()` in `game.js` ruft `gainHero`, danach `store`). `sonder.js` verändert nie `owned`.
+- **Die Standard-Beschwörung bleibt unberührt:** `BYR` (Pools), Wochenwaffe (`WSTD`), Arena, Seelenbund (`bondOf`) und das Standard-Lexikon schließen Sonder-Helden über `h.cat` aus. `NH` (866) ist die Zahl der Standard-Helden, nicht `HEROES.length`.
+  Wer eine neue Liste über `HEROES` baut, muss entscheiden, ob Sonder-Helden dazugehören (`SND.matches(h,'standard'|'sonder'|archetyp)`).
+- **Fähigkeiten der Archetypen sind Bausteine** in `ABIL.ARCH` (`abilities.js`), keine Sonderfälle in `game.js`. Neuer Archetyp = Eintrag in `SND.ARCH` + Eintrag in `ABIL.ARCH`. `k:'@el'` bei `status` heißt „Status des eigenen Elements“. Bedingung `foeAnySt` = das Ziel hat irgendeinen Status.
+- **Zeichnen der Waffen nur in `sonderfx.js`** (`EX.weapon.*`). Wichtig: `glow` ist auch eine globale Funktion; beim Entpacken von `X` den Wert als `gl=X.glow` nehmen, sonst wird die Funktion verdeckt.
+- **Anzeige:** Sonderportal = sechster Reiter in `BANN` (`cur:'stk'`, Ticket-Symbol statt Juwel), Ticket-Leiste und Archetyp-Chips in `sonderInfo()`, Kategorie-Filter `#hqC`, „S“-Kennzeichen auf Kacheln, Lexikon-Chip „Sonder“. Keine Berechnung im Bildschirm-Loop.
+- **Prüfung:** `tests/sonder.js <www>` (ohne Browser: Kategorie, Waffen, Bausteine, Tickets, Tausch, Pools, Garantie, Spielstand), dazu `tests/faehigkeiten.js`.
+- **Balance:** Sonder-Helden nutzen dieselbe Werteformel wie Standard-Helden nach Rolle und Stufe. Wirkung und Zahlen der Archetyp-Bausteine nur in eigenen Balance-Patches ändern.
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

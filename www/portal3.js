@@ -1,15 +1,16 @@
 /* Beschwörungsportale: Auf dem Portalbild stehen die stärksten Helden, die man dort bekommen kann.
    Wischen oder die Pfeile wechseln das Portal, ein Tipp auf einen Helden öffnet seine Seite. */
 let SHOW=[],SHOWKEY='',SHOWHIT=[],portalSwitch=0;
-const PORD=['std','rate','el','weap','myth'];
+const PORD=['std','rate','el','weap','myth','sonder'];
 const heroPow=h=>h.hp*.1+h.atk*2+h.def*1.5;
 function portalCol(){
   const b=save.banner;
-  return b==='rate'?'#ffd34a':b==='el'?ELEM[save.bel].c:b==='weap'?'#ff8f4a':b==='myth'?hueHex((Math.floor(time*10)*6)%360):null}
+  return b==='rate'?'#ffd34a':b==='el'?ELEM[save.bel].c:b==='weap'?'#ff8f4a':b==='myth'?hueHex((Math.floor(time*10)*6)%360):b==='sonder'?'#58e0d0':null}
 function hueHex(h){const f=n=>{const k=(n+h/30)%12,a=.85*Math.min(.62,1-.62);const v=.62-a*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return Math.round(v*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
 function pickShow(){
   const b=save.banner;let pool;
   if(b==='rate')return featured().f5.slice(0,3);
+  if(b==='sonder'){const o=[],seen=new Set();for(const h of SND.list().filter(h=>h.r===5).sort((a,c)=>heroPow(c)-heroPow(a))){if(seen.has(h.arch))continue;seen.add(h.arch);o.push(h);if(o.length===3)break}return o}
   if(b==='el')pool=BYR[5].filter(h=>h.el===save.bel);
   else if(b==='weap'){const k=weekWeap();pool=BYR[5].filter(h=>h.w===k)}
   else pool=BYR[5];
@@ -48,7 +49,7 @@ drawAltar=function(dt){
   /* Pfeile und Punkte */
   for(const sg of[-1,1]){const ax=sg<0?18:W-18,ay=H*.5;c.fillStyle='rgba(8,6,20,.55)';c.beginPath();c.arc(ax,ay,15,0,7);c.fill();c.strokeStyle='#e8c46a';c.lineWidth=1.5;c.stroke();
     c.fillStyle='#ffe9a8';c.font='800 20px Nunito, sans-serif';c.fillText(sg<0?'‹':'›',ax,ay-1)}
-  const idx=PORD.indexOf(save.banner);for(let i=0;i<PORD.length;i++){c.fillStyle=i===idx?'#ffe9a8':'rgba(255,255,255,.3)';c.beginPath();c.arc(W/2+(i-2)*12,38,i===idx?3.4:2.6,0,7);c.fill()}
+  const idx=PORD.indexOf(save.banner);for(let i=0;i<PORD.length;i++){c.fillStyle=i===idx?'#ffe9a8':'rgba(255,255,255,.3)';c.beginPath();c.arc(W/2+(i-(PORD.length-1)/2)*12,38,i===idx?3.4:2.6,0,7);c.fill()}
   c.restore()};
 /* Bedienung: Wischen, Pfeile, Heldenfläche */
 {const el=document.getElementById('altar');let sx=0,sy=0,st=0;

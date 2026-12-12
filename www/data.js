@@ -172,7 +172,7 @@ const soulOf=h=>SOULS[(h.id*7+3)%SOULS.length];
 
 /* Bindungen: je zwei Helden gehören zusammen */
 const BONDN=['Geschwister','Rivalen','Waffengefährten','Seelenverwandte'];
-const bondOf=h=>{if(h.id>=360&&h.id<366)return null;const base=h.id>=366?366:0,o=h.id-base,p=base+(o^1);return p>=0&&(base?p<HEROES.length:p<360)?{p,n:BONDN[(o>>1)%4]}:null};
+const bondOf=h=>{if(h.cat||(h.id>=360&&h.id<366))return null;const base=h.id>=366?366:0,o=h.id-base,p=base+(o^1);return p>=0&&(base?p<HEROES.length:p<360)?{p,n:BONDN[(o>>1)%4]}:null};
 
 /* Ultra-Kunst ab 6★ */
 const ULTN={glut:'Weltenbrand',flut:'Sintflut der Ewigkeit',hain:'Urwald-Erwachen',sturm:'Zorn des Himmels',licht:'Sonnengericht',schatten:'Ewige Finsternis',frost:'Ewiger Winter',erde:'Weltenbeben',zeit:'Stillstand der Zeit',aether:'Sternenfall',seuche:'Große Seuche'};

@@ -43,16 +43,20 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
     /* waffenabhängige Treffer */
     hitW(w,crit){const t=now();if(t-lastHit<35)return;lastHit=t;const v=crit?1.5:1;
       if(w==='schwert'||w==='grossschwert'||w==='katana'||w==='sense'||w==='dolche'){noise(.14,.07*v,'bandpass',w==='dolche'?4200:2600,900,0,1.2);tone(w==='grossschwert'?150:200,.1,'square',.035*v,80)}
-      else if(w==='axt'||w==='hammer'){tone(110,.2,'sine',.14*v,45);noise(.16,.08*v,'lowpass',1600,200)}
+      else if(w==='axt'||w==='hammer'||w==='anker'){tone(110,.2,'sine',.14*v,45);noise(.16,.08*v,'lowpass',1600,200)}
       else if(w==='speer'){noise(.1,.06*v,'highpass',2500,6000);tone(240,.1,'triangle',.05*v,100)}
       else if(w==='bogen'||w==='armbrust'){tone(900,.06,'triangle',.04*v,300);noise(.08,.05*v,'bandpass',2000,800)}
-      else if(w==='schild'){tone(160,.18,'square',.07*v,70);noise(.1,.06*v,'bandpass',900,500)}
+      else if(w==='schild'||w==='schirm'){tone(160,.18,'square',.07*v,70);noise(.1,.06*v,'bandpass',900,500)}
       else if(w==='buch'||w==='stab'){tone(700,.2,'sine',.04*v,1400);tone(1050,.18,'triangle',.03*v,500,.04);noise(.12,.03*v,'highpass',3500,6000)}
       else if(w==='kette'){tone(900,.12,'sawtooth',.03*v,300);noise(.12,.07*v,'bandpass',3200,1200);tone(200,.14,'triangle',.07*v,70,.05)}
       else if(w==='chakram'){tone(1400,.16,'sine',.045*v,2400);tone(1800,.12,'triangle',.03*v,900,.03);noise(.09,.06*v,'highpass',4500,8000)}
       else if(w==='peitsche'){noise(.05,.16*v,'highpass',3500,9000,.04,1,.002);tone(500,.1,'sawtooth',.04*v,120)}
       else if(w==='faecher'){noise(.2,.07*v,'bandpass',1500,3500,0,1.5);tone(600,.15,'sine',.03*v,1100)}
       else if(w==='klauen'||w==='zwillinge'){noise(.1,.07*v,'bandpass',w==='klauen'?3800:3000,1200,0,1.2);tone(w==='klauen'?260:320,.07,'sawtooth',.03*v,120)}
+      else if(w==='glocke'){tone(660,.5,'sine',.07*v,640);tone(1320,.4,'triangle',.035*v,1300,.02);tone(1980,.3,'sine',.02*v,1960,.05);noise(.04,.05*v,'highpass',4000,9000)}
+      else if(w==='orgel'){tone(330,.28,'square',.025*v,330);tone(495,.26,'square',.02*v,495,.03);tone(660,.24,'triangle',.025*v,660,.06)}
+      else if(w==='angel'){noise(.06,.1*v,'highpass',3000,8000,.02,1,.002);tone(700,.14,'sine',.04*v,240);tone(1100,.08,'triangle',.025*v,400,.05)}
+      else if(w==='schluessel'){tone(1250,.12,'triangle',.05*v,800);tone(180,.1,'square',.045*v,70,.03);noise(.06,.06*v,'bandpass',3000,1200)}
       else if(w==='harfe'||w==='laterne'){tone(880,.3,'sine',.04*v,880);tone(1320,.26,'triangle',.03*v,1320,.04);tone(1760,.2,'sine',.02*v,1760,.08)}
       else if(w==='buechse'){noise(.07,.12*v,'lowpass',2600,300,0,1);tone(200,.12,'square',.06*v,60);tone(1500,.05,'triangle',.03*v,500)}
       else if(w==='glefe'){noise(.14,.07*v,'bandpass',2000,700,0,1.2);tone(170,.1,'triangle',.04*v,80)}

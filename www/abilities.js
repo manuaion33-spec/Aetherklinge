@@ -24,6 +24,7 @@ const ABIL=(()=>{
   const CONDS={
     hpLt:(v,x)=>x.c.hp<x.c.mhp*v, hpGt:(v,x)=>x.c.hp>x.c.mhp*v,
     tHpLt:(v,x)=>!!x.t&&x.t.hp<x.t.mhp*v, tHpGt:(v,x)=>!!x.t&&x.t.hp>x.t.mhp*v,
+    foeAnySt:(v,x)=>!!x.t&&!!x.t.st&&Object.keys(x.t.st).some(k=>x.t.st[k]>0)===v,
     foeSt:(k,x)=>x.t?!!(x.t.st&&x.t.st[k]>0):x.foes.some(f=>f.st&&f.st[k]>0),
     selfSt:(k,x)=>!!(x.c.st&&x.c.st[k]>0),
     el:(v,x)=>!!x.t&&x.t.el===v, weak:(v,x)=>!!x.t&&(x.mult(x.c.el,x.t.el)>1)===v, boss:(v,x)=>!!(x.t&&x.t.boss)===v,
@@ -49,9 +50,10 @@ const ABIL=(()=>{
   Object.values(ART_TPL).forEach(a=>a.forEach(Object.freeze));
 
   /* ── Anführer: bisheriges h.lead wird zu einem Aura-Baustein, dazu optionale zusätzliche Bausteine ── */
-  const NONE=Object.freeze([]),leadCache=[],stepCache={},SHOW={};
+  const NONE=Object.freeze([]),leadCache=[],stepCache={},SHOW={},ARCH={};
+  const specOf=h=>SHOW[h.id]||(h.arch?ARCH[h.arch]:null);
   function leadOf(h){let c=leadCache[h.id];if(!c){const l=h.lead,leg=l?[{t:'aura',stat:l.t,v:l.v,to:l.el?{el:l.el}:null,name:l.n}]:[];
-    c=leadCache[h.id]=(SHOW[h.id]&&SHOW[h.id].lead)||leg.length?Object.freeze([...leg,...((SHOW[h.id]&&SHOW[h.id].lead)||[])]):NONE}return c}
+    const sp=specOf(h),ex=(sp&&sp.lead)||NONE;c=leadCache[h.id]=ex.length||leg.length?Object.freeze([...leg,...ex]):NONE}return c}
   const scaleOf=(b,er)=>{const s=b.sc;return s?Math.min(s.max||2,1+(s.per||0)*Math.max(0,(er|0)-(s.from||1))):1};
   /* Bonus fest in die Werte des Helden einrechnen (v = Bruchteil). Rechenweg wie bisher: gleiche Ergebnisse für die alten Anführer. */
   function bake(u,stat,v){
@@ -64,11 +66,11 @@ const ABIL=(()=>{
     if(u.m0)refresh(u)}
 
   /* ── Aktive Fähigkeiten: Vorlage der Kunstart + zusätzliche Bausteine ("Twists") des Helden ── */
-  function stepsOf(h){const t=h.art&&h.art.t,sh=SHOW[h.id],key=sh&&sh.art?'#'+h.id+t:t;let c=stepCache[key];
+  function stepsOf(h){const t=h.art&&h.art.t,sh=specOf(h),key=sh&&sh.art?(SHOW[h.id]?'#'+h.id:'@'+h.arch)+t:t;let c=stepCache[key];
     if(!c){const base=ART_TPL[t]||NONE;c=stepCache[key]=sh&&sh.art?Object.freeze({steps:base,bonus:sh.art.bonus||NONE,extra:sh.art.extra||NONE}):Object.freeze({steps:base,bonus:NONE,extra:NONE})}return c}
   /* Zusatzkraft für Schlagbausteine: Summe aller erfüllten Bonus-Bedingungen */
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
-  const passivesOf=h=>(SHOW[h.id]&&SHOW[h.id].passive)||NONE;
+  const passivesOf=h=>{const sp=specOf(h);return(sp&&sp.passive)||NONE};
 
   /* ── Wirkende Effekte auf Einheiten: feste Plätze (LIM.slots), Dauer, Stapelregeln ── */
   const newMods=()=>({atk:1,def:1,gm:1,dmg:1,taken:1,crit:0});
@@ -109,7 +111,7 @@ const ABIL=(()=>{
   /* ── Beschreibungen (für Detailseite und Lexikon) ── */
   const who=f=>!f?'alle Helden':[f.el&&`${ELEM[f.el].n}-Helden`,f.w&&`${(WK[f.w]||{n:f.w}).n}-Träger`,f.art&&`Helden mit ${ARTN[f.art]}`,f.role&&ROLE_N[f.role]].filter(Boolean).join(' und ');
   const CTX={hpLt:v=>`wenn der Held unter ${pc(v)} % HP hat`,hpGt:v=>`wenn der Held über ${pc(v)} % HP hat`,tHpLt:v=>`wenn das Ziel unter ${pc(v)} % HP hat`,tHpGt:v=>`wenn das Ziel über ${pc(v)} % HP hat`,
-    foeSt:k=>`wenn das Ziel ${STN[k]||k}`,selfSt:k=>`wenn der Held ${STN[k]||k}`,el:v=>`gegen ${ELEM[v].n}-Ziele`,weak:v=>v?'bei Elementvorteil':'ohne Elementvorteil',boss:v=>v?'gegen Bosse':'gegen Nicht-Bosse',
+    foeAnySt:v=>v?'wenn das Ziel einen Statuseffekt hat':'wenn das Ziel keinen Statuseffekt hat',foeSt:k=>`wenn das Ziel ${STN[k]||k}`,selfSt:k=>`wenn der Held ${STN[k]||k}`,el:v=>`gegen ${ELEM[v].n}-Ziele`,weak:v=>v?'bei Elementvorteil':'ohne Elementvorteil',boss:v=>v?'gegen Bosse':'gegen Nicht-Bosse',
     w:v=>`mit ${(WK[v]||{n:v}).n}`,art:v=>`mit ${ARTN[v]}`,role:v=>ROLE_N[v],foesN:c=>`bei ${c.gte!=null?'mindestens '+c.gte:'höchstens '+c.lte} Gegnern`,turn:c=>`ab Runde ${c.gte}`,
     chain:c=>`ab Kette ${c.gte}`,er:c=>`ab ${c.gte}★`,allyLow:v=>`wenn ein Verbündeter unter ${pc(v)} % HP hat`,teamN:c=>`wenn mindestens ${c.gte||1} ${who({el:c.el,w:c.w,art:c.art,role:c.role}).replace('alle Helden','Helden')} im Team sind`};
   const ifText=b=>b.if?Object.keys(b.if).map(k=>CTX[k]?CTX[k](b.if[k]):'').filter(Boolean).join(', '):'';
@@ -119,7 +121,7 @@ const ABIL=(()=>{
     return `${STATN[b.stat]} ${sign(b.v)} % für ${who(b.to)}${c?', '+c:''}${f}`}
   function descStep(s){const c=ifText(s),tg=TGN[typeof s.to==='string'?s.to:'team']||'das Team';let d;
     if(s.op==='fx')d=`${STATN[s.stat]} ${sign(s.v)} % für ${s.n} Runden (${tg}${s.stack&&s.stack.mode==='add'?', stapelt bis ×'+Math.min(s.stack.max||1,LIM.stackMax):''})`;
-    else if(s.op==='status')d=`${s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':s.k} für ${s.n} Runden auf ${tg}`;
+    else if(s.op==='status')d=`${s.k==='@el'?'den Elementstatus des Helden':s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':s.k} für ${s.n} Runden auf ${tg}`;
     else if(s.op==='heal')d=`heilt ${tg} um ${pc(s.base)} %`;else if(s.op==='gauge')d=`Kunstladung ${sign(s.v)} für ${tg}`;else if(s.op==='cleanse')d=`entfernt Statuseffekte von ${tg}`;else d=s.op;
     return d+(c?', '+c:'')}
   const descBonus=(b,t)=>`+${pc(b.k)} % ${t==='heal'?'Heilung':'Kraft'} ${ifText(b)}`;
@@ -128,12 +130,12 @@ const ABIL=(()=>{
   const scShort=b=>b.sc?`+${pc(b.sc.per)} % je Stufe ab ${b.sc.from}★ (max. ×${b.sc.max})`:'';
   function leadRows(h){const out=[];for(const b of leadOf(h)){if(b.t!=='aura')continue;const c=CHIP[b.stat]||['?','atk'];
     out.push({chip:c[0],cls:c[1],val:`${sign(b.v)} %`,who:who(b.to),cond:ifText(b),sc:scShort(b),extra:!!b.if||!!b.sc||(b.to&&(b.to.w||b.to.art||b.to.role))})}return out}
-  function artRows(h){const sh=SHOW[h.id]&&SHOW[h.id].art,out=[];if(!sh)return out;
+  function artRows(h){const sp=specOf(h),sh=sp&&sp.art,out=[];if(!sh)return out;
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
     for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
     for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});return out}
-  const leadExtra=h=>(SHOW[h.id]&&SHOW[h.id].lead||[]).map(descAura);
-  const artExtra=h=>{const s=SHOW[h.id]&&SHOW[h.id].art;return s?[...s.bonus.map(b=>descBonus(b,h.art.t)),...s.extra.map(descStep)]:[]};
+  const leadExtra=h=>((specOf(h)||{}).lead||[]).map(descAura);
+  const artExtra=h=>{const sp=specOf(h),s=sp&&sp.art;return s?[...s.bonus.map(b=>descBonus(b,h.art.t)),...s.extra.map(descStep)]:[]};
   const passiveExtra=h=>passivesOf(h).map(s=>`Rundenende: ${descStep(s)}`);
 
   /* ── Beispiel-Fähigkeiten (11 Helden, alle Elemente, Waffen und Kunstarten) ──
@@ -163,6 +165,23 @@ const ABIL=(()=>{
              art:{bonus:[{if:{er:{gte:7}},k:.5}],extra:[]}},
     seuche: {name:'Fäulnispakt', lead:[{t:'aura',stat:'dmg',v:15},{t:'aura',stat:'hp',v:10,to:{el:'seuche'}}],
              art:{bonus:[],extra:[{op:'status',k:'seuche',n:3,to:'foeAll',if:{foesN:{gte:3}}}]}}};
+
+  /* ── Archetypen der Sonder-Kategorie (sonder.js): jede Gruppe hat dieselben Bausteine, die Stärke wächst mit der Stufe.
+     Muster: Anführer = Team-/Waffen-/Elementbonus mit Bedingung; Kunst = Twist mit Bedingung; '@el' = Statuseffekt des eigenen Elements. ── */
+  const SCA={from:3,per:.05,max:1.7};
+  Object.assign(ARCH,{
+    wachter:   {lead:[{t:'aura',stat:'taken',v:-6,sc:SCA,if:{teamN:{art:'guard',gte:1}}},{t:'aura',stat:'def',v:10,to:{role:'tank'},sc:SCA}],
+                art:{bonus:[{if:{hpLt:.5},k:.35}],extra:[{op:'fx',stat:'def',v:15,n:2,to:'self',stack:{mode:'add',max:2}},{op:'status',k:'@el',n:2,to:'foeT',if:{weak:true}}]}},
+    schirmherr:{lead:[{t:'aura',stat:'hp',v:10,sc:SCA},{t:'aura',stat:'taken',v:-8,to:{role:'sup'},sc:SCA}],
+                art:{bonus:[{if:{allyLow:.4},k:.3}],extra:[{op:'fx',stat:'taken',v:-12,n:2,to:'team',stack:{mode:'replace'}},{op:'heal',base:.06,to:'allyLow',if:{allyLow:.5}}]}},
+    klang:     {lead:[{t:'aura',stat:'gauge',v:12,sc:SCA},{t:'aura',stat:'atk',v:8,to:{role:'bal'},if:{teamN:{w:'orgel',gte:2}},sc:SCA}],
+                art:{bonus:[],extra:[{op:'gauge',v:15,to:'team'},{op:'fx',stat:'crit',v:8,n:2,to:'team',stack:{mode:'refresh',max:1}}]},passive:[{op:'gauge',v:6,to:'self'}]},
+    angler:    {lead:[{t:'aura',stat:'crit',v:8,sc:SCA},{t:'aura',stat:'dmg',v:10,to:{art:'single'},sc:SCA}],
+                art:{bonus:[{if:{tHpLt:.35},k:.6},{if:{foeAnySt:true},k:.25}],extra:[{op:'status',k:'@el',n:2,to:'foeT',if:{foeAnySt:false}}]}},
+    glockner:  {lead:[{t:'aura',stat:'hp',v:12,to:{role:'sup'},sc:SCA},{t:'aura',stat:'def',v:8,sc:SCA}],
+                art:{bonus:[{if:{allyLow:.4},k:.2}],extra:[{op:'fx',stat:'atk',v:10,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:10,to:'allyLow'}]}},
+    brecher:   {lead:[{t:'aura',stat:'crit',v:6,sc:SCA},{t:'aura',stat:'dmg',v:12,to:{w:'schluessel'},sc:SCA}],
+                art:{bonus:[{if:{boss:true},k:.4},{if:{foeAnySt:true},k:.25}],extra:[{op:'status',k:'brk',n:2,to:'foeT'}]}}});
   function install(H){const ev={};for(const h of H)if(h.ex)ev[h.el]=h;
     for(const el in SHOWCASE){const h=ev[el]||H.find(x=>x.el===el&&x.r===5&&!x.ex);if(h){SHOW[h.id]=SHOWCASE[el];leadCache[h.id]=undefined}}
     for(const k in stepCache)delete stepCache[k]}
@@ -170,5 +189,5 @@ const ABIL=(()=>{
 
   return{LIM,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
-    descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!SHOW[h.id]}})();
+    descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);
