@@ -237,7 +237,7 @@ function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.queryS
   imgs.forEach(im=>io.observe(im))}
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
   modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).filter(i=>+i<NH).length}/${NH} entdeckt${dexF==='sonder'?` · Sonder ${Object.keys(save.dex).filter(i=>+i>=NH).length}/${SND.list().length}`:''}. Unbekannte Helden erscheinen als Schatten.</p>
-    <div class="chips">${['alle',...ELS,'sonder'].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
+    <div class="chips">${['alle','sonder',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
     <div class="grid dgrid"></div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
