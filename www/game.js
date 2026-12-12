@@ -108,7 +108,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Leistung anzeigen</span><input type="checkbox" id="oPF" ${save.opt.pf?'checked':''}></label>
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
     <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn alt" data-a="perf" type="button">Leistungsbericht</button><button class="btn alt" data-a="bench" type="button">Gerät testen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{perf:()=>openPerf(),bench:()=>{closeModal();runBench(true)},code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
-  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
+  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;if(save.opt.hg===1)loadArt();PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 function bgm(){if(story)return;let m='theme';
@@ -127,7 +127,7 @@ let view='vHome',stageBack='vMap';
 function show(v){const chg=view!==v;view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
   const nv=v==='vGear'?'vVil':v==='vMap'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
   if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
-  bgm();updGems()}
+  bgm();updGems();if(v!=='vBattle'&&typeof warmTeam==='function')warmTeam()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sub&&typeof openSub==='function'){SFX.tap();openSub(b.dataset.sub)}else show(b.dataset.v)});
 
 /* Karte */
@@ -163,7 +163,7 @@ function prepHTML(sd){const cnt={};for(const w of sd.waves)for(const f of w){con
     <p><b>Gegner:</b> ${allEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n} ${Math.round(cnt[e]/tot*100)} %`).join(' · ')}</p>
     <p><b>Stark hier:</b> ${strongEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`).join(', ')}${good.length?` · aus deinem Team: <b style="color:#9fff9a">${good.map(esc).join(', ')}</b>`:' · niemand aus deinem Team'}</p>
     ${bad.length?`<p><b style="color:#ff9a8a">Im Nachteil:</b> ${bad.map(esc).join(', ')}</p>`:''}</div>`}
-function stageInfo(L){const sd=stageData(L),first=L>save.cleared;
+function stageInfo(L){const sd=stageData(L),first=L>save.cleared;warmStageArt(sd);
   modal(`<h2>Stufe ${L}</h2><p class="sub">${esc(sd.name)}${sd.boss?' · Bosskampf':sd.elite?' · Elitegegner':''} · Gegnerstärke ×${sd.g.toFixed(1)}</p>
     ${foeList(sd.waves)}${prepHTML(sd)}<p class="sub">${first?`Erstsieg: <b style="color:#fff">${sd.gems}</b> Juwelen · `:''}${sd.xp} EP pro Held · Gold und Essenzen</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Kämpfen</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
@@ -171,8 +171,10 @@ function stageInfo(L){const sd=stageData(L),first=L>save.cleared;
 
 /* Team und Sammlung */
 let filt='alle',sortBy='r';
+/* Porträt sofort, wenn schon erzeugt; sonst Platzhalter und erst beim Sichtbarwerden erzeugen (lazyPortraits). */
+const tileImg=h=>{const f=fm(h);return portraitCached(f)?`<img src="${portraitURL(f)}" alt="">`:`<img src="${PXL}" data-p="${h.id}" data-e="${evOf(h.id)}" alt="">`};
 const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),er=effR(h);
-  return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}"><img src="${portraitURL(fm(h))}" alt=""><span class="lv">Lv ${o.lv}</span>
+  return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}">${tileImg(h)}<span class="lv">Lv ${o.lv}</span>
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
   renderFormation();
@@ -183,7 +185,7 @@ function renderTeam(){
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
   const so={r:(a,b)=>effR(b)-effR(a)||save.owned[b.id].lv-save.owned[a.id].lv,lv:(a,b)=>save.owned[b.id].lv-save.owned[a.id].lv||effR(b)-effR(a),
     el:(a,b)=>ELS.indexOf(a.el)-ELS.indexOf(b.el)||effR(b)-effR(a),new:(a,b)=>(save.owned[b.id].at||0)-(save.owned[a.id].at||0)}[sortBy];
-  list.sort(so);$('grid').innerHTML=list.map(h=>tileHTML(h)).join('')||'<p class="mut">Keine Helden gefunden.</p>';
+  list.sort(so);if(!list.length)$('grid').innerHTML='<p class="mut">Keine Helden gefunden.</p>';else fillChunked($('grid'),list.map(h=>tileHTML(h)),{viewport:true});
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderTeam()}});
 $('sort').addEventListener('change',e=>{sortBy=e.target.value;renderTeam()});
@@ -571,7 +573,7 @@ async function startStage(L){
   if(L%PER===1&&!save.seen[k+'.in'])await playStory(k+'.in',ri);
   if(L%PER===0&&!save.seen[k+'.boss'])await playStory(k+'.boss',ri);
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
-function startBattle(d){SFX.go();
+function startBattle(d){SFX.go();warmStageArt(d);
   bseq++;sd=d;sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;buffT=0;buffA=0;critT=0;acting=0;fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
   story=null;closeModal();makeHeroes();show('vBattle');buildParty();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   phase='player';if(!intro)banner(sd.bannerT||('Stufe '+sd.L),ELEM[sd.el].d);if(sd.field)setTimeout(()=>float(FW/2,FH*.24,ELEM[sd.field].n+'feld: '+ELEM[sd.field].n+' +20 %',ELEM[sd.field].l,17),900);
@@ -774,8 +776,16 @@ function drawChain(c,W,H,dt){
   if(chainCall){chainCall.t+=dt;const k=chainCall.t/1.3;if(k>=1)chainCall=null;else{const a=k<.12?k/.12:k>.75?(1-k)/.25:1,sc=1+(1-Math.min(1,k/.12))*.7;
     c.save();c.globalAlpha=a;c.translate(W/2,H*.3);c.scale(sc,sc);c.textAlign='center';c.font=`900 ${Math.round(Math.min(W/12,32))}px Cinzel,serif`;c.lineWidth=7;c.lineJoin='round';c.strokeStyle='#000';
     const t2='AETHERKETTE ×'+chainCall.n;c.strokeText(t2,0,0);c.fillStyle=lg(c,0,-28,0,0,['#ffffff','#7cf3ff']);c.shadowColor='#7cf3ff';c.shadowBlur=20;c.fillText(t2,0,0);c.restore()}}}
+/* Spiellogik pro Bild, unabhängig vom Zeichnen (Leitplanke: drawBattle verändert keinen Spielzustand):
+   Zeitlupe/Hitstop-Zeit und Kugeln einsammeln (Leiste, Heilung, Gold). Wird vor drawBattle aufgerufen. */
+let BDT=0;
+function stepBattle(dt){const L=fit(cv);FW=L.W;FH=L.H;const hs=hitstop>0;BDT=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);const bdt=BDT;
+  for(const o of orbs){o.t+=bdt;if(o.t<.28){o.x+=o.vx*bdt;o.y+=o.vy*bdt;o.vx*=.9;o.vy*=.9}else{const tp=heroPos(o.h),tx=tp.x,ty=tp.y-30*tp.s,dx=tx-o.x,dy=ty-o.y,dd=Math.hypot(dx,dy)||1,v=Math.min(dd,(380+o.t*600)*bdt);
+      o.x+=dx/dd*v;o.y+=dy/dd*v;if(dd<10){o.done=1;applyOrb(o)}}}
+  orbs=orbs.filter(o=>!o.done&&o.t<3);
+}
 function drawBattle(dt){
-  const {W,H,d}=fit(cv);FW=W;FH=H;GQ=save.opt.q|0;const c=ctx;while(CD>0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0;c.filter='none';c.setTransform(d,0,0,d,0,0);const hs=hitstop>0,bdt=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);
+  const {W,H,d}=fit(cv);FW=W;FH=H;GQ=save.opt.q|0;const c=ctx;while(CD>0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0;c.filter='none';c.setTransform(d,0,0,d,0,0);const bdt=BDT;
   const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*40);
   if(cam.hold>0)cam.hold-=dt;else cam.tz=1;const ck=Math.min(1,dt*9);cam.z+=(cam.tz-cam.z)*ck;cam.x+=(cam.tx-cam.x)*ck;cam.y+=(cam.ty-cam.y)*ck;
   const cx=Math.max(0,Math.min(W,cam.x)),cy=Math.max(0,Math.min(H,cam.y));
@@ -795,10 +805,7 @@ function drawBattle(dt){
   for(const q of parts){q.x+=q.vx*bdt;q.y+=q.vy*bdt;if(!q.conf&&!q.fl)q.vy+=220*bdt;q.l-=bdt;c.globalAlpha=Math.max(0,Math.min(1,q.l*2));c.fillStyle=q.col;
     if(q.conf){c.save();c.translate(q.x,q.y);c.rotate(q.l*6);c.fillRect(-3,-1.5,6,3);c.restore()}else if(q.fl){c.save();c.globalCompositeOperation='lighter';ell(c,q.x,q.y,q.r,q.r);c.globalAlpha*=.35;ell(c,q.x,q.y,q.r*2.6,q.r*2.6);c.restore()}else ell(c,q.x,q.y,q.r,q.r)}
   parts=parts.filter(q=>q.l>0);c.globalAlpha=1;
-  for(const o of orbs){o.t+=bdt;if(o.t<.28){o.x+=o.vx*bdt;o.y+=o.vy*bdt;o.vx*=.9;o.vy*=.9}else{const tp=heroPos(o.h),tx=tp.x,ty=tp.y-30*tp.s,dx=tx-o.x,dy=ty-o.y,dd=Math.hypot(dx,dy)||1,v=Math.min(dd,(380+o.t*600)*bdt);
-      o.x+=dx/dd*v;o.y+=dy/dd*v;if(dd<10){o.done=1;applyOrb(o)}}
-    const col=o.k==='bc'?'#6fc8ff':o.k==='hc'?'#7cff9a':'#ffd34a';c.save();c.globalCompositeOperation='lighter';glow(c,o.x,o.y,15,col,.8);c.restore();c.fillStyle=col;ell(c,o.x,o.y,3.6,3.6);c.fillStyle='#fff';ell(c,o.x-1,o.y-1,1.3,1.3)}
-  orbs=orbs.filter(o=>!o.done&&o.t<3);
+  for(const o of orbs){const col=o.k==='bc'?'#6fc8ff':o.k==='hc'?'#7cff9a':'#ffd34a';c.save();c.globalCompositeOperation='lighter';glow(c,o.x,o.y,15,col,.8);c.restore();c.fillStyle=col;ell(c,o.x,o.y,3.6,3.6);c.fillStyle='#fff';ell(c,o.x-1,o.y-1,1.3,1.3)}
   for(const f of fx){f.t+=bdt;
     if(f.k){if(f.k.charCodeAt(0)===115&&f.k.charCodeAt(1)===120)SKX.drawFx(c,f,W,H);else if(f.k.charCodeAt(0)===108&&f.k.charCodeAt(1)===103&&f.k.charCodeAt(2)===95)LEG.drawFx(c,f,W,H);else drawFx(c,f,W,H);continue}
     if(f.spark){const k=f.t/.4;c.save();c.globalAlpha=Math.max(0,1-k);c.strokeStyle='#7cf3ff';c.lineWidth=3;c.shadowColor='#7cf3ff';c.shadowBlur=14;for(let i=0;i<8;i++){const a=i*.785,r1=10+k*30,r2=20+k*50;c.beginPath();c.moveTo(f.x+Math.cos(a)*r1,f.y+Math.sin(a)*r1);c.lineTo(f.x+Math.cos(a)*r2,f.y+Math.sin(a)*r2);c.stroke()}c.restore();continue}
@@ -961,5 +968,6 @@ function loop(now){SBN=0;const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   tw=tw.filter(a=>!a.done);
-  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){drawBattle(dt);autoStep(dt)}else if(view==='vSummon')drawAltar(dt);else if(view==='vVil')drawVil(dt);else if(view==='vHome')drawHome(dt);else if(view==='vTeam'&&typeof drawFormation==='function')drawFormation(dt);
+  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){stepBattle(dt);drawBattle(dt);autoStep(dt)}
+  else{const ad=typeof ambStep==='function'?ambStep(dt):dt;if(ad>0){if(view==='vSummon')drawAltar(ad);else if(view==='vVil')drawVil(ad);else if(view==='vHome')drawHome(ad);else if(view==='vTeam'&&typeof drawFormation==='function')drawFormation(ad)}}
   requestAnimationFrame(loop)}

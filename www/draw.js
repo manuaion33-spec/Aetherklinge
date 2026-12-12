@@ -685,9 +685,14 @@ function heroFront(c,h,E,t){const L=h.look;weaponFx(c,h,E,t);if(h.path&&c.global
 const HIMG={},HIMGB={},HVAR=new Map();let HIMG_OK=0;
 /* Evolutions-Darstellung: wings = Flügel entfalten sich, grade = Rüstung wird kräftiger/heller, rim = Leuchtkontur, shine = Glanz läuft über die Rüstung */
 const EVO={wings:1,grade:1,rim:1,shine:1};
-['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.png';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.png';HIMG[el]=i});
+/* Die Illustrationen (12 Bilder, rund 5,5 MB entpackt) werden nur geladen, wenn die Heldengrafik „Illustration“ aktiv ist. */
+let ART_LOADING=false;
+function loadArt(){if(ART_LOADING)return;ART_LOADING=true;
+  ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.png';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.png';HIMG[el]=i});}
+
 const ARTBASE={frost:'schatten',erde:'hain',zeit:'hain',aether:'schatten',seuche:'hain'},ARTTINT={zeit:(H,S,V)=>H>=70&&H<=175?[170+(H-70)*.1,S*.95,Math.min(1,V*1.08)]:[H,S,V],aether:(H,S,V)=>H>=225&&H<=335?[300+(H-280)*.35,S*.95,Math.min(1,V*1.08)]:[H,S,V],seuche:(H,S,V)=>H>=70&&H<=175?[62+(H-70)*.2,S*.9,V*.85]:[H,S,V],frost:(H,S,V)=>H>=225&&H<=335?[205+(H-280)*.22,S*.78,Math.min(1,V*1.12)]:[H,S,V],erde:(H,S,V)=>H>=70&&H<=175?[24+(H-70)*.14,S*.95,V*.88]:[H,S,V]},artEl=el=>ARTBASE[el]||el;
 let ARTOFF=false;const hgMode=()=>{try{return save.opt.hg==null?0:save.opt.hg|0}catch(e){return 0}};const artOn=()=>!ARTOFF&&HIMG_OK===6&&hgMode()===1;
+const ARTWAIT=()=>hgMode()===1&&HIMG_OK!==6;
 function rgb2hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx/255]}
 function hsv2rgb(h,s,v){const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;let r,g,b;if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];return[(r+m)*255,(g+m)*255,(b+m)*255]}
 const GRADE=r=>EVO.grade?[[.55,.86],[.55,.86],[.7,.92],[.85,.97],[1,1],[1.12,1.04],[1.18,1.06],[1.25,1.08],[1.28,1.1],[1.3,1.12],[1.32,1.14],[1.34,1.15],[1.36,1.16],[1.38,1.17],[1.4,1.18]][Math.min(14,r)]:[1+(r>=7?.12:0),1+(r>=10?.08:0)];
@@ -1192,7 +1197,9 @@ function animScene(c,t,el,W,H,m){const P=SCN[el]||SCN.hain;c.save();
 const BGC=new Map();
 
 /* Pixel-Art-Hintergründe: 12 Schauplätze, je nach Element, Region und Stufe gewählt */
-const PBI=Array.from({length:12},(_,i)=>{const im=new Image();im.src='img/bg_'+i+'.png';return im});
+/* Hintergründe werden erst geladen, wenn eine Stufe sie braucht (pbImg), und vor dem Kampf vorbereitet (warmStageArt). */
+const PBI=new Array(12);
+function pbImg(i){let im=PBI[i];if(!im){im=new Image();im.src='img/bg_'+i+'.png';PBI[i]=im}return im}
 const PBG={glut:[4,11,7,0,10,8],flut:[3,6,9,1,2,7],hain:[9,2,8,1,6,3],sturm:[6,8,1,3,5,9],licht:[1,8,6,3,9,2],schatten:[5,10,2,0,8,11],frost:[3,1,3,6,3,8],erde:[8,7,11,1,4,9],zeit:[6,1,3,9,2,8],aether:[6,3,2,10,5,1],seuche:[9,8,2,5,10,11]};
 const PBM={0:['#ff7a2a',1],1:['#ffb050',1],2:['#b070ff',0],3:['#6ad0ff',0],4:['#ff8a2a',1],5:['#ff6a3a',1],6:['#5ab0ff',0],7:['#ff4a3a',1],8:['#ffa060',1],9:['#7affd8',0],10:['#ff7a3a',1],11:['#ff8a2a',1]};
 function pbgIdx(s){const el=s.el||'glut',L=PBG[el]||PBG.glut,lv=(s.L|0)||1,per=typeof PER==='number'?PER:20,ri=s.ri==null?lv:s.ri,boss=s.named||(s.kind==='main'&&lv%per===0);
@@ -1206,7 +1213,7 @@ function pbgBake(im,i,W,H,d){const cv=document.createElement('canvas');cv.width=
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(4,6,16,.34)');g.addColorStop(.45,'rgba(4,6,16,.06)');g.addColorStop(1,'rgba(4,6,16,.3)');c.fillStyle=g;c.fillRect(0,0,W,H);
   if(dh<H){const g2=c.createLinearGradient(0,dh*.9,0,H);g2.addColorStop(0,'rgba(4,6,16,0)');g2.addColorStop(1,'rgba(4,6,16,.38)');c.fillStyle=g2;c.fillRect(0,dh*.9,W,H-dh*.9)}
   return{cv,dh}}
-function drawPixBg(c,t,W,H,s){if(save.opt.pbg===0||!(W>=2&&H>=2))return false;const i=pbgIdx(s),im=PBI[i];if(!im||!im.complete||!im.naturalWidth)return false;
+function drawPixBg(c,t,W,H,s){if(save.opt.pbg===0||!(W>=2&&H>=2))return false;const i=pbgIdx(s),im=pbImg(i);if(!im.complete||!im.naturalWidth)return false;
   const d=Math.max(.5,(c.canvas.width||W)/W),key=i+'|'+W+'|'+H+'|'+Math.round(d*100);let B=PBC.get(key);
   if(!B){if(PBC.size>=5)PBC.clear();B=pbgBake(im,i,W,H,d);PBC.set(key,B)}
   c.save();c.imageSmoothingEnabled=false;c.drawImage(B.cv,0,0,W,H);
@@ -1226,12 +1233,14 @@ function drawBg(c,t,el,ri,W,H){
 
 /* Porträts (zwischengespeichert) */
 const PCACHE=new Map();
-function portraitURL(h,big){const key=h.id+'e'+(h.ev||0)+(big?'b':'')+(artOn()?'A':'D');if(PCACHE.has(key))return PCACHE.get(key);
+const pKey=(h,big)=>h.id+'e'+(h.ev||0)+(big?'b':'')+(artOn()?'A':'D');
+const portraitCached=(h,big)=>PCACHE.has(pKey(h,big));
+function portraitURL(h,big){const key=pKey(h,big);if(PCACHE.has(key))return PCACHE.get(key);
   const S=big?440:180,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),E=ELEM[h.el];
   if(!big){const g=c.createRadialGradient(S/2,S*.4,4,S/2,S/2,S*.75);g.addColorStop(0,E.c);g.addColorStop(1,E.d);c.fillStyle=g;c.fillRect(0,0,S,S);
     drawHero(c,{...h,i:0},S/2,S*(artOn()?1.2:1.13),S/(artOn()?92:76),1.2)}
   else drawHero(c,{...h,i:0},S/2,S*.93,S/(artOn()?150:118),1.2);
-  let u;try{u=cv.toDataURL('image/png')}catch(e){const o=ARTOFF;ARTOFF=true;PCACHE.delete(key);u=portraitURL(h,big);ARTOFF=o;return u}PCACHE.set(key,u);return u}
+  let u;try{u=cv.toDataURL('image/webp',.9);if(u.slice(5,15)!=='image/webp')u=cv.toDataURL('image/png')}catch(e){const o=ARTOFF;ARTOFF=true;PCACHE.delete(key);u=portraitURL(h,big);ARTOFF=o;return u}PCACHE.set(key,u);return u}
 
 /* Ausrüstungs-Symbole */
 const ICACHE=new Map();

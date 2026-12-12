@@ -222,17 +222,27 @@ function openAch(){modal(`<h2>Erfolge</h2><p class="sub">Jeder Erfolg bringt Juw
 let dexF='alle';
 /* Porträts erst zeichnen, wenn sie sichtbar werden (566+ Helden auf einmal hängen das Handy) */
 const PXL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-function lazyPortraits(root){if(!root)return;const imgs=[...root.querySelectorAll('img[data-p]')];
-  const load=im=>{if(!im.dataset.p)return;const h=HEROES[+im.dataset.p];delete im.dataset.p;try{im.src=portraitURL(h)}catch(e){}};
-  if(!('IntersectionObserver' in window)){let i=0;const step=()=>{for(let n=0;n<6&&i<imgs.length;n++)load(imgs[i++]);if(i<imgs.length)setTimeout(step,30)};step();return}
-  const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);load(e.target)}},{root,rootMargin:'160px'});
+/* Porträts, die sichtbar werden, werden nicht alle auf einmal, sondern mit Zeitbudget pro Bild erzeugt (sonst blockiert ein Bild 0,5 s). */
+const LPQ=[];let LPT=0;
+function lazyPump(){LPT=0;const t0=performance.now();
+  while(LPQ.length){const im=LPQ.shift();if(!im.isConnected||!im.dataset.p)continue;
+    const h=HEROES[+im.dataset.p],ev=im.dataset.e;delete im.dataset.p;try{im.src=portraitURL(ev!=null&&ev!==''?formOf(h,+ev):h)}catch(e){}
+    if(performance.now()-t0>=9)break}
+  if(LPQ.length)LPT=requestAnimationFrame(lazyPump)}
+function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.querySelectorAll('img[data-p]')].filter(im=>!im._o);if(!imgs.length)return;imgs.forEach(im=>{im._o=1});
+  /* data-e (Entwicklungsstufe) gesetzt = Porträt der entwickelten Form (Sammlung); sonst Grundform (Lexikon) */
+  const load=im=>{LPQ.push(im);if(!LPT)LPT=requestAnimationFrame(lazyPump)};
+  if(!('IntersectionObserver' in window)){imgs.forEach(load);return}
+  const io=root._io||(root._io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);load(e.target)}},{root:viewport?null:root,rootMargin:'160px'}));
   imgs.forEach(im=>io.observe(im))}
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'||h.el===dexF);
   modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).length}/${NH} entdeckt. Unbekannte Helden erscheinen als Schatten.</p>
     <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':ELEM[e].n}</button>`).join('')}</div>
-    <div class="grid dgrid">${list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}).join('')}</div>
+    <div class="grid dgrid"></div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});lazyPortraits($('sheet').querySelector('.dgrid'))}
+    {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
+  /* 866 Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
+  fillChunked($('sheet').querySelector('.dgrid'),list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}))}
 function showDex(h,fromDex){const top=formOf(h,maxEv(h));
   modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
     <div class="evo2"><img src="${portraitURL(h,true)}" alt="Grundform"><span>➜</span><img src="${portraitURL(top,true)}" alt="Höchste Form"></div>
@@ -695,7 +705,7 @@ function perfReport(){const s=perfStats(),L=[];
   L.push(`Auflösungs-Anpassungen: ${PF.chg} · Effekt-Zwischenspeicher aktiv in ${PF.fxOn} Bildern`);
   L.push(`Ruckler seit Start (${Math.round((performance.now()-PF.t0)/1000)} s): >50 ms: ${PF.s50} · >100 ms: ${PF.s100} · schlimmste Spitze ${Math.round(PF.smax*1000)} ms · letzte Minute: ${perfMin()}`);
   if(PF.sp.length){L.push('Letzte Ruckler:');for(const q of PF.sp.slice().reverse())L.push(`  vor ${Math.round((performance.now()-q.at)/1000)} s: ${Math.round(q.ms)} ms · ${q.v}${q.ph?' · '+q.ph:''} · Grafik ${['Hoch','Mittel','Sparsam'][q.q]} · Auflösung ${q.rs.toFixed(2)}${q.fx?' · Effekt-Zwischenspeicher':''}`)}
-  L.push(`Speicher: Heap ${heapTxt()}`);if(typeof guardReport==='function')L.push(...guardReport());
+  L.push(`Speicher: Heap ${heapTxt()}`);if(typeof guardReport==='function')L.push(...guardReport());if(typeof flowReport==='function')L.push(flowReport());
   if(save.opt.bench)L.push(`Gerätetest: ${save.opt.bench.ms.toFixed(1)} ms pro Bild → ${['Hoch','Mittel','Sparsam'][save.opt.bench.q]}`);
   return L.join('\n')}
 function openPerf(){const txt=perfReport();
@@ -704,7 +714,7 @@ function openPerf(){const txt=perfReport();
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {reset:()=>{PF.s50=0;PF.s100=0;PF.smax=0;PF.sp=[];PF.st=[];PF.t0=performance.now();openPerf()},copy:b=>{const t=$('pfOut');t.removeAttribute('readonly');t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.setAttribute('readonly','');
       const done=()=>b.textContent='Kopiert!';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{ok?done():b.textContent='Bitte markieren & kopieren'});else ok?done():b.textContent='Bitte markieren & kopieren'}})}
-function runBench(manual){return new Promise(res=>{if(window.__benchOn||HIMG_OK!==6)return res(null);window.__benchOn=1;
+function runBench(manual){return new Promise(res=>{if(window.__benchOn||ARTWAIT())return res(null);window.__benchOn=1;
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:90;background:#06050f;display:flex;align-items:center;justify-content:center;color:#ffe9a8;font:800 16px Nunito,sans-serif';
   const cb=document.createElement('canvas');cb.style.cssText='position:absolute;inset:0;width:100%;height:100%';ov.appendChild(cb);
   const tx=document.createElement('div');tx.style.cssText='position:relative;text-shadow:0 2px 0 #000;margin-top:-30vh';tx.textContent='Gerät wird getestet …';ov.appendChild(tx);document.body.appendChild(ov);
@@ -718,7 +728,7 @@ function runBench(manual){return new Promise(res=>{if(window.__benchOn||HIMG_OK!
     const {W,H,d}=fit(cb);g.setTransform(d,0,0,d,0,0);drawBg(g,t,'flut',1,W,H);const s=W/150;
     forms.forEach((f,i)=>drawHero(g,{...f,i},W*(.18+i*.16),H*(.5+(i%2)*.13),s,t));
     if(n<84)requestAnimationFrame(step);else fin()};requestAnimationFrame(step)})}
-setTimeout(function chk(){if(save.opt.bench||save.opt.qMan||navigator.webdriver)return;if(story||!$('modal').hidden||view!=='vHome'||det||HIMG_OK!==6){setTimeout(chk,2500);return}runBench(false)},5000);
+setTimeout(function chk(){if(save.opt.bench||save.opt.qMan||navigator.webdriver)return;if(story||!$('modal').hidden||view!=='vHome'||det||ARTWAIT()){setTimeout(chk,2500);return}runBench(false)},5000);
 /* Homescreen */
 const hcv=$('hcv'),hctx=hcv.getContext('2d');let hSayT=0;
 const HQ={glut:['Mein Feuer brennt nur für dich!','Heute schmelzen wir ein paar Gegner, ja?','Spürst du die Hitze? Das bin ich.'],
@@ -793,7 +803,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.tower+1,cl=claimables()
 
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
-updGems();show('vHome');requestAnimationFrame(loop);
+if(hgMode()===1)loadArt();updGems();show('vHome');requestAnimationFrame(loop);
 setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);updBadges();if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
