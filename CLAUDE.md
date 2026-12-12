@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, ascend, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, ascendfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, ascend, village, vfxdata, aurasheets, auradata, tiers, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -202,9 +202,19 @@ Für jeden Helden, der Entwicklungsstufe 14 erreicht hat: Ränge I–V (Erwacht,
 - **Balance:** Alle Zahlen nur in `ASC.B`, `ASC.COST`, `ASC.SRC` ändern.
 - **Prüfung:** `tests/aufstieg.js <www> [Port]` (ohne Port: Ränge, Kosten, Prüfung, Boni, Überladung, Kerne, Spielstand, Quelltext; mit Port: Heldenseite, 5× aufsteigen, Kampf mit Überladung, Cache und Pool).
 
+## 23. Entwicklungs-Auren aus Sprite-Sheets (ab Patch 0.20)
+Auren hinter dem Helden ab Stufe 5 aus dem Effekt-Pack (17 Effekte). **Quelle `assets/auren/` (`<effekt>_{behind,front,glow}.png`, 8×4 Bilder à 516 px), Werkzeug `tools/auren.py`, Atlas-Maße `aurasheets.js` (`AUS`, erzeugt, nicht von Hand ändern), Regeln `auradata.js` (`AURA`), Zeichnen `aurafx.js` (`AURFX`).**
+- **Werkzeug:** legt die Schichten zusammen (hinten voll, vorne `FRONT_A`, Leuchten `GLOW_A`), macht dunkle, trübe Pixel durchsichtig (`DARK`), nimmt jedes 2. Bild (16), schneidet auf die gemeinsame Ausdehnung zu, Höhe 112, 4×4-Atlas als WebP nach `img/au/`. Fußpunkt `ay` = breiteste Zeile im unteren Fünftel. Bricht ab, wenn deckend schwarze Pixel bleiben. Aufruf `python3 tools/auren.py assets/auren www`.
+- **Stufen (`AURA.STAGES`):** 5 Runen-Siegel, 6 Puls-Wellen, 7 Mond-Orbit, 8 Gyroskop (ruhige Basis), ab 9 die Element-Aura (`AURA.EL`, eine je Element), 10–14 Element-Aura + eine ruhige Zweitschicht (Siegel, Orbit, Gyroskop, Sternenfall), die mit der Stufe wächst. Höchstens 2 Schichten, **alle hinter dem Helden**. Überladung (Aufstieg IV–V) ersetzt die Zweitschicht auf 14 durch Seraph-Strahlen.
+- **Element-Farben ohne doppelte Texturen:** Sheets ohne eigenes Element (`AURA.OWN`) werden einmal je Element umgefärbt (Farbverlauf aus `VFXD.EL[el].pal`, `AURFX.lut`), gemerkt im LRU `AURFX.TINT` (`CFG.lim` = 10). Zeit nutzt das umgefärbte Gyroskop.
+- **Grafikstufen:** Hoch = alle Schichten mit 12 fps, Mittel = nur Hauptschicht mit 8 fps, Sparsam = Standbild, etwas blasser. Alles vorab in `TAB` berechnet; im Bild nur `AURA.layers` (eingefroren, keine Zuteilung).
+- **Zeichnen:** `AURFX.under` in `drawHeroUnit` (vor `ASCFX.under`) und auf der Heldenseite, zwischen „BILD-SCHLEIFE“-Markierungen keine neuen Objekte. Vorladen über `AURFX.warm(heroes)` in `makeHeroes`. Caches „Auren“ und „Auren-Farben“ in `guard.js`.
+- **Neue Aura:** Schichten nach `assets/auren/`, Werkzeug laufen lassen, Eintrag in `STAGES` oder `EL`.
+- **Prüfung:** `tests/auren.js <www> [Port]` (ohne Port: Stufen, Elemente, Takt, Atlanten mit Pillow, Umfärben, Grafikstufen, Quelltext; mit Port: Kampf mit Stufen 5–14, Held bleibt sichtbar, Zeichenzeit, LRU, Heldenseite).
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`, `tests/aufstieg.js` (schnell: `tests/schnell.sh`). Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`, `tests/aufstieg.js`, `tests/auren.js` (schnell: `tests/schnell.sh`). Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
