@@ -121,6 +121,9 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - Fehlt Gold, sagt das Fenster jetzt, wie viel.
 - Das Fusionsfenster öffnet auch bei großen Sammlungen sofort, statt mehrere Sekunden zu hängen.
 
+## 🔧 Arena repariert
+- In der Arena waren die gegnerischen Helden unsichtbar. Sie erscheinen wieder.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
