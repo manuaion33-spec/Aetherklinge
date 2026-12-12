@@ -374,7 +374,7 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
-  const f={sz:d.sz||1,type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:ELEM[d.el].n+B.n),
+  const f={sz:d.sz||1,type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:B.nf||ELEM[d.el].n+B.n),
     mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);if(sd.hpAbs&&f.boss)f.mhp=sd.hpAbs;
   if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
@@ -603,7 +603,8 @@ async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,f
   if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal);if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
     emit(P.fx,f);if(P.fx!=='shield')emit('shield',f);burst(fp.x,fp.y-50*fp.s,col,10,90);tone(300,.3,'triangle',.04,520);f.sbCut=0;await wait(420);return}
   const al=alive(heroes);if(!al.length)return;const main=it&&it.tg&&!it.tg.dead?it.tg:al[Math.random()*al.length|0],tgs=P.all?al:[main],hp=heroPos(main);
-  if(P.seq.length>1){anim(P.seq[0]);if(!P.ranged)await tween(f,{ox:(hp.x-fp.x)*.55+30*fp.s,oy:(hp.y-fp.y)*.55},Math.round(Math.min(420,SBOSS.dur(f.type,P.seq[0])*600)));else await wait(200)}
+  let i0=0;if(P.seq[0]==='windup'){anim('windup');tone(180,.35,'triangle',.035,90);await wait(Math.round(SBOSS.dur(f.type,'windup')*1000));if(seq!==bseq)return;i0=1}   /* Ausholen vor Spezialzügen */
+  if(P.seq.length-i0>1){anim(P.seq[i0]);if(!P.ranged)await tween(f,{ox:(hp.x-fp.x)*.55+30*fp.s,oy:(hp.y-fp.y)*.55},Math.round(Math.min(420,SBOSS.dur(f.type,P.seq[i0])*600)));else await wait(200)}
   if(seq!==bseq)return;const last=P.seq[P.seq.length-1];anim(last);
   if(last==='jump'){await tween(f,{oy:-46*fp.s,ox:(hp.x-fp.x)*.4},300);if(seq!==bseq)return;await tween(f,{oy:(hp.y-fp.y)*.3},140)}
   else await wait(Math.round(Math.min(360,SBOSS.dur(f.type,last)*450)));

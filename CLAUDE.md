@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, sboss, gear, tower, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -178,6 +178,17 @@ Rein optisch: keine neue Spielmechanik, die Gebäude öffnen dieselben Fenster w
 - **Neues Gebäude:** Bild nach `img/`, Eintrag in `ASSETS` und `SLOTS`, Abstände und Tiefenfolge prüft `tests/dorf.js`.
 - **Prüfung:** `tests/dorf.js <www> [Port]` (ohne Port: Bilder, Takt, Abstände, Ränder, Tiefenfolge, Quelltext; mit Port: echte Ansicht auf Handy- und Tablet-Größe, Treffer, Speicher).
 
+## 20. Turm-Bosse aus Bildern (ab Patch 0.16)
+Beliebig viele Boss-Bilder ohne neuen Kampfcode. **Quelle `assets/turm-bosse/` (+ `bosse.json`), Werkzeug `tools/turm-bosse.py`, Registry `tbosses.js` (`TBM`, erzeugt, nicht von Hand ändern), Vorlagen und Züge in `sboss.js`, Zeichnen in `sbossfx.js`.**
+- **Werkzeug:** stellt deckend schwarzen/weißen Hintergrund vom Rand her frei (nur mit dem Rand verbundene Pixel), schneidet zu, verkleinert auf höchstens 256, speichert verlustfreies WebP nach `img/tb/<k>.webp`, misst Fußpunkt `ax/ay` (Schwerpunkt des unteren Fünftels). Element, Kampfart (`arch`), Name (`noun`) und `royal` aus dem Dateinamen, Abweichungen aus `bosse.json` (`aktiv:false` schaltet ab). Gleiche Eingabe = gleiche Ausgabe; Bilder ohne Quelle werden entfernt.
+- **Vorlagen:** `SBOSS.ARCH` (11 Kampfarten: Größe, Schweben, Bewegung `proc`, Ersatzfigur `fb`, Verteidigung, 4 Züge). `'@el'` = Status des eigenen Elements (`elSt`, aus `ELST`), `S·` = Wortstamm des Elements (`EW`). Spezialzüge beginnen mit `windup` (Ausholen mit Elementring). Werte normal wie die Themen-Bosse (`TBC`: HP/Angriff werden in `mkFoe` ohnehin auf Boss-Maß gebracht), königlich ×1,15 Größe und ×1,08 Schlagkraft.
+- **Namen** entstehen beim Laden (Wortstamm + Name, eindeutig), Anzeige über `FOES[k].nf` (Kampf, Bestiarium). Bestienjagd bietet weiter nur die gezeichneten Sprite-Bosse (`SBOSS.HAND`).
+- **Turm:** `TOWER.bossOf(F)`: auf Boss-Etagen in Runde 0 (Etage 1–110) der Themen-Boss wie bisher, danach reihum aus `SBOSS.byEl(el)`. `TOWER.wardOf(F)`: **Etagenwächter auf jeder Etage x5** (Bild-Boss des Themen-Elements, `CFG.ward.hpm` = 60 % HP, kein Checkpoint, normale Etagen-Belohnung). Beide laufen über die Bosskampf-Regel (§15).
+- **Zeichnen:** neue prozedurale Bewegungen `windup` (zurücklehnen, Ring und 8 Strahlen, Aufladen), `move` (Anlauf), `jump` (Strecken), `sq` (Wabern), `kb` (Rückstoß bei Treffer). Klingen-Glanz nur mit `proc.glint` (Rotmantel). Weiter keine neuen Objekte in der Bild-Schleife.
+- **Speicher:** Bilder liegen in `SBR.IMG` (guard, 6 MB ≈ 24 Bild-Bosse). Das Bestiarium zeigt Bild-Bosse als Bilddatei (`foeURL` → `spr.src`, `loading="lazy"`), ohne Leinwand und ohne `SBR`.
+- **Neue Bilder:** siehe `assets/turm-bosse/LIESMICH.md`. Neue Kampfart = Eintrag in `KINDS` (Werkzeug) und `SBOSS.ARCH`.
+- **Prüfung:** `tests/turm-bosse.js <www> [Port]` (ohne Port: Werkzeug mit Testbildern, Registry gegen Bilder, kein Hintergrund-Rest, Vorlagen/Züge/Multiplikatoren, Turm-Rotation und Wächter, Quelltext; mit Port: echte Wächter- und Boss-Etage, Ausholen, Ende durch Sieg, Bestiarium ohne Kampfspeicher). Braucht python3 mit Pillow/numpy/scipy.
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

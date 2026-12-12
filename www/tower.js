@@ -8,6 +8,7 @@
 const TOWER=(()=>{
   const CFG=Object.freeze({
     every:10,                 /* Abschnittslänge = Checkpoint-Abstand */
+    ward:{at:5,hpm:.6},       /* Etagenwächter (Patch 0.16): Etage x5 mit Bild-Boss, 60 % Boss-HP, kein Checkpoint */
     lv:{base:6,step:5,soft:[[100,4],[200,3]]},   /* Gegnerstufe: 6+5·F bis 100, danach +4 bis 200, danach +3 */
     itemLMax:600,             /* Fundstufe der Turm-Ausrüstung höchstens wie die letzte Story-Stufe */
     gems:{floor:2,boss:10},   /* Erstbesteigung, wie bisher */
@@ -39,8 +40,15 @@ const TOWER=(()=>{
   /* Regeln wie bisher (towerRule); der Segen gilt dem Element des Abschnitts */
   function rule(F){F=okF(F);if(isBoss(F))return{k:'none',n:'Boss-Etage · Kein Rundenlimit'};const r=towerRule(F);
     if(r.k!=='bless')return r;const el=theme(F).el;return{...r,el,n:`Segen: ${ELEM[el].n}-Helden +50 % Schaden, alle anderen −30 %`}}
-  function floor(F){F=okF(F);const T=theme(F);return Object.freeze({F,L:level(F),el:T.el,theme:T.n,pool:T.pool,bossT:T.boss,boss:isBoss(F),cp:isCP(F),rule:rule(F),
-    title:`Turm · Etage ${F}${isBoss(F)?' · Boss':''}`})}
+  /* Turm-Bosse aus Bildern (Patch 0.16): Vorrat des Themen-Elements (SBOSS.byEl), feste Reihenfolge.
+     Runde k = wie oft das Thema schon dran war (alle 110 Etagen). Boss-Etage: in Runde 0 der Themen-Boss wie bisher,
+     danach reihum aus dem Vorrat; Etagenwächter auf Etage x5 ebenfalls reihum, versetzt zum Boss. */
+  const tbPool=el=>typeof SBOSS!=='undefined'&&SBOSS.byEl?SBOSS.byEl(el):[];
+  const round=F=>Math.floor(section(F)/THEMES.length);
+  function bossOf(F){const T=theme(F),P=tbPool(T.el),k=round(F);return !P.length||k===0?T.boss:P[(2*k-1)%P.length]}
+  function wardOf(F){F=okF(F);if(F%CFG.every!==CFG.ward.at)return null;const P=tbPool(theme(F).el);return P.length?P[(2*round(F))%P.length]:null}
+  function floor(F){F=okF(F);const T=theme(F),wd=wardOf(F);return Object.freeze({F,L:level(F),el:T.el,theme:T.n,pool:T.pool,bossT:isBoss(F)?bossOf(F):T.boss,ward:wd,boss:isBoss(F),cp:isCP(F),rule:rule(F),
+    title:`Turm · Etage ${F}${isBoss(F)?' · Boss':wd?' · Wächter':''}`})}
   /* Spielstand */
   const fresh=()=>({best:0,ms:{},tsp:0,dn:0,runs:0});
   function migrate(tw,oldBest){const o=tw&&typeof tw==='object'?tw:fresh();
@@ -76,4 +84,4 @@ const TOWER=(()=>{
   function claimData(st,F,mk){const rnd=rng(seedOf(F,st.dn)^0x27d4eb2d);st.dn++;const r=msTier(F),t=GEAR.rollType(r,rnd);
     return{F,tier:r,gems:20+Math.floor(F/2),tsp:CFG.tsp.ms,item:mk({t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined})}}
   function claim(st,F,mk){F=okF(F);if(F>st.best||!isCP(F)||st.ms[F])return null;st.ms[F]=1;const d=claimData(st,F,mk);st.tsp+=d.tsp;return d}
-  return Object.freeze({CFG,THEMES,section,theme,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,pendingMs,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
+  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,pendingMs,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();

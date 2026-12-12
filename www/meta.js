@@ -75,7 +75,8 @@ function runGold(){const L=lvBase()*.9+4,sd=customStage({L,el:'sturm',kind:'gold
 /* Endloser Turm (Patch 0.13): Regeln in tower.js, hier nur Start, Belohnung und Anzeige */
 const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 function runTower(F){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(!TOWER.canStart(T,F))F=T.best+1;const fl=TOWER.floor(F);
-  const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:fl.title,boss:fl.boss,bossT:fl.bossT,pool:fl.pool,mixed:true,music:fl.boss?'boss':'dungeon',extra:{twF:F}});
+  const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
+  if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;for(const it of o.items)R.items.push(it);
     R.lines.push(`Etage ${F} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein Etage ${F}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
@@ -264,11 +265,12 @@ function showDex(h,fromDex){const top=formOf(h,maxEv(h));
     <div class="acts">${save.owned[h.id]?'<button class="btn" data-a="see" type="button">Zum Helden</button>':''}${fromDex?'<button class="btn alt" data-a="back" type="button">Zurück</button>':''}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {see:()=>openDetail(h),back:()=>openDex()})}
 const FCACHE=new Map();
-function foeURL(t){if(FCACHE.has(t))return FCACHE.get(t);const S=150,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t],el=t==='glim'?'licht':'schatten';
+function foeURL(t){if(typeof SBOSS!=='undefined'&&SBOSS.has(t)&&SBOSS.DEF[t].spr.single)return SBOSS.DEF[t].spr.src;   /* Bild-Bosse: Bilddatei direkt, keine Leinwand */
+  if(FCACHE.has(t))return FCACHE.get(t);const S=150,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t],el=t==='glim'?'licht':'schatten';
   const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S*.7);g.addColorStop(0,'#3a3a5a');g.addColorStop(1,'#101020');c.fillStyle=g;c.fillRect(0,0,S,S);
   drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r},S/2,S*.86,S/(B.r*2.6),1);const u=cv.toDataURL();if(!(typeof SBR!=='undefined'&&SBR.has(t)&&!SBR.ready(t)))FCACHE.set(t,u);return u}   /* Sprite-Boss erst nach dem Laden zwischenspeichern */
 function openFDex(){modal(`<h2>Gegner-Lexikon</h2><p class="sub">Was du besiegt hast, wird hier festgehalten.</p>
-  <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return`<div class="irow fd${k?'':' unk'}"><img src="${foeURL(t)}" alt=""><span><b>${k?esc(FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1)):'???'}</b><small>${k?FLORE[t]+' · '+fmt(k)+' besiegt':'Noch nicht besiegt'}</small></span></div>`}).join('')}</div>
+  <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return`<div class="irow fd${k?'':' unk'}"><img src="${foeURL(t)}" alt="" loading="lazy"><span><b>${k?esc(FOES[t].nf||FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1)):'???'}</b><small>${k?FLORE[t]+' · '+fmt(k)+' besiegt':'Noch nicht besiegt'}</small></span></div>`}).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 
 /* Spielstand-Code */
@@ -715,7 +717,7 @@ function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',
 const BEASTS=[['Panzertitan Grollmaul','titan','sturm'],['Tiefenkrake Ul’thar','kraken','flut'],['Glutdrache Ashkarr','drache','glut'],['Dornenhydra Verdis','hydra','hain'],['Sonnenkoloss Helion','golem','licht'],['Leerenfürst Vaelgor','daemon','schatten']];
 const HUNTMS=[[10000,5],[25000,10],[50000,20],[100000,30]];
 /* Sprite-Bestien (Patch 0.14): jederzeit wählbar neben der Wochenbestie; Punkte zählen in dieselbe Wochen-Bestenliste */
-const HUNT_SB=SBOSS.KEYS.map(t=>[SBOSS.DEF[t].nm,t,SBOSS.DEF[t].el]);
+const HUNT_SB=SBOSS.HAND.map(t=>[SBOSS.DEF[t].nm,t,SBOSS.DEF[t].el]);
 function huntPicks(){const w=weekNo();return[BEASTS[w%BEASTS.length],...HUNT_SB]}
 function huntInfo(){const w=weekNo(),P=huntPicks();let H=save.hunt;if(!H||H.w!==w)H=save.hunt={w,best:[],ms:0};const b=P.find(p=>p[1]===H.sel)||P[0];return{w,n:b[0],t:b[1],el:b[2],H,P,sb:SBOSS.has(b[1])}}
 function huntHTML(){const I=huntInfo(),top=I.H.best[0];

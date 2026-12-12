@@ -1,0 +1,16 @@
+{
+  "_hinweis": "Abweichungen vom Dateinamen. Felder: el (Element), arch (Kampfart), noun (Name), royal (0/1), face (1 = Bild schaut nach rechts), aktiv (false = nicht einbinden), warum (Notiz).",
+  "armored-skeleton": {"el": "licht"},
+  "crystal-skeleton": {"el": "licht"},
+  "imp": {"el": "aether", "face": 1},
+  "crystal-scorpion": {"face": 1},
+  "electric-snake": {"face": 1},
+  "fire-hellhound": {"face": 1},
+  "giant-rat-giant": {"face": 1},
+  "murloc-fish-warrior": {"face": 1},
+  "plant-creature": {"face": 1},
+  "scorpion": {"face": 1},
+  "shadow-basilisk": {"face": 1},
+  "storm-banshee": {"face": 1},
+  "orc-painted": {"aktiv": false, "warum": "gemaltes Bild, passt nicht zur Pixel-Art; mit \"aktiv\": true einschalten"}
+}

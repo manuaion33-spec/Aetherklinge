@@ -107,6 +107,14 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - Das Dorf zeigt jetzt **5 gezeichnete Gebäude** mit Luft dazwischen: das Schatzhaus als Dorfkern hinter dem Dorfplatz mit Brunnen, Broms Schmiede mit Rauch im Osten, die Kristallmine im Südwesten, Ilaras Turm am westlichen Rand und die Trainingshalle frei am Südostrand.
 - Schmiede und Turm sind animiert. Ein Tipp auf ein Gebäude öffnet wie bisher sein Fenster; am Spiel selbst ändert sich nichts.
 
+## 👹 Neu: 158 Turm-Bosse aus Pixel-Bildern
+- Im Endlosen Turm kämpfst du jetzt gegen **158 neue Bosse**: Drachen, Golems, Liche, Spinnen, Schleime, Geister, Orks und viele mehr. Jeder hat eines der 11 Elemente.
+- **Etagenwächter:** Auf jeder Etage mit 5 am Ende (5, 15, 25 …) wartet ein Wächter passend zum Thema der Etage. Er hat 60 % der Lebenspunkte eines Etagen-Bosses, aber kein Rundenlimit.
+- **Ab Etage 120** wechseln auch die Boss-Etagen reihum durch die neuen Bosse. Etage 1–110 bleibt wie bisher.
+- **11 Kampfarten** mit je 4 Zügen: zum Beispiel Kolosse mit Erdbeben, Drachen mit Odem, Flieger mit Sturzflug, Schlangen mit Würgegriff, Zauberer mit Fluchkreis. Spezialangriffe kündigen sich an: Der Boss lehnt sich zurück und ein Ring in seiner Elementfarbe leuchtet auf.
+- Königliche Bosse (Könige, Königinnen, Älteste, Riesen) sind etwas größer und schlagen etwas härter zu.
+- Alle neuen Bosse stehen im **Bestiarium**, sobald du ihnen begegnet bist.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
