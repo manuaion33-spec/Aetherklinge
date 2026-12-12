@@ -4,38 +4,42 @@
    Stufen 1–9 behalten ihr bisheriges Aussehen (draw.js); sie stehen nur als legacy-Einträge hier, Namen und Farben
    kommen weiterhin aus RAR in data.js. Prestige-Schichten gibt es für Stufe 10–14.
 
-   Unterscheidung:  STUFE   = Form (Flügel, Signature-Aufbau, Siegel, Heiligenschein) und Metallfarbe der Palette.
-                    ELEMENT = Farbton von Aura, Flügelspitzen, Siegel-Innenring und Begleitern (aus ELEM[el].c). */
+   Unterscheidung:  STUFE   = Form (Flügel, Aufbau, Strömungen, Lichtbalken, Krone, Siegel-Zacken, Waffen-Saum) und Metallfarbe.
+                    ELEMENT = Farbton von Aura, Flügelspitzen, Strömungen, Siegelkern, Begleitern und Waffen-Saum (aus ELEM[el].c).
+   Steigerung: jede Stufe bekommt MEHR und MARKANTERE Formen (Zacken, Sicheln, Balken, Kronenspitzen, Zungen), nicht nur Helligkeit. */
 
 /* Grafikstufe (save.opt.q: 0 Hoch, 1 Mittel, 2 Sparsam) → erlaubte Schichten */
 const TIER_QUALITY=[
-  {layers:['seal','aura','sig','wings','halo','mark','orbit'],pulse:1},   // Hoch: alles, mit Bewegung
-  {layers:['seal','aura','sig','wings','halo','mark'],        pulse:1},   // Mittel: ohne Begleiter
-  {layers:['seal','wings'],                                   pulse:0}    // Sparsam: Siegel und Flügel, ohne Bewegung
+  {layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],pulse:1},   // Hoch: alles, mit Bewegung
+  {layers:['seal','streak','aura','sig','flow','wings','halo','crest','wfx'],        pulse:1},   // Mittel: ohne Begleiter
+  {layers:['seal','wings'],                                                          pulse:0}    // Sparsam: Siegel und Flügel, ohne Bewegung
 ];
 
 const TIER_CFG={
   1:{legacy:1},2:{legacy:1},3:{legacy:1},4:{legacy:1},5:{legacy:1},6:{legacy:1},7:{legacy:1},8:{legacy:1},9:{legacy:1},
-  /* main = Metall/Hauptfarbe · deep = dunkle Fläche (Kontrast) · acc = Akzent · edge = feine Kontrastkante · glow = Leuchtfarbe */
+  /* main = Metall/Hauptfarbe · deep = dunkle Fläche (Kontrast) · acc = Akzent · edge = feine Kontrastkante · glow = Leuchtfarbe
+     seal = Siegelform · spikes = Zacken am Siegelrand · sig = Signature-Aufbau · flow = Zahl der Strömungs-Sicheln ·
+     streak = Zahl der Boden-Lichtbalken · crest = Kronen-/Symbol-Motiv über dem Kopf · wfx = Zungen des Waffen-Saums ·
+     wing = Flügelform · halo = Heiligenschein · orbit = Begleiter */
   10:{n:'Ewig',        pal:{main:'#c9d6ea',deep:'#1d2c52',acc:'#59b8ff',edge:'#0b1226',glow:'#7fc8ff'},
-      layers:['seal','aura','sig','wings'],
-      seal:'ticks', sig:'blades',  halo:null,     wing:{kind:'feather',n:5,len:60,w:6.5,rows:1,spread:1.45,lift:.2}, orbit:null,
+      layers:['seal','aura','sig','flow','wings','wfx'],
+      seal:'ticks', spikes:0,  sig:'blades',   flow:2, streak:0,  crest:null,      wfx:2, halo:null,     wing:{kind:'feather',n:5,len:60,w:6.5,rows:1,spread:1.45,lift:.2}, orbit:null,
       lim:{auraA:.7,orbit:0}},
   11:{n:'Kosmisch',    pal:{main:'#6b5cff',deep:'#10124a',acc:'#35e0ff',edge:'#03041a',glow:'#4a6bff'},
-      layers:['seal','aura','sig','wings','orbit'],
-      seal:'stars', sig:'stars',   halo:null,     wing:{kind:'feather',n:6,len:72,w:7.5,rows:2,spread:1.5,lift:.2},  orbit:{kind:'planets',n:3},
+      layers:['seal','streak','aura','sig','flow','wings','crest','orbit','wfx'],
+      seal:'stars', spikes:0,  sig:'burst',    flow:3, streak:5,  crest:'sigil',   wfx:3, halo:null,     wing:{kind:'feather',n:6,len:72,w:7.5,rows:2,spread:1.5,lift:.2},  orbit:{kind:'planets',n:3},
       lim:{auraA:.75,orbit:3}},
   12:{n:'Transzendent',pal:{main:'#a050f0',deep:'#2e0b66',acc:'#ffd978',edge:'#12032c',glow:'#c07bff'},
-      layers:['seal','aura','sig','wings','halo','orbit'],
-      seal:'hex',   sig:'crystals',halo:'single', wing:{kind:'crystal',n:5,len:78,w:8,rows:2,spread:1.45,lift:.2},   orbit:{kind:'gems',n:4},
+      layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],
+      seal:'hex',   spikes:6,  sig:'crystals', flow:3, streak:7,  crest:'crystal', wfx:4, halo:'single', wing:{kind:'crystal',n:5,len:78,w:8,rows:2,spread:1.45,lift:.2},   orbit:{kind:'gems',n:4},
       lim:{auraA:.75,orbit:4}},
   13:{n:'Unendlich',   pal:{main:'#f0a820',deep:'#5a2e00',acc:'#fff1b8',edge:'#1f0e00',glow:'#ffb83a'},
-      layers:['seal','aura','sig','wings','halo','orbit'],
-      seal:'double',sig:'sun',     halo:'double', wing:{kind:'feather',n:7,len:84,w:7.5,rows:2,spread:1.55,lift:.2}, orbit:{kind:'arc',n:2},
+      layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],
+      seal:'double',spikes:16, sig:'sun',      flow:4, streak:9,  crest:'gold',    wfx:5, halo:'double', wing:{kind:'feather',n:7,len:84,w:7.5,rows:2,spread:1.55,lift:.2}, orbit:{kind:'arc',n:2},
       lim:{auraA:.8,orbit:2}},
   14:{n:'Allmächtig',  pal:{main:'#e8ecff',deep:'#221c64',acc:'#ff9ad9',edge:'#0a0a28',glow:'#b7c4ff',opal:['#ff6fb5','#6fd8ff','#ffe36f','#a98aff']},
-      layers:['seal','aura','sig','wings','mark','orbit'],
-      seal:'prism', sig:'zodiac',  halo:null,     wing:{kind:'feather',n:8,len:96,w:8.5,rows:3,spread:1.7,lift:.25}, orbit:{kind:'shields',n:3},
+      layers:['seal','streak','aura','sig','flow','wings','crest','orbit','wfx'],
+      seal:'prism', spikes:24, sig:'zodiac',   flow:5, streak:11, crest:'crown',   wfx:6, halo:null,     wing:{kind:'feather',n:8,len:96,w:8.5,rows:3,spread:1.7,lift:.25}, orbit:{kind:'shields',n:3},
       lim:{auraA:.85,orbit:3}}
 };
 
@@ -54,8 +58,8 @@ const TIERS=(()=>{
   function build(er,el,gq){
     const cfg=TIER_CFG[er],Q=TIER_QUALITY[Math.max(0,Math.min(2,gq|0))],ec=(typeof ELEM!=='undefined'&&ELEM[el])?ELEM[el].c:'#888888';
     const layers=cfg.layers.filter(l=>Q.layers.includes(l));
-    return Object.freeze({tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,sig:cfg.sig,halo:cfg.halo,wing:cfg.wing,orbit:cfg.orbit,layers,
-      auraA:cfg.lim.auraA,pulse:Q.pulse,gq:gq|0,el,con:contrast(cfg.pal,ec)})}
+    return Object.freeze({tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,spikes:cfg.spikes,sig:cfg.sig,flow:cfg.flow,streak:cfg.streak,crest:cfg.crest,wfx:cfg.wfx,
+      halo:cfg.halo,wing:cfg.wing,orbit:cfg.orbit,layers,auraA:cfg.lim.auraA,pulse:Q.pulse,gq:gq|0,el,con:contrast(cfg.pal,ec)})}
   return{
     /* Plan für (Stufe, Element, Grafikstufe). Unter Stufe 10 gibt es keine Prestige-Schichten. */
     plan(er,el,gq){if(!(er>=10))return NONE;er=Math.min(14,er|0);const a=PL[er]||(PL[er]={}),b=a[el]||(a[el]=[]);
@@ -67,5 +71,5 @@ const TIERS=(()=>{
     size(){return n}
   }})();
 
-/* Name und Hauptfarbe der Prestige-Stufen in die gemeinsame Tabelle übernehmen (eine Quelle). Stufe 1–9 bleiben unberührt. */
+/* Name und Hauptfarbe der Prestige-Stufen in die gemeinsame Tabelle übernehmen (eine Quelle). Stufen 1–9 bleiben unberührt. */
 for(let t=10;t<=14;t++){RAR[t].n=TIER_CFG[t].n;RAR[t].c=TIER_CFG[t].pal.main}

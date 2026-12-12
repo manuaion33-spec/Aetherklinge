@@ -18,7 +18,13 @@ for(let t=10;t<=14;t++){const c=TIER_CFG[t];ok(c.n===RAR[t].n,'Name Stufe '+t+' 
 for(const key of['sig','seal']){const v=[10,11,12,13,14].map(t=>TIER_CFG[t][key]);ok(new Set(v).size===5,key+' je Stufe verschieden: '+v)}
 ok(new Set([10,11,12,13,14].map(t=>TIER_CFG[t].pal.main)).size===5,'Hauptfarben verschieden');
 ok(TIER_CFG[12].wing.kind==='crystal'&&TIER_CFG[11].wing.kind==='feather','Flügelform Stufe 12 Kristall, sonst Federn');
-ok(TIER_CFG[14].layers.includes('mark')&&!TIER_CFG[13].layers.includes('mark'),'Kennzeichen nur Stufe 14');
+/* Formen-Steigerung: Krone/Wappen ab Stufe 11 je Stufe eigen, Zacken, Strömungen, Lichtbalken und Waffen-Saum steigen mit der Stufe */
+const crests=[11,12,13,14].map(t=>TIER_CFG[t].crest);ok(!TIER_CFG[10].crest&&new Set(crests).size===4&&crests.every(Boolean),'Krone/Wappen Stufe 11–14 je eigen: '+crests);
+ok(TIER_CFG[14].crest==='crown'&&TIER_CFG[14].layers.includes('crest')&&!TIER_CFG[10].layers.includes('crest'),'Prismakrone nur Stufe 14, kein Wappen auf 10');
+const nondec=(key,from)=>{const v=[10,11,12,13,14].map(t=>TIER_CFG[t][key]||0);for(let i=1;i<v.length;i++)ok(v[i]>=v[i-1],key+' steigt mit der Stufe: '+v);return v};
+const fl=nondec('flow'),st=nondec('streak'),sp=nondec('spikes'),wf=nondec('wfx');
+ok(fl[4]>fl[0]&&st[4]>st[1]&&sp[4]>sp[2]&&wf[4]>wf[0],'Stufe 14 hat jeweils die meisten Formen');ok(!TIER_CFG[10].streak&&!TIER_CFG[10].spikes&&!TIER_CFG[11].spikes,'Stufe 10 ohne Lichtbalken/Zacken, 11 ohne Siegel-Zacken');
+ok(TIER_CFG[14].streak<=12&&TIER_CFG[14].flow<=6&&TIER_CFG[14].wfx<=8&&TIER_CFG[14].spikes<=32,'Formen-Obergrenzen (Leistung)');
 const expectNames=['Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'];
 for(let i=0;i<5;i++)ok(RAR[10+i].n===expectNames[i],'Name '+(10+i)+': '+RAR[10+i].n);
 console.log('1) Namen/Paletten/Grenzen geprüft');
@@ -30,7 +36,8 @@ console.log('2) Stufe 1–9 ohne Prestige-Schichten (alle Elemente, alle Grafiks
 /* 3) Grafikstufen: Hoch ⊇ Mittel ⊇ Sparsam, Sparsam nur Siegel, ohne Funken und Bewegung */
 for(let t=10;t<=14;t++)for(const el of ELS){const a=TIERS.plan(t,el,0),b=TIERS.plan(t,el,1),c=TIERS.plan(t,el,2);
   ok(b.layers.every(l=>a.layers.includes(l))&&c.layers.every(l=>b.layers.includes(l)),'Schichten Hoch ⊇ Mittel ⊇ Sparsam '+t+el);
-  ok(c.layers.join()==='seal,wings'&&c.pulse===0,'Sparsam nur Siegel und Flügel, ohne Bewegung '+t+el);ok(!b.layers.includes('orbit'),'Mittel ohne Begleiter '+t+el)}
+  ok(c.layers.join()==='seal,wings'&&c.pulse===0,'Sparsam nur Siegel und Flügel, ohne Bewegung '+t+el);ok(!b.layers.includes('orbit'),'Mittel ohne Begleiter '+t+el)
+  for(const l of['flow','streak','crest','wfx'])if(TIER_CFG[t].layers.includes(l))ok(b.layers.includes(l)&&a.layers.includes(l)&&!c.layers.includes(l),'Schicht '+l+' auf Hoch und Mittel, nicht auf Sparsam '+t+el)}
 console.log('3) Grafikstufen Hoch/Mittel/Sparsam gestaffelt');
 
 /* 4) Kontrast: für alle 11 Elemente × 5 Stufen eine Kontrastkante, Leuchten bei ähnlicher Farbe gedämpft */

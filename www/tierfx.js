@@ -1,15 +1,16 @@
 /* tierfx.js · Prestige-Stufen 10–14: RENDERING (Zeichen-Schichten, Cache, Beschwörungs-Enthüllung, Klang, Karten-CSS).
    Daten und Auflösung (welche Schichten gelten) stehen in tiers.js. Hier steht nur, wie gezeichnet wird.
    Schichten (hinten → vorne):
-     under  Bodensiegel + Aura (dunkle, satte Kontrastfläche hinter der Figur)
-     mid    Signature-Aufbau (pro Stufe eigene Form), Flügel, Heiligenschein, Stufe-14-Kennzeichen
+     under  Aura (dunkle, satte Kontrastfläche), Boden-Lichtbalken, Bodensiegel mit Zacken
+     mid    Signature-Aufbau (pro Stufe eigene Form), Strömungs-Sicheln, Flügel (spitze Federn/Kristalle), Heiligenschein, Krone/Wappen
      over   Begleiter (Planeten, Kristalle, Goldring, Relikt-Schilde)
+     weapon Waffen-Saum (Flammen-/Energiezungen entlang der Klinge, Spitzenstern) – ersetzt für Stufe 10+ das alte Waffenglühen
    Alles wird normal überblendet (kein additives Weiß) und trägt eine dunkle Kontur: satte Farben statt Überstrahlen.
    Stufe bestimmt die FORM und die Metallfarbe, das ELEMENT bestimmt Farbton von Aura, Flügelspitzen, Siegelkern und Begleitern.
    Leitplanken: Siegel, Aura, Flügel, Aufbau, Ring, Kennzeichen und Begleiter sind vorab gezeichnete Bilder in einem Cache mit
    festem Eintrags-Limit (LRU, bei GUARD angemeldet). Pro Bild kostet eine Schicht ein drawImage, nichts wird im Bild neu berechnet. */
 
-const TSPR=new Map(),TLIM=120;       // LRU: zuletzt benutztes wandert nach hinten, am Limit fliegt das älteste raus
+const TSPR=new Map(),TLIM=160;       // LRU: zuletzt benutztes wandert nach hinten, am Limit fliegt das älteste raus
 function tget(key,make){let v=TSPR.get(key);if(v){TSPR.delete(key);TSPR.set(key,v);return v}
   v=make();TSPR.set(key,v);if(TSPR.size>TLIM)TSPR.delete(TSPR.keys().next().value);return v}
 const tcv=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv};
@@ -30,8 +31,12 @@ const TFX=(()=>{
 
   /* ── Bodensiegel: Kreis-Sprite (wird beim Zeichnen flach gedrückt und gedreht). Kern = Elementfarbe, Ringe = Stufe ── */
   function sealSprite(p,N){
-    const cv=tcv(N,N),g=cv.getContext('2d'),R=N/2-3,pal=p.pal,s=p.seal,con=p.con,ec=ecol(p.el);g.translate(N/2,N/2);
+    const cv=tcv(N,N),g=cv.getContext('2d'),R0=N/2-3,R=p.spikes?R0*.84:R0,pal=p.pal,s=p.seal,con=p.con,ec=ecol(p.el);g.translate(N/2,N/2);
     const mainC=s==='prism'?opalGrad(g,pal,-R,-R,R,R):pal.main;
+    if(p.spikes){ /* Zacken am Siegelrand: Stufe 12 sechs, 13 sechzehn, 14 vierundzwanzig (lang/kurz im Wechsel) */
+      const n=p.spikes,Sp=new Path2D();for(let i=0;i<n;i++){const a=i/n*TAU-Math.PI/2,lg=n<16||i%2===0,rt=R*(lg?1.2:1.1),wa=Math.PI/n*(n<16?.45:.62);
+        Sp.moveTo(Math.cos(a-wa)*R*.96,Math.sin(a-wa)*R*.96);Sp.lineTo(Math.cos(a)*rt,Math.sin(a)*rt);Sp.lineTo(Math.cos(a+wa)*R*.96,Math.sin(a+wa)*R*.96);Sp.closePath()}
+      g.fillStyle=mainC;g.fill(Sp);g.lineJoin='round';g.strokeStyle=rgba(pal.edge,.95);g.lineWidth=1.4;g.stroke(Sp)}
     const grd=g.createRadialGradient(0,0,R*.05,0,0,R);grd.addColorStop(0,rgba(ec,.6));grd.addColorStop(.45,rgba(mixc(ec,pal.deep,.55),.5));grd.addColorStop(1,rgba(pal.deep,0));
     g.fillStyle=grd;g.beginPath();g.arc(0,0,R,0,TAU);g.fill();
     stroke2(g,circ(R),mainC,2.6,con);stroke2(g,circ(R*.78),pal.acc,1.5,con);
@@ -68,20 +73,23 @@ const TFX=(()=>{
     c1=mixc(c1,ec,.3);c2=mixc(c2,ec,.35);   /* Element tritt zur Mitte und Spitze der Feder hin stärker hervor */
     const k=.28*L;return[mixc(c0,'#000000',k),mixc(c1,'#000000',k),mixc(c2,'#000000',k*.7)]}
   function wingSprite(p){
-    const S=1.4,w=p.wing,cv=tcv(Math.ceil(116*S),Math.ceil(136*S)),g=cv.getContext('2d'),pal=p.pal;g.scale(S,S);g.translate(10,92);g.lineJoin='round';
+    const S=1.4,w=p.wing,cv=tcv(Math.ceil(120*S),Math.ceil(156*S)),g=cv.getContext('2d'),pal=p.pal;g.scale(S,S);g.translate(10,108);g.lineJoin='round';
     for(let L=w.rows-1;L>=0;L--){const k=1-L*.18;
       for(let i=0;i<w.n;i++){const len=(w.len-i*w.len/(w.n+2))*k,a=-1.15+i*w.spread/w.n-w.lift,[c0,c1,c2]=wingCols(p,i,L);
         g.save();g.rotate(a);const gr=g.createLinearGradient(0,0,len,0);gr.addColorStop(0,c0);gr.addColorStop(.5,c1);gr.addColorStop(1,c2);
         const P=new Path2D();
         if(w.kind==='crystal'){P.moveTo(4,0);P.lineTo(len*.42,-w.w);P.lineTo(len,0);P.lineTo(len*.42,w.w);P.closePath()}
-        else P.ellipse(len/2+6,0,len/2,w.w,0,0,TAU);
+        else{ /* spitze Schwertfeder: schlanke Wurzel, breiteste Stelle bei 40 %, scharfe Spitze */
+          P.moveTo(2,0);P.bezierCurveTo(len*.2,-w.w*1.55,len*.68,-w.w*.95,len,0);P.bezierCurveTo(len*.68,w.w*.95,len*.2,w.w*1.55,2,0);P.closePath()}
         fillEdge(g,P,gr,p,1.6);
         if(w.kind==='crystal'){g.save();g.clip(P);const F=new Path2D();F.moveTo(4,0);F.lineTo(len*.42,-w.w);F.lineTo(len,0);g.fillStyle='rgba(255,255,255,.3)';g.fill(F);g.restore()}
-        g.strokeStyle=rgba(pal.acc,.6);g.lineWidth=.8;g.beginPath();g.moveTo(8,0);g.lineTo(len*.88,0);g.stroke();
+        g.strokeStyle=rgba(pal.acc,.6);g.lineWidth=.8;g.beginPath();g.moveTo(8,0);g.lineTo(len*.9,0);g.stroke();
         g.restore()}}
     return cv}
 
-  /* ── Signature-Aufbau: pro Stufe eine eigene Form hinter der Figur ── */
+  /* ── Signature-Aufbau: pro Stufe eine eigene scharfe Form hinter der Figur ── */
+  const kite=(r0,r1,wd,f)=>{const P=new Path2D(),m=r0+(r1-r0)*f;P.moveTo(r0,0);P.lineTo(m,-wd);P.lineTo(r1,0);P.lineTo(m,wd);P.closePath();return P};
+  const dia=(r,hw,hh)=>{const P=new Path2D();P.moveTo(r-hh,0);P.lineTo(r,-hw);P.lineTo(r+hh,0);P.lineTo(r,hw);P.closePath();return P};
   function sigSprite(p){
     const N=210,S=N/150,cv=tcv(N,N),g=cv.getContext('2d'),pal=p.pal,con=p.con,ec=ecol(p.el);g.scale(S,S);g.translate(75,75);g.lineJoin='round';
     if(p.sig==='blades'){ /* 10: zwei Eisklingen + Platinring */
@@ -89,29 +97,35 @@ const TFX=(()=>{
       for(const sd of[-1,1]){g.save();g.translate(sd*52,0);const B=new Path2D();B.moveTo(0,-32);B.lineTo(7,-4);B.lineTo(0,32);B.lineTo(-7,-4);B.closePath();
         const gr=g.createLinearGradient(0,-32,0,32);gr.addColorStop(0,'#eef5ff');gr.addColorStop(.5,pal.acc);gr.addColorStop(1,mixc(ec,pal.acc,.4));fillEdge(g,B,gr,p,1.7);
         g.strokeStyle=rgba('#ffffff',.55);g.lineWidth=.9;g.beginPath();g.moveTo(0,-26);g.lineTo(0,26);g.stroke();g.restore()}}
-    else if(p.sig==='stars'){ /* 11: Sternbild mit Nebel */
-      for(const [x,y,r,col,a] of[[-22,-10,40,pal.main,.5],[24,14,36,pal.acc,.34],[0,-4,52,pal.deep,.5]]){const gr=g.createRadialGradient(x,y,2,x,y,r);gr.addColorStop(0,rgba(col,a));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(-75,-75,150,150)}
-      const pts=[];for(let i=0;i<7;i++){const a=i/7*TAU+.3,r=i%2?47:34;pts.push([Math.cos(a)*r,Math.sin(a)*r])}
-      const L=new Path2D();pts.forEach((q,i)=>i?L.lineTo(q[0],q[1]):L.moveTo(q[0],q[1]));L.closePath();stroke2(g,L,pal.acc,1.3,con);
-      const St=new Path2D();pts.forEach(q=>star4(St,q[0],q[1],3.2));g.fillStyle='#e9fcff';g.fill(St);g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=1;g.stroke(St);
-      g.fillStyle='rgba(233,252,255,.85)';for(let i=0;i<22;i++){const a=i*2.399,r=20+((i*29)%52);g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,.9,0,TAU);g.fill()}}
-    else if(p.sig==='crystals'){ /* 12: Amethyst-Kristallkranz */
-      const H=new Path2D();for(let i=0;i<6;i++){const a=i/6*TAU;i?H.lineTo(Math.cos(a)*24,Math.sin(a)*24):H.moveTo(Math.cos(a)*24,Math.sin(a)*24)}H.closePath();stroke2(g,H,pal.acc,1.5,con);
-      for(let k=0;k<6;k++){g.save();g.rotate(k/6*TAU-Math.PI/2);const C=new Path2D();C.moveTo(24,0);C.lineTo(24+46*.4,-8);C.lineTo(70,0);C.lineTo(24+46*.4,8);C.closePath();
-        const gr=g.createLinearGradient(24,0,70,0);gr.addColorStop(0,'#7a2fd0');gr.addColorStop(.6,'#c07bff');gr.addColorStop(1,mixc(ec,'#ffd978',.45));fillEdge(g,C,gr,p,1.6);
-        const F=new Path2D();F.moveTo(24,0);F.lineTo(24+46*.4,-8);F.lineTo(70,0);g.fillStyle='rgba(255,255,255,.3)';g.fill(F);g.strokeStyle=rgba(pal.acc,.8);g.lineWidth=.8;g.beginPath();g.moveTo(26,0);g.lineTo(66,0);g.stroke();g.restore()}}
-    else if(p.sig==='sun'){ /* 13: Sonnenkranz */
+    else if(p.sig==='burst'){ /* 11: Splitterstern – zwölf Kristallsplitter strahlen vom Ring, dazwischen Sterne */
+      const nb=g.createRadialGradient(0,0,10,0,0,72);nb.addColorStop(0,rgba(pal.deep,.6));nb.addColorStop(1,rgba(pal.deep,0));g.fillStyle=nb;g.fillRect(-75,-75,150,150);
+      for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);const lg=i%2===0,r1=lg?72:50,K=kite(24,r1,lg?7.5:5,.34);
+        const gr=g.createLinearGradient(24,0,r1,0);gr.addColorStop(0,'#2c28b4');gr.addColorStop(.55,pal.acc);gr.addColorStop(1,lg?'#eafcff':mixc(ec,pal.acc,.5));fillEdge(g,K,gr,p,1.5);
+        if(lg){g.strokeStyle=rgba('#ffffff',.5);g.lineWidth=.8;g.beginPath();g.moveTo(28,0);g.lineTo(62,0);g.stroke()}g.restore()}
+      stroke2(g,circ(24),pal.main,2,con);stroke2(g,circ(18),pal.acc,1,con);
+      const St=new Path2D();for(let i=0;i<6;i++){const a=i/6*TAU+TAU/12;star4(St,Math.cos(a)*40,Math.sin(a)*40,2.7)}
+      g.fillStyle='#eafcff';g.fill(St);g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=.9;g.stroke(St)}
+    else if(p.sig==='crystals'){ /* 12: zweilagiger Amethyst-Kristallkranz mit Goldring */
+      stroke2(g,circ(58),pal.acc,1.2,con);
+      for(let k=0;k<6;k++){g.save();g.rotate(k/6*TAU-Math.PI/2);const C=kite(26,72,9,.38);
+        const gr=g.createLinearGradient(26,0,72,0);gr.addColorStop(0,'#7a2fd0');gr.addColorStop(.6,'#c07bff');gr.addColorStop(1,mixc(ec,'#ffd978',.45));fillEdge(g,C,gr,p,1.6);
+        const F=new Path2D();F.moveTo(26,0);F.lineTo(26+46*.38,-9);F.lineTo(72,0);g.fillStyle='rgba(255,255,255,.3)';g.fill(F);g.strokeStyle=rgba(pal.acc,.8);g.lineWidth=.8;g.beginPath();g.moveTo(30,0);g.lineTo(66,0);g.stroke();g.restore()}
+      for(let k=0;k<6;k++){g.save();g.rotate(k/6*TAU-Math.PI/2+TAU/12);const C=kite(26,52,6,.4),gr=g.createLinearGradient(26,0,52,0);gr.addColorStop(0,'#b8860b');gr.addColorStop(1,mixc(ec,'#fff2b0',.4));fillEdge(g,C,gr,p,1.4);g.restore()}
+      const H=new Path2D();for(let i=0;i<6;i++){const a=i/6*TAU;i?H.lineTo(Math.cos(a)*26,Math.sin(a)*26):H.moveTo(Math.cos(a)*26,Math.sin(a)*26)}H.closePath();stroke2(g,H,pal.acc,1.8,con)}
+    else if(p.sig==='sun'){ /* 13: Sonnenkranz mit Ring aus acht gerahmten Diamanten */
       g.fillStyle=rgba(pal.deep,.6);g.beginPath();g.arc(0,0,28,0,TAU);g.fill();
-      for(let i=0;i<16;i++){g.save();g.rotate(i/16*TAU);const long=i%2===0,len=long?72:54,wd=long?6:4.2,R=new Path2D();R.moveTo(len,0);R.lineTo(26,wd);R.lineTo(26,-wd);R.closePath();
-        const gr=g.createLinearGradient(26,0,len,0);gr.addColorStop(0,'#f0a820');gr.addColorStop(1,long?mixc(ec,'#fff1b8',.4):'#ffe48a');fillEdge(g,R,gr,p,1.5);g.restore()}
-      stroke2(g,circ(28),pal.main,2.2,con);stroke2(g,circ(22),pal.acc,1.2,con)}
-    else{ /* 14: Prisma-Strahlenkranz mit Tierkreis */
-      for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);const len=i%2?62:76,R=new Path2D();R.moveTo(len,0);R.lineTo(50,4.2);R.lineTo(50,-4.2);R.closePath();
-        const gr=g.createLinearGradient(50,0,len,0);gr.addColorStop(0,pal.opal[i%4]);gr.addColorStop(1,mixc(pal.opal[(i+1)%4],ec,.35));fillEdge(g,R,gr,p,1.4);g.restore()}
+      for(let i=0;i<16;i++){g.save();g.rotate(i/16*TAU);const long=i%2===0,len=long?72:54,wd=long?6:4.2,Rr=new Path2D();Rr.moveTo(len,0);Rr.lineTo(26,wd);Rr.lineTo(26,-wd);Rr.closePath();
+        const gr=g.createLinearGradient(26,0,len,0);gr.addColorStop(0,'#f0a820');gr.addColorStop(1,long?mixc(ec,'#fff1b8',.4):'#ffe48a');fillEdge(g,Rr,gr,p,1.5);g.restore()}
+      stroke2(g,circ(28),pal.main,2.2,con);stroke2(g,circ(22),pal.acc,1.2,con);
+      for(let i=0;i<8;i++){g.save();g.rotate(i/8*TAU+TAU/16);const D=dia(41,6,10),gr=g.createLinearGradient(31,0,51,0);gr.addColorStop(0,'#fff6cf');gr.addColorStop(1,mixc(ec,'#f0a820',.5));fillEdge(g,D,gr,p,1.5);stroke2(g,D,pal.acc,1.2,con);g.restore()}}
+    else{ /* 14: Prisma-Strahlenkranz mit Tierkreis und sechs gerahmten Opal-Diamanten */
+      for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);const len=i%2?62:76,Rr=new Path2D();Rr.moveTo(len,0);Rr.lineTo(50,4.2);Rr.lineTo(50,-4.2);Rr.closePath();
+        const gr=g.createLinearGradient(50,0,len,0);gr.addColorStop(0,pal.opal[i%4]);gr.addColorStop(1,mixc(pal.opal[(i+1)%4],ec,.35));fillEdge(g,Rr,gr,p,1.4);g.restore()}
       g.fillStyle=rgba(pal.deep,.7);g.beginPath();g.arc(0,0,57,0,TAU);g.fill();
       stroke2(g,circ(57),opalGrad(g,pal,-57,-57,57,57),2.6,con);stroke2(g,circ(46),pal.acc,1.1,con);
       g.fillStyle='#fff3d0';g.font='bold 9px serif';g.textAlign='center';g.textBaseline='middle';
-      for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);g.fillText(ZOD[i],0,-51.5);g.restore()}}
+      for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);g.fillText(ZOD[i],0,-51.5);g.restore()}
+      for(let i=0;i<6;i++){g.save();g.rotate(i/6*TAU+TAU/12);const D=dia(66,5.8,9);fillEdge(g,D,opalGrad(g,pal,57,-6,75,6),p,1.5);stroke2(g,D,pal.main,1.3,con);g.restore()}}
     return cv}
 
   /* ── Heiligenschein (12 einfach, 13 doppelt): Ring hinter dem Kopf ── */
@@ -123,13 +137,71 @@ const TFX=(()=>{
     else{stroke2(g,circ(R*.82),pal.acc,1.8,con);const T=new Path2D();for(let i=0;i<24;i++){const a=i/24*TAU,r0=R*.82,r1=R*(i%2?.9:.96);T.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);T.lineTo(Math.cos(a)*r1,Math.sin(a)*r1)}stroke2(g,T,pal.main,1.3,con)}
     return cv}
 
-  /* ── Stufe-14-Kennzeichen: Prisma-Rhombus über dem Kopf ── */
-  function markSprite(p){
-    const cv=tcv(48,64),g=cv.getContext('2d'),pal=p.pal,con=p.con;g.translate(24,32);
-    const P=new Path2D();P.moveTo(0,-26);P.lineTo(14,0);P.lineTo(0,26);P.lineTo(-14,0);P.closePath();
-    g.fillStyle=opalGrad(g,pal,-14,-26,14,26);g.fill(P);
-    g.save();g.clip(P);const hl=g.createLinearGradient(-14,-26,14,26);hl.addColorStop(0,'rgba(255,255,255,.7)');hl.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=hl;g.fillRect(-14,-26,28,52);g.restore();
-    const F=new Path2D();F.moveTo(0,-26);F.lineTo(0,26);F.moveTo(-14,0);F.lineTo(14,0);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;g.stroke(F);stroke2(g,P,pal.main,1.8,con);return cv}
+  /* ── Wappen/Krone über dem Kopf: 11 Sternsiegel · 12 Kristallkrone · 13 Goldwappen mit Hörnern · 14 Prismakrone ── */
+  function crestSprite(p){
+    const S=1.3,cv=tcv(Math.ceil(96*S),Math.ceil(66*S)),g=cv.getContext('2d'),pal=p.pal,con=p.con,ec=ecol(p.el),k=p.crest;g.scale(S,S);g.translate(48,60);g.lineJoin='round';
+    const poly=pts=>{const P=new Path2D();pts.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1]));P.closePath();return P};
+    const band=(w,col)=>{const B=new Path2D();B.rect(-w,-7,w*2,8);fillEdge(g,B,col,p,1.6)};
+    if(k==='sigil'){
+      stroke2(g,circ(15,0,-26),pal.main,1.6,con);
+      const A=new Path2D();star4(A,0,-26,12);const gr=g.createLinearGradient(0,-48,0,-4);gr.addColorStop(0,'#eafcff');gr.addColorStop(1,pal.acc);fillEdge(g,A,gr,p,1.6);
+      const B=new Path2D();star4(B,-28,-14,3.6);star4(B,28,-14,3.6);g.fillStyle=pal.acc;g.fill(B);g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=1;g.stroke(B);
+      const L=new Path2D();L.moveTo(-22,-1);L.lineTo(22,-1);stroke2(g,L,pal.main,2,con)}
+    else if(k==='crystal'){
+      for(const [bx,tx,ty,hw] of[[-27,-34,-24,5.5],[27,34,-24,5.5],[-15,-21,-40,7],[15,21,-40,7],[0,0,-56,9]]){
+        const P=poly([[bx-hw,-2],[tx-hw*.6,ty*.45],[tx,ty],[tx+hw*.6,ty*.45],[bx+hw,-2]]),gr=g.createLinearGradient(0,ty,0,0);gr.addColorStop(0,'#e3baff');gr.addColorStop(.5,'#a050f0');gr.addColorStop(1,mixc(ec,'#4a1590',.55));
+        fillEdge(g,P,gr,p,1.6);g.strokeStyle=rgba('#ffffff',.4);g.lineWidth=.8;g.beginPath();g.moveTo(tx,ty+3);g.lineTo(bx,-4);g.stroke()}
+      band(36,pal.acc);g.fillStyle=ec;g.beginPath();g.moveTo(0,-6);g.lineTo(3.2,-3);g.lineTo(0,0);g.lineTo(-3.2,-3);g.closePath();g.fill()}
+    else if(k==='gold'){
+      for(const sd of[-1,1]){const P=new Path2D();P.moveTo(sd*7,-3);P.quadraticCurveTo(sd*36,-6,sd*40,-46);P.quadraticCurveTo(sd*27,-22,sd*7,-15);P.closePath();
+        const gr=g.createLinearGradient(0,-46,0,0);gr.addColorStop(0,'#fff1b8');gr.addColorStop(.5,pal.main);gr.addColorStop(1,'#a05a00');fillEdge(g,P,gr,p,1.6)}
+      const M=poly([[0,-54],[11,-31],[0,-8],[-11,-31]]),gm=g.createLinearGradient(0,-54,0,-8);gm.addColorStop(0,'#fff6cf');gm.addColorStop(.5,pal.main);gm.addColorStop(1,'#a05a00');fillEdge(g,M,gm,p,1.8);
+      g.fillStyle=rgba('#ffffff',.4);g.fill(poly([[0,-54],[0,-8],[-11,-31]]));
+      g.fillStyle=ec;g.fill(poly([[0,-42],[4.5,-31],[0,-20],[-4.5,-31]]));g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=1;g.stroke(poly([[0,-42],[4.5,-31],[0,-20],[-4.5,-31]]));
+      band(24,pal.main)}
+    else{ /* crown (14) */
+      const C=poly([[-40,-1],[-40,-30],[-28,-14],[-18,-42],[-8,-16],[0,-57],[8,-16],[18,-42],[28,-14],[40,-30],[40,-1]]);
+      fillEdge(g,C,opalGrad(g,pal,-40,-30,40,0),p,1.8);
+      g.fillStyle=rgba('#ffffff',.3);g.fill(poly([[0,-57],[8,-16],[0,-8]]));
+      band(40,pal.deep);const Bd=new Path2D();Bd.rect(-40,-7,80,8);stroke2(g,Bd,pal.main,1.5,con);
+      [[-40,-30,0],[-18,-42,1],[0,-57,2],[18,-42,3],[40,-30,0]].forEach(([x,y,i])=>{g.fillStyle=pal.opal[i%4];g.beginPath();g.arc(x,y,3.6,0,TAU);g.fill();g.strokeStyle=rgba(pal.edge,.95);g.lineWidth=1.1;g.stroke();g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.arc(x-1,y-1,1,0,TAU);g.fill()});
+      const G=poly([[0,-12],[5,-4],[0,3],[-5,-4]]);g.fillStyle='#ffffff';g.fill(G);g.strokeStyle=rgba(pal.edge,.95);g.lineWidth=1.1;g.stroke(G)}
+    return cv}
+
+  /* ── Strömungs-Sicheln: geschwungene Energiebögen mit Schweif und Spitzenstern, laufen um die Figur ── */
+  function flowSprite(p){
+    const U=172,S=1.05,N=Math.ceil(U*S),cv=tcv(N,N),g=cv.getContext('2d'),pal=p.pal,ec=ecol(p.el),n=p.flow,t=p.tier;g.scale(S,S);g.translate(U/2,U/2);g.lineJoin='round';
+    for(let i=0;i<n;i++){
+      const phi=i/n*TAU+(t%2)*.4,th=Math.min(1.25,TAU/n*.85),R=52+t*1.2+(i%3)*6,T=5+(t-10)*.9,a0=phi-th/2,a1=phi+th/2,rc=2*(R-T)-R*Math.cos(th/2);
+      const P=new Path2D();P.arc(0,0,R,a0,a1);P.quadraticCurveTo(Math.cos(phi)*rc,Math.sin(phi)*rc,Math.cos(a0)*R,Math.sin(a0)*R);P.closePath();
+      let gr;if(t===14)gr=opalGrad(g,pal,-R,-R,R,R);
+      else{gr=g.createRadialGradient(0,0,R-T-3,0,0,R+1);gr.addColorStop(0,mixc(ec,pal.deep,.4));gr.addColorStop(.55,mixc(pal.main,ec,.4));gr.addColorStop(1,pal.acc)}
+      fillEdge(g,P,gr,p,1.5);
+      g.strokeStyle=rgba(pal.acc,.75);g.lineWidth=1.3;g.lineCap='round';g.beginPath();g.arc(0,0,R-T*.45,a0-.55,a0-.04);g.stroke();
+      const hs=new Path2D();star4(hs,Math.cos(a1)*(R-T*.4),Math.sin(a1)*(R-T*.4),2.3);g.fillStyle='#ffffff';g.fill(hs);g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=.8;g.stroke(hs)}
+    return cv}
+
+  /* ── Boden-Lichtbalken: spitze Lichtsäulen im Fächer hinter der Figur, Höhe und Zahl steigen mit der Stufe ── */
+  function streakSprite(p){
+    const S=1.05,W=190,H=130,cv=tcv(Math.ceil(W*S),Math.ceil(H*S)),g=cv.getContext('2d'),pal=p.pal,ec=ecol(p.el),n=p.streak,t=p.tier;g.scale(S,S);g.translate(W/2,H-4);g.lineJoin='round';
+    const mh={11:70,12:86,13:102,14:120}[t]||80,order=[];for(let i=0;i<n;i++)order.push(i);order.sort((a,b)=>Math.abs(b-(n-1)/2)-Math.abs(a-(n-1)/2));
+    for(const i of order){const f=n>1?(i/(n-1))*2-1:0,h=mh*(1-.5*Math.pow(Math.abs(f),1.3)),bw=6.5+(1-Math.abs(f))*2.5+(t-11)*.5;
+      g.save();g.translate(f*78,0);g.rotate(f*.14);const P=new Path2D();P.moveTo(-bw,0);P.lineTo(-bw*.55,-h*.7);P.lineTo(0,-h);P.lineTo(bw*.55,-h*.7);P.lineTo(bw,0);P.closePath();
+      const gr=g.createLinearGradient(0,0,0,-h);
+      if(t===14){gr.addColorStop(0,mixc(pal.opal[i%4],pal.deep,.35));gr.addColorStop(1,pal.opal[(i+2)%4])}
+      else{gr.addColorStop(0,mixc(ec,pal.deep,.5));gr.addColorStop(.6,mixc(pal.main,ec,.4));gr.addColorStop(1,pal.acc)}
+      fillEdge(g,P,gr,p,1.5);g.strokeStyle=rgba('#ffffff',.4);g.lineWidth=.9;g.beginPath();g.moveTo(0,-4);g.lineTo(0,-h*.82);g.stroke();g.restore()}
+    return cv}
+
+  /* ── Waffen-Saum: eine spitze Flammen-/Energiezunge (wird mehrfach entlang der Klinge gestempelt) ── */
+  function tongueSprite(p){
+    const W=32,H=100,cv=tcv(W,H),g=cv.getContext('2d'),pal=p.pal,ec=ecol(p.el);g.lineJoin='round';
+    const P=new Path2D();P.moveTo(5,H-2);P.bezierCurveTo(1,H*.6,10,H*.42,16,2);P.bezierCurveTo(19,H*.4,31,H*.62,27,H-2);P.closePath();
+    const gr=g.createLinearGradient(0,H,0,0);
+    if(p.tier===14){gr.addColorStop(0,pal.opal[0]);gr.addColorStop(.4,pal.opal[1]);gr.addColorStop(.75,pal.opal[2]);gr.addColorStop(1,pal.opal[3])}
+    else{gr.addColorStop(0,mixc(ec,pal.deep,.35));gr.addColorStop(.5,mixc(ec,pal.main,.55));gr.addColorStop(1,pal.acc)}
+    fillEdge(g,P,gr,p,1.6);
+    const Q=new Path2D();Q.moveTo(11,H-6);Q.bezierCurveTo(9,H*.62,14,H*.5,16,H*.24);Q.bezierCurveTo(18,H*.5,23,H*.62,21,H-6);Q.closePath();g.fillStyle=rgba(pal.main,.5);g.fill(Q);return cv}
 
   /* ── Begleiter: kleine Bilder, die um die Figur kreisen ── */
   function orbSprite(kind,col,p){
@@ -146,24 +218,30 @@ const TFX=(()=>{
 
   const planOf=h=>TIERS.plan(h.r|0,h.el,typeof GQ==='undefined'?0:GQ);
   const A=(p,l)=>p.active&&p.layers.includes(l);
-  const SIGROT={blades:0,stars:.18,crystals:.12,sun:.15,zodiac:.1};
+  const SIGROT={blades:0,burst:.12,crystals:.12,sun:.15,zodiac:.1};
+  const CRESTW={sigil:40,crystal:52,gold:60,crown:78};
 
   return{
     /* Boden und Hintergrund: Siegel (flach, langsam drehend) und die dunkle Aura-Fläche */
     under(c,h,t){const p=planOf(h);if(!p.active)return;
       if(A(p,'aura')){const sp=tget('a'+p.tier+'|'+p.el,()=>auraSprite(p)),br=p.pulse?1+Math.sin(t*1.5)*.04:1;
         c.save();c.globalAlpha=p.auraA;c.drawImage(sp,-62*br,-168*br+6,124*br,182*br);c.restore()}
+      if(A(p,'streak')&&p.streak){const sp=tget('st'+p.tier+'|'+p.el,()=>streakSprite(p)),br=p.pulse?1+Math.sin(t*1.7+p.tier)*.05:1;
+        c.save();c.translate(0,3);c.scale(1,br);c.globalAlpha=.92;c.drawImage(sp,-95,-126,190,130);c.restore()}
       if(A(p,'seal')){const N=p.gq>=1?128:176,sp=tget('s'+p.tier+'|'+p.con.kind+'|'+p.seal+'|'+N+'|'+p.el,()=>sealSprite(p,N));
         c.save();c.translate(0,2);c.scale(1,.26);c.rotate(p.pulse?t*.35:0);c.globalAlpha=.95;c.drawImage(sp,-58,-58,116,116);c.restore()}},
     /* hinter der Figur: Aufbau, Flügel, Heiligenschein, Kennzeichen */
     mid(c,h,t){const p=planOf(h);if(!p.active)return;
       if(A(p,'sig')){const sp=tget('g'+p.tier+'|'+p.el,()=>sigSprite(p)),rot=p.pulse?(SIGROT[p.sig]||0)*t:0;
         c.save();c.translate(0,-54+(p.sig==='blades'&&p.pulse?Math.sin(t*1.6)*2:0));c.rotate(rot);c.globalAlpha=.97;c.drawImage(sp,-75,-75,150,150);c.restore()}
+      if(A(p,'flow')&&p.flow){const sp=tget('fl'+p.tier+'|'+p.el,()=>flowSprite(p));
+        c.save();c.translate(0,-54);c.rotate(p.pulse?-t*.55:0);c.globalAlpha=.97;c.drawImage(sp,-86,-86,172,172);c.restore()}
       if(A(p,'wings')){const sp=tget('w'+p.tier+'|'+p.el,()=>wingSprite(p)),fl=p.pulse?Math.sin(t*1.8)*.07:0;
-        for(const sd of[-1,1]){c.save();c.translate(sd*6,-46);c.scale(sd,1);c.rotate(fl);c.drawImage(sp,-10,-92,116,136);c.restore()}}
+        for(const sd of[-1,1]){c.save();c.translate(sd*6,-46);c.scale(sd,1);c.rotate(fl);c.drawImage(sp,-10,-108,120,156);c.restore()}}
       if(A(p,'halo')&&p.halo){const sp=tget('h'+p.tier+'|'+p.con.kind+'|'+p.halo,()=>haloSprite(p)),hs=p.halo==='double'?84:80;
         c.save();c.translate(0,-64);c.rotate(p.pulse?t*(p.tier===13?.2:-.2):0);c.globalAlpha=.95;c.drawImage(sp,-hs/2,-hs/2,hs,hs);c.restore()}
-      if(p.tier===14&&A(p,'mark')){const sp=tget('m14',()=>markSprite(p));c.save();c.translate(0,-126+(p.pulse?Math.sin(t*1.8)*2:0));c.drawImage(sp,-12,-16,24,32);c.restore()}},
+      if(A(p,'crest')&&p.crest){const sp=tget('c'+p.tier+'|'+p.el,()=>crestSprite(p)),w=CRESTW[p.crest]||50,hh=w*66/96;
+        c.save();c.translate(0,-112+(p.pulse?Math.sin(t*1.8)*2:0));c.drawImage(sp,-w/2,-hh*60/66,w,hh);c.restore()}},
     /* Vordergrund: Begleiter (nur Grafikstufe Hoch) */
     over(c,h,t){const p=planOf(h);if(!A(p,'orbit')||!p.orbit)return;const o=p.orbit,ec=ecol(p.el);
       if(o.kind==='arc'){ /* 13: Goldring um die Hüfte (vordere Hälfte) */
@@ -177,6 +255,16 @@ const TFX=(()=>{
         else{a=t*.6+i*2.094;x=Math.cos(a)*52;y=-48+Math.sin(a)*16;if(Math.sin(a)<-.2)continue}
         const sp=tget('o'+o.kind+'|'+col+'|'+p.tier,()=>orbSprite(o.kind,col,p));
         c.drawImage(sp,x-sz[0]/2,y-sz[1]/2,sz[0],sz[1])}},
+
+    /* Waffen-Saum (Stufe 10+): Zungen entlang der Klinge, bei Waffen ohne Klinge ein Fächer, ab Stufe 12 ein Spitzenstern. P = Waffenlage aus draw.js */
+    weapon(c,h,t,P){const p=planOf(h);if(!A(p,'wfx')||!p.wfx)return;const n=p.wfx,sp=tget('f'+p.tier+'|'+p.el,()=>tongueSprite(p)),L=P.len||0,dx=Math.sin(P.ang),dy=-Math.cos(P.ang);
+      c.save();
+      if(L){for(let i=0;i<n;i++){const u=.16+.8*(i+.5)/n,side=i%2?1:-1,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(7.5+p.tier*.7)*(.62+.38*Math.sin(Math.PI*(.12+.88*u)))*(1+q*.14),off=Math.min(7,3+L*.05)*side;
+          c.save();c.translate(P.x+dx*L*u-dy*off,P.y+dy*L*u+dx*off);c.rotate(side*.12+(p.pulse?Math.sin(t*3.2+i*1.3)*.2:0));c.globalAlpha=.95;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}
+        if(p.tier>=12){const tx=P.x+dx*L,ty=P.y+dy*L,q=3.2+(p.tier-12)*.8+(p.pulse?Math.sin(t*6)*.6:0);c.beginPath();star4(c,tx,ty,q);c.fillStyle=p.tier===14?'#ffffff':p.pal.acc;c.fill();c.strokeStyle=rgba(p.pal.edge,.95);c.lineWidth=1;c.stroke()}}
+      else{for(let i=0;i<n;i++){const a=(n>1?i/(n-1)-.5:0)*1.7,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(8+p.tier*.7)*(1-Math.abs(a)*.25)*(1+q*.12);
+          c.save();c.translate(P.x,P.y-4);c.rotate(a+(p.pulse?Math.sin(t*3+i)*.1:0));c.globalAlpha=.95;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}}
+      c.restore()},
 
     /* Beschwörung: Farbumschlag + Rahmen, der sich zieht (gate.t = Sekunden seit Torstart) */
     altarOverlay(c,W,H,gate,time){const pal=gate.pal;if(!pal)return;const gt=gate.t;

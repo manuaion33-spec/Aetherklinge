@@ -39,11 +39,13 @@ Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
   `pullTier` enthält die Garantie. `rateCheck()` meldet, wenn die Summe nicht 1.000.000 ist. Raten nie an anderer Stelle nachbauen.
 - **Stufen 1–14:** Name und Hauptfarbe kommen aus `TIER_CFG` (`tiers.js`) und werden in `RAR` übernommen. Eine Quelle.
 - **Prestige-Stufen 10–14:** Daten und Auflösung (welche Schichten für Stufe, Element, Grafikstufe) in `tiers.js`, Zeichnen nur in `tierfx.js`.
-  Schichten: `under` (Bodensiegel + dunkle Aura-Fläche), `mid` (Signature-Aufbau, Flügel, Heiligenschein, Stufe-14-Kennzeichen, hinter der Figur), `over` (Begleiter, nur Grafikstufe Hoch).
+  Schichten: `under` (dunkle Aura-Fläche, Boden-Lichtbalken `streak`, Bodensiegel mit Zacken), `mid` (Signature-Aufbau, Strömungs-Sicheln `flow`, Flügel, Heiligenschein, Krone/Wappen `crest`, hinter der Figur), `over` (Begleiter, nur Grafikstufe Hoch),
+  `weapon` (Waffen-Saum `wfx`, Zungen entlang der Klinge; Hook in `weaponFx` für `h.r>=10`, ersetzt dort das alte Waffenglühen). `P.w` in `WPOS` ist der Waffentyp als Text, keine Breite.
   Hooks in `drawHero` nur für `h.r>=10`. Die alten Rückschichten (`highBack`/`highFront`) zeichnen ab Stufe 10 nichts mehr. Stufen 1–9 bleiben unberührt.
 - **Unterscheidung:** Stufe = Form und Metallfarbe (Flügelart, Aufbau, Siegel, Heiligenschein), Element = Farbton von Aura, Flügelspitzen, Siegelkern und Begleitern.
   Jede Stufe hat einen eigenen Aufbau und ein eigenes Siegel (`tests/stufen.js` prüft, dass sie paarweise verschieden sind).
-- Alles Vorgezeichnete liegt im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` mit 6 MB angemeldet). Im Bild nur `drawImage`, nichts neu berechnen.
+  Höhere Stufen bekommen **mehr und markantere Formen** statt nur Helligkeit: Siegel-Zacken (12: 6, 13: 16, 14: 24), Sicheln (2 → 5), Lichtbalken (0 → 11), Waffen-Zungen (2 → 6), eigene Krone/Wappen ab 11 und ein Spitzenstern an der Klinge ab 12. Scharfe Kanten (Splitter, Spitzfedern), keine weichen Lichtflecken.
+- Alles Vorgezeichnete liegt im Cache `TSPR` (LRU, Limit `TLIM`, bei `GUARD` mit 8 MB und mindestens 40 Einträgen angemeldet, `TLIM` 160). Im Bild nur `drawImage`, nichts neu berechnen.
 - **Kein additives Weiß** (`globalCompositeOperation='lighter'`) für Stufe 10–14: normal überblenden, dunkle Kontur (`pal.edge`), satte Farben. Höchstens 6 Begleiter.
   Prüfung: `tests/stufen.js`, `tests/raten.js`.
 - Farben für `hexA()` immer als `#rrggbb` liefern (`hslHex`), nie als `hsl(...)`: `hexA` schneidet auf 7 Zeichen ab.

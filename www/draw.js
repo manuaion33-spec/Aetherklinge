@@ -626,6 +626,7 @@ function weaponFx(c,h,E,t){const ev=Math.min(2,h.ev||0),P=WPOS.get(h.id+'|'+h.r)
     for(let i=0;i<3;i++){const a=t*1.6+i*2.094,u=.45+.22*i,o=Math.cos(a)*(L/50*9+6),x=P.x+dx*u*L-dy*o,y=P.y+dy*u*L+dx*o+(P.len?0:-12),sc=.75+.25*Math.sin(a);
       c.globalAlpha=Math.sin(a)>-.3?1:.5;c.save();c.translate(x,y);c.rotate(P.ang+Math.sin(t*2+i)*.3);c.scale(sc,sc);c.drawImage(gemSpr(D.acc),-16,-16,32,32);c.restore()}
     c.restore()}
+  if(h.r>=10&&typeof TFX!=='undefined'){TFX.weapon(c,h,t,P);return}   /* Stufe 10+: eigener Waffen-Saum (tierfx.js) statt Waffenglühen */
   if(!ev)return;if(!(typeof GQ!=='undefined'&&GQ>=2))elemFlame(c,P,h.r>=11?['kosmos','heilig','prisma','omni'][Math.min(3,h.r-11)]:h.el,t,ev,h.id%7);c.save();c.globalCompositeOperation='lighter';
   const dx=Math.sin(P.ang),dy=-Math.cos(P.ang),n=ev>=2?7:3;
   for(let i=0;i<n;i++){const u=((t*.5+i/n)%1),along=P.len?(.25+.75*u)*P.len:0,orb=P.len?Math.sin(t*3+i*2.4)*5:14,x=P.x+dx*along-dy*orb+(P.len?0:Math.cos(t*2+i*2)*14),y=P.y+dy*along+dx*orb+(P.len?0:Math.sin(t*2+i*2)*14-10);
