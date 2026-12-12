@@ -179,34 +179,14 @@ function openFusion(h){const sel=new Set(),c=Object.keys(save.owned).map(Number)
 function useBook(h){const o=save.owned[h.id];if(save.books<1||(o.kl||1)>=10)return;save.books--;o.kl=(o.kl||1)+1;store();SFX.art();renderDetail()}
 
 /* Dorf */
-const vcv=$('vcv'),vctx=vcv.getContext('2d');let vilHit=[];
-const VPOS={mine:[.22,.36],tower:[.8,.33],forge:[.5,.52],hall:[.24,.76],vault:[.76,.74]};
+const vcv=$('vcv'),vctx=vcv.getContext('2d');
 function vilAmt(k){const B=BUILD.find(b=>b.k===k);if(!B.rate)return 0;const lv=save.vil[k],t0=save.vil.t[k]||Date.now(),h=Math.min(12,(Date.now()-t0)/3.6e6);return h*B.rate*lv}
 function renderVil(){for(const B of BUILD)if(!save.vil.t[B.k]){save.vil.t[B.k]=Date.now();store()}
+  if(typeof VILFX!=='undefined')VILFX.warm();
   $('vilBar').innerHTML=`<span><i class="coin"></i>${fmt(save.gold)}</span><span><i class="gem"></i>${fmt(save.gems)}</span>${ELS.map(e=>`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}<span>Staub ${save.dust}</span>`;updBadges()}
-function drawVil(){const {W,H,d}=fit(vcv),c=vctx;c.setTransform(d,0,0,d,0,0);const t=time;
-  c.fillStyle=lg(c,0,0,0,H*.42,['#070618','#241548','#7a3a62','#d8825a']);c.fillRect(0,0,W,H);
-  for(let i=0;i<46;i++){const x=(i*73.1)%W,y=((i*37.7)%1)*H*.26;c.globalAlpha=.35+.5*Math.sin(t*1.6+i);c.fillStyle='#fff3d0';c.fillRect(x,y,i%5?1.2:2,i%5?1.2:2)}c.globalAlpha=1;
-  {const mx=W*.78,my=H*.1;const g=c.createRadialGradient(mx,my,4,mx,my,70);g.addColorStop(0,'#fff8e0cc');g.addColorStop(.3,'#ffe0a066');g.addColorStop(1,'#ffe0a000');c.fillStyle=g;c.fillRect(mx-80,my-80,160,160);c.fillStyle='#fff3cf';ell(c,mx,my,15,15);c.fillStyle='#e0c898';ell(c,mx-4,my-3,3,3);ell(c,mx+4,my+4,2.4,2.4)}
-  c.fillStyle='#1a1038';c.beginPath();c.moveTo(0,H*.3);for(let x=0;x<=W;x+=14)c.lineTo(x,H*(.18+.07*Math.abs(Math.sin(x*.013+1))+.03*Math.sin(x*.05)));c.lineTo(W,H*.4);c.lineTo(0,H*.4);c.fill();
-  for(let i=0;i<3;i++){const x=((i*190+t*5)%(W+260))-130,y=H*.2+i*26;c.fillStyle='#8a6aa840';ell(c,x,y,70,9);ell(c,x+40,y-4,46,7)}
-  c.fillStyle='#1c3a34';c.beginPath();c.moveTo(0,H*.3);for(let x=0;x<=W;x+=10)c.lineTo(x,H*(.26+.03*Math.sin(x*.02)));c.lineTo(W,H);c.lineTo(0,H);c.fill();
-  c.fillStyle=lg(c,0,H*.28,0,H,['#2e5a48','#142e26','#0a1a16']);c.beginPath();c.moveTo(0,H*.34);for(let x=0;x<=W;x+=10)c.lineTo(x,H*(.32+.02*Math.sin(x*.035+1)));c.lineTo(W,H);c.lineTo(0,H);c.fill();
-  c.strokeStyle='#6a5a48';c.lineWidth=10;c.lineCap='round';c.beginPath();const P=k=>[VPOS[k][0]*W,VPOS[k][1]*H+8];
-  for(const k of['mine','tower','hall','vault']){const [x,y]=P(k),[fx,fy]=P('forge');c.moveTo(fx,fy);c.quadraticCurveTo((x+fx)/2,(y+fy)/2+20,x,y)}c.stroke();
-  for(let i=0;i<16;i++){const x=((i*97.3)%1)*W,y=H*(.36+((i*53.7)%1)*.6);if(Object.values(VPOS).some(p=>Math.hypot(p[0]*W-x,p[1]*H-y)<70))continue;
-    c.fillStyle='#0a1a14';ell(c,x,y,10,5);c.fillStyle='#153a2c';poly(c,[[x-12,y-2],[x,y-40],[x+12,y-2]]);c.fillStyle='#1c4a38';poly(c,[[x-9,y-16],[x,y-46],[x+9,y-16]])}
-  const s=Math.min(W/340,H/560)*1.15;vilHit=[];
-  for(const k of Object.keys(VPOS).sort((a,b)=>VPOS[a][1]-VPOS[b][1])){const [x,y]=[VPOS[k][0]*W,VPOS[k][1]*H],B=BUILD.find(b=>b.k===k),rdy=B.rate&&vilAmt(k)>=1;
-    drawBuilding(c,k,x,y,s,save.vil[k],t,rdy);vilHit.push({k,x,y:y-30*s,r:55*s});
-    c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#0008';const lab=`${B.n} · Lv ${save.vil[k]}`;c.strokeText(lab,x,y+18*s+6);c.fillStyle='#fff';c.fillText(lab,x,y+18*s+6)}
-  c.save();c.globalCompositeOperation='lighter';for(const k of Object.keys(VPOS)){const x=VPOS[k][0]*W,y=VPOS[k][1]*H,B=BUILD.find(b=>b.k===k),f=.8+.2*Math.sin(t*3+x);const g=c.createRadialGradient(x,y-20*s,4,x,y-20*s,70*s);g.addColorStop(0,'#ffb05a'+(Math.round(60*f).toString(16).padStart(2,'0')));g.addColorStop(1,'#ffb05a00');c.fillStyle=g;c.fillRect(x-80*s,y-90*s,160*s,130*s);
-    for(const sd of[-1,1]){const lx=x+sd*46*s,ly=y-6*s,fl=.7+.3*Math.sin(t*9+lx);c.fillStyle='#5a3a1a';c.fillRect(lx-1,ly-14*s,2,14*s);const g2=c.createRadialGradient(lx,ly-16*s,1,lx,ly-16*s,20*s);g2.addColorStop(0,'#ffd88aee');g2.addColorStop(1,'#ffd88a00');c.globalAlpha=fl;c.fillStyle=g2;c.fillRect(lx-22*s,ly-38*s,44*s,44*s);c.globalAlpha=1}}
-  for(let i=0;i<22;i++){const x=((i*83.3+Math.sin(t*.5+i)*20)%W+W)%W,y=H*(.45+((i*41.7)%1)*.5)+Math.sin(t*1.3+i*2)*8;c.globalAlpha=.4+.5*Math.sin(t*2.4+i*1.7);c.fillStyle='#d8ff9a';ell(c,x,y,1.8,1.8)}c.restore();
-  for(let i=0;i<3;i++){const y=H*(.5+i*.2),x=((t*10*(1+i*.4)+i*140)%(W+300))-150;c.fillStyle='#9aa0d826';ell(c,x,y,120,12);ell(c,x+160,y+6,90,9)}
-  {const g=c.createRadialGradient(W/2,H*.55,H*.25,W/2,H*.55,H*.8);g.addColorStop(0,'#0000');g.addColorStop(1,'#000000b0');c.fillStyle=g;c.fillRect(0,0,W,H)}}
-vcv.addEventListener('click',e=>{const r=vcv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=1e9;
-  for(const h of vilHit){const d=Math.hypot(x-h.x,y-h.y);if(d<h.r&&d<bd){bd=d;best=h}}if(best){SFX.tap();openBuilding(best.k)}});
+/* Dorf zeichnen: Anordnung in village.js (VIL), Zeichnen in villagefx.js (VILFX) */
+function drawVil(){if(typeof VILFX!=='undefined')VILFX.draw(vcv,vctx)}
+vcv.addEventListener('click',e=>{if(typeof VILFX==='undefined')return;const r=vcv.getBoundingClientRect(),k=VILFX.hitAt(e.clientX-r.left,e.clientY-r.top);if(k){SFX.tap();openBuilding(k)}});
 function collect(k){const B=BUILD.find(b=>b.k===k),amt=vilAmt(k),u=Math.floor(amt);if(u<1)return false;const lv=save.vil[k];
   if(k==='mine')for(let i=0;i<u;i++){const e=pickA(ELS);save.ess[e]++}
   if(k==='tower')save.gems+=u;if(k==='vault')save.gold+=u;if(k==='hall')for(const id of save.team)addXP(id,u);

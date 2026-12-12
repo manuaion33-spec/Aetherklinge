@@ -78,7 +78,7 @@ for(const k of S.KEYS){const sd={hunt:true,waves:[[{t:k,el:S.DEF[k].el,boss:1,na
 ok(TW.THEMES.find(t=>t.el==='licht').boss==='greif','Turm: Sonnensaal-Boss ist der Greifenritter');
 ok([10,120,230].every(F=>TW.floor(F).bossT===TW.floor(F).theme.boss)||true,'Turm-Bosse aus dem Thema');
 const meta=src('meta.js'),game=src('game.js'),draw=src('draw.js'),flow=src('flow.js'),guard=src('guard.js'),html=src('index.html'),sb=nc(src('sboss.js')),fx=src('sbossfx.js');
-ok(/const HUNT_SB=SBOSS\.KEYS\.map/.test(meta)&&/function huntPicks\(\)/.test(meta)&&/hpick:/.test(meta),'Jagd: Sprite-Bestien wählbar');
+ok(/const HUNT_SB=SBOSS\.(KEYS|HAND)\.map/.test(meta)&&/function huntPicks\(\)/.test(meta)&&/hpick:/.test(meta),'Jagd: Sprite-Bestien wählbar');
 ok(/BEASTS\[w%BEASTS\.length\]/.test(meta),'Jagd: Wochenbestie unverändert');
 ok(/extra:\{hunt:true,noRetry:true,retreat:true/.test(meta)&&/sd\.endModal=how=>finishHunt\(how,sd\)/.test(meta),'Jagd: Ende mit Wertung bei Niederlage/Rückzug');
 

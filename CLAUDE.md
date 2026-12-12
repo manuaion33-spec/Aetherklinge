@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, sboss, gear, tower, vfxdata, tiers, draw, elem3, sbossfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, sboss, gear, tower, village, vfxdata, tiers, draw, elem3, sbossfx, villagefx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -168,6 +168,16 @@ Bosse aus gelieferten Pixel-Bildern (Greifenritter, Gezeitengeist, Rotmantel-Rit
 - **Neuer Sprite-Boss:** Bild nach `img/`, Eintrag in `SBOSS.DEF` (Sprite-Maße, Animationen, Züge), Test-Erwartung in `tests/sprite-bosse.js` (`ATL`). Kein neuer Code in `game.js`.
 - **Prüfung:** `tests/sprite-bosse.js <www> [Port]` (ohne Port: Daten, WebP-Maße, 8 Bilder je Animation, 4×3-Raster, Takt, Zugfolge, Multiplikatoren, Jagd/Turm ohne Limit, Quelltext; mit Port: transparenter Rand, echte Jagd je Boss über 12+ Runden mit allen Zugarten, Wut-Muster, Status, Ende nur durch Niederlage mit Wertung, Speicher stabil).
 
+## 19. Aetherdorf mit 5 Gebäuden (ab Patch 0.15)
+Rein optisch: keine neue Spielmechanik, die Gebäude öffnen dieselben Fenster wie vorher. **Anordnung und Takt in `village.js` (`VIL`), Zeichnen nur in `villagefx.js` (`VILFX`).**
+- **Bilder:** `img/vil_*.webp` (Schmiede und Turm als Sheets mit 12 Bildern, Werkstatt/Stall/Schatzhaus als Einzelbilder). Fußpunkt `ax/ay` = Mitte der unteren Spitze der Grundfläche, Bildrate `fps`.
+- **Anordnung:** Entwurfsraum 400×640 (`CFG.DW/DH`), Plätze `SLOTS` mit Zone (`kern` Schatzhaus hinter dem Dorfplatz, `handwerk` Schmiede mit Rauch im Osten und Werkstatt im Südwesten, `rand` Ilaras Turm im Westen und Trainingshalle im Südosten).
+  Mindestabstand der Grundflächen `CFG.gap`, Isometrie 2:1 (`CFG.depth`), Tiefenfolge nach dem Fußpunkt (weiter unten = weiter vorn). Maßstab passt den Entwurfsraum in den Bildschirm (höchstens `CFG.maxS`), nichts ragt über den Rand.
+- **Rechnen nur bei Größenänderung:** `VIL.newLayout()` einmal, Neuberechnung nur, wenn sich die Fläche ändert. In der Bild-Schleife nur `drawImage`/`fillRect`, keine neuen Objekte.
+- **Speicher:** `VILFX.IMG` („Dorf-Gebäude“) und `VILFX.VBG` („Dorf-Hintergrund“) in `guard.js`.
+- **Neues Gebäude:** Bild nach `img/`, Eintrag in `ASSETS` und `SLOTS`, Abstände und Tiefenfolge prüft `tests/dorf.js`.
+- **Prüfung:** `tests/dorf.js <www> [Port]` (ohne Port: Bilder, Takt, Abstände, Ränder, Tiefenfolge, Quelltext; mit Port: echte Ansicht auf Handy- und Tablet-Größe, Treffer, Speicher).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

@@ -103,6 +103,10 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - In der **Bestienjagd** kannst du neben der Wochenbestie jetzt auch diese drei Bosse herausfordern. Die Wertung zählt in die Wochenrangliste, die 3 Versuche pro Tag gelten für alle zusammen.
 - Unter 50 % HP wechseln alle drei in ein härteres Angriffsmuster.
 
+## 🏘️ Neu: Das Aetherdorf
+- Das Dorf zeigt jetzt **5 gezeichnete Gebäude** mit Luft dazwischen: das Schatzhaus als Dorfkern hinter dem Dorfplatz mit Brunnen, Broms Schmiede mit Rauch im Osten, die Kristallmine im Südwesten, Ilaras Turm am westlichen Rand und die Trainingshalle frei am Südostrand.
+- Schmiede und Turm sind animiert. Ein Tipp auf ein Gebäude öffnet wie bisher sein Fenster; am Spiel selbst ändert sich nichts.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
