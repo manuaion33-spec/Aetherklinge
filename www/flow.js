@@ -50,7 +50,7 @@ function dirtyWrap(name,extraFn){const f=window[name];if(typeof f!=='function'||
 
 /* ── 3) Etappen für lange Listen ── */
 function fillChunked(el,items,opt){opt=opt||{};const first=opt.first||FLOW.CHUNK_FIRST,step=opt.step||FLOW.CHUNK_STEP,tok=(el._tok=(el._tok||0)+1);
-  const lazy=()=>{if(typeof lazyPortraits==='function')lazyPortraits(el,opt.viewport)};
+  const lazy=()=>{if(typeof lazyPortraits==='function')lazyPortraits(el,opt.viewport);if(opt.after)opt.after(el)};
   el.innerHTML=items.slice(0,first).join('');lazy();let i=first;
   const next=()=>{if(el._tok!==tok||!el.isConnected)return;if(i>=items.length)return;
     el.insertAdjacentHTML('beforeend',items.slice(i,i+step).join(''));i+=step;lazy();requestAnimationFrame(next)};

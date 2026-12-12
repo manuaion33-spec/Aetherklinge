@@ -115,6 +115,12 @@ Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
 - Königliche Bosse (Könige, Königinnen, Älteste, Riesen) sind etwas größer und schlagen etwas härter zu.
 - Alle neuen Bosse stehen im **Bestiarium**, sobald du ihnen begegnet bist.
 
+## 🔧 Fusion repariert
+- **„Alle 1–2★“ funktioniert wieder:** Der Knopf wählt jetzt nur so viele 1–2★-Helden, wie dein Gold reicht und wie bis zum Max. Level nötig sind. Vorher wählte er alle auf einmal, die Kosten wurden zu hoch und „Verschmelzen“ blieb grau.
+- Nochmal tippen hebt die Auswahl auf („Auswahl leeren“).
+- Fehlt Gold, sagt das Fenster jetzt, wie viel.
+- Das Fusionsfenster öffnet auch bei großen Sammlungen sofort, statt mehrere Sekunden zu hängen.
+
 ## 🛠️ Kleinere Verbesserungen
 - Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
 - Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.

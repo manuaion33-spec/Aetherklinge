@@ -8,6 +8,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Listen-Ansichten bauen nur neu, wenn sich Spielstand oder Filter geändert haben (`dirtyWrap` in `flow.js`).
   Wer eine Ansicht von etwas **außerhalb des Spielstands** abhängig macht (Filter, Datum, Bildgröße), muss das als `extra` angeben, sonst zeigt sie Veraltetes.
 - Lange Listen mit `fillChunked` einfügen, nie mit einem einzigen `innerHTML` über hunderte Kacheln.
+- Fenster mit Auswahl (z. B. Fusion) einmal aufbauen und bei Auswahl nur Klassen und Zahlen ändern (`fillChunked` mit `after` für später eingefügte Kacheln), nicht das ganze Fenster neu.
 - Porträts nie für alle Kacheln sofort erzeugen: `PXL` als Platzhalter, `data-p`/`data-e` setzen, `lazyPortraits` erzeugt sie, wenn sie sichtbar werden.
 
 ## 2. Vorladen statt Ruckeln
@@ -191,4 +192,4 @@ Beliebig viele Boss-Bilder ohne neuen Kampfcode. **Quelle `assets/turm-bosse/` (
 
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

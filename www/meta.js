@@ -166,17 +166,38 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
 
 /* Fusion */
 function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*f.r*(1+o.aw*.2)*(f.el===h.el?1.5:1))}
-function openFusion(h){const sel=new Set(),c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>a.r-b.r||save.owned[a.id].lv-save.owned[b.id].lv);
-  const draw=()=>{const xp=[...sel].reduce((s,id)=>s+fodXP(HEROES[id],h),0),cost=sel.size*100*h.r,o=save.owned[h.id];
-    modal(`<h2>Fusion</h2><p class="sub">Wähle Helden, die in ${esc(h.name)} aufgehen. Gleiches Element gibt 50 % mehr EP. Teamhelden sind ausgenommen.</p>
-      <div class="grid fgrid">${c.map(f=>`<button class="tile${sel.has(f.id)?' sel':''}" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}"><img src="${portraitURL(fm(f))}" alt=""><span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`).join('')||'<p class="mut">Keine freien Helden zum Verschmelzen.</p>'}</div>
-      <div class="rw cost"><span>+${fmt(xp)} EP</span><span class="${save.gold>=cost?'':'no'}"><i class="coin"></i>${fmt(cost)}</span><span>Lv ${o.lv}/${maxLv(h)}</span></div>
-      <div class="acts"><button class="btn" data-a="go" type="button" ${sel.size&&save.gold>=cost&&o.lv<maxLv(h)?'':'disabled'}>Verschmelzen (${sel.size})</button><button class="btn alt" data-a="low" type="button">Alle 1–2★</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
-      {t:b=>{const id=+b.dataset.h;sel.has(id)?sel.delete(id):sel.add(id);const sc=$('sheet').scrollTop;draw();$('sheet').scrollTop=sc},
-       low:()=>{c.filter(f=>effR(f)<=2).forEach(f=>sel.add(f.id));draw()},
-       go:()=>{if(save.gold<cost)return;save.gold-=cost;for(const id of sel)delete save.owned[id];const up=addXP(h.id,xp);store();updGems();closeModal();renderDetail();
-         SFX.heal();tone(400,.6,'triangle',.04,1600);info('Fusion gelungen',`${esc(h.name)} erhält ${fmt(xp)} EP${up?` und steigt um ${up} Level auf`:''}.`)}})};
-  draw()}
+/* Fusion: Fenster einmal aufbauen, Auswahl ändert nur Klassen und die Kostenzeile (keine Porträts neu, Scrollstand bleibt).
+   „Alle 1–2★“ wählt nur so viele schwache Helden, wie Gold reicht und bis zum Max. Level gebraucht werden; nochmal tippen hebt die Auswahl auf. */
+const FUS={low:2,goldPer:100};
+function fusXPtoMax(h){const o=save.owned[h.id],max=maxLv(h);let n=-o.xp;for(let lv=o.lv;lv<max;lv++)n+=need(h,lv);return Math.max(0,n)}
+function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*h.r,
+    c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
+  const sum=()=>{let xp=0;for(const id of sel)xp+=fodXP(HEROES[id],h);return{xp,cost:sel.size*per}};
+  const mark=root=>root.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(+t.dataset.h)));
+  const upd=()=>{const {xp,cost}=sum(),maxed=o.lv>=maxLv(h),rest=fusXPtoMax(h),sh=$('sheet');
+    const gr=sh.querySelector('.fgrid');if(gr)mark(gr);
+    const g=sh.querySelector('[data-a="go"]');if(g){g.textContent=`Verschmelzen (${sel.size})`;g.disabled=!(sel.size&&save.gold>=cost&&!maxed)}
+    const lowN=c.filter(f=>effR(f)<=FUS.low).length,lowSel=c.some(f=>effR(f)<=FUS.low&&sel.has(f.id)),lb=sh.querySelector('[data-a="low"]');
+    if(lb){lb.textContent=lowSel?'Auswahl leeren':`Alle 1–2★`;lb.disabled=!lowN||maxed}
+    const cr=sh.querySelector('#fusCost');if(cr)cr.innerHTML=`<span>+${fmt(xp)} EP${xp>rest&&rest>0?` <small>(${fmt(rest)} bis Max.)</small>`:''}</span><span class="${save.gold>=cost?'':'no'}"><i class="coin"></i>${fmt(cost)}</span><span>Lv ${o.lv}/${maxLv(h)}</span>`;
+    const hint=sh.querySelector('#fusHint');if(hint)hint.textContent=maxed?'Dieser Held hat schon das Max. Level.':!lowN?'Du hast keine freien 1–2★-Helden.':save.gold<cost?`Es fehlen ${fmt(cost-save.gold)} Gold. Wähle weniger Helden ab.`:''};
+  const pickLow=()=>{const low=c.filter(f=>effR(f)<=FUS.low);
+    if(low.some(f=>sel.has(f.id))){for(const f of low)sel.delete(f.id);return upd()}
+    let {xp,cost}=sum();const rest=fusXPtoMax(h);
+    for(const f of low){if(xp>=rest||cost+per>save.gold)break;sel.add(f.id);xp+=fodXP(f,h);cost+=per}
+    upd();if(save.gold<per&&!low.some(f=>sel.has(f.id)))$('fusHint').textContent=`Zu wenig Gold: jeder Held kostet ${fmt(per)} Gold.`};
+  modal(`<h2>Fusion</h2><p class="sub">Wähle Helden, die in ${esc(h.name)} aufgehen. Gleiches Element gibt 50 % mehr EP. Teamhelden sind ausgenommen. Kosten: ${fmt(per)} Gold je Held.</p>
+    <div class="grid fgrid"></div>
+    <div class="rw cost" id="fusCost"></div><p class="sub" id="fusHint" style="color:#ffb4a0;min-height:1.2em;margin:2px 0"></p>
+    <div class="acts"><button class="btn" data-a="go" type="button" disabled>Verschmelzen (0)</button><button class="btn alt" data-a="low" type="button">Alle 1–2★</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
+    {t:b=>{const id=+b.dataset.h;sel.has(id)?sel.delete(id):sel.add(id);upd()},
+     low:pickLow,
+     go:()=>{const {xp,cost}=sum();if(!sel.size||save.gold<cost||o.lv>=maxLv(h))return;save.gold-=cost;for(const id of sel)delete save.owned[id];const up=addXP(h.id,xp);store();updGems();closeModal();renderDetail();
+       SFX.heal();tone(400,.6,'triangle',.04,1600);info('Fusion gelungen',`${esc(h.name)} erhält ${fmt(xp)} EP${up?` und steigt um ${up} Level auf`:''}.`)}});
+  const grid=$('sheet').querySelector('.fgrid');
+  if(!c.length)grid.innerHTML='<p class="mut">Keine freien Helden zum Verschmelzen.</p>';
+  else fillChunked(grid,c.map(f=>`<button class="tile" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}">${tileImg(f)}<span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`),{viewport:1,after:mark});
+  upd()}
 function useBook(h){const o=save.owned[h.id];if(save.books<1||(o.kl||1)>=10)return;save.books--;o.kl=(o.kl||1)+1;store();SFX.art();renderDetail()}
 
 /* Dorf */
