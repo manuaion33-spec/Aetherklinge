@@ -64,6 +64,16 @@ Bisher wuchs auf hohen Stufen nur der Schaden. Jetzt wachsen auch die anderen Ef
 - Bis 5★ mit Skill-Level 1 bleibt alles wie vorher.
 - Der Angriffs-Buff hat jetzt eine Obergrenze von +150 %.
 
+## 🎆 Neue Effekte für Spezialangriffe
+Jede Kunst bekommt jetzt Pixel-Effekte passend zu **Element und Wirkung**:
+- **Schaden:** Spuren zum Ziel, eine Druckwelle beim Einschlag und Splitter
+- **Heilung:** aufsteigende Lichtpunkte und sanfte Puls-Ringe um die Verbündeten
+- **Schwächung:** ein pulsierendes Zeichen über dem Gegner, von dem Teilchen herabfallen
+- **Schild:** ein Schutzrahmen mit Eck-Runen, Funken werden eingesogen
+- **Jedes der 11 Elemente** hat eigene Farben, eine eigene Teilchenform und eine eigene Bewegung: Glut flackert, Flut wogt, Sturm zuckt im Zickzack, Frost zersplittert, Zeit kreist, Aether wirbelt in Spiralen, Seuche blubbert …
+- **Je höher die Kunst und die Entwicklungsstufe, desto prächtiger:** fünf Ausbaustufen mit zusätzlichen Zeichen, Doppelwellen und auf der höchsten Stufe einer Krone.
+- Feste Obergrenzen je Grafikstufe halten das Spiel auch bei vielen Effekten flüssig.
+
 ## 🖼️ Einzelhelden-Ansicht: Helden sitzen sauber
 - Große Helden auf der Heldenseite, in der Aufstellung, am Portal-Altar, im Startbild und in den Porträts werden jetzt **nach ihrer echten Größe** platziert.
 - Flügel, Kronen und lange Waffen werden nicht mehr abgeschnitten und überdecken keine Texte oder Knöpfe mehr.

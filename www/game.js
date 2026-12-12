@@ -449,7 +449,7 @@ function hitFoe(h,f,k,o){o=o||{};
   if(o.sync){sparkN++;sparkPop=1;for(let i=0;i<2;i++)spawnOrb(p.x,p.y-30*p.s,i&&Math.random()<.5?'hc':'bc');float(p.x,p.y-104*p.s,'Gleichklang!','#7cf3ff',17);fx.push({spark:1,x:p.x,y:p.y-30*p.s,t:0});SFX.sync();bump('sync')}
   SFX.hitW(h.w,r.crit);if(r.crit)shake=Math.max(shake,8);SKX.hit(f,p,r.crit);
   if(!f.metal&&f.hp>0)for(let i=0;i<(r.crit?2:1)+Math.min(3,Math.floor(chain/6));i++)spawnOrb(p.x,p.y-30*p.s,Math.random()<.78?'bc':'hc');
-  if(o.st&&f.hp>0&&Math.random()<.4)addSt(f,o.st,2);
+  if(o.st&&f.hp>0&&Math.random()<.4){addSt(f,o.st,2);vfxE('debuff',h,f)}
   if(f.boss&&!f.ph2&&f.hp>0&&f.hp<=f.mhp*.5&&!sd.wb){f.ph2=1;f.atk*=1.35;banner(f.name.replace('★ ','')+' erzürnt!','#8a1020');shake=12;burst(p.x,p.y-40*p.s,'#ff3a3a',40,240);
     if(f.named&&foes.length<4){const pool=POOL.slice(0,5),nf=mkFoe({t:pool[Math.random()*pool.length|0],el:f.el},foes.length);nf.mhp=nf.hp=Math.round(nf.mhp*1.3);foes.push(nf);tween(nf,{alpha:1,oy:0},450)}}
   if(f.hp<=0)killFoe(f,p,E.l);
@@ -522,33 +522,36 @@ async function runArt(h,p,akl,T,st,noheal){
   const set=ABIL.stepsOf(h),x=artCtx(h,T),bk=ABIL.bonusK(set,x);
   for(const s of set.steps)await runStep(h,s,x,p,akl,st,noheal,bk);
   for(const s of set.extra)if(ABIL.ok(s,x))await runStep(h,s,x,p,akl,st,noheal,0)}
+/* Effekt-Matrix: die Logik meldet nur Typ, Element, Stufe, Quelle, Ziel (vfx.js zeichnet). artKind = Art der laufenden Kunst */
+let artKind='art';
+const vfxE=(t,h,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,h.el,VFXD.level(h.er,artKind),h,u)};
 async function runStep(h,s,x,p,akl,st,noheal,bk){
   const op=s.op;
   if(op==='dmg'){const pw=ABIL.pwr(h.er,h.kl),q=t=>(s.k+bk)*p*ABIL.stateDmg(pw,debuffN(t));
-    if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,q(f),{st,nofx:s.nofx});if(s.gap)await wait(s.gap)}}
-    else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,q(t),{st});if(s.shake)shake=s.shake;await wait(s.gap||0)}}
-    else{const t=ABIL.targets(s,x)[0]||x.t;if(t)hitFoe(h,t,q(t),{st})}}
-  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,pw);if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
+    if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,q(f),{st,nofx:s.nofx});vfxE('dmg',h,f);if(s.gap)await wait(s.gap)}}
+    else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,q(t),{st});vfxE('dmg',h,t);if(s.shake)shake=s.shake;await wait(s.gap||0)}}
+    else{const t=ABIL.targets(s,x)[0]||x.t;if(t){hitFoe(h,t,q(t),{st});vfxE('dmg',h,t)}}}
+  else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,pw);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true}
       else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk+ABIL.lowHeal(pw,u.hp/u.mhp),akl);u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
-      if(s.cleanse)u.st={};if(rg>0&&!u.dead)addSt(u,'reg',2,0),(u.sp||(u.sp={})).reg=Math.max(u.sp.reg||0,rg);const q=heroPos(u);burst(q.x,q.y-30*q.s,'#8fffc0',12,90);SKX.heal(u);float(q.x,q.y-64*q.s,noheal?'Dürre':'+'+(u.healed||''),'#8fffc0',noheal?14:24);u.healed=0}
+      if(s.cleanse)u.st={};if(rg>0&&!u.dead)addSt(u,'reg',2,0),(u.sp||(u.sp={})).reg=Math.max(u.sp.reg||0,rg);const q=heroPos(u);burst(q.x,q.y-30*q.s,'#8fffc0',12,90);SKX.heal(u);if(!noheal&&!u.dead)vfxE('heal',h,u);float(q.x,q.y-64*q.s,noheal?'Dürre':'+'+(u.healed||''),'#8fffc0',noheal?14:24);u.healed=0}
     if(s.rein)for(const u of alive(heroes))addSt(u,'rein',s.rein)}
   else if(op==='gauge'){for(const u of ABIL.targets(s,x)){u.gauge=Math.min(u.er>=5?200:100,u.gauge+s.v);const q=heroPos(u);float(q.x,q.y-70*q.s,'+'+s.v+' Leiste','#9affd0',12)}}
-  else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl)}
+  else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl);for(const u of alive(heroes))vfxE('shield',h,u)}
   else if(op==='tbuff'){buffT=s.n;buffA=Math.max(buffA,ABIL.buffPow(s.base,s.per,h.er,akl))}}
 async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1)*(isSig(h)?1:1),p=a.p*akl*(isSig(h)?1.1:1)*(h.spa||1)*(ms?1.6:1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
   const sig=isSig(h),pm=sig?1.1:1,legPlay=sig&&!ms&&LEG.ok(h);await doCut(h,false,ms);if(ms){flashW=.55;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.12,.6);vib(50);shake=Math.max(shake,10)}await arcTo(h,30*heroPos(h).s,0,170,26*heroPos(h).s);h.jz=18*heroPos(h).s;if(legPlay){await LEG.run(h,T)}else if(sig){sigFx(h);SKX.main(h,T);await wait(420)}else{artFx(h,T);SKX.main(h,T)}await wait(a.t==='aoe'?260:180);
-  await runArt(h,p,akl,T,st,noheal);
+  artKind=legPlay?'leg':ms?'ms':sig?'sig':'art';await runArt(h,p,akl,T,st,noheal);artKind='art';
   if(ms){buffT=Math.max(buffT,2);buffA=Math.max(buffA,.25);critT=Math.max(critT,2);banner('Meisterkunst!','#6a1a9a');for(const x of alive(heroes)){const q=heroPos(x);float(q.x,q.y-76*q.s,'ANG↑ KRIT↑','#ffb0ff',13);souls(q.x,q.y-20*q.s,'#ff9af0',5)}}
   if(legPlay)LEG.after(h);await arcTo(h,0,0,200,10);h.jz=0;SKX.end();syncCards()}
 async function doUlt(h){const p=h.art.p*(1+.06*(h.kl-1)),E=ELEM[h.el];SFX.ult();
   await doCut(h,true);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.15,.9);vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  await wait(250);for(const f of alive(foes)){hitFoe(h,f,2.4*p,{st:ELST[h.el],nofx:1});await wait(70)}
-  if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
-  critT=3;banner(ULTN[h.el],E.d);await tween(h,{oy:0},260);SKX.end();syncCards()}
+  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,2.4*p,{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
+  if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
+  artKind='art';critT=3;banner(ULTN[h.el],E.d);await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
@@ -626,7 +629,7 @@ async function startStage(L){
   if(L%PER===0&&!save.seen[k+'.boss'])await playStory(k+'.boss',ri);
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
 function startBattle(d){SFX.go();warmStageArt(d);
-  bseq++;sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
+  bseq++;sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();if(typeof VFX!=='undefined')VFX.reset();artKind='art';intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
   story=null;closeModal();makeHeroes();show('vBattle');buildParty();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   phase='player';if(!intro)banner(sd.bannerT||('Stufe '+sd.L),ELEM[sd.el].d);if(sd.field)setTimeout(()=>float(FW/2,FH*.24,ELEM[sd.field].n+'feld: '+ELEM[sd.field].n+' +20 %',ELEM[sd.field].l,17),900);
   if(sd.rule&&sd.rule.k!=='none')setTimeout(()=>float(FW/2,FH*.2,sd.rule.n.split(':')[0],'#ffe27a',18),300);
@@ -868,7 +871,7 @@ function drawBattle(dt){
     else{const k=f.t/.95,pop=f.t<.12?1.75-6.2*f.t:1,y=f.y-30*(1-Math.pow(1-Math.min(1,k*1.5),3));c.save();c.globalAlpha=Math.max(0,1-Math.max(0,(k-.62)/.38));c.translate(f.x,y);c.scale(pop,pop);
       c.font=`900 ${f.size}px Cinzel,serif`;c.textAlign='center';c.lineJoin='round';c.lineWidth=Math.max(4,f.size*.24);c.strokeStyle='#000';c.strokeText(f.txt,0,0);
       c.fillStyle=f.size>=20?lg(c,0,-f.size*.75,0,0,['#ffffff',f.col]):f.col;c.fillText(f.txt,0,0);c.restore()}}
-  fx=fx.filter(f=>f.k?f.t<f.d:f.t<(f.spark?.4:f.slash?.28:.95));SKX.over(c,W,H,bdt);c.globalAlpha=1;c.restore();
+  fx=fx.filter(f=>f.k?f.t<f.d:f.t<(f.spark?.4:f.slash?.28:.95));if(typeof VFX!=='undefined')VFX.draw(c,bdt);SKX.over(c,W,H,bdt);c.globalAlpha=1;c.restore();
   drawChain(c,W,H,dt);
   if(intro>0){intro-=dt;const a=Math.max(0,Math.min(1,(1.9-intro)/.3,intro/.3)),bh=H*.11*a;c.fillStyle='#000';c.fillRect(0,0,W,bh);c.fillRect(0,H-bh,W,bh);
     c.globalAlpha=a;c.textAlign='center';c.font=`900 ${Math.round(Math.min(W/10,40))}px Cinzel,serif`;c.lineWidth=6;c.strokeStyle='#000';const ty=H*.22,tx=W/2+(1-a)*80;

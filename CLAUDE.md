@@ -30,7 +30,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, vfxdata, tiers, draw, elem3, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -130,6 +130,17 @@ Ein Kampf mit Boss (Weltboss, Bestienjagd, Großjagd, Prüfungen, Inseln, Haupts
 - **Lange Kämpfe:** Status (`u.st`, `u.sp`) und Effekt-Plätze (`u.fx`) sind begrenzt, Gegner höchstens 4. Neue Listen, die pro Runde wachsen könnten, brauchen eine feste Obergrenze.
 - **Prüfung:** `tests/boss-ohne-limit.js <www> [Port]` (ohne Port: Regel, Tempo-Bonus, Quelltext; mit Port und Playwright: 30 echte Runden je Modus ohne Abbruch, Ende nur durch Sieg/Niederlage/Rückzug, Speicher stabil; Kampf ohne Boss mit Limit endet weiter durch das Limit).
 
+## 16. Effekt-Matrix für Künste (ab Patch 0.12)
+Element- und typgerechte Pixel-Effekte für Schaden, Heilung, Schwächung und Schilde. **Daten in `vfxdata.js` (`VFXD`), Zeichnen in `vfx.js` (`VFX`).**
+- **Matrix:** 4 Effekt-Typen (`TYPE`: Richtung, Phasen, Ring-Art, Schwerkraft) × 11 Elemente (`EL`: Palette mit 4 Farben `#rrggbb` dunkel→hell, Pixel-Form `px`, Bewegung `mv`, Glyphe) × 5 Ausbaustufen (`LV`). Jede Form, Bewegung, Glyphe und Palette gibt es nur einmal. Alle 220 Pläne werden beim Laden berechnet (`PLAN`), danach nur `plan(t,e,l)`.
+- **Stufe:** `VFXD.level(er,kind)` = 1 + Entwicklungsstufe (ab 5★/8★/11★ je +1) + Kunstart (Signatur/Meister +1, Ultra/Legendär +2), höchstens 5. Höhere Stufe = **neue Schichten** (Glyphe, zweite Welle, Krone, mehr Ringe, Splitter), nicht nur mehr Teilchen.
+- **Logik meldet nur:** `vfxE(typ,held,ziel)` in `game.js` → `VFX.emit(typ,element,stufe,quelle,ziel)`. Das schreibt in einen festen Ereignis-Ring (`BUDGET.events` = 32, Überlauf überschreibt das älteste). Meldestellen: `runStep` (dmg, status, heal, shield), Status aus Kunst-Treffern in `hitFoe` (nur Künste übergeben `o.st`), `doUlt`. `artKind` sagt, welche Kunstart gerade läuft.
+- **Zeichnen nur im Zeichner:** `VFX.draw(c,bdt)` in `drawBattle` (nach den alten Effekten, vor `SKX.over`). `step` liest die Ereignisse, startet Quellen und bewegt Teilchen. **Kein Math.random** (eigener xorshift), kein Spielzustand, Positionen über `heroPos`/`foePos` nur beim Start einer Quelle.
+- **Pools mit fester Größe** (einmal beim Laden angelegt): Teilchen `BUDGET.pool` (320/200/96 je Grafikstufe), Formen `shapes` (48/32/16), Quellen `emitters` (12/8/4). Was nicht passt, wird verworfen und gezählt (`stats()`), nie gestaut. Zwischen den Markierungen „BILD-SCHLEIFE“ in `vfx.js`: kein `new`, keine Pfeilfunktion, kein `push/filter/map/slice`, kein DOM. Entfernen durch Tauschen mit dem letzten Eintrag.
+- **Speicher:** Glyphen (11 kleine Pixelbilder) in `VFX.VGLY`, in `guard.js` als „Effekt-Glyphen“ angemeldet. `VFX.reset()` bei jedem Kampfstart.
+- **Neues Element oder neuer Typ:** Eintrag in `VFXD.EL`/`TYPE` (+ Glyphe in `GLY` in `vfx.js`), kein Sonder-Code. `tests/effekte.js` prüft Eindeutigkeit und Vollständigkeit.
+- **Prüfung:** `tests/effekte.js <www>` (ohne Browser: Zuordnung aller Elemente und Typen, Stufen-Skalierung, Ablauf bis alles frei ist, Budgets je Grafikstufe, Pools ohne neue Objekte, kein Math.random, Trennung Logik/Zeichnen, Ladereihenfolge).
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
