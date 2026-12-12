@@ -1,0 +1,74 @@
+# Aetherklingen – Update 3.6 „Wächter, Inseln und Riesen“
+
+Das große Wochen-Update. Dein Spielstand bleibt erhalten, alte Spielstand-Codes lassen sich weiter laden.
+
+---
+
+## 🧭 Neu: 11 Wächterprüfungen
+Jedes Element hat jetzt seine eigene Wächterprüfung, also 11 statt 6.
+- **Fünf neue Prüfungen:** Frost (ab Stufe 240), Erde (280), Zeit (320), Aether (360) und Seuche (400).
+- Jede Prüfung hat ein eigenes Kampfmuster. Das Prüfungsfenster zeigt dir vorher, welcher Status droht und gegen welches Element der Wächter immun ist.
+- **Erster Sieg:** ein 5★-Held des Elements und 50 Juwelen. **Jeder weitere Sieg:** Essenzen.
+- Deine bisherigen Prüfungen und ihre Erfolge bleiben genau so, wie sie waren.
+
+## 🏝️ Neu: Event-Inseln
+- Jede Woche öffnen sich **zwei von elf Inseln**, zum Beispiel Raureif-Insel, Uhrwerk-Insel oder Sterneninsel.
+- Jede Insel hat **10 Etappen** mit Bossen auf Etappe 5 und 10, du kannst 5 Läufe am Tag machen.
+- **Belohnungen auf dem Weg:**
+  - Etappe 3: 15 Juwelen
+  - Etappe 5: der Insel-Held
+  - Etappe 8: der Insel-Held **direkt auf 7★**
+  - Etappe 10: der Insel-Held **direkt auf 9★** (ab Spielstufe 150)
+- **Dein Fortschritt bleibt erhalten**, auch wenn die Insel für ein paar Wochen schließt.
+- **Fünf neue Helden:** Kryanthe (Frost, Speer), Terravon (Erde, Hammer), Chronia (Zeit, Stab), Astralis (Aether, Bogen) und Morbhild (Seuche, Sense).
+
+## 🐉 Weltbosse: vier Schwierigkeitsgrade, acht Bosse
+- Du wählst den Grad selbst:
+  - **Leicht:** weniger Lebenspunkte, 60 % Belohnung
+  - **Normal:** der bisherige Weltboss, dein Fortschritt läuft genau weiter
+  - **Schwer:** ab Stufe 80, 1,8-fache Belohnung
+  - **Albtraum:** ab Stufe 200, 3-fache Belohnung, dazu ein Talisman beim Sieg
+- Jeder Grad merkt sich seinen eigenen Boss und dessen Lebenspunkte. Die Tagesversuche gelten für alle Grade zusammen.
+- **Fünf neue Weltbosse**, einer je neues Element: Frostwyrm Kryos, Erdkoloss Mahrok, Chronodämon Tikkar, Sternenkrake Ozael und Pesthydra Vashgor.
+
+## 🦣 Neu: Großjagd auf Riesen
+- Jede Woche erscheint ein **Riese**, bis zu 1,6-mal so groß wie ein normaler Boss. Die Kamera zoomt dafür heraus, damit er ganz auf das Schlachtfeld passt.
+- Acht Riesen wechseln sich ab, zum Beispiel Urtitan Kolgrim, Weltendrache Ignivar und Zeitkoloss Aeonar.
+- **8 Runden, 2 Jagden am Tag.** Punkte gibt es für Schaden, Funken, Ketten, überlebende Helden und übrige Runden, viele Punkte für den Sieg.
+- **Fünf Beute-Stufen** (Essenzen, Ausrüstung, Talismane) und **vier Wochenziele** mit 8, 15, 25 und 40 Juwelen.
+
+## 👑 Anführerfähigkeiten: Bonus für das ganze Team
+- Ein Anführer stärkt jetzt **immer das ganze Team**. Helden seines Elements (oder seiner Waffe oder Kunstart) bekommen zusätzlich einen **stärkeren Bonus**.
+- Für Helden des Anführer-Elements ist der Bonus genau so groß wie vorher. Alle anderen bekommen neu auch etwas.
+- Höher entwickelte Anführer werden stärker: +5 % je Stufe über ihrer Grundstufe, höchstens das 1,5-Fache.
+- Fällt der Anführer im Kampf, bleibt sein Bonus bis zum Kampfende.
+- **Heldenseite und Aufstellung** zeigen klar getrennt, was das ganze Team bekommt und was nur bestimmte Helden bekommen.
+
+## ✨ Stärkere Künste auf hohen Stufen
+Bisher wuchs auf hohen Stufen nur der Schaden. Jetzt wachsen auch die anderen Effekte mit Entwicklungsstufe und Skill-Level, jeweils mit einer festen Obergrenze:
+- **Brand, Gift und Seuche:** bis zu 2,2-facher Schaden je Runde
+- **Rüstungs- und Aetherbruch:** bis zu +75 % bzw. +50 % (vorher fest +30 % / +20 %)
+- **Schilde:** halten bis zu 3 Treffer ab, der Team-Schild schluckt bis zu 75 % Schaden
+- **Heilung:** Was über die volle Heilung hinausgeht, wird zu **Regeneration** für 2 Runden
+- **Wiederbeleben und Ultra-Heilung:** bis zu 60 %
+- **Synergien:**
+  - mehr Schaden gegen Gegner mit vielen Schwächungen
+  - stärkere Heilung bei Verbündeten mit wenig HP
+  - längere Schwächungen
+- Bis 5★ mit Skill-Level 1 bleibt alles wie vorher.
+- Der Angriffs-Buff hat jetzt eine Obergrenze von +150 %.
+
+## 🖼️ Einzelhelden-Ansicht: Helden sitzen sauber
+- Große Helden auf der Heldenseite, in der Aufstellung, am Portal-Altar, im Startbild und in den Porträts werden jetzt **nach ihrer echten Größe** platziert.
+- Flügel, Kronen und lange Waffen werden nicht mehr abgeschnitten und überdecken keine Texte oder Knöpfe mehr.
+- Die Figuren bleiben beim Durchblättern ähnlich groß.
+
+## 🛠️ Kleinere Verbesserungen
+- Das Lexikon auf dem Startbildschirm zählt die Helden jetzt richtig.
+- Ruhigere Menüs: Listen werden nur neu aufgebaut, wenn sich etwas geändert hat.
+
+---
+
+### Bekannt / bitte beachten
+- Auf echten Handys noch nicht getestet. Bitte melde, wenn bei den Riesen oder vielen Effekten etwas ruckelt (dann hilft Grafik „Mittel“).
+- Der Weltboss „Normal“ behält die Lebenspunkte, die beim ersten Erscheinen aus deiner damaligen Teamstärke berechnet wurden. Neue Grade rechnen mit deinem aktuellen Team. Deshalb kann „Leicht“ anfangs mehr Lebenspunkte haben als dein alter „Normal“-Boss.

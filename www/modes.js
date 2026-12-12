@@ -57,7 +57,7 @@ const MODES=(()=>{
   const WB_DIFF=[{k:'leicht',n:'Leicht',L:.75,hp:.6,rw:.6,need:0},{k:'normal',n:'Normal',L:1,hp:1,rw:1,need:0},
     {k:'schwer',n:'Schwer',L:1.3,hp:1.8,rw:1.8,need:80},{k:'albtraum',n:'Albtraum',L:1.65,hp:3,rw:3,need:200,tal:1}].map(Object.freeze);
   const WB_BOSSES=[['Aetherdrache Vyrm','drache'],['Koloss Gorran','titan'],['Hydra Sseth','hydra'],['Frostwyrm Kryos','drache','frost'],
-    ['Erdkoloss Mahrok','titan','erde'],['Chronodämon Tikkar','daemon','zeit'],['Sternenkrake Ozael','kraken','aether'],['Pesthydra Morgul','hydra','seuche']];
+    ['Erdkoloss Mahrok','titan','erde'],['Chronodämon Tikkar','daemon','zeit'],['Sternenkrake Ozael','kraken','aether'],['Pesthydra Vashgor','hydra','seuche']];
   const wbDiff=k=>WB_DIFF.find(d=>d.k===k)||WB_DIFF[1];
   const wbBoss=lv=>{const b=WB_BOSSES[((lv-1)%WB_BOSSES.length+WB_BOSSES.length)%WB_BOSSES.length];return{n:b[0],t:b[1],el:b[2]||ELS[(lv*5)%ELS.length],lv}};
   const wbOpen=(d,cleared)=>cleared>=d.need;
