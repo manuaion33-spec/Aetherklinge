@@ -11,14 +11,16 @@ const near=(a,b,m)=>ok(Math.abs(a-b)<1e-9,m+` (${a} ≠ ${b})`);
 const unit=(o={})=>Object.assign({atk:100,def:50,mhp:1000,hp:1000,gm:1,crit:.08,el:'glut',w:'schwert',art:{t:'single'},er:5,dead:false,st:{}},o);
 const SHOW=A.showIds();
 
-/* 1) Altes Anführer-Verhalten bleibt für ALLE Helden exakt gleich */
-let legacyN=0;
+/* 1) Anführer ab Patch 0.7: das passende Element (oder alle, wenn kein Element) bekommt EXAKT den bisherigen Wert; alle anderen bekommen zusätzlich die Team-Basis */
+let legacyN=0,teamN=0;
 for(const h of H){if(!h.lead||SHOW.includes(h.id))continue;legacyN++;
   for(const el of['glut','flut','hain','sturm','licht','schatten']){
-    const u=unit({el}),r=unit({el}),v=h.lead.v/100,l=h.lead;
-    A.applyAura(u,{el,w:'schwert',art:{t:'single'}},h,5,[h],()=>1);
-    if(!l.el||l.el===el){if(l.t==='atk')r.atk*=1+v;if(l.t==='hp')r.mhp=Math.round(r.mhp*(1+v));if(l.t==='def')r.def*=1+v;if(l.t==='gauge')r.gm*=1+v;if(l.t==='crit')r.crit+=v}
+    const u=unit({el}),r=unit({el}),l=h.lead,match=!l.el||l.el===el,base=l.el?Math.round(l.v/1.4*A.LEAD.teamShare):l.v,v=(match?l.v:base)/100;
+    A.applyAura(u,{el,w:'schwert',art:{t:'single'}},h,h.r,[h],()=>1);   // er = Grundstufe: keine Stufen-Skalierung
+    if(l.t==='atk')r.atk*=1+v;if(l.t==='hp')r.mhp=Math.round(r.mhp*(1+v));if(l.t==='def')r.def*=1+v;if(l.t==='gauge')r.gm*=1+v;if(l.t==='crit')r.crit+=v;
+    if(!match&&base>0)teamN++;
     if(Math.abs(u.atk-r.atk)>1e-9||Math.abs(u.def-r.def)>1e-9||u.mhp!==r.mhp||Math.abs(u.gm-r.gm)>1e-9||Math.abs(u.crit-r.crit)>1e-9){ok(false,'Anführer #'+h.id+' weicht ab ('+l.t+' '+el+')');break}}}
+ok(teamN>0,'Element-Anführer geben dem fremden Element jetzt die Team-Basis ('+teamN+' Fälle)');
 ok(legacyN>600,'Alt-Anführer geprüft: '+legacyN);
 
 /* 2) Kunstarten: Vorlagen entsprechen den alten Zahlen */
@@ -29,9 +31,11 @@ near(T.heal[0].base,.2,'heal base');near(T.heal[0].per,.05,'heal per');near(T.bu
 const plain=H.find(h=>h.r>=3&&!SHOW.includes(h.id)&&h.art.t==='single');
 const ps=A.stepsOf(plain);ok(ps.steps===T.single&&ps.bonus.length===0&&ps.extra.length===0,'Normaler Held bekommt reine Vorlage');
 
-/* 2b) Showcase-Helden behalten ihren alten Anführer als ersten Baustein */
-for(const id of SHOW){const h=H.find(q=>q.id===id);if(!h.lead)continue;const f=A.leadOf(h)[0];
-  ok(f&&f.stat===(h.lead.t==='gauge'?'gauge':h.lead.t)&&f.v===h.lead.v&&((f.to&&f.to.el)||null)===(h.lead.el||null),'Alt-Anführer bleibt erster Baustein #'+id)}
+/* 2b) Showcase-Helden: der alte Anführer steckt weiter in den ersten Bausteinen (Team-Basis + Förderung ergeben den alten Wert) */
+for(const id of SHOW){const h=H.find(q=>q.id===id);if(!h.lead)continue;const L=A.leadOf(h).filter(b=>b.name===h.lead.n&&b.stat===h.lead.t);
+  const full=L.reduce((a,b)=>a+b.v,0),el=h.lead.el;
+  ok(L.length===(el?2:1)&&full===h.lead.v,'Alt-Anführer bleibt erhalten (Basis+Förderung = alter Wert) #'+id);
+  ok(L.every(b=>b.sc&&b.sc.from===h.r),'Alt-Anführer skaliert ab seiner Grundstufe #'+id)}
 
 /* 3) Bedingungen */
 const me=unit({hp:300}),foe=unit({st:{brand:2},el:'flut',hp:200,mhp:1000,boss:true}),foe2=unit({el:'glut'});
@@ -106,10 +110,12 @@ ok(SHOW.length===11,'11 Showcase-Helden ('+SHOW.length+')');
 
 /* 8b) Zeilen für die Heldenseite */
 {const lr=A.leadRows(H.find(q=>q.id===SHOW[0]));ok(lr.length>=3&&lr.every(r=>r.chip&&r.val&&r.who),'leadRows: Zeilen mit Chip, Wert, Ziel');
- const nl=A.leadRows(H.find(q=>q.lead&&!SHOW.includes(q.id)));ok(nl.length===1&&!nl[0].extra,'Normaler Held: eine Zeile');
+ {const q=H.find(q=>q.lead&&!q.lead.el&&!SHOW.includes(q.id)),nl=A.leadRows(q);ok(nl.length===1&&nl[0].grp==='team'&&!nl[0].extra,'Team-Anführer ohne Element: eine Team-Zeile')}
+ {const q=H.find(q=>q.lead&&q.lead.el&&!SHOW.includes(q.id)),nl=A.leadRows(q);ok(nl.length===2&&nl[0].grp==='team'&&nl[1].grp==='boost'&&nl[1].extra,'Element-Anführer: Team-Zeile, dann Förder-Zeile')}
  const ar=A.artRows(H.find(q=>q.id===SHOW[0]));ok(ar.length>=2,'artRows: Twists als Zeilen');ok(A.artRows(H.find(q=>!SHOW.includes(q.id))).length===0,'Normale Kunst ohne Twist-Zeilen')}
 
 /* 9) Beschreibungen im Spiel */
 if(ctx.__LD){const h=H.find(q=>SHOW.includes(q.id)&&q.el==='glut');const d=ctx.__LD(h);ok(d.includes('·'),'leadDesc zeigt Zusatz');const a2=ctx.__AD(h);ok(a2.includes('Twist'),'artDesc zeigt Twist');
-  const pl=H.find(q=>q.lead&&!SHOW.includes(q.id));ok(!ctx.__LD(pl).includes('·'),'Normale Helden unverändert')}
+  const pl=H.find(q=>q.lead&&!q.lead.el&&!SHOW.includes(q.id));ok(!ctx.__LD(pl).includes('·')&&ctx.__LD(pl).includes('ganze Team'),'Team-Anführer: ein Satz, ganzes Team');
+  const pe=H.find(q=>q.lead&&q.lead.el&&!SHOW.includes(q.id));ok(ctx.__LD(pe).includes('ganze Team')&&ctx.__LD(pe).includes('zusätzlich'),'Element-Anführer: Team und Förderung im Text')}
 console.log(bad?`\n${bad} von ${n} Prüfungen FEHLGESCHLAGEN`:`Alle ${n} Fähigkeits-Tests bestanden`);process.exit(bad?1:0);

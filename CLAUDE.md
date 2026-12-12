@@ -85,6 +85,17 @@ Jede Ansicht, die einen Helden groß zeichnet (Heldenseite, Aufstellung, Portal-
 - **Neue Ansicht mit großem Helden:** `HLAY.box(formOf(h,ev))` holen, Fläche und Ankerpunkt festlegen, `fit`/`maxScale` rufen, mit `sig` absichern, dann `drawHero`. In `tests/layout-ansichten.js` einen Prüfblock mit der freien Fläche ergänzen.
 - **Prüfung:** `tests/layout.js <www>` (reine Rechnung, ohne Browser), `tests/layout-ansichten.js [URL]` (echte Ansichten in beiden Grafikarten: nichts abgeschnitten, nichts pro Bild neu gemessen; braucht Playwright und einen Server auf `www`).
 
+## 12. Anführer-Regel (ab Patch 0.7)
+Alle Zahlen stehen in `ABIL.LEAD` (`abilities.js`), die Bausteine in `leadOf(h)`; `game.js` rechnet nichts davon selbst.
+- **Wer führt:** der erste besetzte Platz der Aufstellung (`ABIL.leaderId`, normal Platz 1). Wechsel gilt ab dem nächsten Kampf; im Kampf gibt es keinen Wechsel.
+- **Wann es greift:** `makeHeroes` ruft `ABIL.applyAura` einmal je Held bei Kampfbeginn (Marke `u.la`: ein zweiter Aufruf ändert nichts). Die Aura ist in die Werte eingerechnet und hängt nicht an HP oder Leben des Anführers: wird er K.O., bleibt sie bis Kampfende. Bedingungen in Auren dürfen nur Dinge nutzen, die bei Kampfbeginn feststehen (`LEAD.static`: `teamN`, `er`); alles andere gehört in Kunst-Bausteine.
+- **Team-Basis + Förderung:** Ein Anführer gilt grundsätzlich für das ganze Team (Baustein ohne `to`, `grp:'team'`). Gezielte Förderungen sind zusätzliche Bausteine mit Filter `to:{el,w,art,role,cat}` (`grp:'boost'`).
+  Alter Element-Anführer `h.lead={t,v,el}` wird zu Basis (`LEAD.teamShare` = 50 % des Grundwerts) + Förderung (Rest): das Element bekommt wie früher den vollen Wert, alle anderen die Basis.
+- **Rechnen:** Je Wert werden alle passenden Bausteine **addiert** (nicht aufmultipliziert), auf `LEAD.cap` begrenzt und genau einmal eingerechnet. Wer neue Bausteine ergänzt, rechnet damit in Summen, nicht in Produkten.
+- **Skalierung:** `sc:{from,per,max}` je Baustein, Eingabe ist die wirksame Stufe des Anführers (`effR`). Alte Anführer skalieren ab ihrer Grundstufe mit +5 % je Stufe, höchstens ×1.5; auf der Grundstufe ändert sich nichts.
+- **Anzeige:** `leadRows` (Heldenseite und Aufstellung: Team-Zeilen zuerst, dann Förderungen mit Gesamtwert), `leadText` (Lexikon, Langtext), `leadShort` (Kampfvorschau). Alle drei kommen aus denselben Bausteinen, nie eigene Texte pro Held.
+- **Prüfung:** `tests/anfuehrer.js <www>` (ohne Browser: Team-weit, Förderung, Nicht-Doppelung, Skalierung, Grenzen, Wechsel/K.O., Anzeige), dazu `tests/faehigkeiten.js`.
+
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`. Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

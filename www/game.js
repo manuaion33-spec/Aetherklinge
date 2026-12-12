@@ -157,11 +157,14 @@ $('rPrev').addEventListener('click',()=>{if(mapReg>0){mapReg--;renderMap();$('vM
 $('rNext').addEventListener('click',()=>{if(mapReg<REGIONS.length-1){mapReg++;renderMap();$('vMap').scrollTop=0}});
 $('path').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b||b.disabled)return;stageInfo(+b.dataset.l)});
 const foeList=waves=>`<div class="waves">${waves.map((w,i)=>`<div><b>Welle ${i+1}</b>${w.map(f=>`<span style="display:flex;align-items:center;gap:5px"><i class="edot" style="--ec:${ELEM[f.hero?f.hero.el:f.el].c}"></i>${esc(f.hero?f.hero.name:f.named?f.nm:f.t==='glim'?FOES.glim.n:ELEM[f.el].n+FOES[f.t].n)}${f.boss?' ★':''}</span>`).join('')}</div>`).join('')}</div>`;
+/* Kampfvorschau: wer führt und was das Team bekommt (aus den Bausteinen, einmal beim Öffnen) */
+function leadLine(){const id=ABIL.leaderId(save.team),h=id!=null?HEROES[id]:null,t=h?ABIL.leadShort(h):'';return t?`<p><b>Anführer ${esc(h.name)}:</b> ${esc(t)}</p>`:''}
 function prepHTML(sd){const cnt={};for(const w of sd.waves)for(const f of w){const e=f.hero?f.hero.el:f.el;cnt[e]=(cnt[e]||0)+(f.boss?3:1)}
   const tot=Object.values(cnt).reduce((a,b)=>a+b,0),main=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
   const good=save.team.map(id=>HEROES[id]).filter(h=>main.some(e=>BEATS[h.el]===e)).map(h=>h.name),bad=save.team.map(id=>HEROES[id]).filter(h=>main.some(e=>BEATS[e]===h.el&&!PAIRED[e])).map(h=>h.name);
   const allEl=ELS.filter(e=>cnt[e]);const strongEl=[...new Set(main.map(e=>Object.keys(BEATS).find(k=>BEATS[k]===e)))];
   return`<div class="prep">${sd.field?`<p><b style="color:${ELEM[sd.field].l}">${ELEM[sd.field].n}feld:</b> ${ELEM[sd.field].n}-Angriffe (auch die der Gegner) machen 20 % mehr Schaden.</p>`:''}
+    ${leadLine()}
     <p><b>Gegner:</b> ${allEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n} ${Math.round(cnt[e]/tot*100)} %`).join(' · ')}</p>
     <p><b>Stark hier:</b> ${strongEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`).join(', ')}${good.length?` · aus deinem Team: <b style="color:#9fff9a">${good.map(esc).join(', ')}</b>`:' · niemand aus deinem Team'}</p>
     ${bad.length?`<p><b style="color:#ff9a8a">Im Nachteil:</b> ${bad.map(esc).join(', ')}</p>`:''}</div>`}
@@ -197,7 +200,7 @@ for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.clos
 let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0;
 function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;detBand='lead';reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 /* Anzeige der Fähigkeits-Bausteine: eine Zeile je Baustein (Chip · Wert · Ziel · Bedingung) */
-function abRows(rows,head){if(!rows.length)return'';return `<div class="abh">${head}</div>`+rows.map(r=>`<div class="abr${r.extra?' ex':''}"><i class="abc c-${r.cls}">${r.chip}</i>${r.val?`<b>${r.val}</b>`:''}<span>${r.who}</span>${r.cond?`<em>${r.cond}</em>`:''}${r.sc?`<small>${r.sc}</small>`:''}</div>`).join('')}
+function abRows(rows,head){if(!rows.length)return'';return `<div class="abh">${head}</div>`+rows.map(r=>`<div class="abr${r.extra?' ex':''}${r.grp?' g-'+r.grp:''}"><i class="abc c-${r.cls}">${r.chip}</i>${r.val?`<b>${r.val}</b>`:''}<span>${r.who}</span>${r.cond?`<em>${r.cond}</em>`:''}${r.sc?`<small>${r.sc}</small>`:''}</div>`).join('')}
 function renderDetail(){
   const h=det,s=stats(h),er=effR(h),E=ELEM[h.el],max=maxLv(h),ti=save.team.indexOf(h.id),nx=s.lv>=max?null:need(h,s.lv),ev=evOf(h.id),mx=maxEv(h),kl=klOf(h.id);
   {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
@@ -226,7 +229,7 @@ function renderDetail(){
   if(!detPick)act+=detExtra(h);
   $('dAct').innerHTML=act;
   const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
-  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):'–',d:abRows(ABIL.leadRows(h),'Anführer-Bonus gilt, wenn dieser Held an Platz 1 steht')||leadDesc(h)},
+  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):'–',d:abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)},
     art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),x:`<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`,
       d:`${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`},
     ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,d:ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'},
@@ -356,7 +359,7 @@ const STI={brand:['🔥','Brand','#ff7a3a'],gift:['☠','Gift','#7ae05a'],lahm:[
 const GOODST={shld:1,rein:1,wall:1,kont:1};
 const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',licht:null,frost:'frier',erde:'brk',zeit:'verz',aether:'aeth',seuche:'seuche'};
 
-function makeHeroes(){const ldr=HEROES[save.team[0]],ler=effR(ldr),td=save.team.map(id=>HEROES[id]),rule=sd.rule||{};
+function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[lid]:null,ler=ldr?effR(ldr):0,td=save.team.map(id=>HEROES[id]),rule=sd.rule||{};
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
     ABIL.applyAura(u,B,ldr,ler,td,mult);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */

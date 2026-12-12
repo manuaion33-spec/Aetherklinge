@@ -11,6 +11,13 @@
 const ABIL=(()=>{
   /* ── Grenzen: nichts darf unbegrenzt stapeln ── */
   const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5]};
+  /* Anführer-Regel (ab Patch 0.7), alle Zahlen an einer Stelle:
+     teamShare  Anteil des früheren Element-Bonus, den jetzt das ganze Team bekommt (der Rest ist die Element-Förderung; wer das Element hat, bekommt wie vorher den vollen Wert)
+     evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
+     cap        Obergrenze der Summe je Wert (Anteile): nichts schaukelt sich unbegrenzt hoch
+     static     Bedingungen, die für Auren Sinn haben (Aura wird einmal bei Kampfbeginn berechnet, ohne HP und Ziel) */
+  const LEAD={teamShare:.5,evPer:.05,evMax:1.5,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5},keys:['atk','hp','def','gauge','crit','dmg','taken'],static:['teamN','er']};
+  const LI={};LEAD.keys.forEach((k,i)=>LI[k]=i);const LSUM=new Float64Array(LEAD.keys.length);   // wiederverwendet: keine Zuteilung pro Aufruf
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
@@ -19,7 +26,7 @@ const ABIL=(()=>{
 
   /* ── Auswahl und Bedingungen (Tabellen statt if-Ketten) ── */
   const cmp=(n,c)=>(c.gte==null||n>=c.gte)&&(c.lte==null||n<=c.lte)&&(c.eq==null||n===c.eq);
-  const match=(u,f)=>!f||((!f.el||u.el===f.el)&&(!f.w||u.w===f.w)&&(!f.art||(u.art&&u.art.t===f.art))&&(!f.role||u.role===f.role));
+  const match=(u,f)=>!f||((!f.el||u.el===f.el)&&(!f.w||u.w===f.w)&&(!f.art||(u.art&&u.art.t===f.art))&&(!f.role||u.role===f.role)&&(!f.cat||u.cat===f.cat));
   /* x = Kontext { c: Wirkender, t: Ziel, heroes, foes, turn, chain, mult, rnd } */
   const CONDS={
     hpLt:(v,x)=>x.c.hp<x.c.mhp*v, hpGt:(v,x)=>x.c.hp>x.c.mhp*v,
@@ -52,17 +59,30 @@ const ABIL=(()=>{
   /* ── Anführer: bisheriges h.lead wird zu einem Aura-Baustein, dazu optionale zusätzliche Bausteine ── */
   const NONE=Object.freeze([]),leadCache=[],stepCache={},SHOW={},ARCH={};
   const specOf=h=>SHOW[h.id]||(h.arch?ARCH[h.arch]:null);
-  function leadOf(h){let c=leadCache[h.id];if(!c){const l=h.lead,leg=l?[{t:'aura',stat:l.t,v:l.v,to:l.el?{el:l.el}:null,name:l.n}]:[];
-    const sp=specOf(h),ex=(sp&&sp.lead)||NONE;c=leadCache[h.id]=ex.length||leg.length?Object.freeze([...leg,...ex]):NONE}return c}
+  /* Bisheriges h.lead = {t,v,el,n}: gilt es nur für ein Element (el), wird es zu zwei Bausteinen: Team-Basis (teamShare des Grundwerts) und Element-Förderung (der Rest).
+     Das passende Element bekommt damit wie früher den vollen Wert v, alle anderen jetzt zusätzlich die Basis. Ohne el: ein Team-Baustein wie früher. Skalierung mit der Stufe: ab der Grundstufe des Helden. */
+  function legacyLead(h){const l=h.lead;if(!l)return NONE;const sc={from:h.r|0,per:LEAD.evPer,max:LEAD.evMax};
+    if(l.el){const base=Math.round(l.v/1.4*LEAD.teamShare);
+      return[{t:'aura',stat:l.t,v:base,to:null,name:l.n,grp:'team',sc},{t:'aura',stat:l.t,v:l.v-base,to:{el:l.el},name:l.n,grp:'boost',sc}]}
+    return[{t:'aura',stat:l.t,v:l.v,to:null,name:l.n,grp:'team',sc}]}
+  function leadOf(h){let c=leadCache[h.id];if(!c){const leg=legacyLead(h),sp=specOf(h),ex=(sp&&sp.lead)||NONE;
+    c=leadCache[h.id]=ex.length||leg.length?Object.freeze([...leg,...ex]):NONE}return c}
+  /* Anführer ist der erste besetzte Platz der Aufstellung (normal Platz 1). Wechsel gilt ab dem nächsten Kampf; im Kampf gibt es keinen Wechsel. */
+  const leaderId=team=>{if(team)for(let i=0;i<team.length;i++)if(team[i]!=null)return team[i];return null};
   const scaleOf=(b,er)=>{const s=b.sc;return s?Math.min(s.max||2,1+(s.per||0)*Math.max(0,(er|0)-(s.from||1))):1};
   /* Bonus fest in die Werte des Helden einrechnen (v = Bruchteil). Rechenweg wie bisher: gleiche Ergebnisse für die alten Anführer. */
   function bake(u,stat,v){
     if(stat==='atk')u.atk*=1+v;else if(stat==='hp')u.mhp=Math.round(u.mhp*(1+v));else if(stat==='def')u.def*=1+v;
     else if(stat==='gauge')u.gm*=1+v;else if(stat==='crit')u.crit+=v;
     else if(stat==='dmg'||stat==='taken'){const m=u.m0||(u.m0={dmg:1,taken:1});m[stat]*=1+v}}
-  /* Anführer-Aura auf einen Helden anwenden. B = Heldendaten, ldr = Anführer-Heldendaten, er = Stufe des Anführers, team = Heldendaten des Teams */
-  function applyAura(u,B,ldr,er,team,mult){if(!ldr)return;const bl=leadOf(ldr);if(!bl.length)return;const x={c:u,t:null,heroes:team,foes:NONE,turn:0,chain:0,mult};
-    for(const b of bl){if(b.t!=='aura'||(b.to&&!match(B,b.to))||!ok(b,x))continue;const f=scaleOf(b,er);bake(u,b.stat,f===1?b.v/100:b.v/100*f)}
+  /* Anführer-Aura auf einen Helden anwenden (einmal pro Kampf und Held, Marke u.la). B = Heldendaten, ldr = Anführer-Heldendaten, er = Stufe des Anführers, team = Heldendaten des Teams.
+     Regel: je Wert werden alle passenden Bausteine (Team-Basis + Förderungen, jeweils mit Stufen-Skalierung) ADDIERT, auf LEAD.cap begrenzt und genau einmal eingerechnet.
+     Die Aura hängt nicht an den HP des Anführers: wird er K.O., bleibt sie bis Kampfende. */
+  function applyAura(u,B,ldr,er,team,mult){if(!ldr||u.la)return;u.la=1;const bl=leadOf(ldr);if(!bl.length)return;const x={c:u,t:null,heroes:team,foes:NONE,turn:0,chain:0,mult};
+    LSUM.fill(0);let any=false;
+    for(const b of bl){if(b.t!=='aura'||(b.to&&!match(B,b.to))||!ok(b,x))continue;const i=LI[b.stat];if(i==null)continue;LSUM[i]+=b.v/100*scaleOf(b,er);any=true}
+    if(!any)return;
+    for(let i=0;i<LSUM.length;i++){let v=LSUM[i];if(!v)continue;const k=LEAD.keys[i],c=LEAD.cap[k];v=c<0?Math.max(c,v):Math.min(c,v);bake(u,k,v)}
     if(u.m0)refresh(u)}
 
   /* ── Aktive Fähigkeiten: Vorlage der Kunstart + zusätzliche Bausteine ("Twists") des Helden ── */
@@ -109,7 +129,7 @@ const ABIL=(()=>{
   const toSec=n=>n*CLK.ROUND;
 
   /* ── Beschreibungen (für Detailseite und Lexikon) ── */
-  const who=f=>!f?'alle Helden':[f.el&&`${ELEM[f.el].n}-Helden`,f.w&&`${(WK[f.w]||{n:f.w}).n}-Träger`,f.art&&`Helden mit ${ARTN[f.art]}`,f.role&&ROLE_N[f.role]].filter(Boolean).join(' und ');
+  const who=f=>!f?'alle Helden':[f.el&&`${ELEM[f.el].n}-Helden`,f.w&&`${(WK[f.w]||{n:f.w}).n}-Träger`,f.art&&`Helden mit ${ARTN[f.art]}`,f.role&&ROLE_N[f.role],f.cat==='sonder'&&'Sonder-Helden'].filter(Boolean).join(' und ');
   const CTX={hpLt:v=>`wenn der Held unter ${pc(v)} % HP hat`,hpGt:v=>`wenn der Held über ${pc(v)} % HP hat`,tHpLt:v=>`wenn das Ziel unter ${pc(v)} % HP hat`,tHpGt:v=>`wenn das Ziel über ${pc(v)} % HP hat`,
     foeAnySt:v=>v?'wenn das Ziel einen Statuseffekt hat':'wenn das Ziel keinen Statuseffekt hat',foeSt:k=>`wenn das Ziel ${STN[k]||k}`,selfSt:k=>`wenn der Held ${STN[k]||k}`,el:v=>`gegen ${ELEM[v].n}-Ziele`,weak:v=>v?'bei Elementvorteil':'ohne Elementvorteil',boss:v=>v?'gegen Bosse':'gegen Nicht-Bosse',
     w:v=>`mit ${(WK[v]||{n:v}).n}`,art:v=>`mit ${ARTN[v]}`,role:v=>ROLE_N[v],foesN:c=>`bei ${c.gte!=null?'mindestens '+c.gte:'höchstens '+c.lte} Gegnern`,turn:c=>`ab Runde ${c.gte}`,
@@ -128,8 +148,18 @@ const ABIL=(()=>{
   /* Strukturierte Zeilen für die Heldenseite: eine Zeile je Baustein (alle Helden, auch mit altem Anführer) */
   const CHIP={atk:['ANG','atk'],hp:['HP','hp'],def:['VER','def'],gauge:['LAD','gauge'],crit:['KRT','crit'],dmg:['SCH','dmg'],taken:['RED','taken']};
   const scShort=b=>b.sc?`+${pc(b.sc.per)} % je Stufe ab ${b.sc.from}★ (max. ×${b.sc.max})`:'';
-  function leadRows(h){const out=[];for(const b of leadOf(h)){if(b.t!=='aura')continue;const c=CHIP[b.stat]||['?','atk'];
-    out.push({chip:c[0],cls:c[1],val:`${sign(b.v)} %`,who:who(b.to),cond:ifText(b),sc:scShort(b),extra:!!b.if||!!b.sc||(b.to&&(b.to.w||b.to.art||b.to.role))})}return out}
+  /* Zeilen für Menüs: zuerst was das ganze Team bekommt (grp 'team'), danach die gezielten Förderungen (grp 'boost') mit Gesamtwert für die geförderten Helden. */
+  function leadRows(h){const out=[],bl=leadOf(h),team={};
+    for(const b of bl)if(b.t==='aura'&&!b.to&&!b.if)team[b.stat]=(team[b.stat]||0)+b.v;
+    for(const b of bl){if(b.t!=='aura')continue;const c=CHIP[b.stat]||['?','atk'],boost=!!b.to,tot=boost&&team[b.stat]&&!b.if?team[b.stat]+b.v:0;
+      out.push({chip:c[0],cls:c[1],grp:boost?'boost':'team',val:`${sign(b.v)} %`,who:boost?`zusätzlich für ${who(b.to)}`:'für das ganze Team',cond:ifText(b),
+        sc:[tot?`gesamt ${sign(tot)} % für diese Helden`:'',scShort(b)].filter(Boolean).join(' · '),extra:boost||!!b.if})}
+    return out.sort((a,b)=>(a.grp==='boost')-(b.grp==='boost'))}
+  /* Langtext (Lexikon, Aufstellung) und Kurzzeile (Kampfvorschau) aus denselben Bausteinen */
+  function leadText(h){const bl=leadOf(h).filter(b=>b.t==='aura');if(!bl.length)return'Keine Anführer-Fähigkeit';
+    return bl.map(b=>{const c=ifText(b);return b.to?`${STATN[b.stat]} ${sign(b.v)} % zusätzlich für ${who(b.to)}${c?', '+c:''}`:`${STATN[b.stat]} ${sign(b.v)} % für das ganze Team${c?', '+c:''}`}).join(' · ')}
+  function leadShort(h){const bl=leadOf(h).filter(b=>b.t==='aura');if(!bl.length)return'';const p=[],t=bl.filter(b=>!b.to);
+    if(t.length)p.push('Team '+t.map(b=>`${STATN[b.stat]} ${sign(b.v)} %`).join(', '));for(const b of bl)if(b.to)p.push(`${who(b.to)} ${sign(b.v)} % ${STATN[b.stat]} mehr`);return p.join(' · ')}
   function artRows(h){const sp=specOf(h),sh=sp&&sp.art,out=[];if(!sh)return out;
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
     for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
@@ -187,7 +217,7 @@ const ABIL=(()=>{
     for(const k in stepCache)delete stepCache[k]}
   const showIds=()=>Object.keys(SHOW).map(Number);
 
-  return{LIM,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{LIM,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

@@ -494,7 +494,7 @@ function renderFormation(){
       <span class="fn"><i class="edot" style="--ec:${ELEM[H.el].c}"></i>${esc(H.name)} <em>${stars(er)}</em></span>
       <span class="fs"><span>Lv <b>${s.lv}</b></span><span>HP <b>${fmt(s.hp)}</b></span></span><span class="fs"><span>ANG <b>${fmt(s.atk)}</b></span><span>VER <b>${fmt(s.def)}</b></span></span></button>`}).join('');
   const L=save.team[0]!=null?HEROES[save.team[0]]:null;
-  $('flead').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${L&&L.lead?esc(L.lead.n):'–'}</span></div><div class="bd">${L?leadDesc(L):'Kein Anführer gewählt'}</div></div>`;
+  $('flead').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${L&&L.lead?esc(L.lead.n):'–'}</span></div><div class="bd">${L?(abRows(ABIL.leadRows(L),'Team und Förderung')||leadDesc(L)):'Kein Anführer gewählt'}</div></div>`;
   $('fLead').classList.toggle('on',fMode==='lead');$('fSwap').classList.toggle('on',fMode==='swap');
   const hint=$('fhint');hint.hidden=!fMode;hint.textContent=fMode==='lead'?'Tippe den Helden an, der Anführer werden soll':fMode==='swap'?(fSel==null?'Tippe den ersten Helden an':'Tippe den Platz an, mit dem getauscht wird'):''}
 $('fLead').addEventListener('click',()=>{fMode=fMode==='lead'?null:'lead';fSel=null;SFX.tap();renderFormation()});

@@ -630,3 +630,8 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 .archs small{color:#58e0d0;font-size:10px}
 .gift{color:#7fe0b0;font-weight:900}
 .tile .sb{position:absolute;left:4px;bottom:34px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font:900 9px Nunito;color:#06201c;background:#58e0d0;box-shadow:0 0 0 1px #0a3a34}
+
+/* Anführer: Team-Basis und gezielte Förderung (Patch 0.7) */
+.abr.g-team{border-left:3px solid #7fe0b0;padding-left:6px}.abr.g-boost{border-left:3px solid #ffd04a;padding-left:6px}
+.abr.g-boost span{color:#ffe9a8}
+#flead .abr.g-team small{display:none}   /* in der Aufstellung kompakt: Stufen-Hinweis nur auf der Heldenseite */

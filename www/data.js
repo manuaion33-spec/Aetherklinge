@@ -64,10 +64,10 @@ const LEADN={atk:['Kriegsruf','Klingenschwur','Wilder Mut'],hp:['Lebensquell','E
 function mkLead(R,el,r){const t=['atk','hp','def','gauge','crit'][Math.floor(R()*5)],elOnly=R()<.5;
   const v={atk:10+r*8,hp:8+r*7,def:8+r*8,gauge:10+r*8,crit:4+r*4}[t]*(elOnly?1.4:1);
   return{t,v:Math.round(v),el:elOnly?el:null,n:LEADN[t][Math.floor(R()*3)]}}
-function leadDesc(h){const l=h.lead;if(!l)return'Keine Anführer-Fähigkeit';const who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
-  const base={atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,
-    gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t];
-  return base+(typeof ABIL!=='undefined'&&ABIL.isShow(h)?' · '+ABIL.leadExtra(h).join(' · '):'')}
+function leadDesc(h){if(!h.lead&&!(typeof ABIL!=='undefined'&&ABIL.isShow(h)))return'Keine Anführer-Fähigkeit';
+  if(typeof ABIL!=='undefined')return ABIL.leadText(h);   /* Team-Basis + gezielte Förderung, aus den Bausteinen (abilities.js) */
+  const l=h.lead,who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
+  return{atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t]}
 const ROLEN={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinkling',tank:'Beschützer'};
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
