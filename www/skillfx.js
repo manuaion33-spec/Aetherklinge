@@ -36,7 +36,8 @@ const SKX=(()=>{
     if(!healSide){flashC=hexRgb(E.l);burst(h.el,hp.x+20*hp.s,hp.y-60*hp.s,hp.s*1.2,K.i>=1.25,.7)}
     EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0});
     if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E);
-    if(METEORRUF[h.id]&&!healSide)callMeteor(h,T,hp)});
+    if(METEORRUF[h.id]&&!healSide)callMeteor(h,T,hp);
+    if(!healSide){if(h.w==='stab'&&h.art&&h.art.t==='aoe'&&!METEORRUF[h.id])ATKFX.star(h,T,E);if(h.el==='frost')ATKFX.vortex(h,T,E)}else if(S.kind==='heal')ATKFX.holy(h,E)});
   /* Meteorruf: Himmel glüht rot, der Stab lädt auf, dann schlägt je Gegner ein Meteor ein (gestaffelt) */
   function callMeteor(h,T,hp){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<MR.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s,x0:q.x+MR.dx-i*14,y0:MR.dy})}
@@ -49,13 +50,14 @@ const SKX=(()=>{
     setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
 
   /* Phase 4: Treffer */
-  const hit=safe((f,p,crit)=>{if(!S||S.end>1)return;const E=ELEM[S.el];fx.push({k:'sx_ring',x:p.x,y:p.y-(f.r||34)*.7*p.s,col:E.c,crit:crit?1:0,t:0,d:crit?.5:.34});
+  const hit=safe((f,p,crit)=>{if(!S||S.end>1)return;const E=ELEM[S.el];if(crit)ATKFX.crit(f,p,E);fx.push({k:'sx_ring',x:p.x,y:p.y-(f.r||34)*.7*p.s,col:E.c,crit:crit?1:0,t:0,d:crit?.5:.34});
     if(S.el==='sturm'&&S.kind!=='leg')SFX.bolt();f.flash=Math.max(f.flash||0,.16);for(let i=0;i<Math.round((crit?8:5)*rate());i++){const a=R()*6.28,v=80+R()*140;spawn(S.el,p.x,p.y-30*p.s,Math.cos(a)*v,Math.sin(a)*v-30,.5+R()*.35,2+R()*2.4)}
     shake=Math.max(shake,crit?9:4);burst(S.el,p.x,p.y-(f.r||34)*.7*p.s,p.s,crit)});
   const burst=(el,x,y,s,crit,d)=>{if(GQ>=2&&!crit)return;fx.push({k:'sx_burst',el,x,y,s:s||1,crit:crit?1:0,t:0,d:d||(crit?.62:.46)})};
   /* Schlageffekt je Waffe */
   const slash=safe((h,f,p,crit)=>{const E=ELEM[h.el],y=p.y-(f.r||34)*.55*p.s;
-    fx.push({k:'sx_hit',w:h.w||'schwert',col:E.c,l:E.l,x:p.x,y,s:p.s*(crit?1.45:1),crit:crit?1:0,a:(R()-.5)*.5,t:0,d:crit?.46:.34,sy:R()<.5?1:-1});
+    if(crit)ATKFX.crit(f,p,E);
+    if(!ATKFX.atk(h,f,p,y,crit,E))fx.push({k:'sx_hit',w:h.w||'schwert',col:E.c,l:E.l,x:p.x,y,s:p.s*(crit?1.45:1),crit:crit?1:0,a:(R()-.5)*.5,t:0,d:crit?.46:.34,sy:R()<.5?1:-1});
     const n=Math.round((crit?14:8)*rate());for(let i=0;i<n;i++){const a=R()*6.28,v=120+R()*240;spawn(h.el,p.x,y,Math.cos(a)*v,Math.sin(a)*v-50,.28+R()*.3,1.6+R()*2,'chip')}return true});
   const heal=safe((x,amt,col)=>{const q=heroPos(x),E=S?ELEM[S.el]:null;fx.push({k:'sx_col',x:q.x,y:q.y,s:q.s,col:col||'#8fffc0',t:0,d:.8});
     for(let i=0;i<Math.round(9*rate());i++)spawn(S?S.el:'licht',q.x+(R()-.5)*34*q.s,q.y-R()*20*q.s,(R()-.5)*24,-50-R()*70,.8+R()*.5,1.8+R()*2,'mote')});
@@ -193,6 +195,7 @@ const SKX=(()=>{
     const fu=t-(MR.t0+MR.fall);if(!lo&&fu>=0&&fu<.12){c.globalCompositeOperation='lighter';c.globalAlpha=.5*(1-fu/.12);c.fillStyle='#ffc070';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
   /* eigene Effekte (fx.k beginnt mit sx_) */
   const drawFx=safe((c,f,W,H)=>{const k=Math.min(1,Math.max(0,f.t/f.d));if(f.t<0)return;c.save();
+    if(ATKFX.has(f.k)){ATKFX.draw(c,f);c.restore();return}
     if(f.k==='sx_burst'){drawBurst(c,f,k);c.restore();return}
     if(f.k==='sx_rays'){const al=Math.sin(Math.min(1,k)*Math.PI);c.globalCompositeOperation='lighter';c.globalAlpha=al*.4;for(let i=0;i<f.n;i++){const ph=i/f.n,x0=f.x+(ph-.5)*W*.9+Math.sin(f.t*2+i)*14,w=10+(i%3)*8;
         const g=c.createLinearGradient(0,0,0,f.y+20);g.addColorStop(0,f.l+'00');g.addColorStop(.35,f.l+'cc');g.addColorStop(1,f.col+'00');c.fillStyle=g;c.beginPath();c.moveTo(x0-w,0);c.lineTo(x0+w,0);c.lineTo(f.x+(ph-.5)*40+w*.3,f.y+20);c.lineTo(f.x+(ph-.5)*40-w*.3,f.y+20);c.closePath();c.fill()}}

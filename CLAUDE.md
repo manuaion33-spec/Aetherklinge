@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -264,6 +264,14 @@ Zweiter **rein optischer** Skill-Effekt in `skillfx.js`, gleiche Bauweise wie §
 - **Ablauf (`MR`, alle Zahlen dort):** Himmel glüht dunkelrot, der Stab lädt auf, dann stürzt je lebendem Gegner (höchstens `MR.max` = 6, gestaffelt um `MR.gap`) ein Meteor schräg herab: Schweif aus Rasterquadraten (`MCOL`, gelb → dunkelrot), glühender Kopf. Einschlag: Feuerball, Druckring, Brandfleck, Glut in Bögen, kurzes Aufblitzen (zeitlich begrenzt). Ton `SFX.meteor` (Heulen, Knall, Grollen) und Wackeln über `setTimeout`.
 - **Regeln:** wie §28: Zielpunkte einmal beim Start (`callMeteor`), im Zeichnen (`drawMeteor`) nur Rechtecke und Ellipsen auf dem 3-Pixel-Raster, keine Zufallswerte, keine Listen; `GQ>=2` lässt Glut und Aufblitzen weg; keine Kampfwerte; räumt sich nach `MR.d` selbst ab.
 - **Prüfung:** `tests/meteorruf.js <www> [Port]`, in `tests/schnell.sh`.
+
+## 30. Angriffs-Effekte (ab Patch 0.26)
+Neue Datei `atkfx.js` (`ATKFX`, rein optisch, kein Kampfwert), lädt nach `skillfx.js`. `skillfx.js` ruft sie auf (`slash`, `hit`, `main`, `drawFx`).
+- **Standardangriff je Waffe (`STYLE`):** Schwert/Schild → Ansturm (`dash`: Tempostreifen, Stoß, Hieb), Breitschwert und Axt → Doppelhieb (`two`: zwei gekreuzte Hiebe, Axt mit schwerem Mittelschlag), Dolche → Dolchwirbel (`flurry`: sieben schnelle Schnitte), Stab → Zaubergeschoss (`sx_missile`: fliegt vom Zauberer zum Ziel). Andere Waffen (Bogen, Armbrust, Buch, Sense, Katana …) behalten den bisherigen Schlag (`sx_hit`).
+- **Kritischer Treffer (`sx_crit`):** acht Pixelstrahlen, Funkenring, weißer Kern; pro Treffer nur einmal (Doppelaufruf aus `slash` und `hit` wird abgefangen).
+- **Skills (aus `SKX.main`):** Magier-Flächenkunst (Stab, `art.t==='aoe'`, nicht Meteorruf) → Sternenfall (`sx_star`); Heilung (`kind 'heal'`) → Heilkreis (`sx_holy`, Kreise, Kreuze, Lichtsäule); Frost-Element, alle Kunstarten außer Heilung/Stärkung → Eiswirbel (`sx_vortex`).
+- **Regeln:** alle Zahlen in `CFG`; Start-Funktionen legen die Daten einmal an, `draw*` kennt keine Zufallswerte und keine Listen; alles auf dem 3-Pixel-Raster; `GQ>=2` lässt Beiwerk weg; Ziele je Effekt begrenzt (6 bzw. 4); jede Funktion abgesichert; neue Datei steht in `index.html`, `build-www.sh` und §6. Die Bibliothek „pixelfx“ gibt es nicht (npm 404), die Effekte sind eigener Code.
+- **Prüfung:** `tests/atkfx.js <www> [Port]` (Quelltext: Zuordnung, Konfiguration, keine Zufallswerte/Listen, Begrenzung; mit Port: jede Waffe, Bogen unverändert, Kritisch einmal, Sternenfall/Heilkreis/Eiswirbel nur bei den richtigen Skills, Pyra bleibt Meteorruf, Lebenspunkte unverändert, Effekte werden entfernt, drei Grafikstufen, Zeichenzustand sauber). In `tests/schnell.sh`.
 
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
