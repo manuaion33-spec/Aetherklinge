@@ -20,7 +20,7 @@ const ARMFX=(()=>{
     const ft=y0;   /* oberste Zeile der ganzen Figur (Hörner, Helm, Waffe), vor der Körper-Auswahl unten */
     /* Körper statt Waffenspitze: oberste Zeile mit mindestens einem Viertel der breitesten Zeile */
     {let mx=0;const rc=new Uint16Array(H);for(let y=y0;y<=y1;y++){let n=0;for(let x=x0;x<=x1;x++)if(px[(y*W+x)*4+3]>40)n++;rc[y]=n;if(n>mx)mx=n}for(let y=y0;y<=y1;y++)if(rc[y]>=mx*.25){y0=y;break}}
-    const ys=hy>0?Math.max(y0,H*hy):y0+(y1-y0)*A.head,yf=Math.max(1,(y1-y0)*A.feather),wy=y=>y<ys?0:y>ys+yf?1:(y-ys)/yf;
+    const ys=hy>0?Math.max(y0,H*hy):y0+(y1-y0)*A.head,yf=Math.max(1,(y1-y0)*A.feather),hm=r===14?(P.headMul||0):0,wy=y=>y<ys?hm:y>ys+yf?1:hm+(1-hm)*(y-ys)/yf;   /* Stufe 14: auch Kopf und Helm sind dunkel (schwächer), ohne harte Kante am Hals */
     const out=g.createImageData(W,H),o=out.data,C=r===14?[8,2,10]:tint(r,el,P.mix);
     for(let y=0;y<H;y++){const w=wy(y);if(!w)continue;for(let x=0;x<W;x++){const i=(y*W+x)*4,a=px[i+3];if(a<8)continue;o[i]=C[0];o[i+1]=C[1];o[i+2]=C[2];o[i+3]=Math.round(a*w)}}
     g.putImageData(out,0,0);
