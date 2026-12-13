@@ -13,6 +13,10 @@ const SKX=(()=>{
   const hexRgb=h=>{const n=parseInt((h||'#ffffff').slice(1,7),16);return((n>>16)&255)+','+((n>>8)&255)+','+(n&255)};
   const cap=()=>[90,56,28][GQ|0]||28, rate=()=>[1,.6,.3][GQ|0]*(FXSLOT>0?.7:1);
   const R=Math.random;
+  /* „Blitzruf“: der Himmel donnert herab. Nur für diese Helden (id → Name), rein optisch; Kampfwerte bleiben unberührt. */
+  const BLITZRUF=Object.freeze({4:'Blitzruf'}),BR=Object.freeze({px:3,max:6,d:1.2,t0:.42,gap:.09,len:.42,flash:.1,cloud:7,spark:10});
+  /* Zackenbahn von oben zum Ziel; fest aus dem Keim berechnet, keine Zufallswerte im Zeichnen */
+  function boltPath(x1,y1,seed,n){const pts=[];let x=x1+((seed*37)%70-35);for(let i=0;i<=n;i++){const t=i/n;x=x*.62+x1*.38+((((seed*13+i*29)%23)-11)*(1-t)*1.9);pts.push([x,-8+(y1+8)*t])}pts[n]=[x1,y1];return pts}
   const safe=f=>(...a)=>{const d0=typeof CD==='number'?CD:0;try{return f(...a)}catch(e){const c=a[0];if(c&&c.restore&&typeof CD==='number'){while(CD>d0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0}}};
   function spawn(el,x,y,vx,vy,L,r,kind){if(P.length>=cap())return;const E=ELEM[el]||ELEM.licht;
     P.push({k:kind||(R()<.3&&PTX[el]?PTX[el][1+(R()<.5?1:0)]:PT[el])||'mote',x,y,px:x,py:y,vx,vy,l:L,L,r,ph:R()*6.28,col:R()<.35?E.c:R()<.55?E.l:(ACC[el]||[E.c])[(R()*3)|0],c2:E.d,rot:R()*6.28,z:0})}
@@ -27,7 +31,14 @@ const SKX=(()=>{
     if(h.el==='sturm'&&S.kind!=='leg')SFX.thunder(S.kind==='ult'||S.kind==='sig'?2:1);
     fx.push({k:'sx_aura',x:hp.x,y:hp.y-30*hp.s,s:hp.s,col:E.c,l:E.l,el:h.el,t:0,d:.85,i:K.i});
     if(!healSide){flashC=hexRgb(E.l);burst(h.el,hp.x+20*hp.s,hp.y-60*hp.s,hp.s*1.2,K.i>=1.25,.7)}
-    EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0})});
+    EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0});
+    if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E)});
+  /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
+  function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
+    for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;tg.push({x:q.x,y:yy,gy:q.y,s:q.s,p:boltPath(q.x,yy,sd,9),b:boltPath(q.x+((sd%2)?26:-26)*q.s,yy-4*q.s,sd+5,6)})}
+    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,tg,col:E.c,l:E.l,t:0,d:BR.d});
+    setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
+
   /* Phase 4: Treffer */
   const hit=safe((f,p,crit)=>{if(!S||S.end>1)return;const E=ELEM[S.el];fx.push({k:'sx_ring',x:p.x,y:p.y-(f.r||34)*.7*p.s,col:E.c,crit:crit?1:0,t:0,d:crit?.5:.34});
     if(S.el==='sturm'&&S.kind!=='leg')SFX.bolt();f.flash=Math.max(f.flash||0,.16);for(let i=0;i<Math.round((crit?8:5)*rate());i++){const a=R()*6.28,v=80+R()*140;spawn(S.el,p.x,p.y-30*p.s,Math.cos(a)*v,Math.sin(a)*v-30,.5+R()*.35,2+R()*2.4)}
@@ -119,6 +130,33 @@ const SKX=(()=>{
     const r0=(f.crit?20:14)*(1-k)+4,g2=c.createRadialGradient(0,0,0,0,0,r0*2);g2.addColorStop(0,'#fffffff0');g2.addColorStop(.35,f.l+'bb');g2.addColorStop(1,f.col+'00');c.globalAlpha=al*.85;c.fillStyle=g2;c.beginPath();c.arc(0,0,r0*2,0,6.3);c.fill();
     c.strokeStyle='#fff';c.lineWidth=2;const rays=f.crit?8:4;for(let i=0;i<rays;i++){const a=i*6.283/rays+.4,L=(f.crit?64:36)*Math.min(1,k*3)*(1-k*.6);c.beginPath();c.moveTo(Math.cos(a)*r0*.5,Math.sin(a)*r0*.5);c.lineTo(Math.cos(a)*L,Math.sin(a)*L);c.stroke()}
     c.restore()}
+  /* Blitzruf zeichnen: alles auf ein 3-Pixel-Raster gerastert (Pixelkunst), nur Rechtecke und Linien, keine Listen im Bild */
+  const snap=v=>Math.round(v/BR.px)*BR.px;
+  function drawCall(c,f,W,H){const t=f.t,P=BR.px,lo=GQ>=2;
+    /* Himmel dunkel + Wolken */
+    const dk=Math.min(1,t/.2)*Math.max(0,Math.min(1,(f.d-t)/.3));
+    if(dk>0){c.globalAlpha=dk*.5;c.fillStyle='#0a0620';c.fillRect(0,0,W,H*.55);
+      if(!lo){c.globalAlpha=dk*.85;for(let i=0;i<BR.cloud;i++){const cx=snap((i+.5)/BR.cloud*W+Math.sin(t*1.5+i)*10),cy=snap(14+(i%3)*14),w=snap(54+(i%4)*14);
+        c.fillStyle=i%2?'#2a1a5a':'#1c1040';c.fillRect(cx-w/2,cy,w,P*4);c.fillRect(cx-w/2+P*3,cy-P*2,w-P*6,P*2);c.fillRect(cx-w/2+P*2,cy+P*4,w-P*4,P*2)}}}
+    /* Axt lädt auf */
+    if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over'}
+    /* Warn-Zacken: dünne Vorschau, kurz vor dem Einschlag */
+    for(let i=0;i<f.tg.length;i++){const T=f.tg[i],st=BR.t0+i*BR.gap,u=t-st;
+      if(t>st-.16&&u<0){c.globalAlpha=.2;c.strokeStyle=f.l;c.lineWidth=P/2;c.beginPath();for(let q=0;q<T.p.length;q++){const px=snap(T.p[q][0]),py=snap(T.p[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+      if(u>=0&&u<BR.len){const a=1-u/BR.len,fl=u<.2&&((t*60)|0)%3===0;
+        /* Leuchthof, Hülle, weißer Kern, Nebenast (Hauptast breit, Nebenast dünner) */
+        const wd=[P*7,P*3.6,P*1.7,P*1.3];c.lineJoin='miter';c.lineCap='butt';
+        for(let pass=0;pass<4;pass++){const path=pass===3?T.b:T.p;c.globalCompositeOperation=pass===0?'lighter':'source-over';c.globalAlpha=pass===0?a*.4:(fl&&pass>1?a*.45:a);c.strokeStyle=pass===0||pass===1?f.col:pass===3?f.l:'#fff';c.lineWidth=pass===3?P*1.5:wd[pass];
+          c.beginPath();for(let q=0;q<path.length;q++){const px=snap(path[q][0]),py=snap(path[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+        c.globalCompositeOperation='source-over';
+        /* Lichtsäule am Einschlag */
+        c.globalAlpha=a*.55;c.fillStyle='#fff';c.fillRect(snap(T.x)-P*2,snap(T.y-60*T.s),P*4,snap(60*T.s));
+        /* Einschlag: Bodenring, Brandfleck, Funken auf Rasterplätzen */
+        const e=Math.min(1,u/.25);c.globalAlpha=(1-e*.7)*a;c.strokeStyle=f.l;c.lineWidth=P;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(12+e*64)*T.s,(5+e*24)*T.s,0,0,6.3);c.stroke();c.globalAlpha=(1-e)*a*.6;c.strokeStyle='#fff';c.lineWidth=P/2;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(6+e*34)*T.s,(2+e*13)*T.s,0,0,6.3);c.stroke();
+        c.globalAlpha=a*.5;c.fillStyle='#120a2a';c.fillRect(snap(T.x)-14*T.s,snap(T.gy)-P,28*T.s,P*2);
+        if(!lo){c.fillStyle=i%2?f.l:'#fff';c.globalAlpha=a;for(let k2=0;k2<BR.spark;k2++){const an=k2/BR.spark*6.283+i,v=(30+(k2%3)*26)*u*T.s;c.fillRect(snap(T.x+Math.cos(an)*v),snap(T.gy-(T.gy-T.y)*.4+Math.sin(an)*v*.7-u*30),P,P)}}}}
+    /* Aufblitzen kurz und hart (zeitlich begrenzt) */
+    const fu=t-BR.t0;if(!lo&&fu>=0&&fu<BR.flash){c.globalCompositeOperation='lighter';c.globalAlpha=.7*(1-fu/BR.flash);c.fillStyle='#e8f0ff';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
   /* eigene Effekte (fx.k beginnt mit sx_) */
   const drawFx=safe((c,f,W,H)=>{const k=Math.min(1,Math.max(0,f.t/f.d));if(f.t<0)return;c.save();
     if(f.k==='sx_burst'){drawBurst(c,f,k);c.restore();return}
@@ -128,6 +166,7 @@ const SKX=(()=>{
         if(f.el==='sturm'){c.beginPath();for(let a=0;a<=24;a++){const ang=a/24*6.283,r=(26+kk*70*f.i)*f.s*(1+(a%2?.14:0));const px=f.x+Math.cos(ang)*r,py=f.y+Math.sin(ang)*r*.45;a?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.stroke()}
         else{c.beginPath();c.ellipse(f.x,f.y+18*f.s,(24+kk*80*f.i)*f.s,(9+kk*26*f.i)*f.s,0,0,6.3);c.stroke()}}
       c.globalAlpha=Math.sin(Math.min(1,k)*Math.PI)*.5;const g=c.createRadialGradient(f.x,f.y,2,f.x,f.y,70*f.s*f.i);g.addColorStop(0,f.l+'cc');g.addColorStop(1,f.col+'00');c.fillStyle=g;c.fillRect(f.x-80*f.s*f.i,f.y-80*f.s*f.i,160*f.s*f.i,160*f.s*f.i)}
+    else if(f.k==='sx_call'){drawCall(c,f,W,H)}
     else if(f.k==='sx_hit'){drawHit(c,f,k)}
     else if(f.k==='sx_ring'){c.globalCompositeOperation='lighter';c.globalAlpha=(1-k)*.95;c.strokeStyle=f.col;c.lineWidth=4*(1-k)+1;c.beginPath();c.ellipse(f.x,f.y,10+k*(f.crit?58:38),(10+k*(f.crit?58:38))*.7,0,0,6.3);c.stroke();
       c.globalAlpha=(1-k)*(f.crit?.9:.6);c.fillStyle='#fff';const r=Math.max(0,(f.crit?24:15)*(1-k));c.beginPath();c.arc(f.x,f.y,r,0,6.3);c.fill();

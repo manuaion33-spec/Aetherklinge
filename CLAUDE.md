@@ -253,6 +253,12 @@ Die 24 Helden sind Bilder, nicht mehr gezeichnet. **Quelle `raw_assets/heroes_sh
 - **Menü:** „Beschwören“ hat die Kacheln `gate` und `shop` (Sternenstaub-Laden). `BYR` (Belohnungs-Pool) bleibt für Belohnungen und Laden bestehen.
 - **Prüfung:** `tests/tor.js <www> [Port]` (ohne Port: genau ein Tor, keine Reste der alten Tore im Quelltext, Pool = 24, 4 je Rolle, alle 14 Stufen, Kosten/Abzug/fehlende Mittel/Gratis, Garantie, 10er, Migration, Trennung von Logik und Zeichnen; mit Port: Tor-Bild, 1× und 10× im echten Spiel). In `tests/schnell.sh`.
 
+## 28. Skill-Effekt „Blitzruf“ (ab Patch 0.24)
+Ein zusätzlicher, **rein optischer** Skill-Effekt in `skillfx.js` für Helden aus der Liste `BLITZRUF` (Thorvald, id 4; weitere ids dort eintragen). Er läuft bei Ultra, Meisterkunst, Signatur und Kunst, nicht bei Heilung/Stärkung und nicht in der Legendären Kunst (die hat `legend.js`).
+- **Ablauf (`BR`, alle Zahlen dort):** Himmel dunkelt ab, 7 Pixelwolken, die Axt lädt auf (Leuchtpunkt), dünne Warnzacken, dann schlägt je lebendem Gegner (höchstens `BR.max` = 6) ein Blitz ein, gestaffelt um `BR.gap`; je Einschlag Bodenring, Lichtsäule, Brandfleck, Funken; kurzes Aufblitzen (`BR.flash`, zeitlich begrenzt). Ton und Wackeln über `setTimeout` beim Start (`SFX.thunder`, `SFX.bolt`).
+- **Regeln:** Die Zackenbahn (`boltPath`) wird **einmal beim Start** aus einem festen Keim berechnet, im Zeichnen (`drawCall`) gibt es keine Zufallswerte und keine Listen. Alles ist auf ein 3-Pixel-Raster gerastert (`snap`). Sparsame Stufe (`GQ>=2`): keine Wolken, Funken, kein Aufblitzen. Der Effekt ändert keine Kampfwerte und räumt sich nach `BR.d` selbst ab. Die externe Bibliothek „pixelfx“ gibt es nicht (npm: 404); der Effekt ist eigener Code im Spielstil.
+- **Prüfung:** `tests/blitzruf.js <www> [Port]` (Quelltext: Konfiguration, keine Zufallswerte, keine Listen im Bild, begrenzte Ziele; mit Port: nur Blitzruf-Helden lösen aus, ein Blitz je Gegner, Lebenspunkte unverändert, Effekt wird entfernt, alle drei Grafikstufen, Zeichenzustand sauber). In `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
