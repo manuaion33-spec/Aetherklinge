@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, animfx, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -280,6 +280,15 @@ Erweiterung von `atkfx.js` (rein optisch, kein Kampfwert). Drei neue Arten in `K
 - **Betäubt (`ATKFX.stun(u)`):** drei kreisende Sterne über dem Kopf, nur solange `u.st.stun>0` und die Einheit lebt; wiederholtes Betäuben erneuert den vorhandenen Effekt (kein Stapeln). Aufruf in `addSt` (`game.js`).
 - **Regeln:** wie §30 (Zahlen in `CFG`, keine Zufallswerte/Listen in `draw*`, 3-Pixel-Raster, jede Funktion abgesichert).
 - **Prüfung:** `tests/atkfx.js` (jetzt 54 Prüfungen), in `tests/schnell.sh`.
+
+## 32. Kampf-Choreografie (ab Patch 0.28)
+Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `game.js`. Ersetzt den alten Treffer-Zucken-Code der Helden und den einfachen Hit-Stop in `hitFoe`.
+- **Zustände (`ANIM.S`):** Bereitschaft (Atmen, leichtes Schwanken), Ausholen (zieht zurück, hält bis der Angriff beginnt), Angriff (Vorstoß, Strecken), Zauber (Sprung, Strecken), Rückstoß (federnd nach hinten) und Treffer-Blinken (`flash`, vorbereitete Filter `FLT`, kein Neubau). Alle Verformungen laufen um den Fußpunkt (0,0): nur der Zauber hebt den Helden an. Auslöser: `ANIM.start(h,zustand)` in `doAttack`/`doArt`/`doUlt` und in `dmgHero`; `ANIM.step(h,bdt)` und `ANIM.apply(c,h,time,s)` laufen in Kampfzeit.
+- **Hit-Stop (`ANIM.hit(kind,crit)`):** `CFG.hs` je Stufe (Treffer 0,035, Kritisch 0,09, Kunst 0,05 < Signatur 0,075 < Meister 0,08 < Legendär 0,10 < Ultra 0,12), Höchstwert `hsMax`, **Budget je Fähigkeit** (`hsBudget`, `ANIM.begin()` setzt es zurück) damit Mehrfachtreffer nicht ruckeln. `hitFoe` ruft sie einmal; die Kampfzeit `bdt` steht dabei still, Effekte frieren mit ein.
+- **Gleichklang-Fenster:** `ANIM.spark(ms)` (20 bis 380 ms), keine Zahlen mehr in `game.js`.
+- **Pool und Zeitleiste:** Feste Puffer `Float32Array`/`Uint8Array` (`CFG.pool.n` = 200, Ring: das älteste wird überschrieben), Arten Funke, Ring, Rauch, Trümmer. `ANIM.impact(kind,x,y,gy,s)` (Vorlagen `IMP`: `bolt`, `meteor`, `dark`), Mengen mal Qualitätsfaktor (`CFG.quality`). `ANIM.later(verzögerung,kind,…)` plant Einschläge in **Spielzeit** (feste Tabelle `CFG.later.n` = 24, keine `setTimeout`): sie halten bei Hit-Stop an und laufen mit Tempo 2×. Blitzruf, Meteorruf und Dunkelexplosion rufen es beim Start. `ANIM.frame(c,bdt)` (Schritt und Zeichnen in einem Durchlauf) steht nach `ASCFX.frame`; `ANIM.clear()` bei Kampfbeginn.
+- **Regeln:** kein `Math.random` (feste Zahlenfolge `R`, `reset()` setzt sie zurück), keine neuen Listen oder Objekte in `pose/apply/frame/step/emit`, Zeichenzustand wird mit `save/restore` zurückgesetzt, alles auf dem 3-Pixel-Raster. Die Puffer sind fest und deshalb nicht in `guard.js`.
+- **Prüfung:** `tests/anim.js <www> [Port]` (ohne Port: Quelltext und reine Logik mit Zuständen, Fuß-Pivot, Hit-Stop-Stufen und Budget, Pool-Grenzen, Zeitleiste, Determinismus; mit Port: Hit-Stop im echten Kampf, Einschläge aller drei Skills, Rückstoß, Pool endet, Grafikstufen). In `tests/schnell.sh`.
 
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.

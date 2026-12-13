@@ -24,7 +24,7 @@ const SKX=(()=>{
   function spawn(el,x,y,vx,vy,L,r,kind){if(P.length>=cap())return;const E=ELEM[el]||ELEM.licht;
     P.push({k:kind||(R()<.3&&PTX[el]?PTX[el][1+(R()<.5?1:0)]:PT[el])||'mote',x,y,px:x,py:y,vx,vy,l:L,L,r,ph:R()*6.28,col:R()<.35?E.c:R()<.55?E.l:(ACC[el]||[E.c])[(R()*3)|0],c2:E.d,rot:R()*6.28,z:0})}
   /* Phase 1 */
-  const begin=safe((h,kind,name)=>{S={h,kind,el:h.el,name:name||'',t:0,end:0};EM=[]});
+  const begin=safe((h,kind,name)=>{S={h,kind,el:h.el,name:name||'',t:0,end:0};EM=[];ANIM.begin()});
   const end=safe(()=>{if(S)S.end=1});
   const reset=safe(()=>{S=null;dimV=0;P=[];EM=[]});
   /* Phase 2 + 3: Haupteffekt und Partikelquellen */
@@ -41,12 +41,12 @@ const SKX=(()=>{
   /* Meteorruf: Himmel glüht rot, der Stab lädt auf, dann schlägt je Gegner ein Meteor ein (gestaffelt) */
   function callMeteor(h,T,hp){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<MR.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s,x0:q.x+MR.dx-i*14,y0:MR.dy})}
-    if(!tg.length)return;fx.push({k:'sx_meteor',x:hp.x+14*hp.s,y:hp.y-84*hp.s,s:hp.s,tg,t:0,d:MR.d});
+    if(!tg.length)return;fx.push({k:'sx_meteor',x:hp.x+14*hp.s,y:hp.y-84*hp.s,s:hp.s,tg,t:0,d:MR.d});for(let i=0;i<tg.length;i++)ANIM.later(MR.t0+i*MR.gap+MR.fall,'meteor',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
     setTimeout(()=>{try{for(let i=0;i<tg.length;i++)setTimeout(()=>{SFX.meteor();shake=Math.max(shake,10)},i*MR.gap*1000)}catch(e){}},(MR.t0)*1000)}
   /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
   function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;tg.push({x:q.x,y:yy,gy:q.y,s:q.s,p:boltPath(q.x,yy,sd,9),b:boltPath(q.x+((sd%2)?26:-26)*q.s,yy-4*q.s,sd+5,6)})}
-    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,tg,col:E.c,l:E.l,t:0,d:BR.d});
+    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
     setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
 
   /* Phase 4: Treffer */
@@ -238,5 +238,5 @@ const SKX=(()=>{
         case'erde':c.save();c.translate(cx*L*.85,sy*L*.85);c.rotate(a+k*2);c.beginPath();c.moveTo(-w-2,w);c.lineTo(-w*.3,-w-3);c.lineTo(w+2,-w*.4);c.lineTo(w*.8,w+1);c.closePath();c.fill();c.restore();break;
         default:c.lineWidth=w*.5+1;c.beginPath();c.moveTo(cx*10*S0,sy*10*S0);c.lineTo(cx*L,sy*L);c.stroke()}}
     c.restore()}
-  return{tint:el=>hexRgb((ELEM[el]||ELEM.licht).l),burst,begin,end,reset,main,hit,heal,under,over,drawFx,slash,spawnAt,get on(){return!!S}}
+  return{kind:()=>S?S.kind:null,tint:el=>hexRgb((ELEM[el]||ELEM.licht).l),burst,begin,end,reset,main,hit,heal,under,over,drawFx,slash,spawnAt,get on(){return!!S}}
 })();

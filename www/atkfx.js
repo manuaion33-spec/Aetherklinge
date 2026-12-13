@@ -31,7 +31,7 @@ const ATKFX=(()=>{
   const revive=safe(u=>{const q=heroPos(u);fx.push({k:'sx_revive',x:q.x,y:q.y,s:q.s,t:0,d:CFG.revive})});
   const dark=safe((h,T,E)=>{const C=CFG.dark,al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<C.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s})}
-    if(tg.length)fx.push({k:'sx_dark',tg,col:E.c,l:E.l,t:0,d:C.d})});
+    if(tg.length){fx.push({k:'sx_dark',tg,col:E.c,l:E.l,t:0,d:C.d});for(let i=0;i<tg.length;i++)ANIM.later(C.t0+i*C.gap+C.fly,'dark',tg[i].x,tg[i].y,tg[i].gy,tg[i].s)}});
   const stun=safe(u=>{for(let i=fx.length-1;i>=0&&i>=fx.length-40;i--){const e=fx[i];if(e.k==='sx_stun'&&e.ref===u){e.t=0;return}}fx.push({k:'sx_stun',ref:u,t:0,d:CFG.stun.d})});
   /* ---- Zeichnen ---- */
   function drawAtk(c,f){const k=cl(f.t/f.d),al=1-k*k;c.translate(f.x,f.y);c.scale(f.s,f.s);c.lineCap='butt';c.lineJoin='miter';c.globalAlpha=al;
