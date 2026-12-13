@@ -57,7 +57,7 @@ ok(A.CONDS.foeAnySt,'Bedingung foeAnySt vorhanden');
  ok(A.CONDS.foeAnySt(true,x)||A.CONDS.foeAnySt(true,{...x,t:{st:{brand:2}}}),'foeAnySt: Ziel mit Status');
  ok(!A.CONDS.foeAnySt(true,{...x,t:{st:{}},foes:[{st:{}}]}),'foeAnySt: kein Status → nicht erfüllt')}
 /* Normale Helden bekommen keine Archetyp-Bausteine */
-{const p=ST.find(h=>h.r===5&&h.lead&&!A.isShow(h));ok(A.leadOf(p).length===(p.lead.el?2:1)&&A.artRows(p).length===0,'Standard-Held: nur Anführer-Basis (+ Förderung bei Element), keine Twist-Zeilen')}
+{const p=ST.find(h=>h.r===5&&h.lead&&!A.isShow(h));A.setPool(false);ok(A.leadOf(p).length===(p.lead.el?2:1)&&A.artRows(p).every(r=>r.chip!=='TWIST'&&r.cls!=='bonus'||A.patOf(p)),'Standard-Held: nur Anführer-Basis (+ Förderung bei Element), keine Twist-Zeilen')}
 /* Wirkung: Anführer-Bausteine verändern Werte nur bei erfüllter Bedingung */
 {const unit=(o={})=>Object.assign({atk:100,def:50,mhp:1000,hp:1000,gm:1,crit:.08,el:'glut',w:'anker',art:{t:'aoe'},role:'tank',er:5,dead:false,st:{}},o);
  const h=SO.find(q=>q.arch==='wachter'&&q.r===5),guardH=Object.assign({},SO.find(q=>q.arch==='schirmherr'&&q.r===5));

@@ -12,9 +12,12 @@
 
 const TSPR=new Map(),TLIM=160;       // LRU: zuletzt benutztes wandert nach hinten, am Limit fliegt das älteste raus
 /* Sättigung eines vorgezeichneten Bildes einmal beim Erzeugen dämpfen (sat < 1), nie pro Bild */
-function tdesat(cv,sat){if(!(sat<1)||!cv||!cv.getContext)return cv;
+/* Effekt-Stil „Klar“ (PXS): Dunst weg, Deckkraft und Farben in Stufen; ebenfalls nur beim Erzeugen */
+const tpx=()=>typeof PXS!=='undefined'&&PXS.on();
+function tdesat(cv,sat){const px=tpx();if((!(sat<1)&&!px)||!cv||!cv.getContext)return cv;
   try{const g=cv.getContext('2d'),d=g.getImageData(0,0,cv.width,cv.height),a=d.data;
-    for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const l=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=l+(a[i]-l)*sat;a[i+1]=l+(a[i+1]-l)*sat;a[i+2]=l+(a[i+2]-l)*sat}
+    if(sat<1)for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const l=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=l+(a[i]-l)*sat;a[i+1]=l+(a[i+1]-l)*sat;a[i+2]=l+(a[i+2]-l)*sat}
+    if(px)PXS.clean(a);
     g.putImageData(d,0,0)}catch(e){}return cv}
 function tget(key,make,sat){let v=TSPR.get(key);if(v){TSPR.delete(key);TSPR.set(key,v);return v}
   v=tdesat(make(),sat);TSPR.set(key,v);if(TSPR.size>TLIM)TSPR.delete(TSPR.keys().next().value);return v}
@@ -228,15 +231,17 @@ const TFX=(()=>{
 
   return{
     /* Boden und Hintergrund: Siegel (flach, langsam drehend) und die dunkle Aura-Fläche */
-    under(c,h,t){const p=planOf(h);if(!p.active)return;
-      if(A(p,'aura')){const sp=tget('a'+p.tier+'|'+p.el,()=>auraSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.5)*.04:1;
+    under(c,h,t){const p=planOf(h);if(!p.active)return;const sm=c.imageSmoothingEnabled;if(tpx())c.imageSmoothingEnabled=false;
+      const pxs=tpx();
+      if(A(p,'aura')&&!(pxs&&PXS.CFG.soft.includes('aura'))){const sp=tget('a'+p.tier+'|'+p.el,()=>auraSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.5)*.04:1;
         c.save();c.globalAlpha=p.auraA*p.sa;c.drawImage(sp,-62*br,-168*br+6,124*br,182*br);c.restore()}
-      if(A(p,'streak')&&p.streak){const sp=tget('st'+p.tier+'|'+p.el,()=>streakSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.7+p.tier)*.05:1;
+      if(A(p,'streak')&&p.streak&&!(pxs&&PXS.CFG.soft.includes('streak'))){const sp=tget('st'+p.tier+'|'+p.el,()=>streakSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.7+p.tier)*.05:1;
         c.save();c.translate(0,3);c.scale(1,br);c.globalAlpha=.92*p.sa;c.drawImage(sp,-95,-126,190,130);c.restore()}
       if(A(p,'seal')){const N=p.gq>=1?128:176,sp=tget('s'+p.tier+'|'+p.con.kind+'|'+p.seal+'|'+N+'|'+p.el,()=>sealSprite(p,N),p.sat);
-        c.save();c.translate(0,2);c.scale(1,.26);c.rotate(p.pulse?t*.35:0);c.globalAlpha=.95*p.sa;c.drawImage(sp,-58,-58,116,116);c.restore()}},
+        c.save();c.translate(0,2);c.scale(1,.26);c.rotate(p.pulse?t*.35:0);c.globalAlpha=.95*p.sa;c.drawImage(sp,-58,-58,116,116);c.restore()}
+      c.imageSmoothingEnabled=sm},
     /* hinter der Figur: Aufbau, Flügel, Heiligenschein, Kennzeichen */
-    mid(c,h,t){const p=planOf(h);if(!p.active)return;
+    mid(c,h,t){const p=planOf(h);if(!p.active)return;const sm=c.imageSmoothingEnabled;if(tpx())c.imageSmoothingEnabled=false;
       if(A(p,'sig')){const sp=tget('g'+p.tier+'|'+p.el,()=>sigSprite(p),p.sat),rot=p.pulse?(SIGROT[p.sig]||0)*t:0;
         c.save();c.translate(0,-54+(p.sig==='blades'&&p.pulse?Math.sin(t*1.6)*2:0));c.rotate(rot);c.globalAlpha=.97*p.sa;c.drawImage(sp,-75,-75,150,150);c.restore()}
       if(A(p,'flow')&&p.flow){const sp=tget('fl'+p.tier+'|'+p.el,()=>flowSprite(p),p.sat);
@@ -246,7 +251,8 @@ const TFX=(()=>{
       if(A(p,'halo')&&p.halo){const sp=tget('h'+p.tier+'|'+p.con.kind+'|'+p.halo,()=>haloSprite(p),p.sat),hs=p.halo==='double'?84:80;
         c.save();c.translate(0,-64);c.rotate(p.pulse?t*(p.tier===13?.2:-.2):0);c.globalAlpha=.95*p.sa;c.drawImage(sp,-hs/2,-hs/2,hs,hs);c.restore()}
       if(A(p,'crest')&&p.crest){const sp=tget('c'+p.tier+'|'+p.el,()=>crestSprite(p),p.sat),w=CRESTW[p.crest]||50,hh=w*66/96;
-        c.save();c.translate(0,-112+(p.pulse?Math.sin(t*1.8)*2:0));c.globalAlpha=p.sa;c.drawImage(sp,-w/2,-hh*60/66,w,hh);c.restore()}},
+        c.save();c.translate(0,-112+(p.pulse?Math.sin(t*1.8)*2:0));c.globalAlpha=p.sa;c.drawImage(sp,-w/2,-hh*60/66,w,hh);c.restore()}
+      c.imageSmoothingEnabled=sm},
     /* Vordergrund: Begleiter (nur Grafikstufe Hoch) */
     over(c,h,t){const p=planOf(h);if(!A(p,'orbit')||!p.orbit)return;const o=p.orbit,ec=ecol(p.el);
       if(o.kind==='arc'){ /* 13: Goldring um die Hüfte (vordere Hälfte) */
@@ -254,18 +260,18 @@ const TFX=(()=>{
           c.strokeStyle=p.pal.edge;c.globalAlpha=.9*p.sa;c.lineWidth=4.4;c.beginPath();c.ellipse(0,y,rx,ry,0,sw,Math.PI-sw);c.stroke();
           c.strokeStyle=i?p.pal.acc:p.pal.main;c.globalAlpha=p.sa;c.lineWidth=2.4;c.beginPath();c.ellipse(0,y,rx,ry,0,sw,Math.PI-sw);c.stroke()}c.restore();return}
       const cols=o.kind==='planets'?[ec,p.pal.acc,'#a98aff']:[ec,ec,ec,ec],sz=o.kind==='gems'?[11,17]:o.kind==='shields'?[14,17]:[13,15];
-      const a0=c.globalAlpha;c.globalAlpha=a0*p.sa;
+      const a0=c.globalAlpha,sm=c.imageSmoothingEnabled;c.globalAlpha=a0*p.sa;if(tpx())c.imageSmoothingEnabled=false;
       for(let i=0;i<Math.min(6,o.n);i++){const col=cols[i%cols.length];let a,x,y;
         if(o.kind==='planets'){a=t*(.9+i*.3)+i*2.1;const rx=46+i*8;x=Math.cos(a)*rx;y=-48+Math.sin(a)*rx*.32;if(Math.sin(a)<0&&i)continue}
         else if(o.kind==='gems'){a=t*.7+i*TAU/o.n;x=Math.cos(a)*44;y=-52+Math.sin(a)*14-6*Math.sin(t*2+i)}
         else{a=t*.6+i*2.094;x=Math.cos(a)*52;y=-48+Math.sin(a)*16;if(Math.sin(a)<-.2)continue}
         const sp=tget('o'+o.kind+'|'+col+'|'+p.tier,()=>orbSprite(o.kind,col,p),p.sat);
         c.drawImage(sp,x-sz[0]/2,y-sz[1]/2,sz[0],sz[1])}
-      c.globalAlpha=a0},
+      c.globalAlpha=a0;c.imageSmoothingEnabled=sm},
 
     /* Waffen-Saum (Stufe 10+): Zungen entlang der Klinge, bei Waffen ohne Klinge ein Fächer, ab Stufe 12 ein Spitzenstern. P = Waffenlage aus draw.js */
     weapon(c,h,t,P){const p=planOf(h);if(!A(p,'wfx')||!p.wfx)return;const n=p.wfx,sp=tget('f'+p.tier+'|'+p.el,()=>tongueSprite(p),p.sat),L=P.len||0,dx=Math.sin(P.ang),dy=-Math.cos(P.ang);
-      c.save();
+      c.save();if(tpx())c.imageSmoothingEnabled=false;
       if(L){for(let i=0;i<n;i++){const u=.16+.8*(i+.5)/n,side=i%2?1:-1,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(7.5+p.tier*.7)*(.62+.38*Math.sin(Math.PI*(.12+.88*u)))*(1+q*.14),off=Math.min(7,3+L*.05)*side;
           c.save();c.translate(P.x+dx*L*u-dy*off,P.y+dy*L*u+dx*off);c.rotate(side*.12+(p.pulse?Math.sin(t*3.2+i*1.3)*.2:0));c.globalAlpha=.95*p.sa;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}
         if(p.tier>=12){c.globalAlpha=p.sa;const tx=P.x+dx*L,ty=P.y+dy*L,q=3.2+(p.tier-12)*.8+(p.pulse?Math.sin(t*6)*.6:0);c.beginPath();star4(c,tx,ty,q);c.fillStyle=p.tier===14?'#ffffff':p.pal.acc;c.fill();c.strokeStyle=rgba(p.pal.edge,.95);c.lineWidth=1;c.stroke()}}

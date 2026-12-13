@@ -5,7 +5,7 @@ const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__H=HEROES;this.__A=ABIL;this.__LD=leadDesc',ctx);
-const H=ctx.__H,A=ctx.__A,LEAD=A.LEAD;let n=0,bad=0;
+const H=ctx.__H,A=ctx.__A,LEAD=A.LEAD;let n=0,bad=0;A.setPool(false);   /* Regeln der alten Anführer; Pool-Bausteine (ab 0.21) prüft tests/vielfalt.js */
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const near=(a,b,m,e=1e-9)=>ok(Math.abs(a-b)<e,m+` (${a} ≠ ${b})`);
 const unit=(o={})=>Object.assign({atk:100,def:50,mhp:1000,hp:1000,gm:1,crit:.08,el:'glut',w:'schwert',art:{t:'single'},er:5,dead:false,st:{},m0:null},o);

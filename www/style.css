@@ -657,3 +657,7 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 .card.ovl{border-color:#fff1c2;box-shadow:0 0 14px #ffd76a,inset 0 0 10px #ffd76a66;animation:ovl .6s ease-in-out infinite alternate}
 @keyframes ovl{from{box-shadow:0 0 8px #ffd76a}to{box-shadow:0 0 20px #fff1c2,inset 0 0 12px #ffd76a88}}
 @media (prefers-reduced-motion:reduce){.card.ovl{animation:none}}
+/* Patch 0.21: grüne Bonus-Werte aus Ausrüstung und Wächterstein, Vorschau beim Wechsel */
+.st .kr b.eqb{color:#7dff8a;background:#06200cd0;margin-left:2px}
+.irow .eqd{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;font:800 10px Nunito}.irow .eqd i{font-style:normal;border-radius:4px;padding:0 3px;background:#0008}
+.irow .eqd i.up{color:#7dff8a}.irow .eqd i.dn{color:#ff8a8a}

@@ -114,7 +114,7 @@ print(json.dumps(out))`;
   ok(!/document|window|getContext|Image\(|save\./.test(d),'auradata.js: kein DOM, kein Spielstand');
   const loop=f.slice(f.indexOf('BILD-SCHLEIFE'),f.indexOf('ENDE BILD-SCHLEIFE'));ok(loop.length>100,'Bild-Schleife markiert');
   ok(!/\bnew\b|=>|\.push\(|\.map\(|\.filter\(|\.slice\(|document|Math\.random/.test(loop),'Bild-Schleife ohne neue Objekte/Zufall');
-  ok(/AURA\.CFG\.TY\*s/.test(loop)&&/d\.cx\*k/.test(loop)&&/d\.cy\*k/.test(loop)&&/\/d\.hh/.test(loop)&&!/d\.a[xy]/.test(loop),'Zeichnen mittig auf der Körpermitte (cx/cy/hh statt Fußpunkt)');
+  ok(/AURA\.CFG\.TY\*s/.test(loop)&&/g=S\.g\|\|d/.test(loop)&&/g\.cx\*k/.test(loop)&&/g\.cy\*k/.test(loop)&&/\/d\.hh/.test(loop)&&!/d\.a[xy]/.test(loop),'Zeichnen mittig auf der Körpermitte (cx/cy/hh statt Fußpunkt; Klar mit neu gemessener Mitte S.g, Größe wie Weich)');
   ok(!/save\.|\.hp\s*=|gauge\s*=/.test(f),'aurafx.js ändert keinen Spielzustand');
   ok(/\['Auren',\(\)=>AURFX\.IMG/.test(gu)&&/\['Auren-Farben',\(\)=>AURFX\.TINT/.test(gu),'Caches in guard.js angemeldet');
   ok(/while\(TINT\.size>AURA\.CFG\.lim\)/.test(f),'Umfärb-Cache mit LRU-Grenze');
@@ -139,24 +139,39 @@ async function browser(){const {chromium,devices}=require('playwright');const b=
     const px=()=>Array.from(c.getImageData(140,160,20,30).data);
     c.fillStyle='#000';c.fillRect(0,0,300,300);drawHero(c,{...u,i:0},150,280,1,1);const a=px();
     c.fillRect(0,0,300,300);AURFX.under(c,u,150,280,1,1,0);drawHero(c,{...u,i:0},150,280,1,1);const b2=px();
-    let same=0,tot=0;for(let i=0;i<a.length;i+=4){if(a[i+3]&&(a[i]+a[i+1]+a[i+2])>60){tot++;if(Math.abs(a[i]-b2[i])+Math.abs(a[i+1]-b2[i+1])+Math.abs(a[i+2]-b2[i+2])<30)same++}}
-    let t0=performance.now();for(let i=0;i<500;i++)AURFX.under(c,u,150,280,1,i*.03,0);const ms=(performance.now()-t0)/500;return{same,tot,ms}});
-  ok(r2.tot>20&&r2.same/r2.tot>.85,'Held bleibt sichtbar: '+r2.same+'/'+r2.tot+' Figur-Pixel unverändert');ok(r2.ms<1.5,'Zeichnen je Held '+r2.ms.toFixed(3)+' ms');
-  /* Zentrierung gemessen: Aura allein zeichnen (alle 16 Bilder), Schwerpunkt waagrecht und Mitte des Inhaltsbands senkrecht */
+    /* Deckkraft der Figur allein (ohne Hintergrund): deckende Pixel dürfen sich nie ändern, halbtransparente Flügel/Schleier lassen die Aura etwas durch */
+    const c3=document.createElement('canvas').getContext('2d');c3.canvas.width=c3.canvas.height=300;drawHero(c3,{...u,i:0},150,280,1,1);const al=c3.getImageData(140,160,20,30).data;
+    let same=0,tot=0,so=0,to=0;for(let i=0;i<a.length;i+=4){if(a[i+3]&&(a[i]+a[i+1]+a[i+2])>60){tot++;const d=Math.abs(a[i]-b2[i])+Math.abs(a[i+1]-b2[i+1])+Math.abs(a[i+2]-b2[i+2]);
+      if(d<30)same++;if(al[i+3]>=200){to++;if(d<30)so++}}}
+    let t0=performance.now();for(let i=0;i<500;i++)AURFX.under(c,u,150,280,1,i*.03,0);const ms=(performance.now()-t0)/500;return{same,tot,so,to,ms}});
+  ok(r2.to>50&&r2.so/r2.to>.95,'Held bleibt sichtbar: '+r2.so+'/'+r2.to+' deckende Figur-Pixel unverändert');
+  ok(r2.tot>20&&r2.same/r2.tot>.8,'Figur insgesamt lesbar: '+r2.same+'/'+r2.tot+' Figur-Pixel unverändert');ok(r2.ms<1.5,'Zeichnen je Held '+r2.ms.toFixed(3)+' ms');
+  /* Zentrierung gemessen, in beiden Effekt-Stilen (Weich, Klar): Schwerpunkt waagrecht und Mitte des Inhaltsbands senkrecht über alle 16 Bilder.
+     (a) echter Zeichner AURFX.under mit nur einer Schicht (Stufe 5/8/9, ab 10 auf Grafikstufe Mittel = Hauptschicht);
+     (b) jede Schicht von 10–14 einzeln nach der Platzierungsregel (Mitte S.g bzw. d, Größe CFG.R·sz/hh). */
   const rc=await pg.evaluate(async()=>{const out=[],cv=document.createElement('canvas');cv.width=320;cv.height=360;const c=cv.getContext('2d',{willReadFrequently:true});
-    const X=160,Y=300,S=1,TY=AURA.CFG.TY;
-    for(const el of ELS)for(const r of[5,8,9,12,14])AURFX.under(c,{r,el,i:0,ovT:0},X,Y,S,0,0);await new Promise(r=>setTimeout(r,1800));
-    for(const el of ELS)for(const r of[5,8,9,12,14]){const acc=new Float32Array(320*360);const u={r,el,i:0,ovT:0};
-      for(let f=0;f<16;f++){c.clearRect(0,0,320,360);AURFX.under(c,u,X,Y,S,f/12+.001,0);const d=c.getImageData(0,0,320,360).data;for(let i=0;i<acc.length;i++)acc[i]+=d[i*4+3]}
+    const X=160,Y=300,S=1,TY=AURA.CFG.TY,q0=save.opt.q;
+    const meas=draw=>{const acc=new Float32Array(320*360);for(let f=0;f<16;f++){c.clearRect(0,0,320,360);draw(f);const d=c.getImageData(0,0,320,360).data;for(let i=0;i<acc.length;i++)acc[i]+=d[i*4+3]}
       let sx=0,sa=0;const rows=new Float32Array(360);for(let y=0;y<360;y++)for(let x=0;x<320;x++){const a=acc[y*320+x];sx+=a*x;sa+=a;rows[y]+=a}
-      if(!sa){out.push({el,r,empty:1});continue}
-      let mx=0;for(const v of rows)if(v>mx)mx=v;let t=-1,b=-1;for(let y=0;y<360;y++)if(rows[y]>mx*.04){if(t<0)t=y;b=y}
-      out.push({el,r,dx:sx/sa-X,dy:(t+b+1)/2-(Y-TY*S)})}
-    return out});
-  {const empt=rc.filter(o=>o.empty);ok(!empt.length,'jede Aura sichtbar ('+empt.length+' leer)');
+      if(!sa)return null;let mx=0;for(const v of rows)if(v>mx)mx=v;let t=-1,b=-1;for(let y=0;y<360;y++)if(rows[y]>mx*.04){if(t<0)t=y;b=y}
+      return{dx:sx/sa-X,dy:(t+b+1)/2-(Y-TY*S)}};
+    for(const st of[0,1]){save.opt.fxs=st;FXS=st;fxFlush();save.opt.q=1;GQ=1;
+      for(const el of ELS)for(const r of[5,8,9,12,14])AURFX.under(c,{r,el,i:0,ovT:0},X,Y,S,0,0);
+      for(const el of ELS)for(const r of[10,11,12,13,14])for(const L of AURA.layers(r,el,0,0))AURFX.src(L);
+      await new Promise(r=>setTimeout(r,1800));
+      for(const el of ELS)for(const r of[5,8,9,12,14]){save.opt.q=1;GQ=1;const u={r,el,i:0,ovT:0};const m=meas(f=>AURFX.under(c,u,X,Y,S,f/AURA.CFG.fpsMid+.001,0));
+        out.push(m?{st,el,r,k:'a',...m}:{st,el,r,empty:1})}
+      for(const el of ELS)for(const r of[10,11,12,13,14])for(const L of AURA.layers(r,el,0,0)){const Sr=AURFX.src(L);if(!Sr){out.push({st,el,r,empty:1});continue}
+        const d=L.d,g=Sr.g||d,k=AURA.CFG.R*L.sz*S/d.hh;
+        const m=meas(f=>c.drawImage(Sr,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,X-g.cx*k,Y-TY*S-g.cy*k,d.fw*k,d.fh*k));
+        out.push(m?{st,el,r,k:L.sheet,...m}:{st,el,r,empty:1})}}
+    save.opt.q=q0;GQ=q0|0;save.opt.fxs=null;FXS=PXS.CFG.def;fxFlush();return out});
+  {const empt=rc.filter(o=>o.empty);ok(!empt.length,'jede Aura sichtbar ('+empt.length+' leer: '+empt.slice(0,6).map(o=>o.st+o.el+o.r).join(' ')+')');
+    const nm=o=>(o.st?'Klar ':'Weich ')+o.el+o.r+(o.k==='a'?'':'/'+o.k)+':';
     const bx=rc.filter(o=>!o.empty&&Math.abs(o.dx)>3),by=rc.filter(o=>!o.empty&&Math.abs(o.dy)>5);
-    ok(!bx.length,'waagrecht mittig (±3 px): '+bx.map(o=>o.el+o.r+':'+o.dx.toFixed(1)).join(' '));
-    ok(!by.length,'senkrecht auf der Körpermitte (±5 px): '+by.map(o=>o.el+o.r+':'+o.dy.toFixed(1)).join(' '))}
+    ok(rc.length>=2*(55+11*5*2-11),'Zentrierung in beiden Stilen gemessen ('+rc.length+')');
+    ok(!bx.length,'waagrecht mittig (±3 px): '+bx.map(o=>nm(o)+o.dx.toFixed(1)).join(' '));
+    ok(!by.length,'senkrecht auf der Körpermitte (±5 px): '+by.map(o=>nm(o)+o.dy.toFixed(1)).join(' '))}
   /* alle Elemente × Stufen: Cache bleibt im Limit, nichts wirft */
   const r3=await pg.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=cv.height=200;const c=cv.getContext('2d');
     for(let pass=0;pass<2;pass++){for(const el of ELS)for(let r=5;r<=14;r++)AURFX.under(c,{r,el,i:0,ovT:pass},100,190,1,r*.1,0);await new Promise(r=>setTimeout(r,800))}

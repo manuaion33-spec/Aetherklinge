@@ -33,7 +33,7 @@ const AURA=(()=>{
     14:[{fx:'starfall_cascade',a:.44,sz:1.26},{fx:'@el',a:.88,sz:1.1}]};
   const ELS=Object.keys(EL),MAXR=14;
   const sheetOf=(fx,el)=>fx==='@el'?EL[el]:fx;
-  const mk=(sheet,el,a,sz,fps)=>{const tint=OWN[sheet]!==el;return{sheet,el,tint,key:tint?sheet+'|'+el:sheet,a,sz,fps,d:AUS[sheet]}};
+  const mk=(sheet,el,a,sz,fps)=>{const tint=OWN[sheet]!==el;return{sheet,el,tint,key:tint?sheet+'|'+el:sheet,pkey:sheet+'|'+el+'|p',a,sz,fps,d:AUS[sheet]}};   /* pkey: Atlas im Stil „Klar“ */
   /* Ergebnis vorab für alle Stufen, Elemente, Grafikstufen und Überladung: im Bild nur Nachschlagen */
   const TAB=[0,1,2].map(q=>[0,1].map(ov=>{const byR=[];for(let r=0;r<=MAXR;r++){const o={};for(const el of ELS){
     let L=(STAGES[r]||[]).map(x=>mk(sheetOf(x.fx,el),el,x.a,x.sz,CFG.fps));

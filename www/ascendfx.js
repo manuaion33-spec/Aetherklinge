@@ -25,28 +25,31 @@ const ASCFX=(()=>{
     const gr=g.createLinearGradient(0,0,CFG.PW,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.5,E.l);gr.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=gr;g.fillRect(0,0,CFG.PW,CFG.PH);g.globalCompositeOperation='destination-in';
     const gv=g.createLinearGradient(0,0,0,CFG.PH);gv.addColorStop(0,'rgba(0,0,0,0)');gv.addColorStop(.7,'rgba(0,0,0,.8)');gv.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=gv;g.fillRect(0,0,CFG.PW,CFG.PH);return cv}
+  /* Effekt-Stil „Klar“ (PXS): Siegel und Säule einmal beim Erzeugen in Stufen bringen */
+  const px=()=>typeof PXS!=='undefined'&&PXS.on();
+  function styl(cv){if(!px())return cv;try{const g=cv.getContext('2d'),d=g.getImageData(0,0,cv.width,cv.height);PXS.clean(d.data);g.putImageData(d,0,0)}catch(e){}return cv}
   /* LRU: zuletzt benutzt nach hinten, Ältestes fliegt bei Überlauf */
   function get(key,mk){let v=SEAL.get(key);if(v){SEAL.delete(key);SEAL.set(key,v);return v}
     v=mk();SEAL.set(key,v);while(SEAL.size>CFG.lim)SEAL.delete(SEAL.keys().next().value);return v}
   const sealKey=['','s1|','s2|','s3|','s4|','s5|'];
-  function seal(r,el){return get(sealKey[r]+el,()=>buildSeal(r,el))}
-  function pillar(el){return get('p|'+el,()=>buildPillar(el))}
+  function seal(r,el){return get(sealKey[r]+el,()=>styl(buildSeal(r,el)))}
+  function pillar(el){return get('p|'+el,()=>styl(buildPillar(el)))}
   /* Vorwärmen vor dem Kampf (warmTeam), damit im Kampf nichts gezeichnet werden muss */
   function warm(list){for(const u of list)if(u&&u.asc>0){seal(u.asc,u.el);if(u.asc>=4)pillar(u.el)}}
   const gq=()=>typeof GQ!=='undefined'?GQ:0;
   /* ---------- BILD-SCHLEIFE: keine neuen Objekte, keine Pfeilfunktionen, kein push/map/filter/slice ---------- */
   function under(c,u,x,y,s,t){const r=u.asc|0;if(r<1)return;const cv=SEAL.get(sealKey[r]+u.el);if(!cv)return;
     const ov=u.ovT>0,R=(34+4*r)*s,pu=.5+.5*Math.sin(t*(ov?6:2.2)+(u.i|0));
-    c.save();c.translate(x,y);c.scale(1,.36);c.rotate(t*(.25+.06*r)*(u.i%2?-1:1));
-    c.globalAlpha=(.5+.08*r)+(ov?.25*pu:.08*pu);c.drawImage(cv,-R,-R,2*R,2*R);c.restore()}
+    const k=px();c.save();if(k)c.imageSmoothingEnabled=false;c.translate(x,y);c.scale(1,.36);c.rotate(t*(.25+.06*r)*(u.i%2?-1:1));
+    c.globalAlpha=((.5+.08*r)+(ov?.25*pu:.08*pu))*(k?PXS.CFG.sealA:1);c.drawImage(cv,-R,-R,2*R,2*R);c.restore()}
   function over(c,u,x,y,s,t){if(!(u.ovT>0)||u.dead)return;const q=gq();
-    if(q<2){const pv=SEAL.get('p|'+u.el);if(pv){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.32+.14*Math.sin(t*7+(u.i|0));c.drawImage(pv,x-CFG.PW*.5*s,y-CFG.PH*s,CFG.PW*s,CFG.PH*s);c.restore()}}
+    if(q<2){const pv=SEAL.get('p|'+u.el);if(pv){const k=px();c.save();if(k)c.imageSmoothingEnabled=false;c.globalCompositeOperation='lighter';c.globalAlpha=(.32+.14*Math.sin(t*7+(u.i|0)))*(k?PXS.CFG.pillarA:1);c.drawImage(pv,x-CFG.PW*.5*s,y-CFG.PH*s,CFG.PW*s,CFG.PH*s);c.restore()}}
     const n=CFG.spawn[q]||0;for(let k=0;k<n;k++){const j=pc*6;pc=(pc+1)%CFG.pool;if(pn<CFG.pool)pn++;
       const a=(t*13.7+k*2.3+(u.i|0))%6.283;P[j]=x+Math.cos(a)*22*s;P[j+1]=y-4*s;P[j+2]=Math.cos(a*3.1)*12*s;P[j+3]=-(40+((t*97+k*31)%40))*s;P[j+4]=.9;P[j+5]=ELN.indexOf(u.el)}}
   /* einmal je Bild nach den Helden: Teilchen bewegen und zeichnen */
-  function frame(c,dt){if(!pn)return;let live=0;c.save();c.globalCompositeOperation='lighter';
+  function frame(c,dt){if(!pn)return;let live=0;const pa=px()?PXS.CFG.partA:1;c.save();c.globalCompositeOperation='lighter';
     for(let i=0;i<CFG.pool;i++){const j=i*6;if(P[j+4]<=0)continue;P[j+4]-=dt;if(P[j+4]<=0)continue;live++;
-      P[j]+=P[j+2]*dt;P[j+1]+=P[j+3]*dt;const e=ELN[P[j+5]|0];c.globalAlpha=Math.min(1,P[j+4]*1.4);c.fillStyle=e?ELEM[e].l:'#ffffff';c.fillRect(P[j]-1.5,P[j+1]-1.5,3,3)}
+      P[j]+=P[j+2]*dt;P[j+1]+=P[j+3]*dt;const e=ELN[P[j+5]|0];c.globalAlpha=Math.min(1,P[j+4]*1.4)*pa;c.fillStyle=e?ELEM[e].l:'#ffffff';c.fillRect(P[j]-1.5,P[j+1]-1.5,3,3)}
     c.restore();if(!live)pn=0}
   /* ---------- ENDE BILD-SCHLEIFE ---------- */
   function reset(){P.fill(0);pn=0;pc=0}

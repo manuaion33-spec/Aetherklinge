@@ -69,7 +69,15 @@ function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.l
   const PB=(o.path&&typeof PATHS!=='undefined'&&PATHS[o.path]&&h.r+ev>=10)?PATHS[o.path].b:{};
   const hp=Math.round(h.hp*k*a*(1+e.hp/100)*(1+(im.hp||0)/100+.04*(sn.hp||0))*(1+(PB.hp||0))),atk=Math.round(h.atk*k*a*(1+e.atk/100)*(1+(im.atk||0)/100+.04*(sn.atk||0))*(1+(PB.atk||0))),def=Math.round(h.def*k*a*(1+e.def/100)*(so==='def'?1.25:1)*(1+(im.def||0)/100+.04*(sn.def||0))*(1+(PB.def||0)));
   return{lv:o.lv,aw:o.aw,xp:o.xp||0,hp,atk,def,crit:h.crit+e.crit/100+(so==='crit'?.1:0)+.02*(sn.crit||0)+(PB.crit||0),gm:1+e.gauge/100+.05*(sn.gauge||0)+(PB.gm||0),
-    bhp:hp-Math.round(h.hp*k),batk:atk-Math.round(h.atk*k),bdef:def-Math.round(h.def*k)}}
+    bhp:hp-Math.round(h.hp*k),batk:atk-Math.round(h.atk*k),bdef:def-Math.round(h.def*k),
+    /* Anteil von Ausrüstung + Set (ab 0.21, nur zur Anzeige: dieselben Faktoren wie oben herausgerechnet) */
+    ghp:hp-Math.round(hp/(1+e.hp/100)),gatk:atk-Math.round(atk/(1+e.atk/100)),gdef:def-Math.round(def/(1+e.def/100)),gcrit:e.crit,ggm:e.gauge}}
+/* Bonus-Anzeige (ab 0.21): Werte, die Ausrüstung und Wächterstein beisteuern. Reine Rechnung, kein DOM. */
+function gearInfo(h){const s=stats(h),o=save.owned[h.id]||{},t=typeof getTal==='function'&&o.tal!=null?getTal(o.tal):null,b=eqBonus(h.id);
+  return{hp:s.ghp,atk:s.gatk,def:s.gdef,crit:s.gcrit,gauge:s.ggm,heal:b.heal,shld:b.shld,dot:b.dot,spd:b.spd,crd:b.crd,tal:t?{e:t.e,v:t.v}:null}}
+/* Vorschau beim Wechsel: Werte mit Teil u im Platz slot, danach unverändert zurück */
+function eqPreview(h,slot,u){const o=save.owned[h.id];o.eq=o.eq||[null,null];const keep=o.eq.slice(),a=stats(h);
+  for(let i=0;i<o.eq.length;i++)if(o.eq[i]===u)o.eq[i]=null;o.eq[slot]=u;const b=stats(h);o.eq=keep;return{hp:b.hp-a.hp,atk:b.atk-a.atk,def:b.def-a.def,crit:Math.round((b.crit-a.crit)*100)}}
 const power=h=>{const s=stats(h);return Math.round(s.atk+s.def+s.hp/6)};
 const teamPower=()=>save.team.reduce((s,id)=>s+power(HEROES[id]),0);
 function updGems(){$('gemN').textContent=fmt(save.gems);$('goldN').textContent=fmt(save.gold)}
@@ -105,6 +113,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Lautstärke Effekte <b class="vp" id="oSVp">${Math.round(c.sv*100)} %</b></span><input type="range" id="oSV" min="0" max="1" step="0.05" value="${c.sv}"></label>
     <label class="opt"><span>Heldengrafik</span><select id="oHG">${['Klassisch (gezeichnet)','Illustration'].map((n,i)=>`<option value="${i}" ${(save.opt.hg==null?0:save.opt.hg|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Helden-Politur</span><select id="oPol">${['Aus','Dezent','Kräftig'].map((n,i)=>`<option value="${i}" ${(save.opt.pol==null?1:save.opt.pol|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="opt"><span>Effekt-Stil</span><select id="oFX">${['Weich','Klar (Pixel)'].map((n,i)=>`<option value="${i}" ${(save.opt.fxs==null?PXS.CFG.def:save.opt.fxs|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Grafik</span><select id="oQ">${['Hoch','Mittel','Sparsam'].map((n,i)=>`<option value="${i}" ${(save.opt.q|0)===i?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="opt"><span>Legendäre Szenen</span><select id="oLG"><option value="1" ${save.opt.leg!==0&&save.opt.leg!==2?'selected':''}>Immer</option><option value="2" ${save.opt.leg===2?'selected':''}>Einmal pro Kampf</option><option value="0" ${save.opt.leg===0?'selected':''}>Aus</option></select></label>
     <label class="opt"><span>Auflösung</span><select id="oRS"><option value="0" ${save.opt.rs!==1?'selected':''}>Automatisch</option><option value="1" ${save.opt.rs===1?'selected':''}>Fest (volle Schärfe)</option></select></label>
@@ -112,7 +121,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Leistung anzeigen</span><input type="checkbox" id="oPF" ${save.opt.pf?'checked':''}></label>
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
     <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn alt" data-a="perf" type="button">Leistungsbericht</button><button class="btn alt" data-a="bench" type="button">Gerät testen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{perf:()=>openPerf(),bench:()=>{closeModal();runBench(true)},code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
-  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;if(save.opt.hg===1)loadArt();PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
+  $('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oFX').addEventListener('change',e=>{save.opt.fxs=+e.target.value;FXS=save.opt.fxs;fxFlush();store();try{show(view)}catch(_){}});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;if(save.opt.hg===1)loadArt();PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 function bgm(){if(story)return;let m='theme';
@@ -212,9 +221,10 @@ function renderDetail(){
     <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
-  const tl=(k,v,b,cls)=>`<div class="st ${cls||''}"><span class="kr">${k}${b?`<b>+${fmt(b)}</b>`:''}</span><span class="v">${v}</span></div>`;
+  const gi=gearInfo(h),tl=(k,v,b,cls,g,gt)=>`<div class="st ${cls||''}"><span class="kr">${k}${b>0?`<b>+${fmt(b)}</b>`:''}${g?`<b class="eqb" title="Ausrüstung und Wächterstein">${gt||'+'+fmt(g)}</b>`:''}</span><span class="v">${v}</span></div>`,
+    tg=gi.tal&&gi.tal.e==='guard'?gi.tal.v:0;
   $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
-    tl('HP',fmt(s.hp),s.bhp)+tl('Ang',fmt(s.atk),s.batk)+tl('Ver',fmt(s.def),s.bdef)+tl('Krit',Math.round(s.crit*100)+' %');
+    tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
   const eqp=i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):'Ausrüstung '+(i+1)}</small></span></button>`};
   $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
@@ -256,7 +266,8 @@ function equipPick(h,slot){const o=save.owned[h.id];o.eq=o.eq||[null,null];const
   const list=save.items.filter(it=>it.u!==o.eq[0]&&it.u!==o.eq[1]).sort((a,b)=>(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
   modal(`<h2>Ausrüstung</h2><p class="sub">Platz ${slot+1} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}</p>
     ${cur?'<div class="acts" style="margin:0 0 10px"><button class="btn alt" data-a="off" type="button">Ablegen</button></div>':''}
-    <div class="ilist">${list.map(itemRow).join('')||'<p class="sub">Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.</p>'}</div>
+    <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
+      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}</span></button>`)}).join('')||'<p class="sub">Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.</p>'}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {off:()=>{o.eq[slot]=null;store();closeModal();renderDetail()},
      eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=save.owned[ow].eq;e[e.indexOf(u)]=null}o.eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
@@ -373,7 +384,7 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
     ABIL.applyAura(u,B,ldr,ler,td,mult);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
     const bd=bondOf(B);if(bd&&save.team.includes(bd.p)){u.atk*=1.15;u.mhp=Math.round(u.mhp*1.15);u.bond=1}
     if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+.06*((o.sn||{}).art||0)}if(rule.k==='swift')u.gauge=100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
-    u.hp=u.mhp;pimg(b);return u});if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}}
+    u.hp=u.mhp;pimg(b);return u});if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
@@ -535,9 +546,11 @@ const vfxE=(t,h,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,h.el,Math.min(5,VFXD
 async function runStep(h,s,x,p,akl,st,noheal,bk){
   const op=s.op;
   if(op==='dmg'){const pw=ABIL.pwr(h.er,h.kl),q=t=>(s.k+bk)*p*ABIL.stateDmg(pw,debuffN(t));
-    if(s.to==='foeAll'){for(const f of ABIL.targets(s,x)){hitFoe(h,f,q(f),{st,nofx:s.nofx});vfxE('dmg',h,f);if(s.gap)await wait(s.gap)}}
-    else if(s.to==='foeRand'){const n=s.hits.base+Math.floor(h.er*s.hits.perEr);for(let i=0;i<n;i++){const t=ABIL.targets(s,x)[0];if(!t)break;hitFoe(h,t,q(t),{st});vfxE('dmg',h,t);if(s.shake)shake=s.shake;await wait(s.gap||0)}}
-    else{const t=ABIL.targets(s,x)[0]||x.t;if(t){hitFoe(h,t,q(t),{st});vfxE('dmg',h,t)}}}
+    const many=s.to==='foeAll'||s.to==='foeFlank'||s.to==='foeAdj',n=s.hits?s.hits.base+Math.floor(h.er*s.hits.perEr):1;
+    if(s.chain){const l=ABIL.targets(s,x);let k=1;for(let i=0;i<l.length&&i<s.chain.n;i++){const t=l[i];if(t.dead)continue;hitFoe(h,t,q(t)*k,{st});vfxE('dmg',h,t);k*=s.chain.fall;if(s.gap)await wait(s.gap)}}
+    else for(let i=0;i<n;i++){const l=ABIL.targets(s,x);if(many){for(const f of l){hitFoe(h,f,q(f),{st,nofx:s.nofx});vfxE('dmg',h,f);if(s.gap)await wait(s.gap)}}
+      else{const t=l[0]||x.t;if(!t||t.dead)break;hitFoe(h,t,q(t),{st});vfxE('dmg',h,t);if(n>1){if(s.shake)shake=s.shake;await wait(s.gap||0)}}}}
+  else if(op==='cost'){const c=Math.min(h.hp-1,Math.round(h.mhp*s.v));if(c>0){h.hp-=c;const q=heroPos(h);float(q.x,q.y-80*q.s,'−'+fmt(c)+' HP','#ff7a7a',15)}}
   else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,GOODST[sk]||!h.gx?pw:pw*h.gx.dot);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
@@ -548,15 +561,15 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
   else if(op==='gauge'){for(const u of ABIL.targets(s,x)){u.gauge=Math.min(u.er>=5?200:100,u.gauge+s.v);const q=heroPos(u);float(q.x,q.y-70*q.s,'+'+s.v+' Leiste','#9affd0',12)}}
   else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl)*(h.gx?h.gx.shld:1);for(const u of alive(heroes))vfxE('shield',h,u)}
   else if(op==='tbuff'){buffT=s.n;buffA=Math.max(buffA,ABIL.buffPow(s.base,s.per,h.er,akl))}}
-async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1)*(isSig(h)?1:1),p=a.p*akl*(isSig(h)?1.1:1)*(h.spa||1)*(ms?1.6:1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
+async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?'ms':'art',h.kl)*(isSig(h)?1.1:1)*(h.spa||1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
   const sig=isSig(h),pm=sig?1.1:1,legPlay=sig&&!ms&&LEG.ok(h);await doCut(h,false,ms);if(ms){flashW=.55;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.12,.6);vib(50);shake=Math.max(shake,10)}await arcTo(h,30*heroPos(h).s,0,170,26*heroPos(h).s);h.jz=18*heroPos(h).s;if(legPlay){await LEG.run(h,T)}else if(sig){sigFx(h);SKX.main(h,T);await wait(420)}else{artFx(h,T);SKX.main(h,T)}await wait(a.t==='aoe'?260:180);
   artKind=legPlay?'leg':ms?'ms':sig?'sig':'art';await runArt(h,p,akl,T,st,noheal);artKind='art';
   if(ms){buffT=Math.max(buffT,2);buffA=Math.max(buffA,.25);critT=Math.max(critT,2);banner('Meisterkunst!','#6a1a9a');for(const x of alive(heroes)){const q=heroPos(x);float(q.x,q.y-76*q.s,'ANG↑ KRIT↑','#ffb0ff',13);souls(q.x,q.y-20*q.s,'#ff9af0',5)}}
   if(legPlay)LEG.after(h);await arcTo(h,0,0,200,10);h.jz=0;SKX.end();syncCards()}
-async function doUlt(h){const p=h.art.p*(1+.06*(h.kl-1)),E=ELEM[h.el];SFX.ult();
+async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   await doCut(h,true);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.15,.9);vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,2.4*p,{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
+  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p,{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
   artKind='art';critT=3;banner(ULTN[h.el],E.d);await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
@@ -593,7 +606,7 @@ async function enemyTurn(){
   for(const f of alive(foes)){if(f.cdM&&!f.charge)f.cd=Math.max(1,f.cd-1);if(f.endPend){f.endPend=0;f.charge=1;f.endK=1}}
   for(const h of alive(heroes))if(h.soul==='regen'&&!(sd.rule&&sd.rule.k==='noheal')){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.05))}
   if(alive(heroes).some(h=>h.role==='sup')&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
-  if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes))if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
+  if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}if(h.lreg>0&&h.hp<h.mhp){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.lreg));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#a6ffcf',3,50)}}
   if(!alive(heroes).length)return defeat();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
@@ -649,7 +662,7 @@ function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
     if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
   if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
   for(const k in x.st)if(x.st[k]>0)x.st[k]--}
-function dmgHero(h,r,f){const hp=heroPos(h);if(h.st.shld>0){const sn=h.shc||1;if(sn>1)h.shc=sn-1;else{h.st.shld=0;h.shc=0}float(hp.x,hp.y-86*hp.s,'Geblockt!','#9ad8ff',18);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
+function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){float(hp.x,hp.y-86*hp.s,'Ausgewichen!','#c8f0ff',16);return}if(h.st.shld>0){const sn=h.shc||1;if(sn>1)h.shc=sn-1;else{h.st.shld=0;h.shc=0}float(hp.x,hp.y-86*hp.s,'Geblockt!','#9ad8ff',18);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
     if(h.st.kont>0&&f&&!f.dead&&!f.hero){float(hp.x+20*hp.s,hp.y-104*hp.s,'Konter!','#ffd08a',15);hitFoe(h,f,.6,{})}return}h.hp-=r.d;gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();shake=Math.max(shake,r.crit?9:5);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=Math.max(hitstop,.04);if(r.crit)vib(20);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),r.crit?'#ff4a4a':'#ff8a8a',r.crit?28:22);
   if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
@@ -876,7 +889,7 @@ function stepBattle(dt){const L=fit(cv);FW=L.W;FH=L.H;const hs=hitstop>0;BDT=hs?
   orbs=orbs.filter(o=>!o.done&&o.t<3);
 }
 function drawBattle(dt){
-  const {W,H,d}=fit(cv);FW=W;FH=H;GQ=save.opt.q|0;const c=ctx;while(CD>0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0;c.filter='none';c.setTransform(d,0,0,d,0,0);const bdt=BDT;
+  const {W,H,d}=fit(cv);FW=W;FH=H;GQ=save.opt.q|0;FXS=save.opt.fxs==null?PXS.CFG.def:save.opt.fxs|0;const c=ctx;while(CD>0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0;c.filter='none';c.setTransform(d,0,0,d,0,0);const bdt=BDT;
   const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*40);
   if(cam.hold>0)cam.hold-=dt;else cam.tz=sd&&sd.camZ||1;const ck=Math.min(1,dt*9);cam.z+=(cam.tz-cam.z)*ck;cam.x+=(cam.tx-cam.x)*ck;cam.y+=(cam.ty-cam.y)*ck;
   const cx=Math.max(0,Math.min(W,cam.x)),cy=Math.max(0,Math.min(H,cam.y));
@@ -1082,3 +1095,6 @@ function loop(now){SBN=0;const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now
   if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){stepBattle(dt);drawBattle(dt);autoStep(dt)}
   else{const ad=typeof ambStep==='function'?ambStep(dt):dt;if(ad>0){if(view==='vSummon')drawAltar(ad);else if(view==='vVil')drawVil(ad);else if(view==='vHome')drawHome(ad);else if(view==='vTeam'&&typeof drawFormation==='function')drawFormation(ad)}}
   requestAnimationFrame(loop)}
+
+/* Effekt-Stil gewechselt: vorgezeichnete Effekte neu erzeugen (Caches leeren, Kampf-Siegel neu vorwärmen) */
+function fxFlush(){if(typeof TSPR!=='undefined')TSPR.clear();if(typeof WINGFX!=='undefined')WINGFX.flush();if(typeof ARMFX!=='undefined')ARMFX.flush();if(typeof AURFX!=='undefined')AURFX.flush();if(typeof ASCFX!=='undefined'){ASCFX.SEAL.clear();if(typeof heroes!=='undefined'&&heroes&&heroes.length)ASCFX.warm(heroes)}if(typeof PCACHE!=='undefined')PCACHE.clear()}

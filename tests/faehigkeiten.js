@@ -12,6 +12,7 @@ const unit=(o={})=>Object.assign({atk:100,def:50,mhp:1000,hp:1000,gm:1,crit:.08,
 const SHOW=A.showIds();
 
 /* 1) Anführer ab Patch 0.7: das passende Element (oder alle, wenn kein Element) bekommt EXAKT den bisherigen Wert; alle anderen bekommen zusätzlich die Team-Basis */
+A.setPool(false);   /* alte Anführer-Werte exakt prüfen; Pool-Bausteine ab 0.21 prüft tests/vielfalt.js */
 let legacyN=0,teamN=0;
 for(const h of H){if(!h.lead||SHOW.includes(h.id))continue;legacyN++;
   for(const el of['glut','flut','hain','sturm','licht','schatten']){
@@ -29,7 +30,7 @@ near(T.aoe[0].k,1.3,'aoe k');near(T.single[0].k,2.6,'single k');near(T.multi[0].
 ok(T.multi[0].hits.base===3&&T.multi[0].hits.perEr===.5,'multi Trefferzahl 3+er/2');
 near(T.heal[0].base,.2,'heal base');near(T.heal[0].per,.05,'heal per');near(T.buff[0].base,.25,'buff base');
 const plain=H.find(h=>h.r>=3&&!SHOW.includes(h.id)&&h.art.t==='single');
-const ps=A.stepsOf(plain);ok(ps.steps===T.single&&ps.bonus.length===0&&ps.extra.length===0,'Normaler Held bekommt reine Vorlage');
+const ps=A.stepsOf(plain),pp=A.patOf(plain);ok(!!pp&&ps.steps===pp.steps&&ps.extra.length===0&&A.PAT[plain.art.t][0].steps===T[plain.art.t],'Normaler Held bekommt sein Kunst-Muster (Muster 0 = alte Vorlage)');
 
 /* 2b) Showcase-Helden: der alte Anführer steckt weiter in den ersten Bausteinen (Team-Basis + Förderung ergeben den alten Wert) */
 for(const id of SHOW){const h=H.find(q=>q.id===id);if(!h.lead)continue;const L=A.leadOf(h).filter(b=>b.name===h.lead.n&&b.stat===h.lead.t);

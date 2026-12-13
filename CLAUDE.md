@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, ascend, village, vfxdata, aurasheets, auradata, tiers, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, game, sfx2, skillfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -214,9 +214,19 @@ Auren hinter dem Helden ab Stufe 5 aus dem Effekt-Pack (17 Effekte). **Quelle `a
 - **Neue Aura:** Schichten nach `assets/auren/`, Werkzeug laufen lassen, Eintrag in `STAGES` oder `EL`.
 - **Prüfung:** `tests/auren.js <www> [Port]` (ohne Port: Stufen, Elemente, Zentrierungsdaten, Prestige-Dämpfung, Takt, Atlanten mit Pillow, Umfärben, Grafikstufen, Quelltext; mit Port: gemessene Mitte jeder Aura auf der Körpermitte, Kampf mit Stufen 5–14, Held bleibt sichtbar, Zeichenzeit, LRU, Heldenseite).
 
+## 24. Flügel, Rüstung, Skill-Kurven, Vielfalt (ab Patch 0.21)
+- **Seit 0.21 gilt für Stufe 10–14 nur noch `seal` + `aura`** (Sparsam: `seal`). Keine Krone, kein Heiligenschein, kein Wappen (`crest`), keine Signature-/Strömungs-/Flügel-/Orbit-/Waffensaum-/Lichtbalken-Schichten mehr; was §7 dazu sagt, ist überholt. Über dem Kopf (`NOTOP` in `draw.js`) wird nichts aufgesetzt.
+- **Flügel:** Regeln in `wings.js` (`WING`, ab Stufe `CFG.from` = 8, ab `CFG.hold` = 9 unverändert), Zeichnen in `wingfx.js` (`WINGFX`, LRU `WCACHE` 16, guard „Flügel“). Am Rücken-Pivot, gespiegelte Federn, gedämpfte Element-Farbe.
+- **Rüstung:** Daten `TIER_ARMOR` (`tiers.js`), Zeichnen `armorfx.js` (`ARMFX`, LRU `ARMC` 20, guard „Rüstungs-Schimmer“). Ab 10 Schimmer (Maske ab dem Hals, wandernder Glanzstreifen), Stufe 14 schwarz mit rotem Rand und höchstens 3 roten Blitzen (xorshift, im Körperumriss). Stufen 5–7 unverändert.
+- **Skill-Kurven:** nur in `ABIL.SKILL`/`ABIL.skMul(kind,kl)`: Kunst 1 +10 %/Level, Meisterkunst 1,6 +13 %, Ultra 2,4 +16 % (Level 1–10). `doArt`/`doUlt` multiplizieren damit; Heil-/Buff-Stärke bleibt bei `akl`/`ABIL.pwr`.
+- **Künste-Vielfalt:** `ABIL.PAT` (Muster je Kunstart, Auswahl über die Helden-id, Muster 0 = alte Vorlage; eigene `spec.art` bleibt). Neue Ziele `foeFront/Back/Flank/Adj/Low/High/Chain`, neuer Baustein `cost` (HP-Einsatz, nie tödlich).
+- **Anführer-Pool:** `ABIL.LPOOL` (24 Bausteine mit Platzhaltern `@el/@el2/@w/@role/@art`), `poolLead(h)` je Held, neue Werte `start`, `regen`, `eva` mit Grenzen in `LEAD.cap`. `ABIL.setPool(false)` schaltet den Pool für Alt-Vergleiche in Tests ab.
+- **Bonus-Anzeige:** `stats()` liefert den Ausrüstungsanteil (`ghp,gatk,gdef,gcrit`), `gearInfo`/`eqPreview` rechnen, die Heldenseite zeigt ihn grün (`.eqb`), die Auswahl Unterschiede (`.eqd`). Wächterstein = „−X % Schaden“ an der Verteidigung.
+- **Prüfung:** `tests/vielfalt.js <www> [Port]`, `tests/fluegel-ruestung.js <www> [Port]`. `tests/kampf-aequivalenz.js` weicht seit 0.21 absichtlich ab (Balance-Patch).
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
 ## 8. Vor jedem Release
 Regressionstests (passive Effekte, Signatur-Künste, Homescreen, Tutorial, Story-Figuren, legendäre Künste), Stresstest (0 fehlerhafte Bilder),
-`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`, `tests/aufstieg.js`, `tests/auren.js` (schnell: `tests/schnell.sh`). Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.
+`tests/sim-unabhaengig.js` (Kämpfe schwanken von Lauf zu Lauf um wenige Lebenspunkte, auch ohne Änderung am Code: bei einer einzelnen Abweichung bis zu 3× wiederholen, nur eine bleibende Abweichung zählt), `tests/dirty-flags.js`, `tests/stufen.js`, `tests/raten.js`, `tests/faehigkeiten.js`, `tests/sonder.js`, `tests/layout.js`, `tests/layout-ansichten.js`, `tests/anfuehrer.js`, `tests/skalierung.js`, `tests/modi.js`, `tests/boss-ohne-limit.js`, `tests/effekte.js`, `tests/turm.js`, `tests/sprite-bosse.js`, `tests/dorf.js`, `tests/turm-bosse.js`, `tests/fusion.js`, `tests/arena.js`, `tests/aufstieg.js`, `tests/auren.js`, `tests/stil.js`, `tests/vielfalt.js`, `tests/fluegel-ruestung.js` (schnell: `tests/schnell.sh`). Branch-Builds sind Pre-Releases und erreichen die Freunde nicht.

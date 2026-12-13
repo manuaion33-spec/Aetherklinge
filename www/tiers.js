@@ -10,9 +10,9 @@
 
 /* Grafikstufe (save.opt.q: 0 Hoch, 1 Mittel, 2 Sparsam) → erlaubte Schichten */
 const TIER_QUALITY=[
-  {layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],pulse:1},   // Hoch: alles, mit Bewegung
-  {layers:['seal','streak','aura','sig','flow','wings','halo','crest','wfx'],        pulse:1},   // Mittel: ohne Begleiter
-  {layers:['seal','wings'],                                                          pulse:0}    // Sparsam: Siegel und Flügel, ohne Bewegung
+  {layers:['seal','aura'],pulse:1},   // Hoch: alles, mit Bewegung
+  {layers:['seal','aura'],        pulse:1},   // Mittel: ohne Begleiter
+  {layers:['seal'],                                                          pulse:0}    // Sparsam: nur Siegel, ohne Bewegung
 ];
 
 const TIER_CFG={
@@ -24,27 +24,27 @@ const TIER_CFG={
      soft = Dämpfung: a = Deckkraft-Faktor aller Prestige-Schichten, sat = Sättigung (1 = voll). Steigt leicht mit der Stufe,
             damit Flügel, Spitzen und Flächen nicht wuchtig wirken und der Held im Zentrum lesbar bleibt. */
   10:{n:'Ewig',        pal:{main:'#c9d6ea',deep:'#1d2c52',acc:'#59b8ff',edge:'#0b1226',glow:'#7fc8ff'},
-      layers:['seal','aura','sig','flow','wings','wfx'],
+      layers:['seal','aura'],
       seal:'ticks', spikes:0,  sig:'blades',   flow:2, streak:0,  crest:null,      wfx:2, halo:null,     wing:{kind:'feather',n:5,len:60,w:6.5,rows:1,spread:1.45,lift:.2}, orbit:null,
       lim:{auraA:.7,orbit:0},
       soft:{a:.7,sat:.7}},
   11:{n:'Kosmisch',    pal:{main:'#6b5cff',deep:'#10124a',acc:'#35e0ff',edge:'#03041a',glow:'#4a6bff'},
-      layers:['seal','streak','aura','sig','flow','wings','crest','orbit','wfx'],
+      layers:['seal','aura'],
       seal:'stars', spikes:0,  sig:'burst',    flow:3, streak:5,  crest:'sigil',   wfx:3, halo:null,     wing:{kind:'feather',n:6,len:72,w:7.5,rows:2,spread:1.5,lift:.2},  orbit:{kind:'planets',n:3},
       lim:{auraA:.75,orbit:3},
       soft:{a:.72,sat:.72}},
   12:{n:'Transzendent',pal:{main:'#a050f0',deep:'#2e0b66',acc:'#ffd978',edge:'#12032c',glow:'#c07bff'},
-      layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],
+      layers:['seal','aura'],
       seal:'hex',   spikes:6,  sig:'crystals', flow:3, streak:7,  crest:'crystal', wfx:4, halo:'single', wing:{kind:'crystal',n:5,len:78,w:8,rows:2,spread:1.45,lift:.2},   orbit:{kind:'gems',n:4},
       lim:{auraA:.75,orbit:4},
       soft:{a:.74,sat:.74}},
   13:{n:'Unendlich',   pal:{main:'#f0a820',deep:'#5a2e00',acc:'#fff1b8',edge:'#1f0e00',glow:'#ffb83a'},
-      layers:['seal','streak','aura','sig','flow','wings','halo','crest','orbit','wfx'],
+      layers:['seal','aura'],
       seal:'double',spikes:16, sig:'sun',      flow:4, streak:9,  crest:'gold',    wfx:5, halo:'double', wing:{kind:'feather',n:7,len:84,w:7.5,rows:2,spread:1.55,lift:.2}, orbit:{kind:'arc',n:2},
       lim:{auraA:.8,orbit:2},
       soft:{a:.76,sat:.76}},
   14:{n:'Allmächtig',  pal:{main:'#e8ecff',deep:'#221c64',acc:'#ff9ad9',edge:'#0a0a28',glow:'#b7c4ff',opal:['#ff6fb5','#6fd8ff','#ffe36f','#a98aff']},
-      layers:['seal','streak','aura','sig','flow','wings','crest','orbit','wfx'],
+      layers:['seal','aura'],
       seal:'prism', spikes:24, sig:'zodiac',   flow:5, streak:11, crest:'crown',   wfx:6, halo:null,     wing:{kind:'feather',n:8,len:96,w:8.5,rows:3,spread:1.7,lift:.25}, orbit:{kind:'shields',n:3},
       lim:{auraA:.85,orbit:3},
       soft:{a:.78,sat:.78}}
@@ -82,3 +82,15 @@ const TIERS=(()=>{
 
 /* Name und Hauptfarbe der Prestige-Stufen in die gemeinsame Tabelle übernehmen (eine Quelle). Stufen 1–9 bleiben unberührt. */
 for(let t=10;t<=14;t++){RAR[t].n=TIER_CFG[t].n;RAR[t].c=TIER_CFG[t].pal.main}
+/* Rüstungs-Schimmer (ab Patch 0.21 B), nur Daten. Gezeichnet in armorfx.js (ARMFX).
+   10–13: feiner Lichtglanz auf der Rüstung (Körper unter dem Kopf), Grundglanz a, wandernder Streifen band, Breite bw, Takt per (s).
+          Steigerung über Breite und Takt, die Deckkraft bleibt niedrig (Figur bleibt lesbar). Farbe: Stufenmetall, gemischt mit dem Element.
+   14:    schwarz leuchtende Rüstung (dark = Deckkraft des Schwarz), rote Kante (rim) und rote Blitze (bolts je Blitzbild, fps Blitzwechsel). */
+const TIER_ARMOR=Object.freeze({
+  head:.42,feather:.08,                       /* Kopf frei: Rüstung beginnt bei 42 % der Körperhöhe (ohne Waffenspitze), weich ausgeblendet über 8 % */
+  10:Object.freeze({a:.14,band:.42,bw:9, per:3.4,mix:.25}),
+  11:Object.freeze({a:.17,band:.46,bw:11,per:3.0,mix:.35}),
+  12:Object.freeze({a:.20,band:.50,bw:12,per:2.7,mix:.40}),
+  13:Object.freeze({a:.23,band:.55,bw:14,per:2.4,mix:.45}),
+  14:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.58,rim:.85,bolts:3,fps:9,red:'#ff2a36',core:'#ffd0d4'})});
+if(typeof module!=='undefined')module.exports.TIER_ARMOR=TIER_ARMOR;
