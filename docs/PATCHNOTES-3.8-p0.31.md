@@ -9,3 +9,5 @@
 - `tests/blitz.js` misst jetzt am gezeichneten Helden (198 Prüfungen). Der Test schlägt auf dem alten Stand an (Spitze der Blitze 341 statt 295).
 
 **Nicht geändert:** Kampfwerte, Spielstände, Balance.
+
+**Auch behoben:** Die schwarze Rüstungsschicht der Stufe 14 begann am Hals und ließ unter dem Kopf eine harte Kante. Sie deckt jetzt die ganze Figur, auch Kopf und Helm.

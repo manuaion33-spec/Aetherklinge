@@ -94,5 +94,5 @@ const TIER_ARMOR=Object.freeze({
   11:Object.freeze({a:.17,band:.46,bw:11,per:3.0,mix:.35}),
   12:Object.freeze({a:.20,band:.50,bw:12,per:2.7,mix:.40}),
   13:Object.freeze({a:.23,band:.55,bw:14,per:2.4,mix:.45}),
-  14:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.58,rim:.85,bolts:4,fps:9,red:'#ff2a36',core:'#ffd0d4',field:Object.freeze({side:.3,top:.1,ground:.04,skip:.25})})});
+  14:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.58,rim:.85,headMul:1,bolts:4,fps:9,red:'#ff2a36',core:'#ffd0d4',field:Object.freeze({side:.3,top:.1,ground:.04,skip:.25})})});
 if(typeof module!=='undefined')module.exports.TIER_ARMOR=TIER_ARMOR;

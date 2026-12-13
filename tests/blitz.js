@@ -23,6 +23,7 @@ ok(!/function boltPath/.test(SK),'die starre Zackenbahn ist entfernt');
 ok(/BOLT\.arc\(/.test(AR)&&/BOLT\.PAL\.red/.test(AR)&&!/function rnd\(/.test(AR),'Stufe-14-Rüstung zeichnet organische rote Blitze');
 {const i=AR.indexOf('if(r===14&&gq<2&&typeof BOLT'),blk=AR.slice(i,AR.indexOf('c.globalAlpha=a0}\n  /* ---- ENDE'));
   ok(i>0&&!/\.clip\(|c\.rect\(/.test(blk),'Rüstungsblitze sind nicht mehr auf die Rüstung (ab Hals) geklippt');ok(/m\.ty/.test(blk)&&/F\.top/.test(blk)&&/F\.side/.test(blk)&&/F\.ground/.test(blk),'Blitzfeld reicht von der obersten Figurenzeile (Helm, Hörner, Waffe) bis zum Boden und seitlich über die Figur hinaus');ok(!/BOLT\.arc\([^)]*\.clip/.test(blk)&&/r===14&&gq<2/.test(AR),'nur Stufe 14, nicht auf der sparsamen Stufe');
+  ok(/headMul:1,/.test(rd('tiers.js'))&&/hm=r===14\?\(P\.headMul\|\|0\):0/.test(AR)&&/y<ys\?hm:/.test(AR),'Stufe 14: die dunkle Schicht deckt auch Kopf und Helm gleich stark (keine Kante am Hals)');
   const T14=/field:Object\.freeze\(\{side:([\d.]+),top:([\d.]+),ground:([\d.]+),skip:([\d.]+)\}\)/.exec(rd('tiers.js'));ok(T14&&+T14[1]>=.2&&+T14[2]>=.05&&+T14[3]>=0&&+T14[4]<.5,'Blitzfeld ist in TIER_ARMOR[14] eingestellt (Rand seitlich/oben, Aussetzer unter 50 %)')}
 
 /* ---- reine Logik ---- */
