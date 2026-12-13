@@ -21,7 +21,9 @@ ok(IDX.indexOf('bolt.js')>IDX.indexOf('wingfx.js')&&IDX.indexOf('bolt.js')<IDX.i
 ok(/BOLT\.gen\(/.test(SK)&&/BOLT\.show\(/.test(SK)&&/BOLT\.sketch\(/.test(SK)&&/BOLT\.bodyPoint\(/.test(SK),'Blitzruf nutzt erzeugen, zeigen, vorzeichnen und Körperpunkte');
 ok(!/function boltPath/.test(SK),'die starre Zackenbahn ist entfernt');
 ok(/BOLT\.arc\(/.test(AR)&&/BOLT\.PAL\.red/.test(AR)&&!/function rnd\(/.test(AR),'Stufe-14-Rüstung zeichnet organische rote Blitze');
-ok(/c\.rect\(x0,y0,w,hh\);c\.clip\(\)/.test(AR)&&/r===14&&gq<2/.test(AR),'Rüstungsblitze bleiben auf die Rüstung geklippt, nur Stufe 14 und nicht auf der sparsamen Stufe');
+{const i=AR.indexOf('if(r===14&&gq<2&&typeof BOLT'),blk=AR.slice(i,AR.indexOf('c.globalAlpha=a0}\n  /* ---- ENDE'));
+  ok(i>0&&!/\.clip\(|c\.rect\(/.test(blk),'Rüstungsblitze sind nicht mehr auf die Rüstung (ab Hals) geklippt');ok(/m\.ty/.test(blk)&&/F\.top/.test(blk)&&/F\.side/.test(blk)&&/F\.ground/.test(blk),'Blitzfeld reicht von der obersten Figurenzeile (Helm, Hörner, Waffe) bis zum Boden und seitlich über die Figur hinaus');ok(!/BOLT\.arc\([^)]*\.clip/.test(blk)&&/r===14&&gq<2/.test(AR),'nur Stufe 14, nicht auf der sparsamen Stufe');
+  const T14=/field:Object\.freeze\(\{side:([\d.]+),top:([\d.]+),ground:([\d.]+),skip:([\d.]+)\}\)/.exec(rd('tiers.js'));ok(T14&&+T14[1]>=.2&&+T14[2]>=.05&&+T14[3]>=0&&+T14[4]<.5,'Blitzfeld ist in TIER_ARMOR[14] eingestellt (Rand seitlich/oben, Aussetzer unter 50 %)')}
 
 /* ---- reine Logik ---- */
 const ctx=vm.createContext({GQ:0,Math:Object.assign(Object.create(Math),{random(){throw new Error('Math.random im Blitz')}})});
@@ -62,10 +64,14 @@ ok(cap<=C.maxSeg,'höchstens '+C.maxSeg+' Strecken, gemessen '+cap);
   const c1=glowAt(0),c2=glowAt(C.strike.hold+.03);ok(c1>c2,'Kern ist im Schlag hell und fällt dann schnell')}
 /* Ring-Pool: nie mehr als slots belegt, Umlauf ohne Fehler */
 {const seen=new Set();for(let i=0;i<C.slots*3;i++){const s=BOLT.alloc();ok(s>=1&&s<=C.slots,'Platz im Ring');seen.add(s)}ok(seen.size===C.slots,'der Ring nutzt genau '+C.slots+' Plätze');ok(BOLT.stats().slots===C.slots,'stats meldet die Platzzahl')}
-/* Pivot: Körperpunkte nie über dem Hals, innerhalb der Breite */
-{let okp=true;for(let u=0;u<=1;u+=.1)for(let v=0;v<=1;v+=.1){const p=BOLT.bodyPoint(200,300,1.5,u,v);if(p.y>300-C.arc.y[0]*1.5+1e-6||p.y<300-C.arc.y[1]*1.5-1e-6||Math.abs(p.x-200)>C.arc.x*1.5+1e-6)okp=false}
-  ok(okp,'Körperpunkte liegen innerhalb von Fuß-Mitte, Breite und Rumpfhöhe');const top=BOLT.bodyPoint(0,0,1,.5,1);ok(top.y>=-C.arc.y[1]&&-top.y<=C.arc.y[1],'höchster Körperpunkt bleibt unter der Kopfhöhe');
-  ok(C.arc.y[1]<=60,'Rumpfhöhe endet vor dem Kopf (Figur etwa 100 Einheiten hoch)');ok(C.arc.n[2]===0&&C.arc.n[0]>=C.arc.n[1],'weniger Entladungen auf schwächeren Grafikstufen, keine auf sparsam')}
+/* Pivot: Körperpunkte decken die ganze Figur ab, vom Bodenkreis bis über den Kopf, nichts endet am Hals */
+{const A=C.arc,hs=1.5;let minY=1e9,maxY=-1e9,minX=1e9,maxX=-1e9;for(let u=0;u<=1.0001;u+=.05)for(let v=0;v<=1.0001;v+=.05){const p=BOLT.bodyPoint(200,300,hs,u,v,50,70,110);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x)}
+  ok(maxY<=300-A.low*hs+1e-6&&maxY>=300-A.low*hs-1e-6,'tiefster Punkt liegt knapp über dem Bodenkreis (Fuß-Pivot)');
+  ok(minY<=300-110*hs&&minY>=300-110*(1+A.top)*hs-1e-6,'höchster Punkt liegt über dem höchsten Punkt der Figur (Kopf, Helm, Hörner, Waffe), mit kleiner Zugabe ('+((300-minY)/hs).toFixed(1)+' Einheiten)');
+  ok(Math.abs(minX-(200-50*hs))<1e-6&&Math.abs(maxX-(200+70*hs))<1e-6,'seitlich genau von links bis rechts der gemessenen Box (Waffe, Flügel)');
+  const hn=-(110*.55);ok(minY<300+hn*hs,'die Punkte reichen weit über Halshöhe hinaus');
+  const d=BOLT.bodyPoint(0,0,1,.5,1);ok(-d.y>=A.T*.99,'Ersatzmaß ohne gemessene Box deckt trotzdem die ganze Höhe ab');
+  ok(A.T>=110&&A.L>=50&&A.R>=50,'Ersatzmaß ist größer als eine Standardfigur (Kopf bis Horn, Waffe)');ok(A.n[2]===0&&A.n[0]>=A.n[1],'weniger Entladungen auf schwächeren Grafikstufen, keine auf sparsam')}
 /* Zeichnen: Zustand sauber, Strichzahl begrenzt */
 {const st={ga:.7,gc:'source-over',strokes:0,beg:0};const cv={save(){},restore(){},beginPath(){st.beg++},moveTo(){},lineTo(){},stroke(){st.strokes++},get globalAlpha(){return st.ga},set globalAlpha(v){st.ga=v},get globalCompositeOperation(){return st.gc},set globalCompositeOperation(v){st.gc=v},set lineWidth(v){},set strokeStyle(v){},set lineJoin(v){},set lineCap(v){}};
   const sl=BOLT.alloc();BOLT.gen(sl,0,0,0,200,31,1);BOLT.draw(cv,sl,'#f00','#f88','#fff',1,1,1,3);ok(st.ga===.7&&st.gc==='source-over','Zeichenzustand nach dem Blitz wie vorher');ok(st.strokes<=9,'höchstens 9 Striche je Blitz ('+st.strokes+')');
@@ -91,10 +97,25 @@ if(PORT){(async()=>{
   for(const q of[0,1,2]){await pg.evaluate(q=>{save.opt.q=q;GQ=q;const th=__ae.heroes.find(x=>x.id===4);SKX.begin(th,'ult','x');SKX.main(th,null)},q);for(let i=0;i<20;i++)await pg.clock.runFor(50)}
   await pg.clock.runFor(2500);const st=await pg.evaluate(()=>({gc:ctx.globalCompositeOperation,ga:ctx.globalAlpha,d:CD,fxn:fx.filter(f=>f.k==='sx_call').length,bs:BOLT.stats()}));
   ok(st.gc==='source-over'&&st.ga===1&&st.d===0,'Zeichenzustand sauber ('+JSON.stringify(st)+')');ok(st.fxn===0,'Blitzruf-Effekt ist abgeräumt');ok(st.bs.slots===24,'Pool hat feste Größe');
-  /* Stufe 14: Held mit roten Blitzen in der Rüstung zeichnet fehlerfrei, Kopf bleibt frei */
-  const rr=await pg.evaluate(()=>{const h=__ae.heroes.find(x=>x.id===4);const cv=document.createElement('canvas');cv.width=260;cv.height=300;const g=cv.getContext('2d');let ex=null;try{for(let k=0;k<12;k++){g.clearRect(0,0,260,300);g.save();g.translate(130,260);drawHero(g,h,k*.11,{});g.restore()}}catch(e){ex=String(e)}
-    const d=g.getImageData(0,0,260,300).data;let red=0,head=0;for(let y=0;y<300;y++)for(let x=0;x<260;x++){const i=(y*260+x)*4;if(d[i+3]>60&&d[i]>200&&d[i+1]<90&&d[i+2]<110){red++;if(y<90)head++}}return{ex,red,head}});
-  ok(!rr.ex,'Stufe-14-Held zeichnet fehlerfrei ('+rr.ex+')');ok(rr.head<=rr.red*.35+40,'rote Blitze sitzen auf der Rüstung, nicht am Kopf (Kopf '+rr.head+' von '+rr.red+')');
+  /* Stufe 14: die roten Blitze laufen über die ganze Figur, auch über Kopf und Hals hinaus; nichts wird seitlich oder oben abgeschnitten */
+  const rr=await pg.evaluate(()=>{const h=__ae.heroes.find(x=>x.id===4);const W=420,H=460,fx=W/2,fy=H-60,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},ca=mk(),cb=mk(),ga=ca.getContext('2d'),gb=cb.getContext('2d');let ex=null;
+    const red=(d,i)=>d[i+3]>60&&d[i]>190&&d[i]-d[i+1]>70&&d[i]-d[i+2]>60;
+    let bt=H,bb=0,bl=W,br=0,n=0,up=0,st=H,sb=0,sl=W,sr=0;const q=GQ;
+    try{for(let k=0;k<40;k++){const t=k*.11;GQ=1;ga.clearRect(0,0,W,H);ga.save();drawHero(ga,h,fx,fy,1,t);ga.restore();GQ=2;gb.clearRect(0,0,W,H);gb.save();drawHero(gb,h,fx,fy,1,t);gb.restore();
+      const A=ga.getImageData(0,0,W,H).data,B=gb.getImageData(0,0,W,H).data;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(B[i+3]>60){if(y<st)st=y;if(y>sb)sb=y;if(x<sl)sl=x;if(x>sr)sr=x}
+        if(red(A,i)&&!red(B,i)){n++;if(y<bt)bt=y;if(y>bb)bb=y;if(x<bl)bl=x;if(x>br)br=x}}}}catch(e){ex=String(e)}GQ=q;
+    return{ex,n,bt,bb,bl,br,st,sb,sl,sr,W,H}});
+  ok(!rr.ex,'Stufe-14-Held zeichnet fehlerfrei ('+rr.ex+')');ok(rr.n>300,'es sind rote Blitzpixel vorhanden ('+rr.n+')');
+  {const sh=rr.sb-rr.st,sw=rr.sr-rr.sl;
+   ok(rr.bt<=rr.st+sh*.08,'Blitze reichen bis ganz nach oben, über Kopf, Helm und Hörner (oberster Blitzpixel '+rr.bt+', Figurenspitze '+rr.st+')');
+   ok(rr.bb>=rr.sb-sh*.12,'Blitze reichen bis zum Boden (unterster '+rr.bb+', Figurenfuß '+rr.sb+')');
+   ok(rr.bl<=rr.sl+sw*.3&&rr.br>=rr.sr-sw*.3,'Blitze reichen seitlich über die Figur (links '+rr.bl+'/'+rr.sl+', rechts '+rr.br+'/'+rr.sr+')');
+   ok(rr.bt<rr.st+sh*.3,'Blitze enden nicht auf Halshöhe (Hals liegt etwa 30 % unter der Spitze)');
+   ok(rr.bt>2&&rr.bl>2&&rr.br<rr.W-3&&rr.bb<rr.H-3,'nichts wird am Rand der Zeichenfläche abgeschnitten')}
+  /* Blitzruf: Entladungen um die Figur decken die ganze Höhe, nicht nur den Rumpf */
+  const sp=await pg.evaluate(()=>{const h=__ae.heroes.find(x=>x.id===4),b=HLAY.box(h);let mn=1e9,mx=-1e9,lx=1e9,rx=-1e9;for(let i=0;i<400;i++){const p=BOLT.bodyPoint(0,0,1,BOLT.rand(i*7+3,1),BOLT.rand(i*7+3,2),b.l,b.r,b.t);mn=Math.min(mn,p.y);mx=Math.max(mx,p.y);lx=Math.min(lx,p.x);rx=Math.max(rx,p.x)}return{top:-mn,low:-mx,l:-lx,r:rx,bt:b.t,bl:b.l,br:b.r}});
+  ok(sp.top>=sp.bt*.9,'Blitzruf-Entladungen erreichen mindestens 90 % der gemessenen Figurenhöhe ('+sp.top.toFixed(0)+' von '+sp.bt+')');ok(sp.l>=sp.bl*.85&&sp.r>=sp.br*.85,'und 85 % der Breite nach links und rechts');ok(sp.low<=12,'und beginnen am Bodenkreis');
   ok(errs.length===0,'keine Seitenfehler '+errs.slice(0,2).join(' | '));
   await b.close();console.log(bad?`\n${bad} von ${n} Prüfungen FEHLGESCHLAGEN`:`Alle ${n} Blitz-Tests bestanden (mit Browser)`);process.exit(bad?1:0)})()}
 else{console.log(bad?`\n${bad} von ${n} Prüfungen FEHLGESCHLAGEN`:`Alle ${n} Blitz-Tests bestanden (ohne Browser)`);process.exit(bad?1:0)}

@@ -44,8 +44,9 @@ const SKX=(()=>{
     setTimeout(()=>{try{for(let i=0;i<tg.length;i++)setTimeout(()=>{SFX.meteor();shake=Math.max(shake,10)},i*MR.gap*1000)}catch(e){}},(MR.t0)*1000)}
   /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
   function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
+    const bb=typeof HLAY!=='undefined'?HLAY.box(h):null;   /* gemessene Ausdehnung der Figur (Kopf, Waffe, Flügel): Entladungen laufen über die ganze Figur */
     for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;const sl=BOLT.alloc();BOLT.gen(sl,q.x+((sd*37)%70-35),-8,q.x,yy,((sd*2654435761)>>>0)||1,1);tg.push({x:q.x,y:yy,gy:q.y,s:q.s,sl})}
-    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,hx:hp.x,hy:hp.y,hs:hp.s,sd:((h.id|0)*7919+13)>>>0,red:(typeof effR==='function'?effR(h):h.r)>=14,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s,ANIM.power(S&&S.kind));
+    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,hx:hp.x,hy:hp.y,hs:hp.s,bl:bb?bb.l:0,br:bb?bb.r:0,bt:bb?bb.t:0,sd:((h.id|0)*7919+13)>>>0,red:(typeof effR==='function'?effR(h):h.r)>=14,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s,ANIM.power(S&&S.kind));
     setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
 
   /* Phase 4: Treffer */
@@ -152,7 +153,7 @@ const SKX=(()=>{
     if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over';
       /* Entladungen von der Axt um die Silhouette (nie über dem Hals); Pfad wechselt 30-mal je Sekunde */
       const na=BOLT.CFG.arc.n[lo?2:GQ|0],fr=(t*30)|0,pc=f.red?BOLT.PAL.red:null;
-      for(let k=0;k<na;k++){const ks=(f.sd+Math.imul(fr,40503)+k*977)>>>0,bp=BOLT.bodyPoint(f.hx,f.hy,f.hs,BOLT.rand(ks,1),BOLT.rand(ks,2));
+      for(let k=0;k<na;k++){const ks=(f.sd+Math.imul(fr,40503)+k*977)>>>0,bp=BOLT.bodyPoint(f.hx,f.hy,f.hs,BOLT.rand(ks,1),BOLT.rand(ks,2),f.bl,f.br,f.bt);
         if(BOLT.rand(ks,3)<.3)continue;BOLT.arc(c,snap(f.x),snap(f.y),bp.x,bp.y,ks|1,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',g*.8,P*.55,P)}}
     /* Warn-Zacken: dünne Vorschau, kurz vor dem Einschlag */
     for(let i=0;i<f.tg.length;i++){const T=f.tg[i],st=BR.t0+i*BR.gap,u=t-st;

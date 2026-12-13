@@ -11,7 +11,7 @@ const BOLT=(()=>{
     strike:F({n:3,gap:.05,hold:.035,mix:.5}),         /* Wiederentladungen: Anzahl, Abstand, Leuchtdauer, Pfad-Mischung */
     glowDecay:3.2,                                    /* Restglühen: Zerfall je Sekunde */
     width:F({glow:7,mid:3.6,core:1.7}),lv:F([1,.62,.4]),alpha:F({glow:.4,mid:.9,core:1}),
-    arc:F({n:F([3,2,0]),reach:F([14,26]),x:16,y:F([8,58]),ground:F([30,60]),wk:.7})   /* Entladungen um die Figur: Anzahl je Grafikstufe, Maße in Figur-Einheiten */
+    arc:F({n:F([4,3,0]),L:60,R:60,T:125,low:3,top:.06,ground:F([30,60])})   /* Entladungen um die ganze Figur: Anzahl je Grafikstufe; L/R/T = Ausdehnung links, rechts, oben vom Fußpunkt (Ersatzmaß, wenn die gemessene Box fehlt), low = Abstand über dem Bodenkreis, top = Zugabe über dem höchsten Punkt (Anteil von T) */
   });
   const PAL=F({red:F(['#ff2a36','#ff7a80','#ffe0e2'])});
   const NS=CFG.maxSeg,N0=1<<CFG.mainLev,NF=1<<CFG.forkLev,NU=1<<CFG.subLev,SL=CFG.slots+1;
@@ -54,8 +54,9 @@ const BOLT=(()=>{
     C2[slot]=cnt;KS[slot]=0;hasBox=false;return cnt}
   /* Platz im Ring vergeben (1..slots); überschreibt den ältesten */
   const alloc=()=>{head=head%CFG.slots+1;KS[head]=0;return head};
-  /* Punkt am Körper, relativ zum Fuß-Mittelpunkt (hx,hy) und Figurgröße hs; u,v in 0..1; nie über dem Hals */
-  function bodyPoint(hx,hy,hs,u,v){const A=CFG.arc;OUT.x=hx+(u-.5)*2*A.x*hs;OUT.y=hy-(A.y[0]+(A.y[1]-A.y[0])*v)*hs;return OUT}
+  /* Punkt im ganzen Figurenumriss: relativ zum Fuß-Mittelpunkt (hx,hy), Figurgröße hs, Ausdehnung l/r/t (gemessene Box, sonst Ersatzmaß); u,v in 0..1.
+     v=0 am Bodenkreis, v=1 über Kopf, Helm, Hörnern und Waffe; u von links (Waffe, Flügel) nach rechts. Nichts wird auf Halshöhe abgeschnitten. */
+  function bodyPoint(hx,hy,hs,u,v,l,r,t){const A=CFG.arc,L=l>0?l:A.L,R=r>0?r:A.R,T=(t>0?t:A.T)*(1+A.top);OUT.x=hx+(-L+(L+R)*u)*hs;OUT.y=hy-(A.low+(T-A.low)*v)*hs;return OUT}
   /* Hilfsfunktionen für die Zeichnung */
   const snap=(v,s)=>s>0?Math.round(v/s)*s:v;
   function strokeRange(c,a,b,sn){c.beginPath();for(let i=a;i<b;i++){c.moveTo(snap(SX[i],sn),snap(SY[i],sn));c.lineTo(snap(EX[i],sn),snap(EY[i],sn))}c.stroke()}
