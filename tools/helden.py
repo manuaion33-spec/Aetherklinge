@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zerlegt raw_assets/heroes_sheet_24.png (4 Spalten x 6 Zeilen) in 24 Helden-Sprites.
 
-Aufruf: python3 tools/helden.py raw_assets/heroes_sheet_24.png www
+Aufruf: python3 tools/helden.py raw_assets/heroes_sheet_24.png www   [--masken: zusätzlich Figur-Masken für Tests]
 Ergebnis: www/img/hero/hero_01.webp … hero_24.webp (gleiches Format, Fußpunkt an derselben Stelle)
           www/heldsprites.js (Maße und Fußpunkt, erzeugt – nicht von Hand ändern)
 
@@ -24,6 +24,7 @@ RMAX = 6                  # größte Kontur-Verdickung in Pixeln
 JUMP = .09                # Flächenzuwachs je Schritt, ab dem eine Lücke angenommen wird
 SPECK = 60                # kleinere Inseln werden entfernt
 PAD = 4                   # Rand um alle Sprites
+GLOW = dict(sat=34, lo=50, span=100, n=25, core=168, close=5, edge=10, shut=3, wmax=3000)   # leuchtende Waffen ohne Kontur: farbig, an der Figur
 BG = dict(sat=22, lo=105, hi=185, mlo=110, mhi=150, sd=17, n=180, edge=10, wide=22, speck=400)   # eingeschlossener Hintergrund: grau, gleichmäßig, groß
 ST = nd.generate_binary_structure(2, 1)
 
@@ -100,10 +101,40 @@ def cut_cell(rgb):
             if keep[k] and k != big and nd.mean(sat, lab, k + 1) < BG['sat'] + 3:
                 keep[k] = False
         fg = np.isin(lab, np.where(keep)[0] + 1)
-    return fg, T, R
+    # Leucht-Schicht: leuchtende Waffen (Klingen, Bögen, Kugeln) haben keine dunkle Kontur und fielen sonst
+    # mit dem Hintergrund weg. Farbige Pixel außerhalb der Figur, die mit ihr zusammenhängen, bleiben mit weichem
+    # Alpha (Farbstärke); helle Kerne, die vom Leuchten umschlossen sind (weißglühende Klinge), bleiben voll.
+    g = ~fg & (sat >= GLOW['sat'])
+    glab, gn = nd.label(g, np.ones((3, 3)))
+    ga = np.zeros(L.shape, np.float32)
+    if gn:
+        touch = nd.binary_dilation(fg, ST, 2)
+        gi = np.arange(1, gn + 1)
+        cnt = nd.sum(g, glab, gi); tch = nd.sum(g & touch, glab, gi)
+        ok = gi[(cnt >= GLOW['n']) & (tch > 0)]
+        gm = np.isin(glab, ok)
+        allm = fg | gm
+        # helle Klingenmitte: von Leuchten umschlossen oder in der geschlossenen Leucht-Form (Klinge am Zellrand)
+        shut = nd.binary_closing(np.pad(gm, GLOW['close']), ST, GLOW['close'])[GLOW['close']:-GLOW['close'], GLOW['close']:-GLOW['close']]
+        core = (nd.binary_fill_holes(allm) | shut) & ~allm & (L >= GLOW['core'])
+        # Innenfläche der Klinge (helle Kontur mit kleinen Lücken): Leucht-Form kurz schließen, Löcher füllen
+        k = GLOW['shut']
+        sh = nd.binary_closing(np.pad(gm | core, k), ST, k)[k:-k, k:-k]
+        inner = nd.binary_fill_holes(sh | fg) & ~fg & ~gm & ~core & (L >= GLOW['core'] - 40)
+        il, inn = nd.label(inner)
+        if inn:
+            ii = np.arange(1, inn + 1)
+            sz = nd.sum(inner, il, ii); mL = nd.mean(L, il, ii)
+            core |= np.isin(il, ii[(sz <= GLOW['wmax']) & (mL >= GLOW['core'])]) | (sh & ~fg & ~gm & (L >= GLOW['core']))
+        # Deckkraft = Farbabstand zum Hintergrund (grauer Dunst durchsichtig, Klinge und Leuchtfarbe deckend)
+        B = np.median(np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]]), 0)
+        dist = np.sqrt(((a - B) ** 2).sum(2))
+        ga = np.clip((dist - GLOW['lo']) / GLOW['span'], 0, 1).astype(np.float32) * gm
+        ga[core] = 1
+    return fg, T, R, ga
 
 
-def main(src, out):
+def main(src, out, masks=False):
     im = Image.open(src).convert('RGB')
     W, H = im.size
     cw, ch = W / COLS, H / ROWS
@@ -114,27 +145,48 @@ def main(src, out):
             x0, y0, x1, y1 = round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)
             rgb = arr[y0:y1, x0:x1]
             pad = np.pad(rgb, ((PAD, PAD), (PAD, PAD), (0, 0)), mode='constant', constant_values=140)
-            fg, T, R = cut_cell(pad)              # gepolstert: auch am Zellrand liegt Hintergrund
-            fg = fg[PAD:-PAD, PAD:-PAD]
-            ys, xs = np.nonzero(fg)
+            fg, T, R, ga = cut_cell(pad)          # gepolstert: auch am Zellrand liegt Hintergrund
+            fg = fg[PAD:-PAD, PAD:-PAD]; ga = ga[PAD:-PAD, PAD:-PAD]
+            hh, ww = ga.shape                     # Leuchten läuft zum Zellrand hin weich aus (keine gerade Schnittkante)
+            ey = np.minimum(np.arange(hh), np.arange(hh)[::-1])[:, None]; ex = np.minimum(np.arange(ww), np.arange(ww)[::-1])[None, :]
+            ga = ga * np.clip(np.minimum(ey, ex) / GLOW['edge'], 0, 1)
+            ys, xs = np.nonzero(fg | (ga > 0))
             if not len(ys):
                 raise SystemExit(f'Zelle {r+1}/{c+1}: keine Figur gefunden')
             if xs.min() == 0 or xs.max() == fg.shape[1] - 1 or ys.min() == 0 or ys.max() == fg.shape[0] - 1:
                 print(f'Hinweis: Zelle {r+1}/{c+1} berührt den Zellrand')
-            foot = ys.max()
-            band = ys >= foot - max(4, (foot - ys.min()) // 10)
-            px = float(xs[band].mean())
+            fy = np.nonzero(fg)[0]
+            foot = fy.max()                      # Fußpunkt nur aus der Figur, nicht aus dem Leuchten
+            fys, fxs = np.nonzero(fg)
+            band = fys >= foot - max(4, (foot - fys.min()) // 10)
+            px = float(fxs[band].mean())
             # Körper (ohne hochgehaltene Waffen): Spalten nahe der Mitte
-            mid = np.abs(xs - px) < 22
-            top = ys[mid].min() if mid.any() else ys.min()
+            mid = np.abs(fxs - px) < 22
+            top = fys[mid].min() if mid.any() else fys.min()
+            ga[foot + 1:] = 0                    # kein Leuchten unter dem Fußpunkt (gemeinsame Fußlinie)
+            ys, xs = np.nonzero(fg | (ga > 0))
             # weicher Rand: Innen voll, Kante leicht geglättet
             sm = nd.gaussian_filter(fg.astype(np.float32), .55)
             alpha = np.where(fg, np.clip(sm * 1.5, .62, 1), 0)
+            gl = nd.gaussian_filter(ga, .7)
+            alpha = np.where(fg, alpha, np.minimum(np.maximum(ga, gl), 1))
+            alpha[alpha < .04] = 0
+            cl, cn = nd.label(alpha > 0, np.ones((3, 3)))   # lose Leucht-Krümel ohne Verbindung zur Figur weg
+            if cn:
+                alpha[~np.isin(cl, np.unique(cl[fg]))] = 0
+            # Farbe des Leuchtens vom grauen Hintergrund lösen (p = a·c + (1-a)·B)
+            B = np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)
+            col = rgb.astype(np.float32)
+            gsel = ~fg & (alpha > 0)
+            av = np.maximum(alpha[gsel], .25)[:, None]
+            col[gsel] = np.clip((col[gsel] - B * (1 - av)) / av, 0, 255)
+            rgb = (col + .5).astype(np.uint8)
             rgba = np.dstack([rgb, (alpha * 255 + .5).astype(np.uint8)])
             rgba[alpha == 0, :3] = 0
             yA, xA = ys.min(), xs.min()
             rgba = rgba[yA:ys.max() + 1, xA:xs.max() + 1]
-            cells.append(dict(rgba=rgba, px=px - xA, py=foot - yA, x0=0, x1=xs.max() - xA, y0=0, top=top - yA, T=T, R=R, x=x0, y=y0))
+            fgc = fg[yA:ys.max() + 1, xA:xs.max() + 1]
+            cells.append(dict(fg=fgc, rgba=rgba, px=px - xA, py=foot - yA, x0=0, x1=xs.max() - xA, y0=0, top=top - yA, T=T, R=R, x=x0, y=y0))
     lft = max(c['px'] - c['x0'] for c in cells)
     rgt = max(c['x1'] - c['px'] for c in cells)
     up = max(c['py'] - c['y0'] for c in cells)
@@ -150,6 +202,10 @@ def main(src, out):
         cv[oy:oy + h, ox:ox + w] = c['rgba']
         f = os.path.join(out, 'img', 'hero', 'hero_%02d.webp' % (i + 1))
         Image.fromarray(cv, 'RGBA').save(f, 'WEBP', lossless=True, quality=100, method=6, exact=False)
+        if masks:                                 # nur für Tests: Figur ohne Leuchten (Kante, Fußpunkt, Krümel)
+            mk = np.zeros((SH, SW), np.uint8); mk[oy:oy + h, ox:ox + w] = c['fg'] * 255
+            os.makedirs(os.path.join(out, 'masken'), exist_ok=True)
+            Image.fromarray(mk, 'L').save(os.path.join(out, 'masken', 'hero_%02d.png' % (i + 1)))
         bh = c['py'] - c['top']
         meta.append(dict(f='img/hero/hero_%02d.webp' % (i + 1), row=i // COLS + 1, col=i % COLS + 1,
                          bh=int(bh), top=int(AY - (c['py'] - c['y0'])), neck=round((AY - bh * .56) / SH, 4),
@@ -169,4 +225,4 @@ def main(src, out):
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], '--masken' in sys.argv[3:])

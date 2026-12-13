@@ -55,3 +55,7 @@
 
 ## Hinweis
 - Nicht auf einem echten Handy getestet, nur im Browser mit Handy-Größe.
+
+## 0.22.1 – Waffen repariert
+- Solenne, Astraea, Nivara, Kirin und Tempra haben ihre leuchtenden Waffen zurück (Schwert, Bogen, Stabkugel, Blitzdolche, Goldklingen). Das Freistellen hatte Waffen ohne dunkle Kontur als Hintergrund entfernt.
+- Das Leuchten anderer Waffen (Feuerschwert, Flammenaxt, Sonnenstab u. a.) bleibt jetzt ebenfalls weich erhalten.

@@ -19,6 +19,9 @@ HSD.list.forEach((m,i)=>{ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'
 
 console.log('2) Bilder');
 const files=HSD.list.map(m=>path.join(dir,m.f));
+const SRC=path.join(ROOT,'raw_assets','heroes_sheet_24.png'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'hs-'));
+if(fs.existsSync(SRC))cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),SRC,TMP,'--masken'],{encoding:'utf8'});
+const masks=HSD.list.map((m,i)=>path.join(TMP,'masken','hero_'+String(i+1).padStart(2,'0')+'.png'));
 ok(files.every(f=>fs.existsSync(f)),'alle 24 Dateien vorhanden');
 const total=files.reduce((s,f)=>s+fs.statSync(f).size,0);ok(total<1.5e6,'zusammen unter 1,5 MB ('+Math.round(total/1024)+' KB)');
 const R=JSON.parse(py(`
@@ -27,21 +30,22 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 out=[]
-for f in ${JSON.stringify(files)}:
+for f,mf in zip(${JSON.stringify(files)},${JSON.stringify(masks)}):
     im=Image.open(f);a=np.asarray(im.convert('RGBA')).astype(int);al=a[...,3];rgb=a[...,:3]
     L=(rgb[...,0]*299+rgb[...,1]*587+rgb[...,2]*114)//1000;sat=rgb.max(2)-rgb.min(2)
-    op=al>0;ys,xs=np.nonzero(op)
+    anyp=al>0;op=np.asarray(Image.open(mf))>0;ys,xs=np.nonzero(op)   # Figur aus der Werkzeug-Maske; der Rest ist Leuchten der Waffen
     ext=~op;edge=op&nd.binary_dilation(ext,iterations=1)
     bright=edge&(L>215)&(sat<25)
     foot=int(ys.max());band=ys>=foot-max(4,(foot-int(ys.min()))//10)
+    gal,gk=nd.label(anyp,np.ones((3,3)))
     lab,k=nd.label(op,np.ones((3,3)));sz=nd.sum(op,lab,range(1,k+1)) if k else [0]
     cand=op&(sat<22)&(L>105)&(L<185);gl,gn=nd.label(cand);grey=0
     for i in range(1,gn+1):
         m=gl==i
         if m.sum()>=180 and 110<L[m].mean()<150 and L[m].std()<17: grey+=1
-    out.append(dict(fmt=im.format,mode=im.mode,w=im.size[0],h=im.size[1],n=int(op.sum()),border=int(op[:2].sum()+op[-2:].sum()+op[:,:2].sum()+op[:,-2:].sum()),
+    out.append(dict(fmt=im.format,mode=im.mode,w=im.size[0],h=im.size[1],n=int(op.sum()),border=int(anyp[:2].sum()+anyp[-2:].sum()+anyp[:,:2].sum()+anyp[:,-2:].sum()),
       semi=int(((al>0)&(al<255)).sum()),edgeL=float(L[edge].mean()),bright=float(bright.sum()/max(1,edge.sum())),foot=foot,fx=float(xs[band].mean()),
-      top=int(ys.min()),islands=int(k),small=int((np.array(sz)<60).sum()),grey=grey))
+      glow=int((anyp&~op).sum()),gfar=int(sum(int((gal==j).sum()) for j in range(1,gk+1) if not (op&(gal==j)).any())),top=int(ys.min()),islands=int(k),small=int((np.array(sz)<60).sum()),grey=grey))
 print(json.dumps(out))`));
 R.forEach((r,i)=>{const t='hero_'+(i+1)+': ';
   ok(r.fmt==='WEBP'&&r.w===HSD.w&&r.h===HSD.h,t+'WebP im einheitlichen Format '+r.w+'×'+r.h);
@@ -53,12 +57,14 @@ R.forEach((r,i)=>{const t='hero_'+(i+1)+': ';
   ok(Math.abs(r.foot-HSD.ay)<=1,t+'Fußlinie auf ay ('+r.foot+')');
   ok(Math.abs(r.fx-HSD.ax)<=3,t+'Fußmitte auf ax ('+r.fx.toFixed(1)+')');
   ok(r.small===0,t+'keine Krümel');
+  ok(r.glow<.6*r.n&&r.gfar===0,t+'Leuchten nur an der Figur ('+r.glow+' Pixel, '+r.gfar+' ohne Verbindung)');
   ok(r.grey===0,t+'kein eingeschlossener Hintergrund')});
 {const tops=R.map(r=>HSD.ay-r.top);ok(Math.max(...tops)-Math.min(...tops)<70,'Figurenhöhen ähnlich (gleicher Maßstab)')}
 
 console.log('3) Werkzeug');
 {const src=path.join(ROOT,'raw_assets','heroes_sheet_24.png');ok(fs.existsSync(src),'Bogen raw_assets/heroes_sheet_24.png vorhanden');
-  if(fs.existsSync(src)){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'hs-'));cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),src,tmp],{encoding:'utf8'});
+  if(fs.existsSync(src)){const tmp=TMP;
+    ok(masks.every(f=>fs.existsSync(f)),'Werkzeug liefert Figur-Masken (--masken)');
     ok(fs.readFileSync(path.join(tmp,'heldsprites.js'),'utf8')===rd('heldsprites.js'),'Werkzeug erzeugt dieselben Maße');
     ok(HSD.list.every(m=>Buffer.compare(fs.readFileSync(path.join(tmp,m.f)),fs.readFileSync(path.join(dir,m.f)))===0),'Werkzeug erzeugt dieselben Bilder (deterministisch)');
     fs.rmSync(tmp,{recursive:true,force:true})}}
