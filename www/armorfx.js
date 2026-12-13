@@ -34,7 +34,6 @@ const ARMFX=(()=>{
   function get(src,r,el,hy){if(!src||!src.width)return null;let m=ARMC.get(src);
     if(m&&m.r===r&&m.el===el){ARMC.delete(src);ARMC.set(src,m);return m.v}
     const v=make(src,r,el,hy);m={r,el,v};ARMC.set(src,m);while(ARMC.size>CFG.lim)ARMC.delete(ARMC.keys().next().value);return v}
-  let SD=1;function rnd(){SD^=SD<<13;SD>>>=0;SD^=SD>>>17;SD^=SD<<5;SD>>>=0;return SD/4294967296}
   const tierOf=h=>{const r=h.r|0;return r>=10?Math.min(14,r):0};
   /* Vorladen (Kampfbeginn): nichts zu tun, die Maske braucht das fertige Körperbild; sie entsteht beim ersten Bild und bleibt im LRU. */
   /* ---- BILD-SCHLEIFE ---- */
@@ -53,11 +52,11 @@ const ARMFX=(()=>{
         c.restore()}}
     c.globalCompositeOperation=op;
     /* Stufe 14: rote Blitze über der Rüstung, Form wechselt P.fps-mal je Sekunde (fester Zufall aus Zeit und Held, eigener xorshift) */
-    if(r===14&&gq<2){const fr=Math.floor(t*P.fps),x0=dx+m.bx*sx,y0=dy+m.by*sy,w=m.bw*sx,hh=m.bh*sy;SD=((fr*2654435761+(h.id|0)*97)>>>0)||1;
-      c.save();c.beginPath();c.rect(x0,y0,w,hh);c.clip();c.lineCap='round';c.lineJoin='round';
-      for(let b=0;b<P.bolts;b++){if(rnd()<.35)continue;let x=x0+w*(.15+.7*rnd()),y=y0+hh*.05*rnd();const steps=4+((rnd()*3)|0);
-        c.beginPath();c.moveTo(x,y);for(let i=0;i<steps;i++){x+=(rnd()-.5)*w*.28;y+=hh/steps*(.7+.6*rnd());c.lineTo(x,y)}
-        c.globalAlpha=a0*.55;c.strokeStyle=P.red;c.lineWidth=2.4*sx;c.stroke();c.globalAlpha=a0*.9;c.strokeStyle=P.core;c.lineWidth=.8*sx;c.stroke()}
+    if(r===14&&gq<2&&typeof BOLT!=='undefined'){const fr=Math.floor(t*P.fps),x0=dx+m.bx*sx,y0=dy+m.by*sy,w=m.bw*sx,hh=m.bh*sy,pal=BOLT.PAL.red;
+      c.save();c.beginPath();c.rect(x0,y0,w,hh);c.clip();
+      for(let b=0;b<P.bolts;b++){const sd=((Math.imul(fr,2654435761)^Math.imul(h.id|0,97)^Math.imul(b+1,40503))>>>0)||1;if(BOLT.rand(sd,7)<.35)continue;
+        const bx=x0+w*(.15+.7*BOLT.rand(sd,1));
+        BOLT.arc(c,bx,y0+hh*.04*BOLT.rand(sd,3),bx+(BOLT.rand(sd,2)-.5)*w*.5,y0+hh*(.8+.2*BOLT.rand(sd,4)),sd,pal[0],pal[1],P.core,1,.62*sx,0,x0,y0,x0+w,y0+hh)}
       c.restore()}
     c.globalAlpha=a0}
   /* ---- ENDE BILD-SCHLEIFE ---- */

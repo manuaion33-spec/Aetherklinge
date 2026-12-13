@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, animfx, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, bolt, armorfx, layout, sonderfx, music, animfx, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -296,6 +296,16 @@ Erweiterung von `animfx.js` (§32), rein Anzeige. **Eine Quelle für alles, was 
 - **Einschläge:** größere Ringe (zwei je Skill), mehr Funken, Trümmer und Rauch (`IMP`), Pool `CFG.pool.n` = 320. `ANIM.impact(kind,x,y,gy,s,power)` und `ANIM.later(…,power)` skalieren Ringgröße und Menge mit der Stufe.
 - **Leistungsbericht:** neue Zeile „Choreografie“ (Partikel-Spitze, geplante Einschläge) in `perfReport` (`meta.js`). Die Leistungsmessung selbst gibt es seit 0.2 (HUD, Bericht, Gerätetest).
 - **Prüfung:** `tests/anim.js` (jetzt 82 Prüfungen): Stufen steigen, Kritisch stärker, Nachschlagen, Zoom, Einschlag-Menge, im Kampf Wackeln, Blinken und Rückstoß je Stufe.
+
+## 34. Organische Blitze (ab Patch 0.30)
+Neue Datei `bolt.js` (`BOLT`, rein Anzeige, kein Kampfwert), lädt nach `wingfx.js` und **vor** `armorfx.js`/`skillfx.js`. Ersetzt die starre Zickzack-Bahn des Blitzrufs und die geraden roten Striche der Stufe-14-Rüstung.
+- **Aufbau eines Blitzes (`BOLT.gen`):** Hauptkanal (Mittelpunkt-Verschiebung, jede Teilung mit halber Streuung), 2 bis 6 Seitenäste (Gabeln, leicht nach unten gebogen, `CFG.fork`) und kurze Zweitäste, gespeichert als Strecken in festen Puffern (`CFG.maxSeg` = 112 je Platz). Neuer Blitz = nur anderer Keim (`seed`), derselbe Keim ergibt denselben Blitz.
+- **Bewegung (`BOLT.show`):** `CFG.strike` = drei Wiederentladungen kurz hintereinander (Abstand 0,05 s), jede mischt den Hauptkanal mit dem vorigen (`mix`, Pfad springt, Endpunkte bleiben), dazu heller Kern, der schnell abfällt, und Restglühen (`CFG.glowDecay`, stetig abklingend). Der Pfad wird nur beim Wechsel einer Entladung neu erzeugt, nicht jedes Bild.
+- **Entladungen um die Figur:** `BOLT.arc` (Sofort-Platz 0) und `BOLT.bodyPoint(hx,hy,hs,u,v)` (Punkt am Körper relativ zum Fuß-Mittelpunkt; `CFG.arc`: Rumpfhöhe 8–58 Einheiten, also nie über dem Hals, Breite ±16). Der Blitzruf lädt die Axt mit bis zu `CFG.arc.n[GQ]` Entladungen um den Helden auf (Pfad wechselt 30-mal je Sekunde, keine auf sparsamer Stufe) und setzt beim Einschlag zwei kurze Bodenentladungen.
+- **Stufe 14:** Rote Variante `BOLT.PAL.red` (Hof, Hülle, Kern). Der Blitzruf eines Stufe-14-Helden ist rot; die Rüstungsblitze (`armorfx.js`) sind organisch, auf den Körperumriss geklippt (`c.clip`) und per Kasten begrenzt (`gen(..., a0,b0,a1,b1)`), bleiben also unter dem Hals. Kopf und rot leuchtende Augen bleiben frei, keine Krone.
+- **Regeln:** Kein `Math.random` (feste Zahlenfolge je Keim, `BOLT.rand(seed,k)` zustandslos), nur `Float32Array`/`Uint16Array`/`Uint32Array` und wiederverwendete Zwischenfelder, **keine neuen Objekte im Bild**. Ring-Pool mit 24 Plätzen (`BOLT.alloc`, überschreibt den ältesten); weil er fest ist, steht er nicht in `guard.js`. Sparsame Grafikstufe (`GQ>=2`) lässt den Leuchthof weg. Alles auf dem 3-Pixel-Raster (`sn`).
+- **Neuer Blitz-Effekt:** Platz holen (`alloc`), mit `gen` erzeugen (beim Start, nicht im Bild), im Bild nur `show`/`sketch`/`arc`. Farben als `#rrggbb`.
+- **Prüfung:** `tests/blitz.js <www> [Port]` (ohne Port: Quelltext, Erzeugen, Gabeln, Grenzen, Kasten, Flackern, Restglühen, Ring-Pool, Pivot, Zeichenzustand, Speicher über 20000 Blitze; mit Port: Blitzruf und Stufe-14-Held im echten Kampf). Dazu `tests/blitzruf.js` und `tests/fluegel-ruestung.js`. In `tests/schnell.sh`.
 
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
