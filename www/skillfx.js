@@ -15,6 +15,9 @@ const SKX=(()=>{
   const R=Math.random;
   /* „Blitzruf“: der Himmel donnert herab. Nur für diese Helden (id → Name), rein optisch; Kampfwerte bleiben unberührt. */
   const BLITZRUF=Object.freeze({4:'Blitzruf'}),BR=Object.freeze({px:3,max:6,d:1.2,t0:.42,gap:.09,len:.42,flash:.1,cloud:7,spark:10});
+  /* „Meteorruf“: glühende Brocken stürzen schräg vom Himmel auf die Gegner. Nur für diese Helden (id → Name), rein optisch. */
+  const METEORRUF=Object.freeze({13:'Meteorruf'}),MR=Object.freeze({px:3,max:6,d:1.45,t0:.4,gap:.1,fall:.4,boom:.6,tail:8,ember:12,dx:-150,dy:-120});
+  const MCOL=Object.freeze(['#fff2a0','#ffd23a','#ffb02a','#ff7a1a','#ff5a1a','#d03a0a','#a01a0a','#701008']);
   /* Zackenbahn von oben zum Ziel; fest aus dem Keim berechnet, keine Zufallswerte im Zeichnen */
   function boltPath(x1,y1,seed,n){const pts=[];let x=x1+((seed*37)%70-35);for(let i=0;i<=n;i++){const t=i/n;x=x*.62+x1*.38+((((seed*13+i*29)%23)-11)*(1-t)*1.9);pts.push([x,-8+(y1+8)*t])}pts[n]=[x1,y1];return pts}
   const safe=f=>(...a)=>{const d0=typeof CD==='number'?CD:0;try{return f(...a)}catch(e){const c=a[0];if(c&&c.restore&&typeof CD==='number'){while(CD>d0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0}}};
@@ -32,7 +35,13 @@ const SKX=(()=>{
     fx.push({k:'sx_aura',x:hp.x,y:hp.y-30*hp.s,s:hp.s,col:E.c,l:E.l,el:h.el,t:0,d:.85,i:K.i});
     if(!healSide){flashC=hexRgb(E.l);burst(h.el,hp.x+20*hp.s,hp.y-60*hp.s,hp.s*1.2,K.i>=1.25,.7)}
     EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0});
-    if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E)});
+    if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E);
+    if(METEORRUF[h.id]&&!healSide)callMeteor(h,T,hp)});
+  /* Meteorruf: Himmel glüht rot, der Stab lädt auf, dann schlägt je Gegner ein Meteor ein (gestaffelt) */
+  function callMeteor(h,T,hp){const al=T&&!T.dead?[T]:alive(foes),tg=[];
+    for(let i=0;i<al.length&&i<MR.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s,x0:q.x+MR.dx-i*14,y0:MR.dy})}
+    if(!tg.length)return;fx.push({k:'sx_meteor',x:hp.x+14*hp.s,y:hp.y-84*hp.s,s:hp.s,tg,t:0,d:MR.d});
+    setTimeout(()=>{try{for(let i=0;i<tg.length;i++)setTimeout(()=>{SFX.meteor();shake=Math.max(shake,10)},i*MR.gap*1000)}catch(e){}},(MR.t0)*1000)}
   /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
   function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;tg.push({x:q.x,y:yy,gy:q.y,s:q.s,p:boltPath(q.x,yy,sd,9),b:boltPath(q.x+((sd%2)?26:-26)*q.s,yy-4*q.s,sd+5,6)})}
@@ -157,6 +166,31 @@ const SKX=(()=>{
         if(!lo){c.fillStyle=i%2?f.l:'#fff';c.globalAlpha=a;for(let k2=0;k2<BR.spark;k2++){const an=k2/BR.spark*6.283+i,v=(30+(k2%3)*26)*u*T.s;c.fillRect(snap(T.x+Math.cos(an)*v),snap(T.gy-(T.gy-T.y)*.4+Math.sin(an)*v*.7-u*30),P,P)}}}}
     /* Aufblitzen kurz und hart (zeitlich begrenzt) */
     const fu=t-BR.t0;if(!lo&&fu>=0&&fu<BR.flash){c.globalCompositeOperation='lighter';c.globalAlpha=.7*(1-fu/BR.flash);c.fillStyle='#e8f0ff';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
+  /* Meteorruf zeichnen: 3-Pixel-Raster, nur Rechtecke und Ellipsen, keine Listen und keine Zufallswerte im Bild */
+  function drawMeteor(c,f,W,H){const t=f.t,P=MR.px,lo=GQ>=2;
+    const dk=Math.min(1,t/.2)*Math.max(0,Math.min(1,(f.d-t)/.3));
+    if(dk>0){c.globalAlpha=dk*.42;c.fillStyle='#2a0600';c.fillRect(0,0,W,H*.55);
+      if(!lo){c.globalCompositeOperation='lighter';c.globalAlpha=dk*.22;const g=c.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,'#ff5a1a');g.addColorStop(1,'#ff5a1a00');c.fillStyle=g;c.fillRect(0,0,W,H*.5);c.globalCompositeOperation='source-over'}}
+    /* Stab lädt auf */
+    if(t<MR.t0+.05){const g=Math.min(1,t/MR.t0),r=snap((6+g*14)*f.s);c.globalCompositeOperation='lighter';c.fillStyle='#ff9a2a';c.globalAlpha=.4+.5*g;c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff2a0';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over'}
+    for(let i=0;i<f.tg.length;i++){const T=f.tg[i],st=MR.t0+i*MR.gap,u=t-st;
+      /* Fall: Schweif aus Rasterquadraten, Kopf mit glühendem Rand */
+      if(u>=0&&u<MR.fall){const k=u/MR.fall;
+        for(let q=MR.tail;q>=1;q--){const kk=Math.max(0,k-q*.03),px=snap(T.x0+(T.x-T.x0)*kk),py=snap(T.y0+(T.y-T.y0)*kk),sz=snap(P*(5.4-q*.5)*Math.max(.7,T.s))||P;
+          c.globalAlpha=1-q/(MR.tail+2);c.fillStyle=MCOL[Math.min(7,q-1)];c.fillRect(px-sz/2,py-sz/2,sz,sz)}
+        const hx=snap(T.x0+(T.x-T.x0)*k),hy=snap(T.y0+(T.y-T.y0)*k),r=P*3*Math.max(.8,T.s);c.globalAlpha=1;
+        c.fillStyle='#ff7a1a';c.fillRect(hx-r-P,hy-r-P,r*2+P*2,r*2+P*2);c.fillStyle='#8a3010';c.fillRect(hx-r,hy-r,r*2,r*2);c.fillStyle='#d8581a';c.fillRect(hx-r+P,hy-r+P,r*2-P*2,r*2-P*2);c.fillStyle='#ffe23a';c.fillRect(hx-r,hy-r,P*2,P*2)}
+      /* Einschlag: Feuerball, Druckring, Brandfleck, Glut in Bögen */
+      const v=u-MR.fall;if(v>=0&&v<MR.boom){const e=v/MR.boom,al=1-e,rr=(14+e*52)*T.s;
+        c.globalAlpha=.5*(1-e*e);c.fillStyle='#120804';c.beginPath();c.ellipse(snap(T.x),snap(T.gy),30*T.s,10*T.s,0,0,6.3);c.fill();
+        c.globalCompositeOperation='lighter';c.globalAlpha=al*.85;c.fillStyle='#ff5a1a';c.beginPath();c.ellipse(snap(T.x),snap(T.y+8*T.s),rr,rr*.8,0,0,6.3);c.fill();
+        c.globalAlpha=al*.9;c.fillStyle='#ffd23a';c.beginPath();c.ellipse(snap(T.x),snap(T.y+8*T.s),rr*.55,rr*.45,0,0,6.3);c.fill();
+        if(e<.35){c.globalAlpha=1-e/.35;c.fillStyle='#fff';c.beginPath();c.ellipse(snap(T.x),snap(T.y+8*T.s),rr*.3,rr*.25,0,0,6.3);c.fill()}
+        c.globalCompositeOperation='source-over';c.globalAlpha=al;c.strokeStyle='#ffb02a';c.lineWidth=P*1.5;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(10+e*80)*T.s,(4+e*30)*T.s,0,0,6.3);c.stroke();
+        if(!lo){for(let q=0;q<MR.ember;q++){const an=-.4-(q/MR.ember)*2.34,vel=(70+(q%4)*34)*T.s;c.globalAlpha=al;c.fillStyle=q%3?'#ff9a2a':'#ffe23a';
+          c.fillRect(snap(T.x+Math.cos(an)*vel*v),snap(T.y+Math.sin(an)*vel*v+280*v*v*T.s),P,P)}}}}
+    /* kurzes Aufblitzen beim ersten Einschlag (zeitlich begrenzt) */
+    const fu=t-(MR.t0+MR.fall);if(!lo&&fu>=0&&fu<.12){c.globalCompositeOperation='lighter';c.globalAlpha=.5*(1-fu/.12);c.fillStyle='#ffc070';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
   /* eigene Effekte (fx.k beginnt mit sx_) */
   const drawFx=safe((c,f,W,H)=>{const k=Math.min(1,Math.max(0,f.t/f.d));if(f.t<0)return;c.save();
     if(f.k==='sx_burst'){drawBurst(c,f,k);c.restore();return}
@@ -167,6 +201,7 @@ const SKX=(()=>{
         else{c.beginPath();c.ellipse(f.x,f.y+18*f.s,(24+kk*80*f.i)*f.s,(9+kk*26*f.i)*f.s,0,0,6.3);c.stroke()}}
       c.globalAlpha=Math.sin(Math.min(1,k)*Math.PI)*.5;const g=c.createRadialGradient(f.x,f.y,2,f.x,f.y,70*f.s*f.i);g.addColorStop(0,f.l+'cc');g.addColorStop(1,f.col+'00');c.fillStyle=g;c.fillRect(f.x-80*f.s*f.i,f.y-80*f.s*f.i,160*f.s*f.i,160*f.s*f.i)}
     else if(f.k==='sx_call'){drawCall(c,f,W,H)}
+    else if(f.k==='sx_meteor'){drawMeteor(c,f,W,H)}
     else if(f.k==='sx_hit'){drawHit(c,f,k)}
     else if(f.k==='sx_ring'){c.globalCompositeOperation='lighter';c.globalAlpha=(1-k)*.95;c.strokeStyle=f.col;c.lineWidth=4*(1-k)+1;c.beginPath();c.ellipse(f.x,f.y,10+k*(f.crit?58:38),(10+k*(f.crit?58:38))*.7,0,0,6.3);c.stroke();
       c.globalAlpha=(1-k)*(f.crit?.9:.6);c.fillStyle='#fff';const r=Math.max(0,(f.crit?24:15)*(1-k));c.beginPath();c.arc(f.x,f.y,r,0,6.3);c.fill();

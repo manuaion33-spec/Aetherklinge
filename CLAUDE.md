@@ -259,6 +259,12 @@ Ein zusätzlicher, **rein optischer** Skill-Effekt in `skillfx.js` für Helden a
 - **Regeln:** Die Zackenbahn (`boltPath`) wird **einmal beim Start** aus einem festen Keim berechnet, im Zeichnen (`drawCall`) gibt es keine Zufallswerte und keine Listen. Alles ist auf ein 3-Pixel-Raster gerastert (`snap`). Sparsame Stufe (`GQ>=2`): keine Wolken, Funken, kein Aufblitzen. Der Effekt ändert keine Kampfwerte und räumt sich nach `BR.d` selbst ab. Die externe Bibliothek „pixelfx“ gibt es nicht (npm: 404); der Effekt ist eigener Code im Spielstil.
 - **Prüfung:** `tests/blitzruf.js <www> [Port]` (Quelltext: Konfiguration, keine Zufallswerte, keine Listen im Bild, begrenzte Ziele; mit Port: nur Blitzruf-Helden lösen aus, ein Blitz je Gegner, Lebenspunkte unverändert, Effekt wird entfernt, alle drei Grafikstufen, Zeichenzustand sauber). In `tests/schnell.sh`.
 
+## 29. Skill-Effekt „Meteorruf“ (ab Patch 0.25)
+Zweiter **rein optischer** Skill-Effekt in `skillfx.js`, gleiche Bauweise wie §28. Liste `METEORRUF` (Pyra, id 13, Glut-Magierin mit Flächenkunst „Feuersturm“; weitere ids dort eintragen). Läuft bei Ultra, Meisterkunst, Signatur und Kunst, nicht bei Heilung/Stärkung und nicht in der Legendären Kunst.
+- **Ablauf (`MR`, alle Zahlen dort):** Himmel glüht dunkelrot, der Stab lädt auf, dann stürzt je lebendem Gegner (höchstens `MR.max` = 6, gestaffelt um `MR.gap`) ein Meteor schräg herab: Schweif aus Rasterquadraten (`MCOL`, gelb → dunkelrot), glühender Kopf. Einschlag: Feuerball, Druckring, Brandfleck, Glut in Bögen, kurzes Aufblitzen (zeitlich begrenzt). Ton `SFX.meteor` (Heulen, Knall, Grollen) und Wackeln über `setTimeout`.
+- **Regeln:** wie §28: Zielpunkte einmal beim Start (`callMeteor`), im Zeichnen (`drawMeteor`) nur Rechtecke und Ellipsen auf dem 3-Pixel-Raster, keine Zufallswerte, keine Listen; `GQ>=2` lässt Glut und Aufblitzen weg; keine Kampfwerte; räumt sich nach `MR.d` selbst ab.
+- **Prüfung:** `tests/meteorruf.js <www> [Port]`, in `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 

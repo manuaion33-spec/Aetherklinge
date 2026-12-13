@@ -65,6 +65,8 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
     /* Blitzeinschlag: Knistern vorweg, scharfer Knall, Tiefenschlag und rollender Donner */
     bolt(){const R2=Math.random;for(let i=0;i<5;i++)noise(.02,.07,'highpass',4000+R2()*3000,0,i*.03,1,.002);
       noise(.07,.3,'highpass',3500,9000,.14,1,.002);noise(.35,.26,'bandpass',3000,500,.14,.7,.003);tone(90,.35,'sine',.2,35,.15);noise(.9,.12,'lowpass',1400,120,.16,.7,.01)},
+    /* Meteoreinschlag: Heulen im Fall, dann dumpfer Knall, Tiefenschlag und Grollen */
+    meteor(){noise(.38,.14,'bandpass',2600,500,0,.9,.02);noise(.5,.3,'lowpass',900,60,.36,.8,.003);tone(70,.6,'sine',.3,28,.36);tone(140,.25,'sawtooth',.06,50,.37);noise(.9,.14,'lowpass',500,50,.5,.7,.05)},
     thunder(n){const big=n>=2?1.35:1,R2=Math.random;
       for(let i=0;i<6;i++)noise(.02,.08,'highpass',4000+R2()*3500,0,i*.028,1,.002);
       noise(.09,.42*big,'highpass',3000,10000,.17,1,.002);noise(.45,.34*big,'bandpass',3500,400,.17,.7,.003);
