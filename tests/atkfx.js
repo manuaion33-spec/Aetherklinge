@@ -12,10 +12,15 @@ ok(/CFG=Object\.freeze\(/.test(A),'Zahlen stehen in der eingefrorenen Konfigurat
 for(const f of['drawAtk','drawMissile','drawCrit','drawStar','drawHoly','drawVortex']){const b=fn(f);ok(b.length>80,f+' vorhanden');ok(!/Math\.random|new Array|\.map\(|\.filter\(|\.slice\(|\{\.\.\./.test(b),f+': keine Zufallswerte, keine Listen im Bild')}
 ok(!/document|window|getContext/.test(strip(A)),'atkfx.js enthält keinen DOM-Code');
 ok(/GQ<2/.test(fn('drawAtk'))&&/GQ<2/.test(fn('drawCrit'))&&/GQ<2/.test(fn('drawStar')),'sparsame Stufe lässt Beiwerk weg');
-ok((A.match(/i<al\.length&&i<C\.max/g)||[]).length===2&&/i<CFG\.holy\.max/.test(A),'Ziele sind je Effekt begrenzt (Sternenfall, Eiswirbel, Heilkreis)');
+ok((A.match(/i<al\.length&&i<C\.max/g)||[]).length===3&&/i<CFG\.holy\.max/.test(A),'Ziele sind je Effekt begrenzt (Sternenfall, Eiswirbel, Dunkelexplosion, Heilkreis)');
+for(const f of['drawRevive','drawDark','drawStun']){const b=fn(f);ok(b.length>80,f+' vorhanden');ok(!/Math\.random|new Array|\.map\(|\.filter\(|\.slice\(|\{\.\.\./.test(b),f+': keine Zufallswerte/Listen im Zeichnen')}
+ok(/sx_revive/.test(A)&&/sx_dark/.test(A)&&/sx_stun/.test(A),'neue Arten sx_revive/sx_dark/sx_stun stehen in KINDS');
+ok(/h\.el==='schatten'&&h\.art&&\(h\.art\.t==='aoe'\|\|S\.kind==='ult'\)\)ATKFX\.dark/.test(S),'Dunkelexplosion hängt an Schatten-Flächenskills');
+const G=fs.readFileSync(path.join(dir,'game.js'),'utf8');
+ok(/k==='stun'&&typeof ATKFX!=='undefined'\)ATKFX\.stun\(x\)/.test(G)&&/ATKFX\.revive\(u\)/.test(G),'game.js ruft Betäubung und Wiedergeburt nur als Anzeige auf');
 ok(/ATKFX\.atk\(h,f,p,y,crit,E\)/.test(S)&&/ATKFX\.crit\(f,p,E\)/.test(S),'skillfx.js ruft Standardangriff und Kritisch auf');
 ok(/ATKFX\.has\(f\.k\)\)\{ATKFX\.draw/.test(S),'drawFx reicht die sx_-Arten weiter');
-ok(/h\.w==='stab'&&h\.art&&h\.art\.t==='aoe'&&!METEORRUF\[h\.id\]\)ATKFX\.star/.test(S)&&/h\.el==='frost'\)ATKFX\.vortex/.test(S)&&/S\.kind==='heal'\)ATKFX\.holy/.test(S),'Sternenfall (Flächenmagie ohne Meteorruf), Eiswirbel (Frost), Heilkreis (Heilen)');
+ok(/h\.w==='stab'&&h\.art&&h\.art\.t==='aoe'&&!METEORRUF\[h\.id\]&&h\.el!=='schatten'\)ATKFX\.star/.test(S)&&/h\.el==='frost'\)ATKFX\.vortex/.test(S)&&/S\.kind==='heal'\)ATKFX\.holy/.test(S),'Sternenfall (Flächenmagie ohne Meteorruf), Eiswirbel (Frost), Heilkreis (Heilen)');
 if(PORT){(async()=>{
   const {chromium,devices}=require('playwright');const b=await chromium.launch(),pg=await(await b.newContext({...devices['Pixel 7']})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
   await pg.clock.install();await pg.goto('http://localhost:'+PORT+'/index.html');await pg.clock.runFor(1200);await pg.evaluate(()=>localStorage.clear());await pg.reload();await pg.clock.runFor(1500);
@@ -39,6 +44,16 @@ if(PORT){(async()=>{
   ok(r.crit===1,'Kritischer Treffer: genau ein Effekt trotz Doppelaufruf ('+r.crit+')');
   ok(r.star===1&&r.starT===Math.min(r.al,6),'Sternenfall: ein Effekt, ein Ziel je Gegner');ok(r.pyra==='0/1','Pyra bleibt beim Meteorruf, kein Sternenfall ('+r.pyra+')');
   ok(r.holy===1,'Heilung löst den Heilkreis aus');ok(r.vortex===1,'Frost-Skill löst den Eiswirbel aus');ok(r.none===0,'andere Skills lösen keinen Sternenfall/Heilkreis/Eiswirbel aus');ok(r.hp,'Lebenspunkte bleiben unverändert');
+  const r2=await pg.evaluate(()=>{const o={},h0=__ae.heroes[0],f=foes.find(x=>!x.dead);const n=k=>fx.filter(x=>x.k===k).length;
+    const hp0=__ae.heroes.map(h=>h.hp).join()+foes.map(x=>x.hp).join();
+    fx.length=0;ATKFX.revive(h0);o.rev=n('sx_revive');
+    fx.length=0;{const hh=Object.assign({},h0,{w:'stab',el:'schatten',id:15,art:{t:'aoe',p:1}});SKX.begin(hh,'ult','x');SKX.main(hh,null)};o.dark=n('sx_dark');o.darkStar=n('sx_star');SKX.end();SKX.reset();
+    fx.length=0;{const hh=Object.assign({},h0,{w:'stab',el:'flut',id:12,art:{t:'aoe',p:1}});SKX.begin(hh,'ult','x');SKX.main(hh,null)};o.noDark=n('sx_dark');SKX.end();SKX.reset();
+    fx.length=0;f.st=f.st||{};f.st.stun=0;ATKFX.stun(f);ATKFX.stun(f);o.stun=n('sx_stun');
+    o.hp=hp0===__ae.heroes.map(h=>h.hp).join()+foes.map(x=>x.hp).join();return o});
+  ok(r2.rev===1,'Wiedergeburt: genau ein Effekt');ok(r2.dark===1&&r2.darkStar===0,'Schatten-Fläche: Dunkelexplosion statt Sternenfall ('+r2.dark+'/'+r2.darkStar+')');
+  ok(r2.noDark===0,'andere Elemente lösen keine Dunkelexplosion aus');ok(r2.stun===1,'Betäubung: wiederholter Aufruf erneuert nur den vorhandenen Effekt ('+r2.stun+')');ok(r2.hp,'Lebenspunkte bleiben unverändert (nur Anzeige)');
+  await pg.clock.runFor(10000);const left2=await pg.evaluate(()=>fx.filter(x=>/^sx_(revive|dark|stun)$/.test(x.k)).length);ok(left2===0,'Wiedergeburt, Dunkelexplosion und Betäubung enden von selbst ('+left2+')');
   await pg.clock.runFor(3000);const left=await pg.evaluate(()=>fx.filter(x=>/^sx_(atk|missile|crit|star|holy|vortex)$/.test(x.k)).length);ok(left===0,'alle neuen Effekte sind nach ihrer Dauer entfernt ('+left+')');
   for(const q of[0,1,2]){await pg.evaluate(q=>{save.opt.q=q;GQ=q;const h0=__ae.heroes[0],f=foes.find(x=>!x.dead),p=foePos(f);for(const w of['schild','grossschwert','dolche','stab'])SKX.slash(Object.assign({},h0,{w,el:'frost'}),f,p,w==='dolche');{const hh=Object.assign({},h0,{w:'stab',el:'frost',id:12,art:{t:'aoe',p:1}});SKX.begin(hh,'ult','x');SKX.main(hh,null)}},q);await pg.clock.runFor(900)}
   await pg.clock.runFor(2500);const st=await pg.evaluate(()=>({gc:ctx.globalCompositeOperation,ga:ctx.globalAlpha,d:CD}));ok(st.gc==='source-over'&&st.ga===1&&st.d===0,'Zeichenzustand nach allen Effekten sauber ('+JSON.stringify(st)+')');

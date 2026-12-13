@@ -273,6 +273,14 @@ Neue Datei `atkfx.js` (`ATKFX`, rein optisch, kein Kampfwert), lädt nach `skill
 - **Regeln:** alle Zahlen in `CFG`; Start-Funktionen legen die Daten einmal an, `draw*` kennt keine Zufallswerte und keine Listen; alles auf dem 3-Pixel-Raster; `GQ>=2` lässt Beiwerk weg; Ziele je Effekt begrenzt (6 bzw. 4); jede Funktion abgesichert; neue Datei steht in `index.html`, `build-www.sh` und §6. Die Bibliothek „pixelfx“ gibt es nicht (npm 404), die Effekte sind eigener Code.
 - **Prüfung:** `tests/atkfx.js <www> [Port]` (Quelltext: Zuordnung, Konfiguration, keine Zufallswerte/Listen, Begrenzung; mit Port: jede Waffe, Bogen unverändert, Kritisch einmal, Sternenfall/Heilkreis/Eiswirbel nur bei den richtigen Skills, Pyra bleibt Meteorruf, Lebenspunkte unverändert, Effekte werden entfernt, drei Grafikstufen, Zeichenzustand sauber). In `tests/schnell.sh`.
 
+## 31. Wiedergeburt, Dunkelexplosion, Betäubt (ab Patch 0.27)
+Erweiterung von `atkfx.js` (rein optisch, kein Kampfwert). Drei neue Arten in `KINDS`: `sx_revive`, `sx_dark`, `sx_stun`.
+- **Wiedergeburt (`ATKFX.revive(u)`):** goldener Runenring am Boden, Lichtsäule, aufsteigende Funken, Ankh-Kreuz, kurzer Blitz. Aufruf nur als Anzeige im Wiederbeleben-Zweig der Heilung in `game.js`.
+- **Dunkelexplosion (`ATKFX.dark(h,T,E)`):** Schatten-Element, Flächenkunst oder Ultra (`skillfx.js`, ersetzt dort den Sternenfall). Pixel ziehen sich zusammen, dunkle Kugel mit Violett/Magenta-Ringen, Trümmer mit Schwerkraft, Rauch. Ziele auf `CFG.dark.max` begrenzt, `GQ>=2` lässt Trümmer und Rauch weg.
+- **Betäubt (`ATKFX.stun(u)`):** drei kreisende Sterne über dem Kopf, nur solange `u.st.stun>0` und die Einheit lebt; wiederholtes Betäuben erneuert den vorhandenen Effekt (kein Stapeln). Aufruf in `addSt` (`game.js`).
+- **Regeln:** wie §30 (Zahlen in `CFG`, keine Zufallswerte/Listen in `draw*`, 3-Pixel-Raster, jede Funktion abgesichert).
+- **Prüfung:** `tests/atkfx.js` (jetzt 54 Prüfungen), in `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
