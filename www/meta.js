@@ -819,6 +819,7 @@ function perfReport(){const s=perfStats(),L=[];
   L.push(`Auflösungs-Anpassungen: ${PF.chg} · Effekt-Zwischenspeicher aktiv in ${PF.fxOn} Bildern`);
   L.push(`Ruckler seit Start (${Math.round((performance.now()-PF.t0)/1000)} s): >50 ms: ${PF.s50} · >100 ms: ${PF.s100} · schlimmste Spitze ${Math.round(PF.smax*1000)} ms · letzte Minute: ${perfMin()}`);
   if(PF.sp.length){L.push('Letzte Ruckler:');for(const q of PF.sp.slice().reverse())L.push(`  vor ${Math.round((performance.now()-q.at)/1000)} s: ${Math.round(q.ms)} ms · ${q.v}${q.ph?' · '+q.ph:''} · Grafik ${['Hoch','Mittel','Sparsam'][q.q]} · Auflösung ${q.rs.toFixed(2)}${q.fx?' · Effekt-Zwischenspeicher':''}`)}
+  if(typeof ANIM!=='undefined'){const a=ANIM.stats();L.push(`Choreografie: Partikel-Spitze ${a.peak}/${a.n} · geplante Einschläge ${a.later}/${a.laterMax}`)}
   L.push(`Speicher: Heap ${heapTxt()}`);if(typeof guardReport==='function')L.push(...guardReport());if(typeof flowReport==='function')L.push(flowReport());
   if(save.opt.bench)L.push(`Gerätetest: ${save.opt.bench.ms.toFixed(1)} ms pro Bild → ${['Hoch','Mittel','Sparsam'][save.opt.bench.q]}`);
   return L.join('\n')}

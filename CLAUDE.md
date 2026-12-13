@@ -290,6 +290,13 @@ Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `ga
 - **Regeln:** kein `Math.random` (feste Zahlenfolge `R`, `reset()` setzt sie zurück), keine neuen Listen oder Objekte in `pose/apply/frame/step/emit`, Zeichenzustand wird mit `save/restore` zurückgesetzt, alles auf dem 3-Pixel-Raster. Die Puffer sind fest und deshalb nicht in `guard.js`.
 - **Prüfung:** `tests/anim.js <www> [Port]` (ohne Port: Quelltext und reine Logik mit Zuständen, Fuß-Pivot, Hit-Stop-Stufen und Budget, Pool-Grenzen, Zeitleiste, Determinismus; mit Port: Hit-Stop im echten Kampf, Einschläge aller drei Skills, Rückstoß, Pool endet, Grafikstufen). In `tests/schnell.sh`.
 
+## 33. Kampf-Gefühl je Stufe (ab Patch 0.29)
+Erweiterung von `animfx.js` (§32), rein Anzeige. **Eine Quelle für alles, was mit der Stärke einer Fähigkeit wächst** (`CFG` in `animfx.js`, Stufen `art < sig < ms < leg < ult`, Kritisch wirkt mindestens wie `crit`):
+`shake` (Bildschirmwackeln, ersetzt das feste Wackeln bei Kritisch in `hitFoe`), `kick` (Rückstoß des Gegners), `foeFlash` (weißes Blinken des Gegners), `cam` (Kamera-Zoom und Haltezeit; `doArt` zoomt jetzt auch bei einfacher Kunst, nicht bei Heilung, Stärkung und Schutz), `power` (Einschlag-Größe und Menge). Nachschlagen über `ANIM.shake/kick/foeFlash(kind,crit)`, `ANIM.cam(kind)`, `ANIM.power(kind)`; unbekannte Stufe = Treffer bzw. Kunst. Keine festen Zoom- oder Wackelzahlen mehr in `game.js`.
+- **Einschläge:** größere Ringe (zwei je Skill), mehr Funken, Trümmer und Rauch (`IMP`), Pool `CFG.pool.n` = 320. `ANIM.impact(kind,x,y,gy,s,power)` und `ANIM.later(…,power)` skalieren Ringgröße und Menge mit der Stufe.
+- **Leistungsbericht:** neue Zeile „Choreografie“ (Partikel-Spitze, geplante Einschläge) in `perfReport` (`meta.js`). Die Leistungsmessung selbst gibt es seit 0.2 (HUD, Bericht, Gerätetest).
+- **Prüfung:** `tests/anim.js` (jetzt 82 Prüfungen): Stufen steigen, Kritisch stärker, Nachschlagen, Zoom, Einschlag-Menge, im Kampf Wackeln, Blinken und Rückstoß je Stufe.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
