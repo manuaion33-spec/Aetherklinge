@@ -1,0 +1,154 @@
+/* Helden-Roster (ab Patch 0.22): genau 24 Helden, 4 je Rolle. Reine Daten + Regeln, kein DOM, kein Zeichnen.
+   Lädt nach modes.js: alle alten Helden (0–1068) sind dann erzeugt. Daraus entsteht einmal die Umwandlungs-Tabelle für alte Spielstände
+   (alte id → neue id), danach wird HEROES durch die 24 ersetzt (ids 0–23). Jeder Held kann auf jeder Stufe 1–14 gezogen werden (r = 1, ev = Stufe − 1).
+   Fähigkeiten sind Bausteine aus abilities.js (Muster, Twists, Passiv, Anführer), registriert über ABIL.setSpec. Neuer Held = Eintrag in DEF. */
+const RST=(()=>{
+  /* ── Rollen: Reihenfolge = Gruppen-Index (ids 4·g … 4·g+3) ── */
+  const GROUPS=Object.freeze([
+    {k:'tank',n:'Krieger (Tank)',kurz:'Tank',role:'tank',ws:['schild'],d:'Schwert und Schild'},
+    {k:'krieger',n:'Krieger (DPS)',kurz:'Krieger',role:'atk',ws:['grossschwert','axt'],d:'Breitschwert & Axt'},
+    {k:'schuetze',n:'Astral-Bogenschütze',kurz:'Schütze',role:'bal',ws:['bogen','armbrust'],d:'Bogen & Armbrust'},
+    {k:'magier',n:'Magier (DPS)',kurz:'Magier',role:'mag',ws:['stab'],d:'Zauberstab'},
+    {k:'assassine',n:'Assassine (DPS)',kurz:'Assassine',role:'spd',ws:['dolche'],d:'Dolch'},
+    {k:'heiler',n:'Hexenmeister (Heiler)',kurz:'Heiler',role:'sup',ws:['buch'],d:'Zauberbuch'}].map(Object.freeze));
+  const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
+  /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08]};
+  const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
+  const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
+
+  /* ── Die 24 Helden. f = Schwerpunkt (Anzeige), t = Kunstart, pat = Muster aus ABIL.PAT, bonus/extra = Twists, pas = Passiv (Rundenende), lead = Anführer. ── */
+  const DEF=[  /* Reihenfolge = Bogen assets/helden/heroes_sheet_24.png: id = Zeile·4 + Spalte (hero_01 … hero_24) */
+    /* Zeile 1: Krieger (Tank) – Schwert und Schild */
+    {n:'Isgrim',epi:'der Frostwall',el:'frost',w:'schild',f:'Konter',t:'guard',pat:'Gegenwehr',an:'Eiskonter',
+      bonus:[{if:{foesN:{gte:3}},k:.3}],extra:[{op:'status',k:'frier',n:1,to:'foeT',if:{weak:true}}],pas:[{op:'fx',stat:'def',v:10,n:1,to:'self',stack:{mode:'refresh',max:1}}],
+      lead:[L('taken',-8),L('eva',5),L('def',12,{el:'frost'})],look:['#f3cba6','#c0c4cf','spike','#3fb6d8','silver','winghelm']},
+    {n:'Brann',epi:'der Glutwall',el:'glut',w:'schild',f:'Dauerschild',t:'guard',pat:'Felsenwall',an:'Glutwall',
+      bonus:[{if:{hpLt:.5},k:.4}],extra:[{op:'fx',stat:'def',v:20,n:2,to:'team',stack:{mode:'refresh',max:1}}],pas:[{op:'heal',base:.03,to:'self'}],
+      lead:[L('hp',14),L('def',14,{role:'tank'})],look:['#d39b6e','#6b4424','short','#8a5a2a','dark','helm']},
+    {n:'Gorm',epi:'der Steinhüter',el:'erde',w:'schild',f:'Schutz + Heilung',t:'guard',pat:'Bollwerk',an:'Wurzelwall',
+      bonus:[{if:{allyLow:.4},k:.3}],extra:[{op:'heal',base:.08,to:'allyLow',if:{allyLow:.5}}],pas:[{op:'heal',base:.03,to:'allyLow'}],
+      lead:[L('regen',3),L('hp',10,{el:'erde'})],look:['#eebc94','#2f6fd6','tail','#2b4d7a','silver','none']},
+    {n:'Solenne',epi:'Sonnenschild',el:'licht',w:'schild',f:'Rüstungsbruch',t:'guard',pat:'Schildbruch',an:'Sonnenbruch',
+      bonus:[{if:{boss:true},k:.5}],extra:[{op:'status',k:'brk',n:3,to:'foeT',if:{boss:true}}],pas:[{op:'gauge',v:5,to:'team'}],
+      lead:[L('def',12),L('atk',10,{role:'atk'})],look:['#f6d6b8','#f2c230','long','#e8c46a','gold','none']},
+    /* Zeile 2: Krieger (DPS) – Breitschwert & Axt */
+    {n:'Thorvald',epi:'Sturmspalter',el:'sturm',w:'axt',f:'Kettenschlag',t:'single',pat:'Kettenblitz',an:'Donnerspalter',
+      bonus:[{if:{chain:{gte:4}},k:.4}],extra:[{op:'gauge',v:15,to:'self',if:{chain:{gte:4}}}],pas:[{op:'gauge',v:6,to:'self'}],
+      lead:[L('gauge',10),L('crit',6,{el:'sturm'})],look:['#d39b6e','#f4ecd2','spike','#c0c4cf','silver','horns']},
+    {n:'Morrek',epi:'der Mondhenker',el:'schatten',w:'grossschwert',f:'Hinrichtung',t:'single',pat:'Hinrichtung',an:'Mondhenker',
+      bonus:[{if:{tHpLt:.3},k:.5}],extra:[{op:'fx',stat:'crit',v:15,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'fx',stat:'crit',v:5,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('crit',6),L('dmg',10,{role:'spd'})],look:['#a8704a','#1d1a24','long','#2a2238','dark','hood']},
+    {n:'Kael',epi:'der Glutbrecher',el:'glut',w:'axt',f:'Nachbar-Schaden',t:'single',pat:'Kreuzschlag',an:'Glutspalter',
+      bonus:[{if:{foeSt:'brand'},k:.4}],extra:[{op:'status',k:'brand',n:2,to:'foeAdj'}],pas:[{op:'fx',stat:'atk',v:6,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('atk',12),L('atk',12,{role:'atk'})],look:['#eebc94','#d8431c','wild','#7a2b2b','dark','none']},
+    {n:'Sylvar',epi:'die Windklinge',el:'hain',w:'grossschwert',f:'Risiko (HP-Einsatz)',t:'aoe',pat:'Blutsturm',an:'Blattsturm',
+      bonus:[{if:{hpGt:.6},k:.3}],extra:[{op:'status',k:'gift',n:2,to:'foeAll'}],pas:[{op:'heal',base:.04,to:'self'}],
+      lead:[L('dmg',8),L('hp',12,{el:'hain'})],look:['#6e452b','#2fa67a','short','#5a3d2a','dark','helm']},
+    /* Zeile 3: Astral-Bogenschütze – Bogen & Armbrust */
+    {n:'Astraea',epi:'Sternenschützin',el:'aether',w:'bogen',f:'Treffer auf alle + Leiste',t:'multi',pat:'Wirbelsturm',an:'Sternenregen',
+      bonus:[{if:{foesN:{gte:3}},k:.25}],extra:[{op:'gauge',v:10,to:'team'}],pas:[{op:'gauge',v:4,to:'team'}],
+      lead:[L('gauge',8),L('atk',14,{art:'multi'})],look:['#f6d6b8','#7d3cc8','long','#9a68ff','gold','none']},
+    {n:'Zephyr',epi:'Donnerbolzen',el:'sturm',w:'armbrust',f:'Rüstung durchschlagen',t:'single',pat:'Schwachstelle',an:'Blitzbolzen',
+      bonus:[{if:{foeAnySt:true},k:.3}],extra:[{op:'status',k:'lahm',n:1,to:'foeLow'}],pas:[{op:'gauge',v:7,to:'self'}],
+      lead:[L('start',20),L('gauge',8,{role:'bal'})],look:['#eebc94','#3fb6d8','spike','#c0c4cf','silver','winghelm']},
+    {n:'Frija',epi:'Eisschützin',el:'frost',w:'bogen',f:'Boss-Jäger',t:'multi',pat:'Stoßtrupp',an:'Eissalve',
+      bonus:[{if:{boss:true},k:.4}],extra:[{op:'fx',stat:'atk',v:12,n:2,to:'self',stack:{mode:'refresh',max:1},if:{boss:true}}],pas:[{op:'fx',stat:'dmg',v:5,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('def',8),L('dmg',12,{el:'frost'})],look:['#f6d6b8','#f2c230','short','#e8c46a','gold','helm']},
+    {n:'Lyria',epi:'Waldfalke',el:'hain',w:'bogen',f:'Jagd auf das schwächste Ziel',t:'multi',pat:'Jagdschwarm',an:'Falkenschwarm',
+      bonus:[{if:{tHpLt:.5},k:.35}],extra:[{op:'status',k:'gift',n:2,to:'foeLow'}],pas:[{op:'fx',stat:'crit',v:5,n:1,to:'self',stack:{mode:'refresh',max:1}}],
+      lead:[L('crit',5),L('atk',12,{role:'bal'})],look:['#f3cba6','#2fa67a','tail','#2fa67a','silver','hood']},
+    /* Zeile 4: Magier (DPS) – Zauberstab */
+    {n:'Nivara',epi:'Wasserwirkerin',el:'flut',w:'stab',f:'Kontrolle (Lähmung)',t:'aoe',pat:'Sogwelle',an:'Gezeitensog',
+      bonus:[{if:{foeAnySt:true},k:.25}],extra:[{op:'status',k:'lahm',n:1,to:'foeT',if:{foesN:{lte:2}}}],pas:[{op:'gauge',v:5,to:'self'}],
+      lead:[L('gauge',12,{role:'mag'}),L('def',8)],look:['#f6d6b8','#c0c4cf','long','#3fb6d8','silver','hood']},
+    {n:'Pyra',epi:'Flammenmeisterin',el:'glut',w:'stab',f:'Flächenbrand',t:'aoe',pat:'Bebenwelle',an:'Feuersturm',
+      bonus:[{if:{foeSt:'brand'},k:.35}],extra:[],pas:[{op:'fx',stat:'atk',v:5,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('atk',8),L('atk',16,{el:'glut'})],look:['#f3cba6','#d8431c','twin','#d98b2b','gold','none']},
+    {n:'Solon',epi:'Sonnenweber',el:'licht',w:'stab',f:'Tempo für das Team',t:'single',pat:'Durchbruch',an:'Sonnenbruch',
+      bonus:[{if:{turn:{gte:3}},k:.3}],extra:[{op:'gauge',v:20,to:'team'}],pas:[{op:'gauge',v:8,to:'self'}],
+      lead:[L('gauge',14),L('crit',4),L('atk',15,{el:'licht'})],look:['#d39b6e','#f4ecd2','short','#c0c4cf','gold','none']},
+    {n:'Orpheon',epi:'Leerenrufer',el:'schatten',w:'stab',f:'Flanken-Nuker',t:'aoe',pat:'Flankensturm',an:'Leerenflanke',
+      bonus:[{if:{er:{gte:10}},k:.4}],extra:[{op:'status',k:'fluch',n:2,to:'foeFlank'}],pas:[{op:'fx',stat:'crit',v:4,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('crit',5),L('dmg',12,{art:'aoe'})],look:['#eebc94','#9a68ff','wild','#4a4a6a','dark','none']},
+    /* Zeile 5: Assassine (DPS) – Dolch */
+    {n:'Nyx',epi:'Nachtklinge',el:'schatten',w:'dolche',f:'Krit-Kombo',t:'multi',pat:'Klingenreigen',an:'Nachtreigen',
+      bonus:[{if:{tHpLt:.4},k:.4}],extra:[],pas:[{op:'fx',stat:'crit',v:6,n:1,to:'self',stack:{mode:'add',max:3}}],
+      lead:[L('eva',6),L('crit',10,{role:'spd'})],look:['#f3cba6','#1d1a24','tail','#2a2238','dark','hood']},
+    {n:'Vespera',epi:'Giftdorn',el:'seuche',w:'dolche',f:'Gift und Seuche',t:'multi',pat:'Klingenhagel',an:'Giftreigen',
+      bonus:[{if:{foeSt:'seuche'},k:.45}],extra:[{op:'status',k:'seuche',n:3,to:'foeT'}],pas:[{op:'status',k:'gift',n:1,to:'foeRand'}],
+      lead:[L('atk',8),L('dmg',12,{el:'seuche'})],look:['#a8704a','#2fa67a','bun','#5a3d2a','dark','hood']},
+    {n:'Kirin',epi:'Blitzschatten',el:'sturm',w:'dolche',f:'Tempo-Kette',t:'multi',pat:'Stoßtrupp',an:'Blitzsturm',
+      bonus:[{if:{chain:{gte:3}},k:.3}],extra:[{op:'gauge',v:15,to:'self'}],pas:[{op:'gauge',v:6,to:'team'}],
+      lead:[L('start',25),L('atk',8,{role:'spd'})],look:['#eebc94','#46c463','short','#2fa67a','silver','none']},
+    {n:'Tempra',epi:'Sekundenklinge',el:'zeit',w:'dolche',f:'Zugleiste',t:'multi',pat:'Wirbelsturm',an:'Sekundentanz',
+      bonus:[{if:{turn:{lte:2}},k:.35}],extra:[{op:'gauge',v:20,to:'self'}],pas:[{op:'gauge',v:10,to:'self'}],
+      lead:[L('gauge',10,{role:'spd'}),L('eva',5)],look:['#f6d6b8','#e46aa6','twin','#c0c4cf','silver','winghelm']},
+    /* Zeile 6: Hexenmeister (Heiler) – Zauberbuch */
+    {n:'Selene',epi:'Gezeitenhexe',el:'flut',w:'buch',f:'Notheilung',t:'heal',pat:'Lebensband',an:'Gezeitensegen',
+      bonus:[],extra:[{op:'gauge',v:10,to:'allyLow'}],pas:[{op:'heal',base:.03,to:'allyLow'}],
+      lead:[L('hp',12),L('regen',4,{role:'tank'})],look:['#f3cba6','#3fb6d8','long','#2b4d7a','silver','none']},
+    {n:'Gaia',epi:'Waldseherin',el:'hain',w:'buch',f:'Schutz-Heilung',t:'heal',pat:'Schutzsegen',an:'Blätterschild',
+      bonus:[],extra:[{op:'fx',stat:'def',v:12,n:2,to:'team',stack:{mode:'refresh',max:1}}],pas:[{op:'fx',stat:'taken',v:-5,n:1,to:'team',stack:{mode:'replace'}}],
+      lead:[L('def',10),L('taken',-6,{role:'sup'})],look:['#d39b6e','#6b4424','bun','#8a5a2a','gold','hood']},
+    {n:'Aurelia',epi:'Lichtbeschwörerin',el:'licht',w:'buch',f:'Heilen + Strafen',t:'heal',pat:'Strafendes Licht',an:'Sonnenurteil',
+      bonus:[{if:{allyLow:.4},k:.3}],extra:[],pas:[{op:'heal',base:.02,to:'team'}],
+      lead:[L('regen',3),L('atk',10,{el:'licht'})],look:['#f6d6b8','#f4ecd2','long','#e8c46a','gold','none']},
+    {n:'Morvane',epi:'die Seelenlaterne',el:'aether',w:'buch',f:'Heilen + Aetherbruch',t:'heal',pat:'Aufbruch',an:'Laternensegen',
+      bonus:[],extra:[{op:'status',k:'aeth',n:2,to:'foeAll'}],pas:[{op:'heal',base:.02,to:'team'}],
+      lead:[L('atk',10),L('dmg',8,{role:'atk'})],look:['#a8704a','#7d3cc8','wild','#2a2238','dark','hood']}];
+  const N=DEF.length;
+  /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
+  const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
+    'Sternenband','Blitzstart','Frostblick','Falkenblick','Gezeitenpakt','Flammenkrone','Sonnenfluss','Leerenbund',
+    'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur'];
+
+  /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
+  const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
+  /* Kunstkraft über die Stufe (wie früher die Grundstufe: +18 % je Stern bis 5★) */
+  const artP=er=>1+.18*(Math.max(1,Math.min(5,er|0))-1);
+
+  /* ── Umwandlungs-Tabelle der alten Helden: Rolle aus Waffe/Rolle, dann gleiches Element in der Gruppe, sonst fest verteilt ── */
+  const WG={schild:0,grossschwert:1,axt:1,hammer:1,sense:1,glefe:1,anker:1,schwert:1,speer:1,bogen:2,armbrust:2,buechse:2,chakram:2,angel:2,
+    stab:3,harfe:3,orgel:3,glocke:3,schirm:3,dolche:4,klauen:4,zwillinge:4,katana:4,kette:4,peitsche:4,faecher:4,schluessel:4,buch:5,laterne:5};
+  const grpOld=h=>h.role==='tank'?0:h.role==='sup'?5:h.role==='spd'?4:(WG[h.w]!=null?WG[h.w]:1);
+  const newIdFor=(g,el,oid)=>{for(let k=0;k<4;k++)if(DEF[g*4+k].el===el)return g*4+k;return g*4+((oid|0)%4)};
+  const OLD=new Int16Array(HEROES.length),OLDR=new Uint8Array(HEROES.length);
+  for(const h of HEROES){OLD[h.id]=newIdFor(grpOld(h),h.el,h.id);OLDR[h.id]=h.r}
+  const OLDN=HEROES.length;
+
+  /* ── HEROES ersetzen (gleiches Array, andere Inhalte) ── */
+  const mk=(d,i)=>{const g=GROUPS[i>>2],b=BASE[g.role],lk=d.look;
+    return{id:i,name:d.n,epi:d.epi,el:d.el,r:1,w:d.w,role:g.role,grp:g.k,focus:d.f,rst:1,
+      hp:b[0],atk:b[1],def:b[2],crit:b[3],lead:null,leadN:LN[i],art:{t:d.t,n:d.an,p:1},
+      look:{skin:lk[0],hair:lk[1],hs:lk[2],acc:lk[3],cape:true,eye:ELEM[d.el].c,metal:lk[4],gear:lk[5],wings:false}}};
+  HEROES.length=0;DEF.forEach((d,i)=>HEROES.push(mk(d,i)));
+  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas}));
+  if(typeof ABIL!=='undefined'&&ABIL.setSpecs)ABIL.setSpecs(SPECS);
+
+  /* ── Abfragen ── */
+  const pool=()=>HEROES;
+  const byGroup=g=>HEROES.slice(g*4,g*4+4);
+  const groupOf=h=>GROUPS[h.id>>2];
+  const ofEl=el=>HEROES.filter(h=>h.el===el);
+  const heroForEl=(el,k)=>{const l=ofEl(el);return l.length?l[(k|0)%l.length]:HEROES[(ELS.indexOf(el)*5+(k|0))%N]};
+
+  /* ── Spielstand umwandeln (einmal, Marke s.rst). Gibt eine Zusammenfassung zurück; null = nichts zu tun. ── */
+  const VER=1;
+  function migrate(s){if(!s||!s.owned||s.rst>=VER)return null;
+    const best={},sum={moved:0,merged:0,dust:0,ess:0},stage=(id,o)=>Math.min(14,(OLDR[id]||1)+((o&&o.ev)|0));
+    const score=(id,o)=>stage(id,o)*1e6+(((o.asc|0))*1e5)+((o.lv|0)*100)+(o.kl|0);
+    for(const k in s.owned){const id=+k,o=s.owned[k];if(!o||!(id>=0&&id<OLDN))continue;const nid=OLD[id];sum.moved++;
+      const cur=best[nid];if(!cur||score(id,o)>score(cur.id,cur.o)){if(cur)comp(cur);best[nid]={id,o}}else comp({id,o})}
+    function comp(x){const st=stage(x.id,x.o);sum.merged++;sum.dust+=10*st;const e=ELS[(x.id|0)%ELS.length];s.ess=s.ess||{};
+      const n=Math.ceil(st/2);s.ess[e]=(s.ess[e]||0)+n;sum.ess+=n;if(x.o.eq)x.o.eq=null}
+    const owned={};for(const nid in best){const {id,o}=best[nid];const st=stage(id,o);o.ev=st-1;if(!o.ev)delete o.ev;owned[nid]=o}
+    s.owned=owned;s.dust=(s.dust|0)+sum.dust;
+    const dex={};for(const k in s.dex||{}){const id=+k;if(id>=0&&id<OLDN)dex[OLD[id]]=1}for(const k in owned)dex[k]=1;s.dex=dex;
+    const hs={};for(const k in s.hs||{}){const id=+k;if(id>=0&&id<OLDN){const n=OLD[id];hs[n]=Math.max(hs[n]||0,s.hs[k]|0)}}s.hs=hs;
+    const team=[];for(const id of s.team||[]){const n=OLD[id];if(id>=0&&id<OLDN&&owned[n]&&!team.includes(n))team.push(n)}
+    if(!team.length){const k=Object.keys(owned)[0];if(k!=null)team.push(+k)}s.team=team.slice(0,5);
+    if(s.arena)s.arena.opp=null;s.rst=VER;return sum}
+
+  return{GROUPS,ROLE_OF,BASE,DEF,N,SC,grow,artP,pool,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
+if(typeof module!=='undefined')module.exports={RST};

@@ -19,7 +19,7 @@ const RAR=[null,
   {c:'#b08a66',rate:38,max:20},{c:'#bcc6d4',rate:30,max:35},{c:'#e8c46a',rate:22,max:50},{c:'#c58cff',rate:8,max:70},{c:'#ff8fd0',rate:2,max:100}];
 const stars=r=>r>7?r+'★':'★'.repeat(r);
 
-const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3]};
+const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8]};
 const WEAP=[
   {k:'schwert',n:'Schwert',role:'bal',art:'aoe',an:'schnitt'},
   {k:'grossschwert',n:'Großschwert',role:'atk',art:'single',an:'bruch'},
@@ -68,7 +68,7 @@ function leadDesc(h){if(!h.lead&&!(typeof ABIL!=='undefined'&&ABIL.isShow(h)))re
   if(typeof ABIL!=='undefined')return ABIL.leadText(h);   /* Team-Basis + gezielte Förderung, aus den Bausteinen (abilities.js) */
   const l=h.lead,who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
   return{atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t]}
-const ROLEN={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinkling',tank:'Beschützer'};
+const ROLEN={tank:'Krieger (Tank)',atk:'Krieger (DPS)',bal:'Astral-Schütze',mag:'Magier',spd:'Assassine',sup:'Heiler'};   /* ab 0.22: die 6 Rollen des Rosters (roster.js) */
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
   const DIST=[0,14,14,13,11,8];
@@ -159,7 +159,7 @@ RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
 const MAXR=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
 const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht'};
-const maxTop=r=>r>=5?14:Math.min(14,r+2);const maxEv=h=>maxTop(h.r)-h.r;
+const maxTop=r=>14;   /* ab 0.22: jeder Roster-Held kann bis Stufe 14 wachsen */const maxEv=h=>maxTop(h.r)-h.r;
 const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0});
 const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz',frost:'Frostessenz',erde:'Erdessenz',zeit:'Zeitessenz',aether:'Aetheressenz',seuche:'Seuchenessenz'};
 

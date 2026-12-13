@@ -1,0 +1,100 @@
+/* Tests für die 24 Helden-Sprites (ab Patch 0.22): Werkzeug tools/helden.py, Bilder www/img/hero/hero_01–24.webp,
+   Maße heldsprites.js (HSD), Zeichnen in draw.js (HSPR, drawHero), Speicher in guard.js.
+   Aufruf: node tests/helden-sprites.js <www> [Port]   (braucht python3 mit Pillow, numpy, scipy) */
+const fs=require('fs'),vm=require('vm'),path=require('path'),cp=require('child_process'),os=require('os');
+const dir=path.resolve(process.argv[2]||'www'),PORT=+process.argv[3]||0,ROOT=path.resolve(__dirname,'..');
+const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
+const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
+const py=code=>cp.execFileSync('python3',['-c',code],{encoding:'utf8',maxBuffer:1<<24});
+const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','heldsprites.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+vm.runInContext('this.X={HEROES,RST,HSD}',ctx);const {HEROES:H,RST,HSD}=ctx.X;
+
+console.log('1) Zuordnung');
+ok(HSD.n===24&&HSD.list.length===24,'24 Einträge');
+HSD.list.forEach((m,i)=>{ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'.webp','Dateiname '+m.f);
+  ok(m.row===(i>>2)+1&&m.col===(i&3)+1,'hero_'+(i+1)+': Zeile '+m.row+' Spalte '+m.col);
+  ok(RST.groupOf(H[i])===RST.GROUPS[m.row-1],'hero_'+(i+1)+' ('+H[i].name+') gehört zur Rolle der Zeile '+m.row);
+  ok(m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30,'hero_'+(i+1)+': Hals und Körpermitte plausibel')});
+
+console.log('2) Bilder');
+const files=HSD.list.map(m=>path.join(dir,m.f));
+ok(files.every(f=>fs.existsSync(f)),'alle 24 Dateien vorhanden');
+const total=files.reduce((s,f)=>s+fs.statSync(f).size,0);ok(total<1.5e6,'zusammen unter 1,5 MB ('+Math.round(total/1024)+' KB)');
+const R=JSON.parse(py(`
+import json,sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+out=[]
+for f in ${JSON.stringify(files)}:
+    im=Image.open(f);a=np.asarray(im.convert('RGBA')).astype(int);al=a[...,3];rgb=a[...,:3]
+    L=(rgb[...,0]*299+rgb[...,1]*587+rgb[...,2]*114)//1000;sat=rgb.max(2)-rgb.min(2)
+    op=al>0;ys,xs=np.nonzero(op)
+    ext=~op;edge=op&nd.binary_dilation(ext,iterations=1)
+    bright=edge&(L>215)&(sat<25)
+    foot=int(ys.max());band=ys>=foot-max(4,(foot-int(ys.min()))//10)
+    lab,k=nd.label(op,np.ones((3,3)));sz=nd.sum(op,lab,range(1,k+1)) if k else [0]
+    cand=op&(sat<22)&(L>105)&(L<185);gl,gn=nd.label(cand);grey=0
+    for i in range(1,gn+1):
+        m=gl==i
+        if m.sum()>=180 and 110<L[m].mean()<150 and L[m].std()<17: grey+=1
+    out.append(dict(fmt=im.format,mode=im.mode,w=im.size[0],h=im.size[1],n=int(op.sum()),border=int(op[:2].sum()+op[-2:].sum()+op[:,:2].sum()+op[:,-2:].sum()),
+      semi=int(((al>0)&(al<255)).sum()),edgeL=float(L[edge].mean()),bright=float(bright.sum()/max(1,edge.sum())),foot=foot,fx=float(xs[band].mean()),
+      top=int(ys.min()),islands=int(k),small=int((np.array(sz)<60).sum()),grey=grey))
+print(json.dumps(out))`));
+R.forEach((r,i)=>{const t='hero_'+(i+1)+': ';
+  ok(r.fmt==='WEBP'&&r.w===HSD.w&&r.h===HSD.h,t+'WebP im einheitlichen Format '+r.w+'×'+r.h);
+  ok(r.n>9000,t+'Figur nicht leer ('+r.n+' Pixel)');
+  ok(r.border===0,t+'Rand durchsichtig (nichts abgeschnitten)');
+  ok(r.semi>0,t+'weiche Kante');
+  ok(r.edgeL<120,t+'Kante dunkel (Kontur, kein heller Saum), Helligkeit '+r.edgeL.toFixed(0));
+  ok(r.bright<.05,t+'kaum weiße Randpixel, helle Klingenkanten erlaubt ('+(r.bright*100).toFixed(1)+' %)');
+  ok(Math.abs(r.foot-HSD.ay)<=1,t+'Fußlinie auf ay ('+r.foot+')');
+  ok(Math.abs(r.fx-HSD.ax)<=3,t+'Fußmitte auf ax ('+r.fx.toFixed(1)+')');
+  ok(r.small===0,t+'keine Krümel');
+  ok(r.grey===0,t+'kein eingeschlossener Hintergrund')});
+{const tops=R.map(r=>HSD.ay-r.top);ok(Math.max(...tops)-Math.min(...tops)<70,'Figurenhöhen ähnlich (gleicher Maßstab)')}
+
+console.log('3) Werkzeug');
+{const src=path.join(ROOT,'raw_assets','heroes_sheet_24.png');ok(fs.existsSync(src),'Bogen raw_assets/heroes_sheet_24.png vorhanden');
+  if(fs.existsSync(src)){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'hs-'));cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),src,tmp],{encoding:'utf8'});
+    ok(fs.readFileSync(path.join(tmp,'heldsprites.js'),'utf8')===rd('heldsprites.js'),'Werkzeug erzeugt dieselben Maße');
+    ok(HSD.list.every(m=>Buffer.compare(fs.readFileSync(path.join(tmp,m.f)),fs.readFileSync(path.join(dir,m.f)))===0),'Werkzeug erzeugt dieselben Bilder (deterministisch)');
+    fs.rmSync(tmp,{recursive:true,force:true})}}
+
+console.log('4) Quelltext');
+const D=rd('draw.js'),G=rd('guard.js'),I=rd('index.html');
+const ord=['roster.js','heldsprites.js','draw.js'].map(f=>I.indexOf('src="'+f+'"'));ok(ord.every((v,i)=>v>0&&(i===0||v>ord[i-1])),'Ladereihenfolge roster → heldsprites → draw');
+ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,24\]/.test(G),'Sprites in guard.js angemeldet (24 bleiben immer)');
+{const a=D.indexOf('const SP=heroSprite(h);'),b=D.indexOf('else if(isArt)',a);const blk=D.slice(a,b);
+  ok(a>0&&b>a&&!/new |createElement|=>|\.push\(|Math\.random/.test(blk),'Sprite-Zweig in drawHero ohne neue Objekte')}
+ok(/if\(!heroSprite\(h\)\)heroBack\(/.test(D),'alte Rückenteile nicht unter dem Sprite');
+ok(/ARMFX\.draw\(c,h,SP,dx,dy,dw,dh,t,HSD\.list\[h\.id\]\.neck\)/.test(D),'Rüstungs-Schimmer ab Stufe 10 auf dem Sprite');
+ok(/heroSpritesReady\(\)\{if\(typeof PCACHE!=='undefined'\)PCACHE\.clear\(\);if\(typeof HLAY!=='undefined'\)HLAY\.clear\(\)/.test(D),'nach dem Laden: Porträts und Layout neu');
+
+if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
+
+(async()=>{const {chromium}=require('playwright');const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:412,height:860}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(2000);
+  const r=await pg.evaluate(async()=>{const W=ms=>new Promise(z=>setTimeout(z,ms));for(let i=0;i<40&&HSPR.ok<24;i++)await W(100);
+    const out={ok:HSPR.ok,size:HSPR.IMG.size,feet:[],tops:[],dark:[],box:[]};
+    const cv=document.createElement('canvas');cv.width=300;cv.height=260;const c=cv.getContext('2d');
+    const scan=()=>{const d=c.getImageData(0,0,300,260).data;let lo=-1,hi=999,sum=0,cnt=0;for(let y=0;y<260;y++)for(let x=0;x<300;x++){const a=d[(y*300+x)*4+3];if(a>40){if(y>lo)lo=y;if(y<hi)hi=y;sum+=d[(y*300+x)*4]+d[(y*300+x)*4+1]+d[(y*300+x)*4+2];cnt++}}return{lo,hi,mean:cnt?sum/cnt/3:0}};
+    for(const h of HEROES){c.clearRect(0,0,300,260);const f=formOf(h,4);f.r=Math.min(f.r,7);drawHero(c,f,150,220,1.6,0);const s=scan();out.feet.push(s.lo);out.tops.push(s.hi);
+      out.box.push(HLAY.box(formOf(h,4)).b)}
+    /* Stufe 9 gegen 14 (gleiches Bild, gleiche Zeit): 14 ist dunkler */
+    for(const id of[0,9,22]){const m=[];for(const ev of[8,13]){c.clearRect(0,0,300,260);drawHero(c,formOf(HEROES[id],ev),150,220,1.6,0.5);m.push(scan().mean)}out.dark.push(m)}
+    /* Kampf und Heldenseite */
+    if(typeof endStory==='function')try{endStory()}catch(e){}save.tut=new Proxy({},{get:()=>1});
+    for(const h of HEROES)save.owned[h.id]={lv:30,xp:0,aw:0,at:h.id,ev:h.id%14};save.team=[0,5,10,15,20];
+    const sd=customStage({L:10,el:'glut',kind:'test',title:'Test',n:1,waves:[[{t:'golem',el:'erde'}]],music:'battle'});startBattle(sd);await W(800);
+    out.battle=heroes.length;openDetail(HEROES[7]);await W(600);out.detail=!document.getElementById('detail').hidden;
+    out.pc=typeof PCACHE!=='undefined'?PCACHE.size:-1;return out});
+  ok(r.ok===24&&r.size===24,'alle 24 Sprites geladen');
+  const f0=r.feet[0];ok(r.feet.every(v=>Math.abs(v-f0)<=2),'gleiche Fußlinie für alle 24 im Zeichner ('+Math.min(...r.feet)+'–'+Math.max(...r.feet)+')');
+  ok(r.box.every(v=>v===r.box[0]),'gleicher Fußpunkt im Layout (HLAY)');
+  ok(r.dark.every(([a,z])=>z<a),'Stufe 14 dunkler als Stufe 9 (schwarze Rüstung)');
+  ok(r.battle===5,'Kampf mit Sprite-Helden');ok(r.detail,'Heldenseite offen');
+  ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3).join(' | '));
+  console.log(`${n} Prüfungen, ${bad} Fehler`);await b.close();process.exit(bad?1:0)})();

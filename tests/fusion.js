@@ -5,9 +5,9 @@ const PORT=+process.argv[2]||8080;let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad+
 async function run(N,G,lv){const b=await chromium.launch();const ctx=await b.newContext({...devices['Pixel 7']});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>{if(!/drawStory/.test(e.stack||''))errs.push(e.message)});
   await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1500);
   const r=await pg.evaluate(([N,G,lv])=>{const st=document.getElementById('story');if(st)st.remove();save.gold=G;let k=0;
-    for(const h of HEROES){if(k>=N)break;if(!save.owned[h.id]&&!h.cat){save.owned[h.id]={lv:5,xp:0,aw:0,ev:0};k++}}
-    const h=HEROES.find(x=>x.r===5&&!save.team.includes(x.id));save.owned[h.id]={lv,xp:0,aw:0,ev:0};store();openDetail(h);
-    const t=performance.now();openFusion(h);return{id:h.id,ms:performance.now()-t,rest:fusXPtoMax(h),per:100*h.r}},[N,G,lv]);
+    for(const h of HEROES){if(k>=N)break;if(!save.owned[h.id]&&!h.cat){save.owned[h.id]={lv:lv===99?40:5,xp:0,aw:0,ev:0};k++}}
+    const h=HEROES.find(x=>!save.team.includes(x.id)&&!x.cat);save.owned[h.id]={lv,xp:0,aw:0,ev:5-h.r};store();openDetail(h);
+    const t=performance.now();openFusion(h);return{id:h.id,ms:performance.now()-t,rest:fusXPtoMax(h),per:100*effR(h)}},[N,G,lv]);
   const st=()=>pg.evaluate(()=>({sel:[...document.querySelectorAll('#sheet .tile.sel')].map(t=>+t.dataset.h),go:document.querySelector('#sheet [data-a="go"]').disabled,hint:$('fusHint').textContent}));
   await pg.waitForTimeout(600);await pg.locator('#sheet [data-a="low"]').tap();await pg.waitForTimeout(200);const s1=await st();
   const chk=await pg.evaluate(([ids,hid])=>{const h=HEROES[hid];let xp=0;for(const id of ids)xp+=fodXP(HEROES[id],h);const last=ids.length?fodXP(HEROES[ids[ids.length-1]],h):0;return{low:ids.every(id=>effR(HEROES[id])<=2),xp,last}},[s1.sel,r.id]);

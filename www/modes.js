@@ -12,13 +12,12 @@ const MODES=(()=>{
       crit:W.role==='spd'?.28:.13,lead:{t:'atk',v:60,el:null,n:'Ruf der Legende'},art:{t:W.art,n:epi.replace(/krone|herz|sichel/,'')+W.an,p:1.9},
       look:{skin:pk(SKIN),hair:pk(HAIRC),hs:pk(HS),acc:'#e8c46a',cape:true,eye:pk(EYE),metal:'gold',gear:'crown',wings:true},nw:'5.1'};
     HEROES.push(h);NEWEV.push(h)}
-  const EVALL=HEROES.filter(h=>h.ex);                 /* alle 11 Event-Helden, je Element einer */
-  const NSTD=HEROES.filter(h=>!h.cat).length;          /* Zahl der Standard-Helden inkl. neuer Event-Helden (Lexikon) */
+  const EVALL=HEROES.filter(h=>h.ex);                 /* alte Event-Helden (nur bis roster.js HEROES ersetzt) */
   const regFor=el=>Math.max(0,REGIONS.findIndex(r=>r[1]===el));
 
   /* ── Wächterprüfungen: eine je Element. Die ersten sechs sind die bisherigen (gleiche Reihenfolge = Spielstände bleiben gültig). ── */
   const TRIAL={tries:3,Lk:1.25,Ladd:15,hpm:1.3,bossWaveMin:60,eliteP:.5,
-    first:{gems:50,ess:20},again:{ess:8,gold:2000,goldL:40},recLv:20};
+    first:{gems:50,ess:20},again:{ess:8,gold:2000,goldL:40},recLv:20,heroTier:5};
   const TRIALS=[{el:'hain',reg:0,t:'golem',u:20},{el:'glut',reg:1,t:'drache',u:45},{el:'flut',reg:2,t:'ritter',u:75},{el:'sturm',reg:3,t:'drache',u:110},
     {el:'licht',reg:4,t:'ritter',u:150},{el:'schatten',reg:5,t:'hydra',u:200},
     {el:'frost',t:'titan',u:240},{el:'erde',t:'golem',u:280},{el:'zeit',t:'daemon',u:320},{el:'aether',t:'kraken',u:360},{el:'seuche',t:'hydra',u:400}]
@@ -32,7 +31,8 @@ const MODES=(()=>{
   const trialReward=(T,first)=>first?{hero:'el5',gems:TRIAL.first.gems,ess:{[T.el]:TRIAL.first.ess}}
     :{ess:{[T.el]:TRIAL.again.ess},gold:Math.round(TRIAL.again.gold+trialL(T)*TRIAL.again.goldL)};
   /* Belohnungs-Helden: 5★ dieses Elements, Standard, keine Event- oder Sonder-Helden */
-  const trialPool=el=>HEROES.filter(h=>h.r===5&&h.el===el&&!h.ex&&!h.cat);
+  /* ab 0.22: Roster-Helden des Elements (Belohnung auf Stufe TRIAL.heroTier), sonst alle */
+  const trialPool=el=>{const l=HEROES.filter(h=>h.el===el&&!h.cat);return l.length?l:HEROES.filter(h=>!h.cat)};
 
   /* ── Event-Inseln: eine je Element mit ihrem Event-Helden. Zwei Inseln sind je Woche offen, der Fortschritt bleibt erhalten.
        Meilensteine: Held auf seiner Grundstufe, dann direkt in höheren Entwicklungsstufen (tier = Ziel-Sterne über gainHero). ── */
@@ -40,7 +40,9 @@ const MODES=(()=>{
     ms:[{at:3,gems:15},{at:5,tier:5},{at:8,tier:7},{at:10,tier:9,need:150}]};
   const ISLN={glut:'Phönix-Atoll',flut:'Korallenkrone',hain:'Smaragdinsel',sturm:'Donnerklippe',licht:'Sonneninsel',schatten:'Mondschatten-Insel',
     frost:'Raureif-Insel',erde:'Basaltinsel',zeit:'Uhrwerk-Insel',aether:'Sterneninsel',seuche:'Pestinsel'};
-  const ISLANDS=ELS.map(el=>Object.freeze({k:el,el,n:ISLN[el],hero:EVALL.find(h=>h.el===el).id}));
+  /* Inselheld: ab 0.22 ein Roster-Held des Elements (Abfrage zur Laufzeit, HEROES wird von roster.js ersetzt) */
+  const islHero=el=>typeof RST!=='undefined'?RST.heroForEl(el,0).id:EVALL.find(h=>h.el===el).id;
+  const ISLANDS=ELS.map(el=>Object.freeze({k:el,el,n:ISLN[el],get hero(){return islHero(el)}}));
   const islOpen=w=>{const n=ISLANDS.length,a=((w%n)+n)%n;return[ISLANDS[a],ISLANDS[(a+ISL.step)%n]]};
   const islL=(stage,cleared)=>Math.max(ISL.Lmin,cleared*ISL.Lk)+stage*ISL.Lstep;   /* stage ab 0 */
   const islBoss=stage=>ISL.bossAt.includes(stage+1);
@@ -95,5 +97,5 @@ const MODES=(()=>{
   /* neue Wochenziele: von bisher erreicht (msDone) bis zur neuen Bestleistung */
   const giantNewMs=(msDone,best)=>{const out=[];for(let i=msDone;i<GIANT.ms.length&&best>=GIANT.ms[i];i++)out.push({i,pts:GIANT.ms[i],gems:GIANT.msGems[i]});return out};
 
-  return{EVD,NEWEV,EVALL,NSTD,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
+  return{EVD,NEWEV,EVALL,get NSTD(){return HEROES.filter(h=>!h.cat).length},islHero,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
     BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();

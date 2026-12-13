@@ -10,13 +10,13 @@ function hueHex(h){const f=n=>{const k=(n+h/30)%12,a=.85*Math.min(.62,1-.62);con
 function pickShow(){
   const b=save.banner;let pool;
   if(b==='rate')return featured().f5.slice(0,3);
-  if(b==='sonder'){const o=[],seen=new Set();for(const h of SND.list().filter(h=>h.r===5).sort((a,c)=>heroPow(c)-heroPow(a))){if(seen.has(h.arch))continue;seen.add(h.arch);o.push(h);if(o.length===3)break}return o}
+  if(b==='sonder'){const W=weekNo();return[0,2,4].map(g=>RST.byGroup((g+W)%RST.GROUPS.length)[W%4])}   /* ab 0.22: Spezial-Banner zeigt drei Rollen im Wochenwechsel */
   if(b==='el')pool=BYR[5].filter(h=>h.el===save.bel);
   else if(b==='weap'){const k=weekWeap();pool=BYR[5].filter(h=>h.w===k)}
   else pool=BYR[5];
   pool=pool.slice().sort((a,c)=>heroPow(c)-heroPow(a));
   if(b==='std'||b==='myth'){const seen=new Set(),o=[];for(const h of pool){if(seen.has(h.el))continue;seen.add(h.el);o.push(h);if(o.length===3)break}return o}
-  if(pool.length<3){const k=b==='weap'?weekWeap():null,more=BYR[4].filter(h=>b==='el'?h.el===save.bel:k?h.w===k:true).sort((a,c)=>heroPow(c)-heroPow(a));pool=pool.concat(more)}
+  if(pool.length<3){const k=b==='weap'?weekWeap():null,more=BYR[4].filter(h=>!pool.includes(h)&&(b==='el'?h.el===save.bel:k?h.w===k:true)).sort((a,c)=>heroPow(c)-heroPow(a));pool=pool.concat(more)}
   return pool.slice(0,3)}
 function portalRefresh(){
   const key=save.banner+'|'+save.bel+'|'+weekNo();

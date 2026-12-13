@@ -73,7 +73,8 @@ const SND=(()=>{
     if(s.spity>=cfg.pityAfter&&t<cfg.pityMin)t=cfg.pityMin;
     if(t>=cfg.pityMin)s.spity=0;
     return t}
-  const heroFor=(tier,rnd)=>{const p=BYS[Math.min(cfg.base,tier)];return p[Math.min(p.length-1,Math.floor((rnd||Math.random)()*p.length))]};
+  const heroFor=(tier,rnd)=>{const p=typeof RST!=='undefined'?RST.pool():BYS[Math.min(cfg.base,tier)];   /* ab 0.22: Spezial-Banner mit den 24 Roster-Helden */
+  return p[Math.min(p.length-1,Math.floor((rnd||Math.random)()*p.length))]};
   /* Ein Beschwörungsvorgang (n = 1 oder 10): prüft den Bestand, zieht Tickets ab, würfelt. Gibt null zurück, wenn die Mittel fehlen.
      Das Aufnehmen der Helden ins Inventar macht das Spiel (gainHero), danach speichern. */
   function pull(s,n,rnd){

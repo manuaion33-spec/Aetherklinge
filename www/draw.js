@@ -10,13 +10,13 @@ const WGEO={schwert:[.42,50],grossschwert:[.5,64],katana:[.55,50],axt:[-.22,52],
 function mixHex(a,b,p){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),m=(s)=>Math.round(((x>>s)&255)*(1-p)+((y>>s)&255)*p);return'#'+((1<<24)|(m(16)<<16)|(m(8)<<8)|m(0)).toString(16).slice(1)}
 /* Evolutionsformen: gleiche Figur, mit jeder Stufe prächtiger */
 function formOf(h,ev){ev=ev||0;if(!ev)return h;const er=Math.min(MAXR,h.r+ev),L={...h.look},top=['halo','crown','winghelm','horns','tiara'];
-  L.cape=true;if(er>=4&&!top.includes(L.gear)&&h.id%4===0)L.gear='winghelm';if(er>=5)L.wings=true;
+  L.cape=true;if(er>=4&&!h.rst&&!top.includes(L.gear)&&h.id%4===0)L.gear='winghelm';if(er>=5)L.wings=true;
   if(er>=6){L.metal='aether';L.hair=mixHex(L.hair,'#fff6dc',.28)}
   if(er>=7){L.metal='astral';L.eye=ELEM[h.el].c}
   if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][er-8];if(L.gear==='horns')L.gear=''}
   if(er>=13)L.hair=mixHex(L.hair,'#ffffff',er>=14?.55:.3);
   const pth=er>=10&&typeof save!=='undefined'&&save&&save.owned&&save.owned[h.id]?save.owned[h.id].path:undefined;
-  return{...h,r:er,ev,look:L,path:pth}}
+  return{...h,r:er,ev,look:L,path:pth,art:h.rst&&typeof RST!=='undefined'?{...h.art,p:RST.artP(er)}:h.art}}   /* Roster: Kunstkraft wächst mit der Stufe */
 function lg(c,x0,y0,x1,y1,st){const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach((s,i)=>g.addColorStop(i/(st.length-1),s));return g}
 function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);
   return`rgb(${Math.round(r+(f-r)*p)},${Math.round(g+(f-g)*p)},${Math.round(b+(f-b)*p)})`}
@@ -799,15 +799,28 @@ function soulWeapon(c,h,E,t){if(c.globalAlpha<.35||!h.w)return;const L=h.look||{
   c.save();c.translate(sd*56,-30+Math.sin(t*1.6+hid)*2.4);c.rotate(sd*(back?.08:-.2)+Math.sin(t*1.2+hid)*.035);c.scale(wk,wk);
   c.shadowColor=WREF>=2?'#fff1a8':E.c;c.shadowBlur=WREF>=2?14:8;
   weapon(c,h,E2,M,t,[[0,0],[0,0]]);c.restore()}
+/* ── Roster-Sprites (ab 0.22): 24 Bilder aus tools/helden.py, Maße und Fußpunkt in HSD (heldsprites.js).
+   Alle Bilder haben dasselbe Format und denselben Fußpunkt, gleicher Maßstab für alle: kein Held springt beim Wechsel.
+   Geladen einmal beim Start (rund 0,8 MB), danach nur drawImage. Fehlt ein Bild, zeichnet drawHero die alte Figur. ── */
+const HSPR={IMG:new Map(),ok:0,K:.6};   // K = Spieleinheiten je Bildpixel (Körper etwa 100 Einheiten wie die gezeichneten Helden)
+function heroSpritesLoad(){if(HSPR.IMG.size||typeof HSD==='undefined')return;
+  for(let i=0;i<HSD.n;i++){const im=new Image();im.decoding='async';im.onload=()=>{HSPR.ok++;if(HSPR.ok===HSD.n)heroSpritesReady()};im.src=HSD.list[i].f;HSPR.IMG.set(i,im)}}
+function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
+  if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
+const heroSprite=h=>{if(!h||!h.rst||typeof HSD==='undefined')return null;const im=HSPR.IMG.get(h.id);return im&&im.complete&&im.naturalWidth?im:null};
+heroSpritesLoad();
 function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[artEl(h.el)],pl=polLv(),lowQ=typeof GQ!=='undefined'&&GQ>=2;
   c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
   if(pl>0&&t>0)softShadow(c,(isArt?34:30)*D.bw,7,.8);else{c.fillStyle='rgba(0,0,0,.35)';ell(c,0,1,22*D.bw,5.5)}
   const PR=h.r>=10&&typeof TFX!=='undefined';   // Prestige-Stufen 10–14: zusätzliche Schichten, Figur selbst bleibt unverändert
   if(PR)TFX.under(c,h,t);
   const br=Math.sin(t*2.2+(h.i||0));c.translate(0,br*1.2);if(t>0)c.scale(1-br*.006,1+br*.012);
-  heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
+  if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
-  if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
+  const SP=heroSprite(h);
+  if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K;c.drawImage(SP,dx,dy,dw,dh);
+    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,SP,dx,dy,dw,dh,t,HSD.list[h.id].neck)}
+  else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}
     if(t>0){const tr=c.getTransform(),sc=Math.hypot(tr.a,tr.b),q=Math.pow(2,Math.round(Math.log2(Math.max(.2,sc))*4)/4),key=h.id+'|'+(h.ev||0)+'|'+h.r+'|'+q+'|'+(blink?1:0)+'|'+h.look.metal+'|'+h.look.gear+'|p'+pl;
       let sp=SPR.get(key);if(!sp){if(SPR.size>160)SPR.clear();const cv=document.createElement('canvas');cv.width=Math.ceil(200*q);cv.height=Math.ceil(190*q);const g=cv.getContext('2d');

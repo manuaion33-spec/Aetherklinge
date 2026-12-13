@@ -26,7 +26,7 @@ function wbHTML(){const left=MODES.WB.tries-dayCount('wb');
     return`<div class="wbrow${open?'':' lock'}"><span><b>${d.n}</b><small><i class="edot" style="--ec:${ELEM[w.el].c}"></i>${esc(w.n)} · Lv ${S.lv}${open?` · Belohnung ×${String(d.rw).replace('.',',')}`:` · 🔒 ab Stufe ${d.need}`}</small><div class="wbbar"><i style="width:${pct}%"></i></div></span>
       <button class="btn sm${d.k==='normal'?'':' alt'}" data-g="wb" data-wd="${d.k}" type="button" ${!open||left<=0?'disabled':''}>Angreifen</button></div>`}).join('')+
     `<p class="small mut" style="margin:6px 0 0">Heute noch ${Math.max(0,left)}/${MODES.WB.tries} Versuche, für alle Schwierigkeitsgrade zusammen</p>`}
-function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=EVH[w%EVH.length];
+function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=HEROES[(w*5+3)%HEROES.length];   /* ab 0.22: Wochenheld aus dem Roster */
   const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
   ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
@@ -115,10 +115,11 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
 function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);
-  const pool=HEROES.filter(h=>!h.ex&&!h.cat&&h.r>=rMin&&h.r<=rMax),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]);
+  /* ab 0.22: Gegner aus dem Roster, Stufe rMin–rMax als Entwicklung (alle Roster-Helden haben Grundstufe 1) */
+  const pool=HEROES.filter(h=>!h.ex&&!h.cat),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]),tier=team.map(()=>rMin+Math.floor(R()*(rMax-rMin+1)));
   const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
   const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
-  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map(h=>({id:h.id,ev:Math.min(ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
+  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map((h,i)=>({id:h.id,ev:Math.min(tier[i]-h.r+ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
 function openArena(){if(!save.arena.opp)save.arena.opp=oppTeam();const o=save.arena.opp,ar=rankOf(save.arena.pts);store();
   modal(`<h2>Arena</h2><p class="sub">Rang <b style="color:${ar[2]}">${ar[1]}</b> · ${save.arena.pts} Punkte · Sieg +25, Niederlage −10</p>
     <p class="sub">Gegner: <b style="color:#fff">${esc(o.n)}</b> · ${o.pts} Punkte</p>
@@ -130,7 +131,7 @@ function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROE
   sd.lose=()=>{save.arena.pts=Math.max(0,save.arena.pts-10);save.arena.opp=null;store()};sd.noRetry=true;startBattle(sd)}
 function runEvent(){const ev=evInfo(),i=Math.min(9,ev.c),h=ev.h,L=Math.max(12,save.cleared*.75)+i*6,last=i===9;
   const sd=customStage({L,el:h.el,kind:'event',title:`Event-Insel · ${i+1}/10`,boss:last||i===4,nm:last?h.name+'s Prüfung':undefined,bossT:last?'drache':undefined,music:last?'boss':'dungeon'});
-  sd.win=R=>{if(save.evc.c<10){save.evc.c=Math.max(save.evc.c,i+1);R.gems+=2}if(last){R.hero=h;R.lines.push(`${h.name} schließt sich dir an!`)}if(save.evc.c<10)R.next=runEvent};
+  sd.win=R=>{if(save.evc.c<10){save.evc.c=Math.max(save.evc.c,i+1);R.gems+=2}if(last){R.hero=h;R.heroTier=5;R.lines.push(`${h.name} schließt sich dir an!`)}if(save.evc.c<10)R.next=runEvent};
   sd.again=runEvent;startBattle(sd)}
 
 /* Helden-Geschichten (5★) */
@@ -183,7 +184,7 @@ function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*
    „Alle 1–2★“ wählt nur so viele schwache Helden, wie Gold reicht und bis zum Max. Level gebraucht werden; nochmal tippen hebt die Auswahl auf. */
 const FUS={low:2,goldPer:100};
 function fusXPtoMax(h){const o=save.owned[h.id],max=maxLv(h);let n=-o.xp;for(let lv=o.lv;lv<max;lv++)n+=need(h,lv);return Math.max(0,n)}
-function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*h.r,
+function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*effR(h),
     c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
   const sum=()=>{let xp=0;for(const id of sel)xp+=fodXP(HEROES[id],h);return{xp,cost:sel.size*per}};
   const mark=root=>root.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(+t.dataset.h)));
@@ -239,7 +240,7 @@ function openBuilding(k){const B=BUILD.find(b=>b.k===k),lv=save.vil[k],cost=bCos
 /* Login-Bonus */
 function showLogin(auto){const L=save.login;
   if(auto){if(L.last===today())return false;L.day=L.day%7+1;L.last=today();const r=LOGIN[L.day-1],Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
-    if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.hero4)Rw.hero=pickA(BYR[4]);grant(Rw);store();updGems();L.lastRw=rewardHTML(Rw)}
+    if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.hero4){Rw.hero=pickA(BYR[4]);Rw.heroTier=4}grant(Rw);store();updGems();L.lastRw=rewardHTML(Rw)}
   modal(`<h2>Täglicher Login-Bonus</h2><p class="sub">Tag ${L.day} von 7. Komm jeden Tag wieder: An Tag 7 wartet ein garantierter 4★-Held.</p>
     <div class="login">${LOGIN.map((r,i)=>`<div class="${i<L.day?'got':''} ${i===L.day-1?'now':''}"><b>Tag ${i+1}</b><span>${r.n}</span></div>`).join('')}</div>${auto?L.lastRw:''}
     <div class="acts"><button class="btn" data-a="x" type="button">${auto?'Abholen':'OK'}</button></div>`);return true}
@@ -285,7 +286,7 @@ function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.queryS
   imgs.forEach(im=>io.observe(im))}
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
   modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length}/${MODES.NSTD} entdeckt${dexF==='sonder'?` · Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length}`:''}. Unbekannte Helden erscheinen als Schatten.</p>
-    <div class="chips">${['alle','sonder',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
+    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
     <div class="grid dgrid"></div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
@@ -543,7 +544,7 @@ function renderFormation(){
       <span class="fn"><i class="edot" style="--ec:${ELEM[H.el].c}"></i>${esc(H.name)} <em>${stars(er)}</em></span>
       <span class="fs"><span>Lv <b>${s.lv}</b></span><span>HP <b>${fmt(s.hp)}</b></span></span><span class="fs"><span>ANG <b>${fmt(s.atk)}</b></span><span>VER <b>${fmt(s.def)}</b></span></span></button>`}).join('');
   const L=save.team[0]!=null?HEROES[save.team[0]]:null;
-  $('flead').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${L&&L.lead?esc(L.lead.n):'–'}</span></div><div class="bd">${L?(abRows(ABIL.leadRows(L),'Team und Förderung')||leadDesc(L)):'Kein Anführer gewählt'}</div></div>`;
+  $('flead').innerHTML=`<div class="band"><div class="bh"><span class="bl lead">Anführer</span><span class="bn">${L&&L.lead?esc(L.lead.n):L&&L.leadN?esc(L.leadN):'–'}</span></div><div class="bd">${L?(abRows(ABIL.leadRows(L),'Team und Förderung')||leadDesc(L)):'Kein Anführer gewählt'}</div></div>`;
   $('fLead').classList.toggle('on',fMode==='lead');$('fSwap').classList.toggle('on',fMode==='swap');
   const hint=$('fhint');hint.hidden=!fMode;hint.textContent=fMode==='lead'?'Tippe den Helden an, der Anführer werden soll':fMode==='swap'?(fSel==null?'Tippe den ersten Helden an':'Tippe den Platz an, mit dem getauscht wird'):''}
 $('fLead').addEventListener('click',()=>{fMode=fMode==='lead'?null:'lead';fSel=null;SFX.tap();renderFormation()});
@@ -702,7 +703,7 @@ function runTrial(i){const T=TRIALS[i],L=MODES.trialL(T),boss={t:T.t,el:T.el,bos
   const el=T.el,pool=POOL.slice(0,7),mob=()=>({t:pickA(pool),el,elite:Math.random()<MODES.TRIAL.eliteP?1:0});
   const sd=customStage({L,el,kind:'trial',title:'Wächterprüfung · '+trialN(T),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});
   sd.win=R=>{const tr=save.trial||(save.trial={}),first=!tr[i],W=MODES.trialReward(T,first);if(first)tr[i]=1;
-    if(W.hero){R.hero=pickA(MODES.trialPool(el));R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
+    if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
     R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];bump('trial');if(view==='vAdv')renderAdv()};
   startBattle(sd)}
 

@@ -4,22 +4,25 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
-vm.runInContext('this.__H=HEROES;this.__M=MODES;this.__E=ELS;this.__R=REGIONS;this.__NH=NH',ctx);
+vm.runInContext('this.__H0=HEROES.slice();this.__NEV=MODES.NEWEV.slice();this.__EV=MODES.EVALL.slice()',ctx);
+vm.runInContext(fs.readFileSync(path.join(dir,'roster.js'),'utf8')+'\n',ctx,{filename:'roster.js'});
+vm.runInContext('this.__H=HEROES;this.__M=MODES;this.__E=ELS;this.__R=REGIONS;this.__NH=NH;this.__RST=RST',ctx);
 const H=ctx.__H,M=ctx.__M,ELS=ctx.__E,REG=ctx.__R;let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 
-/* 1) IDs: bestehende Helden unverändert, neue Event-Helden hinten */
-ok(ctx.__NH===866,'866 Standard-Helden aus data.js');
-ok(H.slice(360,366).every(h=>h.ex&&h.r===5),'alte Event-Helden 360–365 unverändert');
-const so=H.filter(h=>h.cat==='sonder');ok(so.length===198&&so[0].id===866&&so[197].id===1063,'Sonder-Helden behalten die IDs 866–1063');
-ok(M.NEWEV.length===5&&M.NEWEV.map(h=>h.id).join()==='1064,1065,1066,1067,1068','neue Event-Helden 1064–1068');
-ok(H.every((h,i)=>h.id===i),'ID = Position für alle Helden');
-const keys=Object.keys(H[360]).sort().join();for(const h of M.NEWEV){ok(Object.keys(h).filter(k=>k!=='nw').sort().join()===keys,'Event-Held '+h.name+' hat dieselben Felder');ok(h.ex===1&&!h.cat&&h.r===5,'Event-Held '+h.name+' ist 5★ Event');ok(h.look&&h.art&&h.lead,'Aussehen/Kunst/Anführer '+h.name)}
-ok(M.EVALL.length===11&&ELS.every(e=>M.EVALL.filter(h=>h.el===e).length===1),'genau ein Event-Held je Element');
-ok(M.NSTD===H.filter(h=>!h.cat).length&&M.NSTD===871,'Standard-Zahl für das Lexikon (871)');
+/* 1) IDs: alte Helden (für die Umwandlung) unverändert erzeugt, danach ersetzt roster.js sie durch genau 24 (ab 0.22) */
+const H0=ctx.__H0;
+ok(ctx.__NH===866,'866 Standard-Helden aus data.js (alte Welt)');
+ok(H0.slice(360,366).every(h=>h.ex&&h.r===5),'alte Event-Helden 360–365 unverändert');
+const so=H0.filter(h=>h.cat==='sonder');ok(so.length===198&&so[0].id===866&&so[197].id===1063,'alte Sonder-Helden 866–1063');
+ok(ctx.__NEV.length===5&&ctx.__NEV.map(h=>h.id).join()==='1064,1065,1066,1067,1068','alte Event-Helden 1064–1068');
+ok(ctx.__EV.length===11&&ELS.every(e=>ctx.__EV.filter(h=>h.el===e).length===1),'genau ein alter Event-Held je Element');
+ok(ctx.__RST.OLDN===1069,'Umwandlungs-Tabelle kennt alle 1069 alten Helden');
+ok(H.length===24&&H.every((h,i)=>h.id===i),'Roster: 24 Helden, ID = Position');
+ok(M.NSTD===24,'Lexikon zählt den Roster (24)');
 /* Zweites Laden ergibt dieselben Helden (fester Zufallsstrom) */
-{const c2={console,Math};vm.createContext(c2);for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);
- vm.runInContext('this.__H=HEROES',c2);ok(JSON.stringify(c2.__H.slice(1064))===JSON.stringify(H.slice(1064)),'Event-Helden sind deterministisch')}
+{const c2={console,Math};vm.createContext(c2);for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);
+ vm.runInContext('this.__H=HEROES',c2);ok(JSON.stringify(c2.__H)===JSON.stringify(H),'Roster ist deterministisch')}
 
 /* 2) Wächterprüfungen */
 const T=M.TRIALS;ok(T.length===11,'11 Wächterprüfungen');
@@ -28,14 +31,14 @@ const legacy=[['hain',0,'golem',20],['glut',1,'drache',45],['flut',2,'ritter',75
 legacy.forEach(([el,reg,t,u],i)=>ok(T[i].el===el&&T[i].reg===reg&&T[i].t===t&&T[i].u===u,'bisherige Prüfung '+i+' unverändert (Spielstand save.trial['+i+'])'));
 for(let i=1;i<T.length;i++)ok(T[i].u>T[i-1].u,'Freischaltung steigt ('+T[i].el+')');
 for(const t of T){ok(REG[t.reg]&&REG[t.reg][1]===t.el,'Region passt zum Element '+t.el);ok(Object.isFrozen(t),'Prüfung unveränderlich '+t.el);
-  const pool=M.trialPool(t.el);ok(pool.length>0&&pool.every(h=>h.r===5&&h.el===t.el&&!h.ex&&!h.cat),'Belohnungs-Pool '+t.el+' ('+pool.length+')');
+  const pool=M.trialPool(t.el);ok(pool.length>0&&pool.every(h=>h.el===t.el&&!h.cat)&&M.TRIAL.heroTier===5,'Belohnungs-Pool '+t.el+' ('+pool.length+', Stufe 5)');
   const f=M.trialReward(t,true),a=M.trialReward(t,false);ok(f.hero==='el5'&&f.gems===50&&f.ess[t.el]===20,'Erstbelohnung '+t.el);ok(!a.hero&&a.ess[t.el]===8&&a.gold>2000,'Wiederholung '+t.el);
   ok(M.trialL(t)===t.u*1.25+15,'Gegnerstufe wie bisher '+t.el)}
 ok(M.MECH.length===3&&M.MECH.every(m=>m.ic&&m.when&&m.txt),'drei Muster-Bausteine');
 
 /* 3) Event-Inseln */
 const I=M.ISLANDS;ok(I.length===11&&ELS.every(e=>I.filter(x=>x.el===e).length===1),'eine Insel je Element');
-for(const x of I){const h=H[x.hero];ok(h&&h.ex&&h.el===x.el,'Insel '+x.n+' vergibt den Event-Helden ihres Elements');ok(!!x.n,'Insel hat Namen')}
+for(const x of I){const h=H[x.hero];ok(h&&h.rst&&h.el===x.el,'Insel '+x.n+' vergibt einen Roster-Helden ihres Elements');ok(!!x.n,'Insel hat Namen')}
 const seen=new Set();for(let w=0;w<200;w++){const o=M.islOpen(w);ok(o.length===2&&o[0]!==o[1],'zwei verschiedene Inseln in Woche '+w);o.forEach(x=>seen.add(x.k));ok(M.islOpen(w)[0]===o[0],'Wochenauswahl deterministisch')}
 ok(seen.size===11,'jede Insel kommt regelmäßig');
 ok(M.islOpen(-3).length===2,'auch negative Wochenzahl sicher');

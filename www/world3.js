@@ -35,14 +35,14 @@ function heroQ(h){
   if(HQ3.q){const t=(h.name+' '+(h.epi||'')).toLowerCase();if(!t.includes(HQ3.q))return false}
   const er=effR(h);if(HQ3.r==='6'?er<6:HQ3.r!=='0'&&er!==+HQ3.r)return false;
   if(HQ3.w!=='0'&&h.w!==HQ3.w)return false;
-  if(HQ3.c!=='alle'&&!SND.matches(h,HQ3.c))return false;return true}
+  if(HQ3.c!=='alle'&&RST.groupOf(h).k!==HQ3.c)return false;return true}   /* ab 0.22: Filter nach den 6 Rollen */
 function initSearch(){
   const chips=document.getElementById('chips');if(!chips||document.getElementById('hq'))return;
   const d=document.createElement('div');d.className='hsearch';
   d.innerHTML=`<input id="hq" type="search" placeholder="Held suchen …" aria-label="Held suchen" autocomplete="off">
     <select id="hqR" aria-label="Seltenheit"><option value="0">Alle ★</option><option value="1">1 ★</option><option value="2">2 ★</option><option value="3">3 ★</option><option value="4">4 ★</option><option value="5">5 ★</option><option value="6">6 ★ und mehr</option></select>
-    <select id="hqW" aria-label="Waffe"><option value="0">Alle Waffen</option>${Object.keys(WK).map(k=>`<option value="${k}">${WK[k].n}</option>`).join('')}</select>
-    <select id="hqC" aria-label="Kategorie"><option value="alle">Alle Kategorien</option><option value="standard">Standard</option><option value="sonder">Sonder (alle)</option>${SND.ARCHK.map(k=>`<option value="${k}">Sonder: ${SND.ARCH[k].n}</option>`).join('')}</select>
+    <select id="hqW" aria-label="Waffe"><option value="0">Alle Waffen</option>${Object.keys(WK).filter(k=>HEROES.some(h=>h.w===k)).map(k=>`<option value="${k}">${WK[k].n}</option>`).join('')}</select>
+    <select id="hqC" aria-label="Rolle"><option value="alle">Alle Rollen</option>${RST.GROUPS.map(g=>`<option value="${g.k}">${g.n}</option>`).join('')}</select>
     <button id="hqWheel" type="button" class="fbtn sm">Elementrad</button>`;
   chips.parentNode.insertBefore(d,chips);
   let tm=0;document.getElementById('hq').addEventListener('input',e=>{HQ3.q=e.target.value.trim().toLowerCase();clearTimeout(tm);tm=setTimeout(()=>renderTeam(),140)});

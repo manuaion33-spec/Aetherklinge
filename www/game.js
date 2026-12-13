@@ -5,12 +5,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* Spielstand */
 const SKEY='aetherklingen-v2';
-function starters(){const want={glut:'aoe',flut:'heal',hain:'guard',sturm:'multi',licht:'single'};
-  return Object.entries(want).map(([el,t])=>(HEROES.find(h=>h.el===el&&h.r===3&&h.art.t===t)||HEROES.find(h=>h.el===el&&h.r===3)).id)}
+/* ab 0.22: je ein Held aus fünf Rollen (Tank, Krieger, Schütze, Magier, Heiler), Start auf Stufe RST_START */
+const RST_START=3;
+function starters(){return[0,4,8,12,20].filter(id=>HEROES[id])}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut',bag:{},tals:[],tu:0,stk:0,spity:0,sgift:0});
-function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i});return{...DEF(),owned,team:st.slice()}}
+function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i,ev:RST_START-1});return{...DEF(),owned,team:st.slice(),rst:RST.VER}}
 const BKEY=SKEY+'-bak';
 const validSave=s=>s&&typeof s==='object'&&s.owned&&typeof s.owned==='object'&&Object.keys(s.owned).length&&Array.isArray(s.team);
 let save,saveNote='';
@@ -25,6 +26,8 @@ if(!save)save=fresh();
 /* reparieren: ungültige Werte und Team-Einträge */
 function repairSave(){
 if(!save||typeof save!=='object'||Array.isArray(save))save=fresh();
+/* ab 0.22: alte Helden (bis 1069) einmal in die 24 Roster-Helden umwandeln, bevor unbekannte ids aussortiert werden */
+{const m=RST.migrate(save);if(m&&m.moved)saveNote=`Neuer Helden-Roster: ${m.moved} Helden wurden in die 24 neuen Helden umgewandelt (beste Stufe bleibt). Doppelte gaben ${m.dust} Sternenstaub und ${m.ess} Essenz.`}
 {const d=DEF();for(const k in d){const dv=d[k],v=save[k];if(v==null)continue;if(typeof dv!==typeof v||Array.isArray(dv)!==Array.isArray(v))save[k]=d[k]}}
 if(!save.owned||typeof save.owned!=='object'||Array.isArray(save.owned))save.owned={};
 for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!=='object'||Array.isArray(o)){delete save.owned[id];continue}
@@ -65,7 +68,7 @@ function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e
 function eqBonus(id){const o=save.owned[id];if(!o||!o.eq)return GEAR.bonus([],null);
   const b=GEAR.bonus(o.eq.map(getItem),HEROES[id]?HEROES[id].el:null);
   if(typeof setBonus==='function'){const sb=setBonus(id);for(const k of['atk','hp','def','crit','gauge'])b[k]+=sb[k]}return b}
-function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.lv-1))*(1+.4*ev)*ASC.statMul(ASC.rankOf(o,Math.min(MAXR,h.r+ev))),a=1+.1*o.aw,e=eqBonus(h.id),so=soulOn(h)?soulOf(h).t:'',im=o.imp||{},sn=o.sn||{};
+function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.lv-1))*RST.grow(ev)*ASC.statMul(ASC.rankOf(o,Math.min(MAXR,h.r+ev))),a=1+.1*o.aw,e=eqBonus(h.id),so=soulOn(h)?soulOf(h).t:'',im=o.imp||{},sn=o.sn||{};
   const PB=(o.path&&typeof PATHS!=='undefined'&&PATHS[o.path]&&h.r+ev>=10)?PATHS[o.path].b:{};
   const hp=Math.round(h.hp*k*a*(1+e.hp/100)*(1+(im.hp||0)/100+.04*(sn.hp||0))*(1+(PB.hp||0))),atk=Math.round(h.atk*k*a*(1+e.atk/100)*(1+(im.atk||0)/100+.04*(sn.atk||0))*(1+(PB.atk||0))),def=Math.round(h.def*k*a*(1+e.def/100)*(so==='def'?1.25:1)*(1+(im.def||0)/100+.04*(sn.def||0))*(1+(PB.def||0)));
   return{lv:o.lv,aw:o.aw,xp:o.xp||0,hp,atk,def,crit:h.crit+e.crit/100+(so==='crit'?.1:0)+.02*(sn.crit||0)+(PB.crit||0),gm:1+e.gauge/100+.05*(sn.gauge||0)+(PB.gm||0),
@@ -242,7 +245,7 @@ function renderDetail(){
   if(!detPick)act+=detExtra(h);
   $('dAct').innerHTML=act;
   const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
-  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):'–',d:abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)},
+  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):h.leadN?esc(h.leadN):'–',d:abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)},
     art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),x:`<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`,
       d:`${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`},
     ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,d:ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'},
@@ -281,11 +284,11 @@ $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
   store();SFX.tap();renderDetail()});
 
 /* Beschwörung */
-const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>h.r===r&&!h.ex&&!h.cat));   /* Standard-Pools ohne Event- und Sonder-Helden */
+const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* ab 0.22: jeder Roster-Held auf jeder Stufe ziehbar (Stufe = Entwicklung über gainHero) */
 const featured=()=>{const R=rng(weekNo()*31+7),p=a=>{const c=a.slice(),o=[];for(let i=0;i<3;i++)o.push(c.splice(Math.floor(R()*c.length),1)[0]);return o};return{f5:p(BYR[5]),f4:p(BYR[4])}};
 const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108},
-  sonder:{n:'Sonder',t:'Sonderportal',c1:SND.cfg.c1,c10:SND.cfg.c10,cur:'stk'}};   /* cur:'stk' = bezahlt mit Sonder-Tickets statt Juwelen */
-const WSTD=WEAP.filter(w=>!w.sonder);   /* das Waffenportal wechselt nur durch Standard-Waffen, Sonder-Waffen haben ein eigenes Portal */
+  sonder:{n:'Spezial',t:'Spezial-Banner',c1:SND.cfg.c1,c10:SND.cfg.c10,cur:'stk'}};   /* cur:'stk' = bezahlt mit Sonder-Tickets statt Juwelen */
+const WSTD=WEAP.filter(w=>!w.sonder&&HEROES.some(h=>h.w===w.k));   /* ab 0.22: nur Waffen des Rosters (Schild, Großschwert, Axt, Bogen, Armbrust, Stab, Dolche, Zauberbuch) */
 const weekWeap=()=>WSTD[weekNo()%WSTD.length].k;
 /* Würfeln und Garantie liegen in rates.js (SUMMON, pullTier). Hier nur: welcher Held zur Stufe gehört. */
 function rollHero(tier){const b=save.banner,r=Math.min(SUMMON.base,tier);let pool=BYR[r];
@@ -294,9 +297,9 @@ function rollHero(tier){const b=save.banner,r=Math.min(SUMMON.base,tier);let poo
   if(b==='rate'&&r>=4&&Math.random()<.5){const F=featured();pool=r===5?F.f5:F.f4}
   return pool[Math.floor(Math.random()*pool.length)]}
 function sonderInfo(){const n=SND.stock(save),ex=SND.cfg.exch;
-  return`<p class="mut small c">Sonder-Kategorie: ungewöhnliche Waffen und sechs neue Helden-Archetypen (3★ bis 5★, höhere Stufen als Entwicklung). Bezahlt wird mit <b>Sonder-Tickets</b>, nicht mit Juwelen.</p>
+  return`<p class="mut small c">Spezial-Banner: alle 24 Helden, mindestens 3★, eigene Garantie. Bezahlt wird mit <b>Sonder-Tickets</b>, nicht mit Juwelen.</p>
     <div class="tixbar"><span class="tixn"><i class="tix"></i><b id="tixN">${n}</b> Sonder-Tickets</span><button type="button" class="btn sm alt" data-x="1" ${save.gems<ex?'disabled':''}>1 Ticket · ${ex} <i class="gem"></i></button><button type="button" class="btn sm alt" data-x="5" ${save.gems<ex*5?'disabled':''}>5 Tickets · ${ex*5} <i class="gem"></i></button></div>
-    <div class="archs">${SND.ARCHK.map(k=>{const a=SND.ARCH[k];return`<span title="${a.tag}"><b>${a.n}</b><small>${WK[a.w].n}</small></span>`}).join('')}</div>
+    <div class="archs">${RST.GROUPS.map(g=>`<span title="${g.d}"><b>${g.kurz}</b><small>${g.d}</small></span>`).join('')}</div>
     ${SND.owned(save)?`<p class="mut small c">Gesammelt: ${SND.owned(save)}/${SND.list().length} Sonder-Helden</p>`:''}`}
 let sGiftNote=0;
 function renderSummon(){if(save.banner==='sonder'&&!save.sgift){sGiftNote=SND.gift(save);store()}   /* einmaliges Willkommensgeschenk: Tickets */
@@ -523,7 +526,7 @@ function artFx(h,T){const E=ELEM[h.el],hp=heroPos(h),al=alive(foes),tp=T?foePos(
   else if(W==='klauen'||W==='zwillinge')for(let i=0;i<(W==='klauen'?6:5);i++){const f=al[i%al.length];if(f){const p=foePos(f);fx.push({k:'x',x:p.x+(Math.random()-.5)*20,y:p.y-30*p.s,col,t:-i*.07,d:.3,big})}}
   else if(W==='dolche')for(let i=0;i<4;i++){const f=al[Math.random()*al.length|0];if(f){const p=foePos(f);fx.push({k:'x',x:p.x+(Math.random()-.5)*20,y:p.y-30*p.s,col,t:-i*.08,d:.3,big})}}}
 const SIGN={glut:'Phönixflug',flut:'Leviathanflut',hain:'Weltendorn',sturm:'Donnerdrache',licht:'Himmelsklingen',schatten:'Leerenschlund',frost:'Gletscherbruch',erde:'Titanenfaust',zeit:'Zeitenriss',aether:'Sternensturz',seuche:'Pestwind'};
-const isSig=h=>h.r>=5;
+const isSig=h=>(h.ev!=null||h.isHero?h.r:effR(h))>=5;   /* Signatur ab Stufe 5 (wirksame Stufe) */
 function sigFx(h){const E=ELEM[h.el],col=E.c,fc=foeC(),al=alive(foes),ps=al.map(foePos);flashW=.7;camPunch(fc.x,fc.y-40*fc.s,1.18,.9);vib(60);shake=14;
   const xs=ps.map(q=>q.x),ys=ps.map(q=>q.y);
   ({glut:()=>fx.push({k:'phoenix',col,l:E.l,t:0,d:1.1,y:fc.y-60*fc.s}),

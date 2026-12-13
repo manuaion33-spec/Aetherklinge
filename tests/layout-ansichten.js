@@ -28,6 +28,7 @@ for(const mode of[0,1]){
   /* Prüfmenge: alle Waffen × Stufen 1..14 (nach Entwicklung), Standard und Sonder */
   const ws=[...new Set(H.map(h=>h.w))],set=[];
   for(const w of ws)for(const [rmin,ev] of[[1,0],[3,0],[5,3],[5,6],[5,9],[5,12]]){const h=H.find(q=>q.w===w&&q.r>=rmin&&!q.cat)||H.find(q=>q.w===w);if(h)set.push(formOf(h,ev))}
+  for(const h of H.filter(q=>q.rst))for(const ev of[0,4,8,13])set.push(formOf(h,ev));   /* ab 0.22: jeder der 24 Roster-Helden (Sprites) auf 1/5/9/14 */
   const sondern=H.filter(h=>h.cat==='sonder'),sset=[];
   for(const k of(typeof SND!=='undefined'?SND.ARCHK:[])){const h=sondern.find(q=>q.arch===k&&q.r>=4);if(h)sset.push(formOf(h,3))}
   const all=set.concat(sset);out.n=all.length;
@@ -55,7 +56,7 @@ for(const mode of[0,1]){
     if(p.y0<-TOL)fail('Porträt',f,'oben '+Math.round(p.y0));
     if(p.y1>SZ+TOL+.15*b.b*PLO.s)fail('Porträt',f,'unten '+Math.round(p.y1))}}
   /* 5) Aufstellung: fünf Helden, Plätze 2 und 3 unter dem Schild */
-  {const pick=['glefe','hammer','kette','schwert','harfe'].map(w=>H.find(q=>q.w===w&&q.r>=5&&!q.cat)||H.find(q=>q.w===w));
+  {const pick=['schild','axt','bogen','stab','buch'].map(w=>H.find(q=>q.w===w&&q.r>=5&&!q.cat)||H.find(q=>q.w===w)).filter(Boolean);
    for(const ev of[0,9,12]){S.owned={};pick.forEach((h,k)=>S.owned[h.id]={lv:30,xp:0,aw:0,at:k,ev,kl:1,eq:[]});S.team=pick.map(h=>h.id);S.cleared=60;show('vTeam');
     await new Promise(r=>setTimeout(r,300));
     const FW=Math.round(fcv.getBoundingClientRect().width),FH=Math.round(fcv.getBoundingClientRect().height),Ly=formLay(FW,FH),cr=fcv.getBoundingClientRect(),pads=document.getElementById('fplates').children;

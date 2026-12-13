@@ -162,9 +162,10 @@ const ABIL=(()=>{
       {n:'Blutrausch',d:'kostet eigene HP, gibt dafür einen viel stärkeren Angriffs-Buff',steps:[{op:'cost',v:.1},{op:'tbuff',base:.35,per:.06,n:2},{op:'dmg',k:1.1,to:'foeT'}]}]};
   Object.values(PAT).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
-  function patOf(h){const t=h.art&&h.art.t,l=PAT[t];if(!l||specOf(h)&&specOf(h).art)return null;return l[mixId(h.id)%l.length]}
-  function stepsOf(h){const t=h.art&&h.art.t,sh=specOf(h),pt=sh&&sh.art?null:patOf(h),key=sh&&sh.art?(SHOW[h.id]?'#'+h.id:'@'+h.arch)+t:t+'/'+(pt?pt.n:'');let c=stepCache[key];
-    if(!c){const base=ART_TPL[t]||NONE;c=stepCache[key]=sh&&sh.art?Object.freeze({steps:base,bonus:sh.art.bonus||NONE,extra:sh.art.extra||NONE})
+  function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
+  function stepsOf(h){const t=h.art&&h.art.t,sh=specOf(h),pt=sh&&sh.art&&!sh.pat?null:patOf(h),key=sh&&sh.art?(SHOW[h.id]?'#'+h.id:'@'+h.arch)+t:t+'/'+(pt?pt.n:'');let c=stepCache[key];
+    if(!c){const base=ART_TPL[t]||NONE;c=stepCache[key]=sh&&sh.art&&sh.pat&&pt?Object.freeze({steps:pt.steps,bonus:Object.freeze([...(pt.bonus||NONE),...(sh.art.bonus||NONE)]),extra:sh.art.extra||NONE,pat:pt})
+      :sh&&sh.art?Object.freeze({steps:base,bonus:sh.art.bonus||NONE,extra:sh.art.extra||NONE})
       :Object.freeze({steps:pt?pt.steps:base,bonus:pt&&pt.bonus?pt.bonus:NONE,extra:NONE,pat:pt})}return c}
   /* Zusatzkraft für Schlagbausteine: Summe aller erfüllten Bonus-Bedingungen */
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
@@ -242,8 +243,8 @@ const ABIL=(()=>{
   function leadShort(h){const bl=leadOf(h).filter(b=>b.t==='aura');if(!bl.length)return'';const p=[],t=bl.filter(b=>!b.to);
     if(t.length)p.push('Team '+t.map(b=>`${STATN[b.stat]} ${sign(b.v)} %`).join(', '));for(const b of bl)if(b.to)p.push(`${who(b.to)} ${sign(b.v)} % ${STATN[b.stat]} mehr`);return p.join(' · ')}
   function artRows(h){const sp=specOf(h),sh=sp&&sp.art,out=[];
-    if(!sh){const pt=patOf(h);if(pt&&pt.d){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d,cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
-      for(const b of pt.bonus||NONE)out.push({chip:'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''})}return out}
+    {const pt=patOf(h);if(pt&&(pt.d||sp&&sp.pat)){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d||'Grundmuster der Kunstart',cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
+      for(const b of pt.bonus||NONE)out.push({chip:'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''})}if(!sh)return out}
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
     for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
     for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});return out}
@@ -317,9 +318,11 @@ const ABIL=(()=>{
     for(const el in SHOWCASE){const h=ev[el]||H.find(x=>x.el===el&&x.r===5&&!x.ex);if(h){SHOW[h.id]=SHOWCASE[el];leadCache[h.id]=undefined}}
     for(const k in stepCache)delete stepCache[k]}
   const showIds=()=>Object.keys(SHOW).map(Number);
+  /* Roster (roster.js, ab 0.22): eine Spezifikation je Held-id. Ersetzt alle bisherigen Zuordnungen (SHOWCASE gehörte alten ids). */
+  function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
   return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
-    descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
+    descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

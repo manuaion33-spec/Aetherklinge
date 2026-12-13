@@ -126,7 +126,7 @@ const gsrc=fs.readFileSync(path.join(dir,'game.js'),'utf8');
 
 /* 9) Code-Anbindung: Sonder-Helden sind aus den Standard-Pools und der Arena ausgeschlossen */
 ok(/!h\.ex&&!h\.cat/.test(gsrc),'BYR schließt Sonder-Helden aus den Standard-Portalen aus');
-ok(/WSTD=WEAP\.filter\(w=>!w\.sonder\)/.test(gsrc),'Wochenwaffe wird nur aus Standard-Waffen gewählt');
+ok(/WSTD=WEAP\.filter\(w=>!w\.sonder/.test(gsrc),'Wochenwaffe wird nur aus Standard-Waffen gewählt');
 const msrc=fs.readFileSync(path.join(dir,'meta.js'),'utf8');ok(/h\.cat/.test(msrc),'meta.js kennt die Kategorie (Arena/Lexikon)');
 const dsrc=fs.readFileSync(path.join(dir,'data.js'),'utf8');ok(/if\(h\.cat\|\|/.test(dsrc),'Seelenbund (bondOf) ignoriert Sonder-Helden');
 const idx=fs.readFileSync(path.join(dir,'index.html'),'utf8');
