@@ -225,7 +225,7 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .evo2{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0}.evo2 img{width:42%;max-width:180px;border-radius:14px;background:radial-gradient(circle,#3a3060,#0c0f1e);border:2px solid var(--gold2)}.evo2 span{font:900 24px Nunito;color:var(--gold)}
 .rw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.rw span{display:inline-flex;align-items:center;gap:6px;border-radius:10px;background:#0c0f1e;border:2px solid var(--line);padding:4px 10px;font:900 14px Nunito}
 .rw.cost .no{border-color:#ff5a5a;color:#ff9a9a}
-.bannert{justify-content:center;margin-top:8px}.cc{justify-content:center;flex-wrap:wrap}
+.cc{justify-content:center;flex-wrap:wrap}
 .feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:6px 0 10px}
 .feat>*{border-radius:10px;border:2px solid var(--rc);background:var(--panel);padding:0 0 4px;color:#fff;font:800 11px Nunito;text-align:center;overflow:hidden;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 .feat img{width:100%;aspect-ratio:1;display:block}.feat span{display:block;color:var(--rc);font-size:10px}
@@ -620,15 +620,7 @@ button.pill{cursor:pointer}
 .abc.c-atk{background:#ff8a5c}.abc.c-hp{background:#7fe08a}.abc.c-def{background:#7fb6ff}.abc.c-gauge{background:#c79bff}.abc.c-crit{background:#ffd04a}.abc.c-dmg{background:#ff6b8a}.abc.c-taken{background:#6fe0d0}.abc.c-bonus{background:#ffb347}.abc.c-twist{background:#e0e6ff}
 .bpanel{height:110px}
 
-/* Sonder-Kategorie (Patch 0.5): Ticket-Symbol, Ticketleiste, Archetypen, Abzeichen */
-i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-align:-1px;background:linear-gradient(#ffe27a,#e0a020);box-shadow:inset 0 0 0 1px #6a4a0a,inset 4px 0 0 -2px #6a4a0a66,inset -4px 0 0 -2px #6a4a0a66}
-.tixbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:4px 0}
-.tixn{font:800 13px Nunito;color:#ffe9a8;margin-right:4px}.tixn b{font-size:16px;color:#fff}
-.tixbar .btn.sm{min-height:30px;padding:3px 10px;font-size:12px}.tixbar .btn.sm .gem{width:12px;height:12px}
-.archs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0}
-.archs span{display:flex;flex-direction:column;align-items:center;padding:3px 4px;border-radius:8px;background:#141a3a;border:1px solid #2c4a60;font:800 11px Nunito;color:#e9eef8}
-.archs small{color:#58e0d0;font-size:10px}
-.gift{color:#7fe0b0;font-weight:900}
+/* Sonder-Kategorie (Patch 0.5): Abzeichen. Tickets und Sonderportal gibt es seit 0.23 nicht mehr (ein Tor). */
 .tile .sb{position:absolute;left:4px;bottom:34px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font:900 9px Nunito;color:#06201c;background:#58e0d0;box-shadow:0 0 0 1px #0a3a34}
 
 /* Anführer: Team-Basis und gezielte Förderung (Patch 0.7) */
@@ -661,3 +653,11 @@ i.tix{display:inline-block;width:15px;height:10px;border-radius:2px;vertical-ali
 .st .kr b.eqb{color:#7dff8a;background:#06200cd0;margin-left:2px}
 .irow .eqd{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;font:800 10px Nunito}.irow .eqd i{font-style:normal;border-radius:4px;padding:0 3px;background:#0008}
 .irow .eqd i.up{color:#7dff8a}.irow .eqd i.dn{color:#ff8a8a}
+
+/* Das eine Beschwörungstor (Patch 0.23): Übersicht der 24 Helden nach Rolle */
+.groster{display:grid;gap:4px;margin:4px 0 8px}
+.grow{display:grid;grid-template-columns:74px repeat(4,minmax(0,52px));gap:6px;align-items:center;justify-content:center}
+.grow .gk{display:flex;flex-direction:column;font:800 11px Nunito;color:#ffe9a8;line-height:1.1}.grow .gk small{color:#9aa6c8;font-size:9px;font-weight:700}
+.grow button{position:relative;padding:0;border:1px solid #2c3560;border-radius:8px;background:#141a3a;aspect-ratio:1;overflow:hidden;cursor:pointer;opacity:.6}
+.grow button.own{opacity:1;border-color:#e8c46a88}
+.grow button img{width:100%;height:100%;display:block}.grow .edot{position:absolute;right:3px;bottom:3px}

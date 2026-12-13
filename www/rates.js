@@ -2,15 +2,45 @@
    Ändern: nur die Zahlen in SUMMON anpassen. Alle Gewichte sind GANZE Zahlen; die Wahrscheinlichkeit einer Stufe ist
    Gewicht / Summe der Gewichte. Es wird nie mit Kommazahlen verglichen, deshalb gibt es keine Rundungsfehler. */
 const SUMMON={
-  /* Stufe → Gewicht (Kristall-, Wochen-, Element- und Waffenportal) */
+  /* Stufe → Gewicht (das eine Beschwörungstor) */
   weights:{1:360000,2:250000,3:170000,4:110000,5:20000,6:35000,7:22000,8:13000,9:8000,10:4500,11:2500,12:2000,13:1200,14:800},
-  /* Mythisches Portal (mindestens Stufe 3), unverändert gegenüber vorher: 70 % / 24 % / 6 % */
-  myth:{3:70,4:24,5:6},
   pityAfter:60,   // Garantie: so viele Züge ohne Stufe ≥ pityMin, dann ist der nächste Zug mindestens pityMin
   pityMin:5,
-  ten:{std:3,myth:4},  // letzter Zug eines 10ers: mindestens diese Stufe, wenn bis dahin keine kam
-  base:5          // Stufen über 5 werden als entwickelter 5★-Held gezogen (Stufe − 5 Entwicklungen)
+  ten:{std:3},         // letzter Zug eines 10ers: mindestens diese Stufe, wenn bis dahin keine kam
+  base:5,         // Stufen über 5 werden als entwickelter 5★-Held gezogen (Stufe − 5 Entwicklungen)
+  /* Ab Patch 0.23 gibt es genau EIN Beschwörungstor. Kosten in Juwelen, einmal am Tag gratis (nur 1×).
+     refund: Juwelen je Sonder-Ticket aus alten Spielständen (früherer Tauschkurs), einmalige Erstattung in gateMigrate. */
+  GATE:Object.freeze({k:'aether',n:'Aethertor',t:'Aethertor',c1:5,c10:45,refund:12,cap:9999})
 };
+Object.freeze(SUMMON.weights);
+
+/* ── Das eine Tor: reine Regeln (kein DOM, kein Zeichnen). Das Spiel nimmt die Helden auf (gainHero) und speichert. ── */
+/* Kosten eines Vorgangs: n = 1 oder 10; gratis nur als 1×. -1 = nicht erlaubt. */
+function gateCost(n,free){if(free)return n===1?0:-1;return n===1?SUMMON.GATE.c1:n===10?SUMMON.GATE.c10:-1}
+/* Prüft Bestand und Gratis-Zug (day = heutiges Datum als Text). Verändert nichts. */
+function gateCan(s,n,free,day){const c=gateCost(n,free);if(c<0||!s)return false;
+  if(free)return!!day&&s.free!==day;
+  return Number.isFinite(s.gems)&&s.gems>=c}
+/* Der Pool des Tors: die 24 Roster-Helden, gleich wahrscheinlich; die Stufe ist die Entwicklungsstufe (gainHero). */
+const gatePool=()=>typeof RST!=='undefined'?RST.pool():HEROES.filter(h=>!h.ex&&!h.cat);
+function gateHero(rnd){const p=gatePool();return p[Math.min(p.length-1,Math.floor((rnd||Math.random)()*p.length))]}
+/* Ein Beschwörungsvorgang: prüft, zieht Juwelen ab (bzw. setzt den Gratis-Tag), würfelt mit Garantie und 10er-Untergrenze.
+   Gibt [{tier,h}] zurück oder null, wenn die Mittel fehlen (dann bleibt der Spielstand unverändert). */
+function gatePull(s,n,free,day,rnd){
+  if(!gateCan(s,n,free,day))return null;
+  if(free)s.free=day;else s.gems-=gateCost(n,false);
+  const res=[];
+  for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=SUMMON.ten.std)?SUMMON.ten.std:1;
+    const tier=pullTier(s,SUMMON.weights,min,rnd);res.push({tier,h:gateHero(rnd)})}
+  return res}
+/* Alte Spielstände (bis 0.22): sechs Tore, Sonder-Tickets. Einmalig: Tickets zu Juwelen erstatten, alte Felder entfernen.
+   Gibt die erstatteten Juwelen zurück (0, wenn nichts zu tun war). */
+const GATE_OLD=['banner','bel','stk','spity','sgift'];
+function gateMigrate(s){if(!s||typeof s!=='object'||s.gate===SUMMON.GATE.k)return 0;
+  const t=Math.max(0,Math.min(SUMMON.GATE.cap,Math.floor(Number.isFinite(s.stk)?s.stk:0))),g=t*SUMMON.GATE.refund;
+  if(g)s.gems=(Number.isFinite(s.gems)&&s.gems>0?s.gems:0)+g;
+  for(const k of GATE_OLD)delete s[k];
+  s.gate=SUMMON.GATE.k;return g}
 
 /* Würfeln: ganze Zahl in [0, Summe) ohne Kommavergleich. min = niedrigste erlaubte Stufe (für Garantien):
    dann zählen nur noch die Gewichte ab min, die Verhältnisse bleiben erhalten. */

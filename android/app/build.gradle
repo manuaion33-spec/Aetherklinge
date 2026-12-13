@@ -7,8 +7,8 @@ android {
         applicationId "com.aetherklingen.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 87
-        versionName "3.7.0-p0.22.1"
+        versionCode 88
+        versionName "3.7.0-p0.23"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

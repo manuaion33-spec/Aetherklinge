@@ -14,9 +14,8 @@ ok(rollWeighted(W,1,()=>.9999999999999999)===14,'rnd knapp unter 1');
 for(const min of[3,5,6,10]){const sub=Object.keys(W).map(Number).filter(t=>t>=min),S=sub.reduce((a,t)=>a+W[t],0),c={};for(let k=0;k<S;k++){const t=rollWeighted(W,min,()=>(k+.5)/S);c[t]=(c[t]||0)+1}
   ok(sub.every(t=>c[t]===W[t])&&Object.keys(c).every(t=>+t>=min),'min '+min);}
 console.log('3) Untergrenzen 3/5/6/10 exakt');
-/* 4) Mythisch bleibt wie vorher: 70/24/6 und bei min 4: 20 % auf 5 */
-{const M=SUMMON.myth,S=rateTotal(M);const c={};for(let k=0;k<S;k++){const t=rollWeighted(M,3,()=>(k+.5)/S);c[t]=(c[t]||0)+1}ok(c[3]===70&&c[4]===24&&c[5]===6,'myth');
- const c2={};for(let k=0;k<30;k++){const t=rollWeighted(M,4,()=>(k+.5)/30);c2[t]=(c2[t]||0)+1}ok(c2[5]===6&&c2[4]===24,'myth min4 = 20% auf 5');console.log('4) Mythisch 70/24/6 und min4 = 20 % Stufe 5')}
+/* 4) Das mythische Portal gibt es nicht mehr (ab 0.23: ein Tor): keine Reste in den Raten */
+ok(SUMMON.myth===undefined&&SUMMON.ten.myth===undefined,'keine Mythisch-Raten mehr');console.log('4) keine Mythisch-Raten mehr, 10er-Untergrenze',SUMMON.ten.std);
 /* 5) Pity: nie mehr als pityAfter Züge ohne Stufe>=5; Jackpots werden nicht herabgestuft; Reset bei jeder Stufe>=5 */
 function mk(s){let a=s>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 {const st={pity:0},R=mk(7);let run=0,maxRun=0,forced=0,N=2000000;const hist={};

@@ -10,7 +10,7 @@ const RST_START=3;
 function starters(){return[0,4,8,12,20].filter(id=>HEROES[id])}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
-  opt:{auto:false,spd:1},hs:{},evc:{},free:'',banner:'std',bel:'glut',bag:{},tals:[],tu:0,stk:0,spity:0,sgift:0});
+  opt:{auto:false,spd:1},hs:{},evc:{},free:'',bag:{},tals:[],tu:0,gate:SUMMON.GATE.k});
 function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i,ev:RST_START-1});return{...DEF(),owned,team:st.slice(),rst:RST.VER}}
 const BKEY=SKEY+'-bak';
 const validSave=s=>s&&typeof s==='object'&&s.owned&&typeof s.owned==='object'&&Object.keys(s.owned).length&&Array.isArray(s.team);
@@ -28,6 +28,8 @@ function repairSave(){
 if(!save||typeof save!=='object'||Array.isArray(save))save=fresh();
 /* ab 0.22: alte Helden (bis 1069) einmal in die 24 Roster-Helden umwandeln, bevor unbekannte ids aussortiert werden */
 {const m=RST.migrate(save);if(m&&m.moved)saveNote=`Neuer Helden-Roster: ${m.moved} Helden wurden in die 24 neuen Helden umgewandelt (beste Stufe bleibt). Doppelte gaben ${m.dust} Sternenstaub und ${m.ess} Essenz.`}
+/* ab 0.23: ein Tor statt sechs; Sonder-Tickets werden einmalig in Juwelen erstattet */
+{const g=gateMigrate(save);if(g)saveNote=(saveNote?saveNote+' ':'')+`Beschwörung neu: nur noch das Aethertor. Deine Sonder-Tickets wurden in ${g} Juwelen umgetauscht.`}
 {const d=DEF();for(const k in d){const dv=d[k],v=save[k];if(v==null)continue;if(typeof dv!==typeof v||Array.isArray(dv)!==Array.isArray(v))save[k]=d[k]}}
 if(!save.owned||typeof save.owned!=='object'||Array.isArray(save.owned))save.owned={};
 for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!=='object'||Array.isArray(o)){delete save.owned[id];continue}
@@ -35,7 +37,7 @@ for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!
   if(o.ev!=null)o.ev=Math.max(0,Math.min(14,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
 if(!Array.isArray(save.team))save.team=[];
 if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
-for(const k of['gems','gold','star','books','dust','cleared','stk','spity'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;save.stk=Math.min(9999,Math.floor(save.stk));
+for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
 save.cleared=Math.min(save.cleared,MAXST);
 /* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
 save.twr=TOWER.migrate(save.twr,save.tower);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);ASC.migrate(save);
@@ -284,59 +286,34 @@ $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
   store();SFX.tap();renderDetail()});
 
 /* Beschwörung */
-const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* ab 0.22: jeder Roster-Held auf jeder Stufe ziehbar (Stufe = Entwicklung über gainHero) */
-const featured=()=>{const R=rng(weekNo()*31+7),p=a=>{const c=a.slice(),o=[];for(let i=0;i<3;i++)o.push(c.splice(Math.floor(R()*c.length),1)[0]);return o};return{f5:p(BYR[5]),f4:p(BYR[4])}};
-const BANN={std:{n:'Kristall',t:'Kristallportal',c1:5,c10:45},rate:{n:'Highlight',t:'Wochenportal',c1:5,c10:45},el:{n:'Element',t:'Elementportal',c1:7,c10:63},weap:{n:'Waffe',t:'Waffenportal',c1:6,c10:54},myth:{n:'Mythisch',t:'Mythisches Portal',c1:12,c10:108},
-  sonder:{n:'Spezial',t:'Spezial-Banner',c1:SND.cfg.c1,c10:SND.cfg.c10,cur:'stk'}};   /* cur:'stk' = bezahlt mit Sonder-Tickets statt Juwelen */
-const WSTD=WEAP.filter(w=>!w.sonder&&HEROES.some(h=>h.w===w.k));   /* ab 0.22: nur Waffen des Rosters (Schild, Großschwert, Axt, Bogen, Armbrust, Stab, Dolche, Zauberbuch) */
-const weekWeap=()=>WSTD[weekNo()%WSTD.length].k;
-/* Würfeln und Garantie liegen in rates.js (SUMMON, pullTier). Hier nur: welcher Held zur Stufe gehört. */
-function rollHero(tier){const b=save.banner,r=Math.min(SUMMON.base,tier);let pool=BYR[r];
-  if(b==='el')pool=pool.filter(h=>h.el===save.bel);
-  if(b==='weap'){const k=weekWeap(),q=pool.filter(h=>h.w===k);if(q.length)pool=q}
-  if(b==='rate'&&r>=4&&Math.random()<.5){const F=featured();pool=r===5?F.f5:F.f4}
-  return pool[Math.floor(Math.random()*pool.length)]}
-function sonderInfo(){const n=SND.stock(save),ex=SND.cfg.exch;
-  return`<p class="mut small c">Spezial-Banner: alle 24 Helden, mindestens 3★, eigene Garantie. Bezahlt wird mit <b>Sonder-Tickets</b>, nicht mit Juwelen.</p>
-    <div class="tixbar"><span class="tixn"><i class="tix"></i><b id="tixN">${n}</b> Sonder-Tickets</span><button type="button" class="btn sm alt" data-x="1" ${save.gems<ex?'disabled':''}>1 Ticket · ${ex} <i class="gem"></i></button><button type="button" class="btn sm alt" data-x="5" ${save.gems<ex*5?'disabled':''}>5 Tickets · ${ex*5} <i class="gem"></i></button></div>
-    <div class="archs">${RST.GROUPS.map(g=>`<span title="${g.d}"><b>${g.kurz}</b><small>${g.d}</small></span>`).join('')}</div>
-    ${SND.owned(save)?`<p class="mut small c">Gesammelt: ${SND.owned(save)}/${SND.list().length} Sonder-Helden</p>`:''}`}
-let sGiftNote=0;
-function renderSummon(){if(save.banner==='sonder'&&!save.sgift){sGiftNote=SND.gift(save);store()}   /* einmaliges Willkommensgeschenk: Tickets */
-  const B=BANN[save.banner],F=featured(),stk=B.cur==='stk',have=stk?SND.stock(save):save.gems;if(save.banner!=='sonder')sGiftNote=0;
-  $('bannerT').innerHTML=Object.entries(BANN).map(([k,v])=>`<button type="button" data-b="${k}" class="${save.banner===k?'on':''}">${v.n}</button>`).join('');
-  $('bInfo').innerHTML=stk?sonderInfo()+(sGiftNote?`<p class="c small gift">Willkommensgeschenk: +${sGiftNote} Sonder-Tickets</p>`:''):save.banner==='weap'?`<p class="mut small c">Diese Woche nur Helden mit der Waffe <b>${WK[weekWeap()].n}</b>. Die Waffe wechselt jede Woche.</p>`
-    :save.banner==='myth'?`<p class="mut small c">Mindestens 3★ · 6 % auf 5★ und 24 % auf 4★ · bei 10× mindestens ein 4★-Held. Keine Gratis-Beschwörung.</p>`
-    :save.banner==='rate'?`<p class="mut small c">Diese Woche mit halber Chance bei 4★ und 5★:</p><div class="feat">${[...F.f5,...F.f4].map(h=>`<button type="button" data-h="${h.id}" style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</button>`).join('')}</div>`
-    :save.banner==='el'?`<p class="mut small c">Nur Helden dieses Elements, dafür etwas teurer:</p><div class="chips cc">${ELS.map(e=>`<button type="button" data-e="${e}" class="${save.bel===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}</button>`).join('')}</div>`
-    :`<p class="mut small c">Alle ${HEROES.filter(h=>!h.ex&&!h.cat).length} Helden. Doppelte Helden erwachen, danach steigt ihre Kunst-Stufe.</p>`;
-  $('c1').textContent=B.c1;$('c10').textContent=B.c10;
-  for(const i of document.querySelectorAll('#s1 .cost i,#s10 .cost i'))i.className=stk?'tix':'gem';
-  $('s1').disabled=have<B.c1;$('s10').disabled=have<B.c10;$('sFree').hidden=save.free===today()||save.banner==='myth'||stk;
+const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* Roster nach Grundstufe (Belohnungen, Laden). Das Tor zieht über gatePool (rates.js). */
+/* Ab Patch 0.23: genau EIN Beschwörungstor (SUMMON.GATE in rates.js). Regeln, Kosten, Würfeln und Pool: gateCan/gatePull (rates.js).
+   Hier nur Anzeige und Aufnahme ins Inventar. Die Übersicht der 24 Helden wird einmal gebaut (Signatur), danach nur Zahlen und Knöpfe. */
+let gateSig='';
+function gateInfo(){const G=RST.GROUPS;
+  return`<p class="mut small c">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von ${stars(1)} bis ${stars(14)} · Doppelte stärken den Helden.</p>
+    <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
+function renderSummon(){const G=SUMMON.GATE,day=today();
+  const sg=Object.keys(save.owned).length+'|'+gatePool().length;if(sg!==gateSig){gateSig=sg;$('bInfo').innerHTML=gateInfo();if(typeof lazyPortraits==='function')lazyPortraits($('bInfo'))}
+  $('c1').textContent=G.c1;$('c10').textContent=G.c10;
+  $('s1').disabled=!gateCan(save,1,false,day);$('s10').disabled=!gateCan(save,10,false,day);$('sFree').hidden=!gateCan(save,1,true,day);
   $('starN').textContent=save.star;
-  $('rates').innerHTML=stk?[10,9,8,7,6,5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${SND.pct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
-    :save.banner==='myth'?[5,4,3].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r,SUMMON.myth).toFixed(0)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('')
-    :[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
-  $('pity').textContent=stk?`Garantie: Spätestens nach ${Math.max(0,SND.cfg.pityAfter-(save.spity|0))} weiteren Sonder-Beschwörungen erhältst du sicher mindestens einen ${SND.cfg.pityMin}★-Helden. Bei 10× ist mindestens ein ${SND.cfg.tenMin}★-Held garantiert.`:`Garantie: Spätestens nach ${SUMMON.pityAfter-save.pity} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
-$('bannerT').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){save.banner=b.dataset.b;store();renderSummon()}});
-$('bInfo').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){if(SND.exchange(save,+x.dataset.x)){store();updGems();SFX.coin();renderSummon()}return}
-  const b=e.target.closest('[data-e]');if(b){save.bel=b.dataset.e;store();renderSummon();return}
-  const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
+  if(!$('rates').childElementCount)$('rates').innerHTML=[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
+  $('pity').textContent=`Garantie: Spätestens nach ${Math.max(0,SUMMON.pityAfter-(save.pity|0))} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
+$('bInfo').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null;
-function summon(n,free){const B=BANN[save.banner];if(gate)return;let res=[];
-  if(B.cur==='stk'){const r=SND.pull(save,n);if(!r){renderSummon();return}   /* prüft den Ticket-Bestand, zieht ab, würfelt mit eigener Garantie */
-    for(const x of r)res.push({h:x.h,tier:x.tier,lab:gainHero(x.h,x.tier)});updGems()}
-  else{const cost=free?0:n===10?B.c10:B.c1;if(save.gems<cost)return;save.gems-=cost;if(free)save.free=today();updGems();
-    const myth=save.banner==='myth',W=myth?SUMMON.myth:SUMMON.weights,tenMin=myth?SUMMON.ten.myth:SUMMON.ten.std,base=myth?3:1;
-    for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=tenMin)?tenMin:base;
-      const tier=pullTier(save,W,min),h=rollHero(tier);res.push({h,tier,lab:gainHero(h,tier)})}}
+function summon(n,free){if(gate)return;
+  const r=gatePull(save,n,!!free,today());if(!r){renderSummon();return}   /* prüft Juwelen bzw. Gratis-Tag, zieht ab, würfelt mit Garantie */
+  updGems();const res=r.map(x=>({h:x.h,tier:x.tier,lab:gainHero(x.h,x.tier)}));
   save.star+=n;bump('summons',n);store();
   const best=Math.max(...res.map(x=>x.tier)),pres=best>=10&&typeof TIERS!=='undefined';gate={t:0,best,pal:pres?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
   $('s1').disabled=$('s10').disabled=true;$('sFree').hidden=true;
   setTimeout(()=>{gate=null;altarFlash=1;
+    const els=[...new Set(res.map(x=>x.h.el))],grp=[...new Set(res.map(x=>RST.groupOf(x.h).kurz))];
     modal(`<h2>${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
       <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
-        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
+        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
+      ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · ${grp.join(', ')}</p>`:''}
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
     SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()},best>=10?3400:best>=5?2600:1900);
 }

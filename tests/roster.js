@@ -7,8 +7,8 @@ const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
-vm.runInContext('this.X={HEROES,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}',ctx);
-const {HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}=ctx.X;
+vm.runInContext('this.X={gatePull,HEROES,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}',ctx);
+const {gatePull,HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}=ctx.X;
 
 console.log('1) Anzahl und Rollen');
 ok(H.length===24&&H.every((h,i)=>h.id===i),'genau 24 Helden, id = Position');
@@ -68,12 +68,12 @@ ok(RST.OLDN===1069,'Tabelle kennt alle 1069 alten Helden');
   const snap=JSON.stringify(s);ok(RST.migrate(s)===null&&JSON.stringify(s)===snap,'zweiter Aufruf ändert nichts (Marke rst)')}
 {const s={owned:{0:{lv:1,xp:0,aw:0,at:0}},team:[0],rst:RST.VER};ok(RST.migrate(s)===null,'neuer Spielstand wird nicht umgewandelt')}
 
-console.log('5) Pools, Banner, Modi');
+console.log('5) Pools, Tor, Modi');
 ok(MODES.NSTD===24,'Lexikon zählt 24');
 ok(ELS.every(e=>MODES.trialPool(e).length>0&&MODES.trialPool(e).every(h=>h.el===e)),'Prüfungs-Belohnung: Roster-Held des Elements');
 ok(MODES.ISLANDS.every(I=>H[I.hero]&&H[I.hero].el===I.el),'Inseln vergeben Roster-Helden ihres Elements');
 ok(SND.list().length===0,'keine Sonder-Helden mehr');
-{const st={stk:100,spity:0};const r=SND.pull(st,10,()=>.5);ok(r&&r.length===10&&r.every(x=>x.h&&x.h.rst&&x.tier>=3),'Spezial-Banner zieht Roster-Helden ab 3★')}
+{const st={gems:500,pity:0};const r=gatePull(st,10,false,'2026-12-13',()=>.5);ok(r&&r.length===10&&r.every(x=>x.h&&x.h.rst)&&r.some(x=>x.tier>=3),'Das eine Tor zieht nur Roster-Helden, im 10er mindestens ein 3★+')}
 
 console.log('6) Quelltext');
 const G=rd('game.js'),D=rd('draw.js'),I=rd('index.html'),M=rd('meta.js'),W3=rd('world3.js'),P3=rd('portal3.js');

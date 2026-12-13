@@ -4,11 +4,10 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
-vm.runInContext('this.__H=HEROES;this.__NH=NH;this.__A=ABIL;this.__S=SND;this.__WEAP=WEAP;this.__WK=WK;this.__WNEW=WNEW;this.__ELS=ELS;this.__SUM=SUMMON;this.__RW=rollWeighted',ctx);
+vm.runInContext('this.__H=HEROES;this.__NH=NH;this.__A=ABIL;this.__S=SND;this.__WEAP=WEAP;this.__WK=WK;this.__WNEW=WNEW;this.__ELS=ELS;this.__SUM=SUMMON;this.__RW=rollWeighted;this.__GM=gateMigrate',ctx);
 const H=ctx.__H,NH=ctx.__NH,A=ctx.__A,S=ctx.__S,WEAP=ctx.__WEAP,WK=ctx.__WK,ELS=ctx.__ELS;
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
-const sv=(o={})=>Object.assign({gems:100,stk:0,spity:0,sgift:0,owned:{}},o);
 
 /* 1) Kategorie und Filter */
 const SO=S.list(),ST=H.filter(h=>!S.isSonder(h));
@@ -67,66 +66,26 @@ ok(A.CONDS.foeAnySt,'Bedingung foeAnySt vorhanden');
  const c=unit({role:'sup',w:'orgel',art:{t:'buff'}});A.applyAura(c,{...B,role:'sup',w:'orgel',art:{t:'buff'}},h,5,[h],()=>1);
  ok(c.def<=a.def+1e-9,'Zielfilter: Nicht-Tank bekommt den Tank-Bonus nicht')}
 
-/* 4) Tickets: Bestand, Kosten, Abzug, fehlende Mittel */
-ok(S.stock({})===0&&S.stock({stk:NaN})===0&&S.stock({stk:-5})===0&&S.stock({stk:3.9})===3&&S.stock({stk:1e9})===S.cfg.cap,'stock: robust gegen Müll');
-ok(S.cost(1)===S.cfg.c1&&S.cost(10)===S.cfg.c10&&S.cost(10)<S.cost(1)*10,'Kosten: 10er ist günstiger');
-ok(!S.canPay(sv({stk:0}),1)&&S.canPay(sv({stk:1}),1)&&!S.canPay(sv({stk:S.cfg.c10-1}),10)&&S.canPay(sv({stk:S.cfg.c10}),10),'canPay');
-ok(!S.canPay(sv({stk:99}),5)&&!S.canPay(sv({stk:99}),0)&&!S.canPay(sv({stk:99}),-1),'canPay: nur 1 oder 10');
-{const s=sv({stk:3});ok(S.pay(s,1)&&s.stk===2,'pay zieht ab');ok(!S.pay(sv({stk:0}),1),'pay ohne Tickets schlägt fehl');
- const z=sv({stk:0});S.pay(z,1);ok(z.stk===0,'fehlende Mittel: Bestand bleibt 0 (nicht negativ)')}
-{const s=sv({stk:0,gems:500});const r=S.pull(s,1,seeded(1));ok(r===null&&s.stk===0&&s.gems===500&&s.spity===0,'pull ohne Tickets: null, nichts verändert')}
-{const s=sv({stk:S.cfg.c10-1});ok(S.pull(s,10,seeded(1))===null&&s.stk===S.cfg.c10-1,'10er mit zu wenigen Tickets: null')}
+/* 4) Die Sonder-Beschwörung ist weg (Patch 0.23: ein Tor): keine Tickets, kein eigener Zug, keine Raten mehr in sonder.js */
+for(const k of['stock','cost','canPay','pull','exchange','gift','pullTier','heroFor','weights','total','check','pct'])ok(S[k]===undefined,'SND.'+k+' wurde entfernt');
+ok(Object.keys(S.cfg).join()==='base','SND.cfg trägt nur noch die Basisstufe');
+ok(S.cfg.base===5,'Sonder-Helden bleiben 5★-Grundstufe');
 
-/* 5) Tausch und Geschenk */
-{const s=sv({gems:100,stk:0});ok(S.exchange(s,1)&&s.gems===100-S.cfg.exch&&s.stk===1,'Tausch 1 Ticket');
- ok(S.exchange(s,5)&&s.stk===6&&s.gems===100-6*S.cfg.exch,'Tausch 5 Tickets');
- const p=sv({gems:5});ok(!S.exchange(p,1)&&p.gems===5&&p.stk===0,'Tausch ohne Juwelen: nichts verändert');
- const c=sv({gems:1e6,stk:S.cfg.cap});ok(!S.exchange(c,1)&&c.gems===1e6,'Tausch über der Obergrenze verweigert');
- ok(!S.exchange(sv({gems:NaN}),1),'Tausch mit kaputten Juwelen verweigert')}
-{const s=sv();ok(S.gift(s)===S.cfg.gift&&s.stk===S.cfg.gift&&s.sgift===1,'Geschenk einmal');ok(S.gift(s)===0&&s.stk===S.cfg.gift,'Geschenk kein zweites Mal')}
-
-/* 6) Würfeln, Pool-Zuordnung, Garantie */
-{const w=S.weights;ok(S.total()===1000000&&S.check().ok,'Gewichte: Summe 1.000.000');ok(Object.values(w).every(Number.isInteger),'Gewichte ganzzahlig');
- ok(Math.min(...Object.keys(w))===3&&Math.max(...Object.keys(w))===10,'Stufen 3 bis 10');
- for(let t=6;t<10;t++)ok(w[t]>=w[t+1],'Stufe '+t+' nicht seltener als '+(t+1))}
-{const rnd=seeded(7),cnt={};for(let i=0;i<20000;i++){const s=sv({spity:-1e9}),t=S.pullTier(s,3,rnd);cnt[t]=(cnt[t]||0)+1}
- ok(Object.keys(cnt).every(t=>S.weights[t]>0),'Nur gewichtete Stufen werden gezogen');
- const f3=cnt[3]/20000;ok(f3>.5&&f3<.62,'Stufe 3 etwa 56 % ('+(f3*100).toFixed(1)+')')}
-{const rnd=seeded(11);let pool=true;for(let i=0;i<4000;i++){const t=S.pullTier(sv({spity:-1e9}),3,rnd),h=S.heroFor(t,rnd);
-   if(!S.isSonder(h)||h.r!==Math.min(S.cfg.base,t))pool=false}
- ok(pool,'Pool-Zuordnung: nur Sonder-Helden, 3–5★ je Stufe (höhere Stufen = 5★)')}
-{const lo=S.heroFor(3,()=>0),hi=S.heroFor(3,()=>.9999999);ok(lo.r===3&&hi.r===3&&S.heroFor(10,()=>.5).r===5,'heroFor: Grenzen und Entwicklungsstufen')}
-{const s=sv({spity:0}),never=()=>0;let t,hit=-1;for(let i=1;i<=S.cfg.pityAfter+2;i++){t=S.pullTier(s,3,never);if(t>=S.cfg.pityMin&&hit<0)hit=i}
- ok(hit===S.cfg.pityAfter,'Garantie greift bei Zug '+S.cfg.pityAfter+' (war '+hit+')');
- ok(s.spity<S.cfg.pityAfter,'Garantiezähler nach Treffer zurückgesetzt')}
-{const s=sv({spity:S.cfg.pityAfter-1});const t=S.pullTier(s,3,()=>.999999);ok(t===10&&s.spity===0,'Jackpot bei fälliger Garantie bleibt Jackpot (Stufe '+t+')')}
-{const s=sv({stk:100});S.pull(s,1,seeded(3));ok(s.spity>=0&&s.stk===99,'Zähler und Abzug nach einem Zug')}
-{const s=sv({stk:S.cfg.c10,spity:0}),r=S.pull(s,10,()=>0);ok(r&&r.length===10&&s.stk===0,'10er: 10 Ergebnisse, Tickets abgezogen');
- ok(r[9].tier>=S.cfg.tenMin,'10er: letzter Zug mindestens Stufe '+S.cfg.tenMin+' ('+r[9].tier+')');ok(r.every(x=>x.h&&S.isSonder(x.h)),'10er: nur Sonder-Helden')}
-{const rnd=seeded(5);let ok10=true;for(let i=0;i<300;i++){const s=sv({stk:S.cfg.c10}),r=S.pull(s,10,rnd);if(!r.some(x=>x.tier>=S.cfg.tenMin))ok10=false}ok(ok10,'10er hat in 300 Läufen immer mindestens Stufe '+S.cfg.tenMin)}
-{const rnd=seeded(9),N=60000;let hi=0;for(let i=0;i<N;i++){const t=S.pullTier(sv({spity:-1e9}),3,rnd);if(t>=6)hi++}
- const p=hi/N*100,e=(S.weights[6]+S.weights[7]+S.weights[8]+S.weights[9]+S.weights[10])/1e4;ok(Math.abs(p-e)<.35,'Stufe ≥6: '+p.toFixed(2)+' % (erwartet '+e.toFixed(2)+' %)')}
-
-/* 7) Trennung von den Standard-Pools: gleiche Zufallsfolge → gleiche Standard-Ergebnisse, Sonder-Zug fasst Standard-Zähler nicht an */
-{const s=sv({stk:5,pity:17});S.pull(s,1,seeded(2));ok(s.pity===17,'Standard-Garantie (pity) bleibt unberührt');
- const rw=ctx.__RW(ctx.__SUM.weights,1,seeded(4));ok(rw>=1&&rw<=14,'Standard-Würfeln unabhängig (Stufe '+rw+')')}
-{const hv=H.slice(0,NH).map(h=>h.id+':'+h.name+':'+h.r).join('|');ok(hv.length>1000&&H.slice(0,NH).every((h,i)=>h.id===i),'Standard-Helden 0..865 unverändert und in Reihenfolge')}
-
-/* 8) Spielstand: Standardwerte, Aufnahme ins Inventar, Rundlauf */
+/* 5) Spielstand: alte Felder sind aus DEF/repairSave verschwunden, die Migration übernimmt sie */
 const gsrc=fs.readFileSync(path.join(dir,'game.js'),'utf8');
 {const m=gsrc.match(/const DEF=\(\)=>\(\{([^]*?)\}\);/);ok(!!m,'DEF() gefunden');
- ok(m&&/stk:0/.test(m[1])&&/spity:0/.test(m[1])&&/sgift:0/.test(m[1]),'DEF() enthält stk, spity, sgift');
- const r=gsrc.match(/function repairSave\(\)\{([^]*?)\n\}/);ok(r&&/'stk'/.test(r[1])&&/'spity'/.test(r[1]),'repairSave prüft stk und spity');
- ok(/save\.stk=Math\.min\(9999/.test(gsrc),'repairSave begrenzt Tickets auf 9999')}
-{const s=sv({stk:4,spity:7,sgift:1,owned:{}});const copy=JSON.parse(JSON.stringify(s));ok(copy.stk===4&&copy.spity===7&&copy.sgift===1,'Spielstand übersteht JSON-Rundlauf');
- const old={gems:30,gold:2000};ok(S.stock(old)===0&&S.gift(old)===S.cfg.gift&&old.stk===S.cfg.gift,'Alter Spielstand ohne Felder: Geschenk funktioniert')}
-{const s=sv({stk:1,owned:{}});const r=S.pull(s,1,seeded(8));ok(r&&r.length===1,'Zug liefert genau einen Helden');
- s.owned[r[0].h.id]={lv:1,xp:0};ok(S.owned(s)===1,'owned() zählt Sonder-Helden im Spielstand');
- s.owned[ST[0].id]={lv:1,xp:0};ok(S.owned(s)===1,'Standard-Helden zählen nicht als Sonder')}
+ ok(m&&!/\bstk:|\bspity:|\bsgift:|\bbanner:|\bbel:/.test(m[1]),'DEF() kennt stk, spity, sgift, banner, bel nicht mehr');
+ const r=gsrc.match(/function repairSave\(\)\{([^]*?)\n\}/);ok(r&&!/'stk'|'spity'/.test(r[1])&&!/save\.stk/.test(r[1]),'repairSave prüft keine Tickets mehr');
+ ok(r&&/gateMigrate\(save\)/.test(r[1]),'repairSave ruft gateMigrate auf')}
+{const s={gems:3,stk:4,spity:2,sgift:1,banner:'x',bel:'y',sticky:1};const g=ctx.__GM(s);
+ ok(g===4*ctx.__SUM.GATE.refund&&s.gems===3+g,'Migration: Tickets werden als Juwelen erstattet');
+ ok(!('stk'in s)&&!('spity'in s)&&!('sgift'in s)&&!('banner'in s)&&!('bel'in s),'Migration: alte Felder entfernt');
+ ok(ctx.__GM(s)===0,'Migration läuft nur einmal')}
 
-/* 9) Code-Anbindung: Sonder-Helden sind aus den Standard-Pools und der Arena ausgeschlossen */
+/* 6) Code-Anbindung: Sonder-Helden sind aus den Standard-Pools und der Arena ausgeschlossen */
 ok(/!h\.ex&&!h\.cat/.test(gsrc),'BYR schließt Sonder-Helden aus den Standard-Portalen aus');
-ok(/WSTD=WEAP\.filter\(w=>!w\.sonder/.test(gsrc),'Wochenwaffe wird nur aus Standard-Waffen gewählt');
+/* 6) Code-Anbindung: Sonder-Helden sind aus den Standard-Pools und der Arena ausgeschlossen */
+ok(/!h\.ex&&!h\.cat/.test(gsrc),'BYR schließt Sonder-Helden aus den Standard-Portalen aus');
 const msrc=fs.readFileSync(path.join(dir,'meta.js'),'utf8');ok(/h\.cat/.test(msrc),'meta.js kennt die Kategorie (Arena/Lexikon)');
 const dsrc=fs.readFileSync(path.join(dir,'data.js'),'utf8');ok(/if\(h\.cat\|\|/.test(dsrc),'Seelenbund (bondOf) ignoriert Sonder-Helden');
 const idx=fs.readFileSync(path.join(dir,'index.html'),'utf8');
