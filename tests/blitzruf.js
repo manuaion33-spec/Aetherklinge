@@ -7,7 +7,8 @@ const S=fs.readFileSync(path.join(dir,'skillfx.js'),'utf8');
 const fn=(name)=>{const i=S.indexOf('function '+name);if(i<0)return'';let d=0,j=S.indexOf('{',i);const k0=j;for(;j<S.length;j++){if(S[j]==='{')d++;else if(S[j]==='}'){d--;if(!d)break}}return S.slice(k0,j+1)};
 ok(/const BLITZRUF=Object\.freeze\(\{4:/.test(S),'BLITZRUF ist eingefroren und nennt Thorvald (id 4)');
 ok(/\bBR=Object\.freeze\(/.test(S),'Zahlen stehen in der Konfiguration BR');
-for(const f of['boltPath','drawCall']){const b=fn(f);ok(b.length>50,f+' vorhanden');ok(!/Math\.random|\bR\(\)/.test(b),f+': keine Zufallswerte (Bahn ist fest, Zeichnen gleich bei jedem Bild)')}
+ok(!/function boltPath/.test(S),'alte starre Zackenbahn ist entfernt (Blitze kommen aus bolt.js)');ok(/BOLT\.gen\(/.test(fn('callStorm'))&&/BOLT\.show\(/.test(fn('drawCall')),'Blitzruf nutzt die organische Blitz-Engine (erzeugen beim Start, zeigen im Bild)');
+for(const f of['drawCall']){const b=fn(f);ok(b.length>50,f+' vorhanden');ok(!/Math\.random|\bR\(\)/.test(b),f+': keine Zufallswerte (Bahn ist fest, Zeichnen gleich bei jedem Bild)')}
 {const b=fn('drawCall');ok(!/new Array|\.map\(|\.filter\(|\.slice\(|\{\.\.\./.test(b),'drawCall: keine Listen im Bild');ok(/GQ>=2/.test(b),'drawCall: sparsame Stufe lässt Wolken, Funken und Aufblitzen weg');
   ok(/fu<BR\.flash/.test(b),'Aufblitzen ist zeitlich begrenzt (kein hängendes Weiß)')}
 {const b=fn('callStorm');ok(/i<BR\.max/.test(b),'höchstens BR.max Ziele');ok(/fx\.push\(\{k:'sx_call'/.test(b)&&/d:BR\.d/.test(b),'Effekt hat eine feste Dauer (wird vom Bild-Ablauf entfernt)');ok(!/heroAct|dmg|hp-=|\.hp\s*=/.test(b),'keine Kampfwerte im Effekt')}

@@ -47,8 +47,8 @@ const SKX=(()=>{
     setTimeout(()=>{try{for(let i=0;i<tg.length;i++)setTimeout(()=>{SFX.meteor();shake=Math.max(shake,10)},i*MR.gap*1000)}catch(e){}},(MR.t0)*1000)}
   /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
   function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
-    for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;tg.push({x:q.x,y:yy,gy:q.y,s:q.s,p:boltPath(q.x,yy,sd,9),b:boltPath(q.x+((sd%2)?26:-26)*q.s,yy-4*q.s,sd+5,6)})}
-    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
+    for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;const sl=BOLT.alloc();BOLT.gen(sl,q.x+((sd*37)%70-35),-8,q.x,yy,((sd*2654435761)>>>0)||1,1);tg.push({x:q.x,y:yy,gy:q.y,s:q.s,sl})}
+    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,hx:hp.x,hy:hp.y,hs:hp.s,sd:((h.id|0)*7919+13)>>>0,red:(typeof effR==='function'?effR(h):h.r)>=14,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
     setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
 
   /* Phase 4: Treffer */
@@ -152,21 +152,23 @@ const SKX=(()=>{
       if(!lo){c.globalAlpha=dk*.85;for(let i=0;i<BR.cloud;i++){const cx=snap((i+.5)/BR.cloud*W+Math.sin(t*1.5+i)*10),cy=snap(14+(i%3)*14),w=snap(54+(i%4)*14);
         c.fillStyle=i%2?'#2a1a5a':'#1c1040';c.fillRect(cx-w/2,cy,w,P*4);c.fillRect(cx-w/2+P*3,cy-P*2,w-P*6,P*2);c.fillRect(cx-w/2+P*2,cy+P*4,w-P*4,P*2)}}}
     /* Axt lädt auf */
-    if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over'}
+    if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over';
+      /* Entladungen von der Axt um die Silhouette (nie über dem Hals); Pfad wechselt 30-mal je Sekunde */
+      const na=BOLT.CFG.arc.n[lo?2:GQ|0],fr=(t*30)|0,pc=f.red?BOLT.PAL.red:null;
+      for(let k=0;k<na;k++){const ks=(f.sd+Math.imul(fr,40503)+k*977)>>>0,bp=BOLT.bodyPoint(f.hx,f.hy,f.hs,BOLT.rand(ks,1),BOLT.rand(ks,2));
+        if(BOLT.rand(ks,3)<.3)continue;BOLT.arc(c,snap(f.x),snap(f.y),bp.x,bp.y,ks|1,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',g*.8,P*.55,P)}}
     /* Warn-Zacken: dünne Vorschau, kurz vor dem Einschlag */
     for(let i=0;i<f.tg.length;i++){const T=f.tg[i],st=BR.t0+i*BR.gap,u=t-st;
-      if(t>st-.16&&u<0){c.globalAlpha=.2;c.strokeStyle=f.l;c.lineWidth=P/2;c.beginPath();for(let q=0;q<T.p.length;q++){const px=snap(T.p[q][0]),py=snap(T.p[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
-      if(u>=0&&u<BR.len){const a=1-u/BR.len,fl=u<.2&&((t*60)|0)%3===0;
-        /* Leuchthof, Hülle, weißer Kern, Nebenast (Hauptast breit, Nebenast dünner) */
-        const wd=[P*7,P*3.6,P*1.7,P*1.3];c.lineJoin='miter';c.lineCap='butt';
-        for(let pass=0;pass<4;pass++){const path=pass===3?T.b:T.p;c.globalCompositeOperation=pass===0?'lighter':'source-over';c.globalAlpha=pass===0?a*.4:(fl&&pass>1?a*.45:a);c.strokeStyle=pass===0||pass===1?f.col:pass===3?f.l:'#fff';c.lineWidth=pass===3?P*1.5:wd[pass];
-          c.beginPath();for(let q=0;q<path.length;q++){const px=snap(path[q][0]),py=snap(path[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
-        c.globalCompositeOperation='source-over';
+      if(t>st-.16&&u<0)BOLT.sketch(c,T.sl,f.red?BOLT.PAL.red[1]:f.l,.2,P/2,P);
+      if(u>=0&&u<BR.len){const a=1-u/BR.len,pc=f.red?BOLT.PAL.red:null;
+        /* organischer Blitz: Hauptkanal, Äste, Kern; Wiederentladungen mit wechselndem Pfad, danach Restglühen */
+        BOLT.show(c,T.sl,u,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',P*.8,P,a);
         /* Lichtsäule am Einschlag */
         c.globalAlpha=a*.55;c.fillStyle='#fff';c.fillRect(snap(T.x)-P*2,snap(T.y-60*T.s),P*4,snap(60*T.s));
         /* Einschlag: Bodenring, Brandfleck, Funken auf Rasterplätzen */
         const e=Math.min(1,u/.25);c.globalAlpha=(1-e*.7)*a;c.strokeStyle=f.l;c.lineWidth=P;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(12+e*64)*T.s,(5+e*24)*T.s,0,0,6.3);c.stroke();c.globalAlpha=(1-e)*a*.6;c.strokeStyle='#fff';c.lineWidth=P/2;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(6+e*34)*T.s,(2+e*13)*T.s,0,0,6.3);c.stroke();
         c.globalAlpha=a*.5;c.fillStyle='#120a2a';c.fillRect(snap(T.x)-14*T.s,snap(T.gy)-P,28*T.s,P*2);
+        if(!lo&&u<.18){const pc=f.red?BOLT.PAL.red:null,ks=(f.sd+i*131+((u*40)|0))>>>0;for(let k=0;k<2;k++){const dir=k?1:-1,rc=BOLT.CFG.arc.ground;BOLT.arc(c,snap(T.x),snap(T.gy),snap(T.x+dir*(rc[0]+(rc[1]-rc[0])*BOLT.rand(ks,k+4))*T.s),snap(T.gy+(BOLT.rand(ks,k+8)-.3)*10*T.s),(ks+k*17)|0||1,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',(1-u/.18)*a,P*.6,P)}}
         if(!lo){c.fillStyle=i%2?f.l:'#fff';c.globalAlpha=a;for(let k2=0;k2<BR.spark;k2++){const an=k2/BR.spark*6.283+i,v=(30+(k2%3)*26)*u*T.s;c.fillRect(snap(T.x+Math.cos(an)*v),snap(T.gy-(T.gy-T.y)*.4+Math.sin(an)*v*.7-u*30),P,P)}}}}
     /* Aufblitzen kurz und hart (zeitlich begrenzt) */
     const fu=t-BR.t0;if(!lo&&fu>=0&&fu<BR.flash){c.globalCompositeOperation='lighter';c.globalAlpha=.7*(1-fu/BR.flash);c.fillStyle='#e8f0ff';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}
