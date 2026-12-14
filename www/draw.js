@@ -999,7 +999,8 @@ const SCN={
   zeit:{sky:['#052a2a','#1e8a82','#9af5e0'],far:'#2f8a82',mid:'#15504c',gr:['#4a8a84','#245a56','#0c2624'],acc:'#9af5e0',fog:'#b8fff0',hi:'#e8fff8'},
   aether:{sky:['#0a0420','#4a1a78','#c040c8'],far:'#5a2a88',mid:'#2a1050',gr:['#5a3a82','#2a1850','#0a0618'],acc:'#ffb0ee',fog:'#c47ad8',hi:'#ffe0f8'},
   seuche:{sky:['#2a3a10','#7a9a1a','#d6e68a'],far:'#6a7a2a',mid:'#3a4814',gr:['#6a7a30','#3a4818','#161c08'],acc:'#eeffa6',fog:'#c8dc78',hi:'#f4ffc0'}};
-const HXC=new Map();const hexA=(h,a)=>{const q=Math.round(Math.max(0,Math.min(1,a))*255),k=h+q;let s=HXC.get(k);if(s===undefined){s=h.slice(0,7)+q.toString(16).padStart(2,'0');if(HXC.size>6000)HXC.clear();HXC.set(k,s)}return s};
+/* hexA: je Farbe eine Tabelle mit 256 Deckkraft-Stufen, im Bild keine Verkettung. Grenze HEXA_MAX Farben (in guard.js angemeldet). */
+const HXC=new Map(),HEXA_MAX=400;const hexA=(h,a)=>{const q=Math.round(Math.max(0,Math.min(1,a))*255);let T=HXC.get(h);if(T===undefined){if(HXC.size>=HEXA_MAX)HXC.clear();T=new Array(256);HXC.set(h,T)}let s=T[q];if(s===undefined){s=h.slice(0,7)+q.toString(16).padStart(2,'0');T[q]=s}return s};
 const GSP=new Map();
 function glow(g,x,y,r,col,a){if(r<=0||a<=0)return;const c7=col.slice(0,7);let s=GSP.get(c7);if(!s){s=document.createElement('canvas');s.width=s.height=128;const k=s.getContext('2d'),q=k.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,c7+'ff');q.addColorStop(1,c7+'00');k.fillStyle=q;k.fillRect(0,0,128,128);if(GSP.size>120)GSP.clear();GSP.set(c7,s)}
   const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);g.drawImage(s,x-r,y-r,r*2,r*2);g.globalAlpha=o}
@@ -1186,8 +1187,10 @@ const BGC=new Map();
 
 /* Pixel-Art-Hintergründe: 12 Schauplätze, je nach Element, Region und Stufe gewählt */
 /* Hintergründe werden erst geladen, wenn eine Stufe sie braucht (pbImg), und vor dem Kampf vorbereitet (warmStageArt). */
-const PBI=new Array(12);
-function pbImg(i){let im=PBI[i];if(!im){im=new Image();im.src='img/bg_'+i+'.png';PBI[i]=im}return im}
+/* Hintergrund-Bilder: Map mit Obergrenze (in guard.js angemeldet, ältester zuerst). Das gerade benutzte Bild rückt nach hinten (nur beim Wechsel). */
+const PBI=new Map();let PBLAST=-1;
+function pbImg(i){let im=PBI.get(i);if(!im){im=new Image();im.src='img/bg_'+i+'.png';PBI.set(i,im);PBLAST=i}
+  else if(i!==PBLAST){PBI.delete(i);PBI.set(i,im);PBLAST=i}return im}
 const PBG={glut:[4,11,7,0,10,8],flut:[3,6,9,1,2,7],hain:[9,2,8,1,6,3],sturm:[6,8,1,3,5,9],licht:[1,8,6,3,9,2],schatten:[5,10,2,0,8,11],frost:[3,1,3,6,3,8],erde:[8,7,11,1,4,9],zeit:[6,1,3,9,2,8],aether:[6,3,2,10,5,1],seuche:[9,8,2,5,10,11]};
 const PBM={0:['#ff7a2a',1],1:['#ffb050',1],2:['#b070ff',0],3:['#6ad0ff',0],4:['#ff8a2a',1],5:['#ff6a3a',1],6:['#5ab0ff',0],7:['#ff4a3a',1],8:['#ffa060',1],9:['#7affd8',0],10:['#ff7a3a',1],11:['#ff8a2a',1]};
 function pbgIdx(s){const el=s.el||'glut',L=PBG[el]||PBG.glut,lv=(s.L|0)||1,per=typeof PER==='number'?PER:20,ri=s.ri==null?lv:s.ri,boss=s.named||(s.kind==='main'&&lv%per===0);
@@ -1201,9 +1204,11 @@ function pbgBake(im,i,W,H,d){const cv=document.createElement('canvas');cv.width=
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(4,6,16,.34)');g.addColorStop(.45,'rgba(4,6,16,.06)');g.addColorStop(1,'rgba(4,6,16,.3)');c.fillStyle=g;c.fillRect(0,0,W,H);
   if(dh<H){const g2=c.createLinearGradient(0,dh*.9,0,H);g2.addColorStop(0,'rgba(4,6,16,0)');g2.addColorStop(1,'rgba(4,6,16,.38)');c.fillStyle=g2;c.fillRect(0,dh*.9,W,H-dh*.9)}
   return{cv,dh}}
+const PBL={i:-1,W:0,H:0,d:0,B:null};   /* zuletzt benutzter Hintergrund: im Bild kein Schlüssel-Text */
 function drawPixBg(c,t,W,H,s){if(save.opt.pbg===0||!(W>=2&&H>=2))return false;const i=pbgIdx(s),im=pbImg(i);if(!im.complete||!im.naturalWidth)return false;
-  const d=Math.max(.5,(c.canvas.width||W)/W),key=i+'|'+W+'|'+H+'|'+Math.round(d*100);let B=PBC.get(key);
-  if(!B){if(PBC.size>=5)PBC.clear();B=pbgBake(im,i,W,H,d);PBC.set(key,B)}
+  const d=Math.max(.5,(c.canvas.width||W)/W),dq=Math.round(d*100);let B=PBL.B;
+  if(PBL.i!==i||PBL.W!==W||PBL.H!==H||PBL.d!==dq||!B){const key=i+'|'+W+'|'+H+'|'+dq;B=PBC.get(key);
+    if(!B){if(PBC.size>=5)PBC.clear();B=pbgBake(im,i,W,H,d);PBC.set(key,B)}PBL.i=i;PBL.W=W;PBL.H=H;PBL.d=dq;PBL.B=B}
   c.save();c.imageSmoothingEnabled=false;c.drawImage(B.cv,0,0,W,H);
   const [col,warm]=PBM[i]||['#ffffff',0];
   /* Farbpuls nur über der Szene (oben), nicht über den ganzen Bildschirm */

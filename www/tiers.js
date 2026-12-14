@@ -66,9 +66,11 @@ const TIERS=(()=>{
     return{edgeCol:light?pal.edge:'#e9f6ff',edgeA:low?.9:.65,glowMul:low?.65:1,kind:light?'d':'l'}}
   function build(er,el,gq){
     const cfg=TIER_CFG[er],Q=TIER_QUALITY[Math.max(0,Math.min(2,gq|0))],ec=(typeof ELEM!=='undefined'&&ELEM[el])?ELEM[el].c:'#888888';
-    const layers=cfg.layers.filter(l=>Q.layers.includes(l));
-    return Object.freeze({tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,spikes:cfg.spikes,sig:cfg.sig,flow:cfg.flow,streak:cfg.streak,crest:cfg.crest,wfx:cfg.wfx,
-      halo:cfg.halo,wing:cfg.wing,orbit:cfg.orbit,layers,auraA:cfg.lim.auraA,sa:cfg.soft?cfg.soft.a:1,sat:cfg.soft?cfg.soft.sat:1,pulse:Q.pulse,gq:gq|0,el,con:contrast(cfg.pal,ec)})}
+    const layers=cfg.layers.filter(l=>Q.layers.includes(l)),con=contrast(cfg.pal,ec),N=(gq|0)>=1?128:176,k=er+'|'+el;
+    /* keys: Schlüssel der vorgezeichneten Sprites (TSPR), einmal je Plan gebaut, im Bild keine Verkettung (§36) */
+    const keys=Object.freeze({a:'a'+k,st:'st'+k,s:'s'+er+'|'+con.kind+'|'+cfg.seal+'|'+N+'|'+el,g:'g'+k,fl:'fl'+k,w:'w'+k,h:'h'+er+'|'+con.kind+'|'+cfg.halo,c:'c'+k,f:'f'+k});
+    return Object.freeze({keys,N,tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,spikes:cfg.spikes,sig:cfg.sig,flow:cfg.flow,streak:cfg.streak,crest:cfg.crest,wfx:cfg.wfx,
+      halo:cfg.halo,wing:cfg.wing,orbit:cfg.orbit,layers,auraA:cfg.lim.auraA,sa:cfg.soft?cfg.soft.a:1,sat:cfg.soft?cfg.soft.sat:1,pulse:Q.pulse,gq:gq|0,el,con})}
   return{
     /* Plan für (Stufe, Element, Grafikstufe). Unter Stufe 10 gibt es keine Prestige-Schichten. */
     plan(er,el,gq){if(!(er>=10))return NONE;er=Math.min(14,er|0);const a=PL[er]||(PL[er]={}),b=a[el]||(a[el]=[]);

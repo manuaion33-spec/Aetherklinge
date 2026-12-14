@@ -300,6 +300,16 @@ Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `ga
 - **Neue Bilder:** erst `python3 tools/asset-check.py --voll`, dann das jeweilige Werkzeug (`turm-bosse.py`, `auren.py`, `helden.py`), dann erneut prüfen. Neue Ordner mit freigestellten Sprites in `CFG['sprite_dirs']` eintragen.
 - **Prüfung:** `node tests/assets.js` (Selbsttest des Tools an Beispiel-Ordnern, echter Lauf, Einbindung); `python3 tools/asset-check.py --selbsttest` allein.
 
+## 36. Bild-Schleife ohne Allokationen, Speicher-Register (ab Patch 2.3, Issue #5)
+- **Im Bild (`drawBattle`, `loop`, `skillfx.over`, Hero-/Prestige-Zeichner) keine neuen Listen, Objekte oder Texte:** kein `.filter/.map/.slice`, kein `new Map/Set`, kein `Array.from`, kein Spread, keine Rest-Argumente, keine Schlüsseltexte per `+`.
+  Stattdessen: Listen **an Ort und Stelle verdichten** (`fx`, `parts`, `tw`, `EM`, `P`: Schreibzeiger, dann `length=w`), **wiederverwendete Listen** (`UQ/UP` Tiefenliste, `FITR` Ergebnis von `fit()`), **feste Vorräte** (`FREE` für Teilchen in `skillfx.js`), **Tabellen mit Obergrenze** (`HXC` für `hexA`, `FNTC` für Schriftzeichenketten, `FLDS` für Farbverläufe), **fertige Schlüssel einmal je Plan** (`plan.keys` in `tiers.js`, `tget(key,make,sat,arg)` ruft `make(arg)` ohne Schließung).
+  Hüllen (`safe`, `sf`) haben **feste Stelligkeit** (`function(a,b,c,d,e,g,h,i)`), kein Rest-Array.
+- **Jeder Zwischenspeicher in `guard.js` anmelden** (jetzt 30). Ausnahmen nur mit Begründung in `tests/frame-loop.js` (`FREI`): je Held-ID begrenzt (`DNAC`, `WDC`), gedeckelt (`FNTC` 64), feste Tabelle (`wings.TAB`). Neue `Map` ohne Anmeldung lässt den Test scheitern.
+  Große Hintergründe (`PBI`, `PBC`, `BGC`) sind angemeldet; vor neuen 1024²-Bildern (≈4 MB entpackt) Budget prüfen.
+- **Bekannt und gewollt:** `heroPos/foePos` liefern je Aufruf ein kleines Objekt (≈0,7 KB je Bild), `legend.js` nutzt noch `forEach`-Schließungen, V8 verpackt Kommazahlen (`sin`, `min`). Das gilt als Restrauschen; nicht mit riskanten Umbauten „wegoptimieren“.
+- **Messen:** CDP-Stichprobe `HeapProfiler.startSampling` mit `includeObjectsCollectedByMajorGC/MinorGC`, geteilt durch gezählte Bilder (rAF). Leerlauf-Kampf etwa 11 KB je Bild (vorher 12), die Probe in `tests/frame-loop.js` verlangt unter 40 KB je Bild.
+- **Prüfung:** `tests/frame-loop.js <www> [Port]` (ohne Port: Quelltext der Schleifen, Anmeldung aller Speicher; mit Port: Farbtabelle ≤400, Verdrängung bei Überfüllung, kein Speicher über seiner Grenze, Zuteilung je Bild). In `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
