@@ -38,7 +38,7 @@ const SKX=(()=>{
     EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0});
     if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E);
     if(METEORRUF[h.id]&&!healSide)callMeteor(h,T,hp);
-    if(!healSide){if(h.w==='stab'&&h.art&&h.art.t==='aoe'&&!METEORRUF[h.id]&&h.el!=='schatten')ATKFX.star(h,T,E);if(h.el==='schatten'&&h.art&&(h.art.t==='aoe'||S.kind==='ult'))ATKFX.dark(h,T,E);if(h.el==='frost')ATKFX.vortex(h,T,E)}else if(S.kind==='heal')ATKFX.holy(h,E)});
+    if(!healSide){if(h.w==='stab'&&h.art&&h.art.t==='aoe'&&!METEORRUF[h.id]&&h.el!=='schatten')ATKFX.star(h,T,E);if(h.el==='schatten'&&h.art&&(h.art.t==='aoe'||S.kind==='ult'))ATKFX.dark(h,T,E);if(h.el==='frost')ATKFX.vortex(h,T,E)}else if(S.kind==='heal')ATKFX.holy(h,E);if(typeof SKIF!=='undefined')SKIF.cast(h,S.kind,T)});
   /* Meteorruf: Himmel glüht rot, der Stab lädt auf, dann schlägt je Gegner ein Meteor ein (gestaffelt) */
   function callMeteor(h,T,hp){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<MR.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s,x0:q.x+MR.dx-i*14,y0:MR.dy})}
