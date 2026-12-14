@@ -9,7 +9,7 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor blit frame-loopzruf meteorruf atkfx anim; do
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor blitzruf frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
@@ -23,6 +23,7 @@ if [ -n "$P" ]; then
   run frame-loop-browser node tests/frame-loop.js "$W" "$P"
   run menue-reaktion-browser node tests/menue-reaktion.js "$W" "$P"
   run heldenschaerfe-browser node tests/heldenschaerfe.js "$W" "$P"
+  run bossleiste-browser node tests/bossleiste.js "$W" "$P"
   run sim-unabhaengig node tests/sim-unabhaengig.js "$P" 5,45
 fi
 echo "SCHNELL: $bad Fehler"; [ $bad -eq 0 ]

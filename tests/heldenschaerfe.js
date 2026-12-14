@@ -10,6 +10,7 @@ const D=rd('draw.js'),G=rd('game.js'),GU=rd('guard.js'),AN=rd('animfx.js');
 
 /* ---- 1. Quelltext ---- */
 ok(/edge:Object\.freeze\(\{lo:[.\d]+,hi:[.\d]+\}\)/.test(D)&&/sharp:Object\.freeze\(\{amt:/.test(D),'Randstraffung und Schärfung stehen eingefroren in HSCFG');
+ok(/near:2,nearPct:\.03/.test(D)&&/Pose-Maßstab: vorhandenes Bild in der Nähe/.test(D),'Nachbarsuche für Pose-Maßstab in heroSharp');
 ok(/function hsFinish\(O,w,h\)/.test(D),'Nachbearbeitung hsFinish vorhanden');
 ok(!/\bnew\b|\.push\(|\.map\(|\.slice\(|=>/.test(body(strip(D),'function hsFinish')),'hsFinish legt nichts Neues an (feste Puffer, nur Schleifen)');
 ok(/if\(!raw\)hsFinish\(O,w,h\)/.test(D),'Nachbearbeitung nur beim Bauen (nicht im Bild), roh abrufbar für Tests');
@@ -25,7 +26,7 @@ const spb=dh.slice(dh.indexOf('if(SP){'),dh.indexOf('else if(isArt)'));ok(spb.le
 ok(/heroSharp\(h\.id,dw\*s\*dd\)/.test(dh)&&/Math\.round\(dx\/q\)\*q/.test(dh),'Bild-Helden: 1:1 auf ganzen Geräte-Pixeln');
 ok(/dd=SP&&c\.canvas&&c\.canvas\._d\|\|0/.test(dh),'nur Zeichenflächen mit bekannter Pixeldichte (aus fit) nutzen den scharfen Weg');
 ok(/c\._d=d;/.test(G),'fit() merkt die Pixeldichte der Zeichenfläche');
-ok(/function sharpWarm\(/.test(G)&&/buildParty\(\);sharpWarm\(\);spawnWave\(\)/.test(G),'scharfe Bilder werden vor dem ersten Kampfbild erzeugt');
+ok(/function sharpWarm\(/.test(G)&&/buildParty\(\);sharpWarm\(\);(?:[^;]*BBFX[^;]*;)?spawnWave\(\)/.test(G),'scharfe Bilder werden vor dem ersten Kampfbild erzeugt');
 ok(/dq=c\.canvas\._d\|\|0/.test(G)&&/ANIM\.apply\(c,h,time,p\.s,dq\)/.test(G),'Kampf: Fußpunkt und Pose auf ganzen Geräte-Pixeln');
 ok(/Math\.round\(sc\*24\)\/24/.test(G)&&/e\.cv\._d=q/.test(G),'Ebenen-Zwischenspeicher (Spar-Modus) feiner abgestuft und mit Pixeldichte');
 ok(/function apply\(c,u,time,sc,dq\)/.test(AN),'ANIM.apply kann die Verschiebung runden');
@@ -73,13 +74,17 @@ if(PORT){try{
     /* Zwischenspeicher: viele Größen, bleibt unter der Grenze */
     for(let i=0;i<120;i++)heroSharp(i%24,60+(i%40)*4);res.sizeAfter=HSC.size;
     /* kein Hochskalieren */res.up=heroSharp(0,400);
+    /* Pose-Maßstab (±2 %): nächstes vorhandenes Bild, keine Neuberechnung; weit entfernte Größe: neues Bild */
+    {HSC.clear();const a=heroSharp(1,184),m0=made;const b2=heroSharp(1,188.5),c2=heroSharp(1,179.5);res.near=!!a&&a===b2&&a===c2&&made===m0;res.far=heroSharp(1,220)!==a}
     return res});
   ok(B.n>=60,'scharfe Helden-Bilder im Kampf gezeichnet ('+B.n+' Zeichnungen)');
-  ok(B.scale<.04,'Zeichengröße 1:1 zur vorbereiteten Größe (größte Abweichung '+(B.scale*100).toFixed(1)+' %)');
+  ok(B.scale<.05,'Zeichengröße 1:1 zur vorbereiteten Größe, in der Pose höchstens 5 % daneben (größte Abweichung '+(B.scale*100).toFixed(1)+' %)');
   ok(B.ox<.06&&B.oyc<.06,'Fußpunkt auf ganzen Geräte-Pixeln (Abweichung x '+B.ox.toFixed(3)+', y '+B.oyc.toFixed(3)+')');
   ok(B.made===0,'während des Kampfes wird kein Heldenbild neu verkleinert (Treffer im Zwischenspeicher, '+B.made+' Neuberechnungen)');
   ok(B.spy,'Messfühler für Neuberechnungen funktioniert (neue Größe zählt)');
   ok(B.size<=B.lim&&B.sizeAfter<=B.lim,'Zwischenspeicher bleibt unter der Grenze ('+B.sizeAfter+'/'+B.lim+')');
+  ok(B.near,'Pose-Verformung (±2 %) nimmt das vorhandene Bild ohne Neuberechnung');
+  ok(B.far,'deutlich andere Größe bekommt ein eigenes Bild');
   ok(B.up===null,'kein Hochskalieren (Zielgröße über dem Original gibt null zurück)');
   ok(B.reg,'in guard.js angemeldet');
   /* D. Nachbearbeitung (Rand straffen, Innenkanten schärfen) an allen 24 Helden, roh gegen fertig */

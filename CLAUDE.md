@@ -31,7 +31,7 @@ Diese Regeln gelten für jede Änderung. Sie sind aus gemessenen Problemen entst
 - Kampf-Balance (Schaden, Werte, Raten) nur in eigenen, ausdrücklich dafür vorgesehenen Patches ändern.
 
 ## 6. Reihenfolge der Skripte
-`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, animfx, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
+`data, abilities, story, rates, sonder, modes, roster, heldsprites, tbosses, sboss, gear, tower, ascend, village, vfxdata, pxstyle, aurasheets, auradata, tiers, wings, draw, elem3, sbossfx, villagefx, ascendfx, aurafx, wingfx, armorfx, layout, sonderfx, music, animfx, bossbar, bossbarfx, game, sfx2, skillfx, atkfx, vfx, legend, meta, world3, portal3, tierfx, guard, flow`.
 `requestAnimationFrame(loop)` kann laufen, bevor spätere Skripte geladen sind: in `game.js` nur mit `typeof … === 'function'` auf spätere Dateien zugreifen.
 Neue Dateien in `index.html`, im Bau-Skript und im Workflow eintragen.
 
@@ -323,6 +323,7 @@ Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `ga
 ## 38. Schärfe der eigenen Helden im Kampf (ab Patch 0.32, Issue #2)
 Die Held-Sprites (267×198 px) wurden im Kampf mit dem Standard-Verkleinern des Browsers auf etwa 0,7 gezeichnet und an Bruchteil-Pixeln platziert: weicher als die als Code gezeichneten Gegner. Rein Anzeige, kein Kampfwert, Körpergröße und Fußpunkt bleiben.
 - **Verkleinern einmal, scharf:** `heroSharp(id,breite)` (`draw.js`) rechnet das Sprite mit Lanczos-3 (`hsResample`, premultipliziert, in festen `Float32Array`-Puffern `HSB`) auf die tatsächliche Gerätebreite herunter. Breite wird auf Vielfache von `HSCFG.step` (4) gerundet. Nie größer als das Original (dann `null`, das Original wird gezeichnet) und nie über `HSCFG.maxW/maxH`.
+- **Pose-Maßstab:** `ANIM.apply` verändert die Größe in Posen um etwa ±2 %. `heroSharp` nimmt dann das nächste vorhandene Bild (`HSCFG.near` = 2 Schritte, höchstens `nearPct` = 3 % Abstand) statt neu zu rechnen; `drawHero` zeichnet es im Ruhezustand 1:1, in der Pose leicht skaliert. Ohne das entstand bei jedem Treffer ein Neuberechnen (≈5 ms).
 - **Cache:** `HSC` (LRU, `HSCFG.lim` = 72, in `guard.js` als „Helden scharf“ mit 6 MB angemeldet). Im Bild nur Nachschlagen und `drawImage`. `sharpWarm()` in `startBattle` baut die Bilder der Kampf-Helden im Voraus.
 - **Dichte:** `fit(c)` setzt `c._d` (Gerätepixel je Zeichen-Einheit, `fitD()`). Nur Flächen mit `_d` bekommen scharfe Bilder (Menüs, Porträts ohne `_d` bleiben wie bisher). `drawHeroUnit`, `drawHero` und `ANIM.apply(c,h,time,s,dq)` runden den Ursprung und die Pose-Verschiebung auf ganze Gerätepixel.
 - **Lastabwurf (`FXSLOT>0`):** `heroLayer` quantisiert den Maßstab auf 1/24 (vorher 1/6), rundet den Ursprung und setzt `_d` auf die Schicht.
@@ -341,6 +342,16 @@ Ergänzt §38. Die Held-Illustrationen haben weiche Ränder (rund 10 % halbdurch
 - **Gemessen** (24 Helden, 184 px breit): halbdurchsichtige Randpixel −35 bis −55 %, 95-%-Gradient +14 bis +20 %, Silhouette (Deckkraft ab 50 %) ±2 %, mittlere Farbe unverändert, größte Änderung ≤ `lim`.
 - **Nicht geändert:** Dichte-Grenze der Zeichenfläche (`fitD`: 1,75 / 1,35 / 1 je Grafikstufe, begrenzt durch die Geräte-Pixeldichte). Sie wird vom Browser hochskaliert dargestellt und trifft Helden und Gegner gleich; eine Erhöhung kostet Füllrate auf Android und gehört in einen eigenen Patch mit Gerätemessung.
 - **Prüfung:** `tests/heldenschaerfe.js` (jetzt 45 Prüfungen: Konfiguration, keine Zuteilung in `hsFinish`, nur beim Bauen, Randstraffung, Schärfegewinn, Silhouette, Farbe, Überschwingen an allen 24 Helden).
+
+## 40. Boss-Lebensleiste (ab Patch 3.4, Issue #4)
+Gut sichtbare Leiste oben im Kampffeld mit exakter Prozentanzeige für jeden lebenden Boss. **Regeln `bossbar.js` (`BBAR`, reine Rechnung, kein DOM), Anzeige `bossbarfx.js` (`BBFX`, nur DOM, rechnet nichts am Spielzustand).** Beide laden nach `animfx.js` und vor `game.js`.
+- **Prozent (`BBAR.pct`):** ganzzahlig aufgerundet; lebend nie 0 %, verletzt nie 100 %, tot genau 0 %, ungültige Werte 0 %. Der Anteil für die Füllung kommt aus `BBAR.frac` (0 bis 1).
+- **Phasen:** Phase 2 ab Wut/Erzürnen (`f.rage`, `f.ph2`, im Kampf gesetzt) oder bei höchstens 50 % (`CFG.phaseAt`); Hinweis „PHASE 2“, andere Farbe, Marke bei 50 % auf der Leiste.
+- **Zeilen:** feste Zeilen `CFG.rows` = 3 (Pool, einmal angelegt, auch im DOM). `BBAR.collect(foes)` füllt sie ohne neue Objekte: nur Gegner mit `boss`, geflohene zählen nicht, tote bleiben mit 0 % stehen, bis die Welle wechselt. Mehr als 3 lebende Bosse: die ersten 3. Neuer Boss in einer Zeile: Leiste springt (`nt`), statt vom alten Wert zu gleiten.
+- **Ein-/Ausblenden:** sichtbar nur mit mindestens einem lebenden Boss und solange der Kampf nicht zu Ende ist (`phase==='end'`: Sieg, Niederlage, Rückzug). Nach dem Tod bleibt „0 %“ 0,7 s stehen (CSS-Verzögerung, kein Zeitgeber), dann blendet die Leiste aus. Neuer Kampf: `BBFX.reset()` in `startBattle`.
+- **Aktualisieren nur bei Änderung:** `BBFX.sync(foes,over)` läuft einmal je Bild in `stepBattle` (ca. 10 µs) und schreibt nur, wenn sich Prozent, Anteil (über `CFG.eps`), Phase oder Boss geändert haben. Füllung und Nachlauf über `transform:scaleX` (kein Layout), Nachlauf und Gleiten per CSS-Übergang. Zeichenfolgen entstehen nur bei Änderung.
+- **Kein Spielzustand:** Kampfwerte, HP und Wut werden nur gelesen. Die Leiste fängt keine Berührungen ab (`pointer-events:none`) und beachtet `prefers-reduced-motion`.
+- **Prüfung:** `tests/bossleiste.js <www> [Port]` (ohne Port: Rechnung, Zeilen-Pool, Quelltext; mit Port: Weltboss, Prozent, Phase, zweiter Boss, Wechsel, 3-Zeilen-Grenze, Tod und Ausblenden, Ruhe ohne DOM-Schreibvorgänge, Kampf ohne Boss, Kampfende). In `tests/schnell.sh`.
 
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.

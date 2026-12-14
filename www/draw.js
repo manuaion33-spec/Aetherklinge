@@ -813,7 +813,8 @@ heroSpritesLoad();
    (gemessen: nur etwa die Hälfte der Hochfrequenz-Schärfe einer Lanczos-Verkleinerung) und eine Zeichenstelle mit Bruchteil-Pixeln. Darum: einmal je Größe mit Lanczos-3
    (vormultipliziertes Alpha, feste Puffer) auf die Zielbreite verkleinern (gerundet auf `step` Pixel), im LRU `HSC` merken und dann fast 1:1 auf ganzen Geräte-Pixeln zeichnen.
    Nie hochskalieren (dann bleibt das Original). Erzeugen kostet einmal etwa 5 ms, `heroSharpWarm` holt es im Leerlauf vor dem Kampf. */
-const HSC=new Map(),HSCFG=Object.freeze({step:4,min:24,lim:72,lobes:3,maxW:320,maxH:240,maxTaps:72,
+const HSC=new Map(),HSCFG=Object.freeze({step:4,min:24,lim:72,lobes:3,maxW:320,maxH:240,maxTaps:72,near:2,nearPct:.03,   /* Pose-Verformung (±2 %) nimmt das nächste vorhandene Bild bis ±near·step statt neu zu rechnen */
+  
   edge:Object.freeze({lo:.12,hi:.88}),   /* Randdeckkraft: unter lo → 0, über hi → 1, dazwischen weich (weniger halbdurchsichtige Randpixel) */
   sharp:Object.freeze({amt:.55,lim:46,solid:250})});   /* Schärfen: amt Stärke, lim größte Änderung je Kanal, solid: nur Pixel (samt Nachbarn) mit Deckkraft ≥ solid */
 const HSB={src:null,a:null,b:null,kx:null,kw:null,ks:null,kn:null,cv:null,cg:null};   /* feste Arbeitspuffer, einmal angelegt */
@@ -848,6 +849,7 @@ function hsFinish(O,w,h){const E=HSCFG.edge,S=HSCFG.sharp,A=HSB.a,n=w*h;
 function heroSharp(id,wd){const im=HSPR.IMG.get(id);if(!im||!im.complete||!im.naturalWidth)return null;
   const w=Math.max(HSCFG.min,Math.round(wd/HSCFG.step)*HSCFG.step);if(w>=im.naturalWidth||im.naturalWidth>HSCFG.maxW||im.naturalHeight>HSCFG.maxH)return null;
   const key=id*4096+w;let v=HSC.get(key);if(v){HSC.delete(key);HSC.set(key,v);return v}
+  for(let k=1;k<=HSCFG.near&&k*HSCFG.step<=Math.max(HSCFG.step,w*HSCFG.nearPct);k++)for(let sg=-1;sg<=1;sg+=2){const k2=key+sg*k*HSCFG.step;v=HSC.get(k2);if(v){HSC.delete(k2);HSC.set(k2,v);return v}}   /* Pose-Maßstab: vorhandenes Bild in der Nähe */
   v=hsResample(im,w,Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth)));HSC.set(key,v);while(HSC.size>HSCFG.lim)HSC.delete(HSC.keys().next().value);return v}
 function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[artEl(h.el)],pl=polLv(),lowQ=typeof GQ!=='undefined'&&GQ>=2;
   const SP=heroSprite(h),dd=SP&&c.canvas&&c.canvas._d||0;   /* dd = Pixeldichte der Zeichenfläche (aus fit()), nur für Bild-Helden */
@@ -860,7 +862,8 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
   if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K,im=dd?heroSharp(h.id,dw*s*dd)||SP:SP;
-    if(im!==SP){const q=1/(s*dd);c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,im.width*q,im.height*q)}   /* 1:1 auf ganzen Geräte-Pixeln */
+    if(im!==SP){const q=1/(s*dd),wd=dw*s*dd,u=Math.abs(wd-im.width)<=HSCFG.step/2+.01?im.width:wd;   /* im Ruhezustand 1:1 auf ganzen Geräte-Pixeln; in der Pose leicht skaliert statt neu berechnet */
+      c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,u*q,u*im.height/im.width*q)}
     else c.drawImage(im,dx,dy,dw,dh);
     if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,HSD.list[h.id].neck)}
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
