@@ -21,6 +21,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Asset-Prüfung
+        run: |
+          python3 -m pip install --quiet pillow numpy
+          python3 tools/asset-check.py
       - name: Build-Nummer eintragen
         run: |
           echo "window.AE_BUILD=${{ github.run_number }};" > www/build.js
