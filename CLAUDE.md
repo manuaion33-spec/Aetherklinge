@@ -331,6 +331,17 @@ Die Held-Sprites (267×198 px) wurden im Kampf mit dem Standard-Verkleinern des 
 - **Regeln:** keine Krone, Rüstung bis Helm und rote Augen unverändert (Silhouette-Fläche ±2 %). Neue Held-Zeichenwege müssen `heroSharp` nutzen oder `_d` weglassen.
 - **Prüfung:** `tests/heldenschaerfe.js <www> [Port]` (ohne Port: Quelltext, Konfiguration, LRU, feste Puffer, kein Hochskalieren; mit Port: unabhängige Referenz, Kampf mit ≈1:1-Maßstab und ganzzahligen Ursprüngen, 0 Neuberechnungen im Kampf, Cache-Grenze, Lastabwurf-Schicht). In `tests/schnell.sh`.
 
+## 39. Kanten der Held-Bilder im Kampf (ab Patch 0.33, Issue #3)
+Ergänzt §38. Die Held-Illustrationen haben weiche Ränder (rund 10 % halbdurchsichtige Randpixel gegen 0,6 % bei den Bild-Gegnern) und weniger Kantenkontrast (95-%-Gradient 107 gegen 159). Das Verkleinern allein macht sie nicht knackiger.
+- **Nachbearbeitung `hsFinish(O,w,h)` (`draw.js`)** läuft nur beim Bauen eines verkleinerten Bildes (nie im Bild), nach dem Lanczos-Schritt, in den festen Puffern `HSB`:
+  1. **Rand straffen:** Deckkraft unter `HSCFG.edge.lo` → 0, über `edge.hi` → 1, dazwischen Smoothstep. Die Kurve ist symmetrisch um 50 % (`lo+hi=1`), die Silhouette bleibt.
+  2. **Innenkanten schärfen:** Maskenschärfen (`HSCFG.sharp`: `amt` Stärke, `lim` größte Änderung je Kanal, `solid` Mindestdeckkraft) nur auf Pixeln, die samt allen vier Nachbarn deckend sind. Dadurch entsteht kein Leuchtrand am Umriss und kein Überschwingen über `lim`.
+- **Roh abrufbar:** `hsResample(im,w,h,true)` überspringt die Nachbearbeitung (für Referenz-Messungen in Tests).
+- **Atmen ohne Skalierung:** Bild-Helden (`dd&&SP`) atmen nur über die auf Geräte-Pixel gerundete Verschiebung; die Skalierung `1-br·.006 / 1+br·.012` hätte das Bild jedes Bild neu verkleinert. Die Pose-Verformung aus `ANIM.apply` (Angriff, Zauber) bleibt.
+- **Gemessen** (24 Helden, 184 px breit): halbdurchsichtige Randpixel −35 bis −55 %, 95-%-Gradient +14 bis +20 %, Silhouette (Deckkraft ab 50 %) ±2 %, mittlere Farbe unverändert, größte Änderung ≤ `lim`.
+- **Nicht geändert:** Dichte-Grenze der Zeichenfläche (`fitD`: 1,75 / 1,35 / 1 je Grafikstufe, begrenzt durch die Geräte-Pixeldichte). Sie wird vom Browser hochskaliert dargestellt und trifft Helden und Gegner gleich; eine Erhöhung kostet Füllrate auf Android und gehört in einen eigenen Patch mit Gerätemessung.
+- **Prüfung:** `tests/heldenschaerfe.js` (jetzt 45 Prüfungen: Konfiguration, keine Zuteilung in `hsFinish`, nur beim Bauen, Randstraffung, Schärfegewinn, Silhouette, Farbe, Überschwingen an allen 24 Helden).
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 

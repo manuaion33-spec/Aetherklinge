@@ -9,6 +9,11 @@ const body=(src,sig)=>{const i=src.indexOf(sig);if(i<0)return'';let d=0,j=src.in
 const D=rd('draw.js'),G=rd('game.js'),GU=rd('guard.js'),AN=rd('animfx.js');
 
 /* ---- 1. Quelltext ---- */
+ok(/edge:Object\.freeze\(\{lo:[.\d]+,hi:[.\d]+\}\)/.test(D)&&/sharp:Object\.freeze\(\{amt:/.test(D),'Randstraffung und Schärfung stehen eingefroren in HSCFG');
+ok(/function hsFinish\(O,w,h\)/.test(D),'Nachbearbeitung hsFinish vorhanden');
+ok(!/\bnew\b|\.push\(|\.map\(|\.slice\(|=>/.test(body(strip(D),'function hsFinish')),'hsFinish legt nichts Neues an (feste Puffer, nur Schleifen)');
+ok(/if\(!raw\)hsFinish\(O,w,h\)/.test(D),'Nachbearbeitung nur beim Bauen (nicht im Bild), roh abrufbar für Tests');
+ok(/if\(t>0&&!\(dd&&SP\)\)c\.scale\(/.test(D),'Bild-Helden atmen ohne Skalierung (kein Nachverkleinern)');
 ok(/HSCFG=Object\.freeze\(\{[^}]*lobes:3/.test(D),'alle Zahlen stehen in der eingefrorenen Konfiguration HSCFG (Lanczos-3)');
 ok(/function heroSharp\(/.test(D)&&/function hsResample\(/.test(D)&&/function hsKernel\(/.test(D),'Verkleinern mit eigener Lanczos-Rechnung');
 ok(/\['Helden scharf',\(\)=>HSC,/.test(GU),'Zwischenspeicher „Helden scharf“ ist in guard.js angemeldet');
@@ -39,7 +44,7 @@ if(PORT){try{
     for(const id of [0,9,18]){const im=HSPR.IMG.get(id),nw=im.naturalWidth,nh=im.naturalHeight,h=Math.round(W*nh/nw);
       const c0=document.createElement('canvas');c0.width=nw;c0.height=nh;const g0=c0.getContext('2d');g0.drawImage(im,0,0);const S=g0.getImageData(0,0,nw,nh).data;
       const sc=nw/W,sy=nh/h,fx=Math.max(1,sc),fy=Math.max(1,sy);
-      const sh=heroSharp(id,W),G=sh.getContext('2d').getImageData(0,0,sh.width,sh.height).data;
+      const sh=hsResample(im,W,h,true),G=sh.getContext('2d').getImageData(0,0,sh.width,sh.height).data;
       /* getrennte Rechnung mit Float64 */
       const T=new Float64Array(W*nh*4);
       for(let y=0;y<nh;y++)for(let x=0;x<W;x++){const c=(x+.5)*sc-.5;let a=Math.max(0,Math.ceil(c-3*fx)),z=Math.min(nw-1,Math.floor(c+3*fx)),ws=0,r=0,g=0,bl=0,al=0;for(let k=a;k<=z;k++){const w=lz((k-c)/fx),q=(y*nw+k)*4,A_=S[q+3]/255;ws+=w;r+=S[q]*A_*w;g+=S[q+1]*A_*w;bl+=S[q+2]*A_*w;al+=S[q+3]*w}const o_=(y*W+x)*4;T[o_]=r/ws;T[o_+1]=g/ws;T[o_+2]=bl/ws;T[o_+3]=al/ws}
@@ -53,7 +58,7 @@ if(PORT){try{
       /* Silhouette und mittlere Farbe bleiben gleich (nichts weg, nichts dazu) */
       const area=d=>{let s=0;for(let i=3;i<d.length;i+=4)s+=d[i]/255;return s};
       const aN=area(G),aO=area(S)*(W*h)/(nw*nh);
-      o.push({id,mse:+(mse/cnt).toFixed(2),hfNeu:Math.round(hf(sh)),hfAlt:Math.round(hf(old)),areaRatio:+(aN/aO).toFixed(3)})}
+      o.push({id,mse:+(mse/cnt).toFixed(2),hfNeu:Math.round(hf(heroSharp(id,W))),hfAlt:Math.round(hf(old)),areaRatio:+(aN/aO).toFixed(3)})}
     return o});
   for(const r of A){ok(r.mse<8,'Held '+r.id+': Abstand zur unabhängigen Lanczos-Rechnung klein ('+r.mse+')');ok(r.hfNeu>=r.hfAlt*1.05,'Held '+r.id+': mehr Detailschärfe als der Browser-Weg (+'+Math.round((r.hfNeu/r.hfAlt-1)*100)+' %)');ok(Math.abs(r.areaRatio-1)<.02,'Held '+r.id+': Silhouette unverändert (Flächenverhältnis '+r.areaRatio+')')}
   /* B. Echter Kampf: Größe 1:1, ganze Pixel, Zwischenspeicher, keine Zuteilung */
@@ -77,6 +82,22 @@ if(PORT){try{
   ok(B.size<=B.lim&&B.sizeAfter<=B.lim,'Zwischenspeicher bleibt unter der Grenze ('+B.sizeAfter+'/'+B.lim+')');
   ok(B.up===null,'kein Hochskalieren (Zielgröße über dem Original gibt null zurück)');
   ok(B.reg,'in guard.js angemeldet');
+  /* D. Nachbearbeitung (Rand straffen, Innenkanten schärfen) an allen 24 Helden, roh gegen fertig */
+  const Dm=await pg.evaluate(()=>{const W=184,o=[];
+    const st=cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,w=cv.width,h=cv.height;let nz=0,semi=0,sil=0,gs=[],mean=[0,0,0],mc=0;
+      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4,a=d[i+3];if(a>0)nz++;if(a>10&&a<245)semi++;if(a>=128)sil++;
+        if(a>=250&&d[i-w*4+3]>=250&&d[i+w*4+3]>=250&&d[i-4+3]>=250&&d[i+4+3]>=250){const L=k=>d[k]*.3+d[k+1]*.59+d[k+2]*.11;gs.push(Math.hypot(L(i+4)-L(i-4),L(i+w*4)-L(i-w*4))/2);mean[0]+=d[i];mean[1]+=d[i+1];mean[2]+=d[i+2];mc++}}
+      gs.sort((a,b)=>a-b);return{semi:semi/nz,sil,g95:gs[Math.floor(gs.length*.95)],mean:mean.map(v=>v/mc)}};
+    for(let id=0;id<24;id++){const im=HSPR.IMG.get(id),h=Math.round(W*im.naturalHeight/im.naturalWidth),a=hsResample(im,W,h,true),f=hsResample(im,W,h),A=a.getContext('2d').getImageData(0,0,W,h).data,F=f.getContext('2d').getImageData(0,0,W,h).data;
+      let mx=0,ds=[0,0,0],dn=0;for(let i=0;i<W*h;i++){const o=i*4;if(A[o+3]>=250&&F[o+3]>=250){dn++;for(let c=0;c<3;c++){mx=Math.max(mx,Math.abs(F[o+c]-A[o+c]));ds[c]+=F[o+c]-A[o+c]}}}
+      const sa=st(a),sf=st(f);o.push({id,semi:sf.semi/Math.max(1e-9,sa.semi),sil:sf.sil/sa.sil,g95:sf.g95/sa.g95,dm:Math.max(...ds.map(v=>Math.abs(v/dn))),mx})}
+    return{o,cfg:HSCFG.sharp.lim,eqEdge:HSCFG.edge.lo+HSCFG.edge.hi}});
+  ok(Dm.o.every(r=>r.semi<.8),'Nachbearbeitung: weniger halbdurchsichtige Randpixel (schlechtester Held '+Math.max(...Dm.o.map(r=>r.semi)).toFixed(2)+' des Rohwerts)');
+  ok(Dm.o.every(r=>r.g95>1.08),'Nachbearbeitung: Innenkanten schärfer (kleinster Gewinn '+Math.min(...Dm.o.map(r=>r.g95)).toFixed(2)+'×)');
+  ok(Dm.o.every(r=>Math.abs(r.sil-1)<.02),'Nachbearbeitung: Silhouette (Deckkraft ab 50 %) bleibt innerhalb 2 % (größte Abweichung '+(Math.max(...Dm.o.map(r=>Math.abs(r.sil-1)))*100).toFixed(2)+' %)');
+  ok(Dm.o.every(r=>r.dm<3),'Nachbearbeitung: mittlere Farbe unverändert (größte Verschiebung '+Math.max(...Dm.o.map(r=>r.dm)).toFixed(2)+')');
+  ok(Dm.o.every(r=>r.mx<=Dm.cfg+1),'Nachbearbeitung: kein Überschwingen über die Grenze '+Dm.cfg+' (größte Änderung '+Math.max(...Dm.o.map(r=>r.mx))+')');
+  ok(Math.abs(Dm.eqEdge-1)<.001,'Randkurve symmetrisch um 50 % (Fläche bleibt)');
   /* C. Spar-Modus (Ebenen-Zwischenspeicher): zeichnet ohne Fehler, Pixeldichte gesetzt */
   const C=await pg.evaluate(async()=>{FXSLOT=.05;await new Promise(r=>setTimeout(r,1200));const e=[...HLC.values()];const r={n:e.length,d:e.every(x=>x.cv._d>0),w:e.every(x=>x.cv.width>0)};FXSLOT=0;return r});
   ok(C.n>=1&&C.d&&C.w,'Spar-Modus: Heldenebenen mit Pixeldichte ('+C.n+' Ebenen)');
