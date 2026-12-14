@@ -25,6 +25,7 @@ for(const [k,t] of Object.entries(WFX.TYPE))ok(t.life>0&&t.size>0&&t.a>0&&t.a<=1
 ok(WFX.DEFAULT.fx===null&&WFX.DEFAULT.glow.a<=.3,'Standard für übrige Waffen: nur dezenter Glow, keine Teilchen');
 ok(WFX.A.length===H.length&&H.length===32,'ein Ankerpunkt-Eintrag je Held (32)');
 WFX.A.forEach((a,i)=>ok(a.length>=1&&a.length<=2&&a.every(p=>p[0]>=0&&p[0]<=267&&p[1]>=0&&p[1]<=198),'Held '+i+': 1–2 Ankerpunkte im Sprite (267×198)'));
+ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<32&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–31, Werte 0,3–1');
 ok(H.filter(h=>h.w==='dolche').every(h=>WFX.A[h.id].length===2),'Dolche: je ein Ankerpunkt pro Klinge');
 
 console.log('2) Quelltext');
@@ -54,7 +55,8 @@ for(let q=0;q<3;q++){sb.GQ=q;for(const h of H){reset();const c=mk();try{WF.draw(
   if(q>=2)ok(!(calls.fillRect||calls.arc||calls.fill),'GQ '+q+', '+h.name+': keine Teilchen auf der sparsamen Stufe');
   if(q===0)ok((calls.fillRect||0)+(calls.arc||0)+(calls.fill||0)>=WFX.W[h.w].fx.n*WFX.A[h.id].length*.5,'GQ 0, '+h.name+': Teilchen gezeichnet')}}
 ok(thrown===0,'kein Fehler in 96 Aufrufen');
-sb.GQ=0;{reset();let c=mk();WF.draw(c,hero(0),0,0,0,.6);ok(G.n===0,'Zeit 0 (Standbild, Porträt): nichts gezeichnet');
+sb.GQ=0;{reset();WF.draw(mk(),hero(12),1.3,0,0,.6);const s12=G.sum;reset();WF.draw(mk(),hero(14),1.3,0,0,.6);const s14=G.sum;ok(s14<s12*.7,'Held 14 (Sonnenstab, eigenes Leuchten): Glow schwächer als Held 12 mit derselben Waffe ('+s14.toFixed(2)+' < '+s12.toFixed(2)+')')}
+{reset();let c=mk();WF.draw(c,hero(0),0,0,0,.6);ok(G.n===0,'Zeit 0 (Standbild, Porträt): nichts gezeichnet');
  c=mk();c.globalAlpha=.2;WF.draw(c,hero(0),1,0,0,.6);ok(G.n===0,'fast durchsichtige Figur (Tod, Ausblenden): nichts gezeichnet');
  c=mk();WF.draw(c,{id:99,w:'schild',el:'glut'},1,0,0,.6);ok(G.n===0,'unbekannte id: nichts gezeichnet');
  c=mk();WF.draw(c,null,1,0,0,.6);ok(G.n===0,'kein Held: nichts gezeichnet')}

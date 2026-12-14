@@ -8,13 +8,14 @@ const WFXR=(()=>{
   function draw(c,h,t,dx,dy,K){
     if(!h||!(t>0)||c.globalAlpha<.3||typeof WFX==='undefined'||typeof glow!=='function')return;
     const id=h.id|0,an=WFX.A[id];if(!an)return;
+    const gn=WFX.G[id]||1;
     const P=WFX.W[h.w]||WFX.DEFAULT,G=P.glow,E=ELEM[h.el]||ELEM.aether,gq=typeof GQ!=='undefined'?GQ:0;
     const boost=1+((h.gauge>=100||h.ug>=100)?P.boost.ready:0)+((h.dash||h.jz>1)?P.boost.act:0);
     const pu=1+G.pulse*Math.sin(t*3.1+id*.9),op=c.globalCompositeOperation,a0=c.globalAlpha;
     c.globalCompositeOperation='lighter';
     for(let k=0;k<an.length;k++){const p=an[k],x=dx+p[0]*K,y=dy+p[1]*K;
-      glow(c,x,y,G.r*pu*(.85+.15*boost),E.c,G.a*boost*(gq>=2?.7:1));
-      glow(c,x,y,G.r*.38*pu,E.l,G.a*.9*boost*(gq>=2?.7:1));
+      glow(c,x,y,G.r*pu*(.85+.15*boost)*(.7+.3*gn),E.c,G.a*gn*boost*(gq>=2?.7:1));
+      glow(c,x,y,G.r*.38*pu,E.l,G.a*.9*gn*boost*(gq>=2?.7:1));
       const F=P.fx;if(!F||gq>=WFX.GQ_PART)continue;
       const T=WFX.TYPE[F.t],n=gq>=1?(F.n+1)>>1:F.n,sh=T.shape;c.fillStyle=T.col==='c'?E.c:E.l;c.strokeStyle=c.fillStyle;
       for(let j=0;j<n&&j<WFX.MAXP;j++){

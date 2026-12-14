@@ -29,14 +29,16 @@ const WFX=(()=>{
   /* Standard für alle übrigen Waffen (kommen im Kampf heute nicht vor): nur ein dezenter Glow in der Elementfarbe, keine Teilchen. */
   const DEFAULT=F({n:'Standard',glow:F({r:22,a:.22,pulse:.12}),fx:null,boost:F({ready:.3,act:.6}),sheet:null});
   /* Ankerpunkte im Helden-Sprite (267×198 Bildpixel, Fußpunkt ax=133, ay=193) je Held-id 0–31: 1 oder 2 Punkte an der Waffe (Klinge, Kopf, Wirkmitte).
-     Bis eigene Sprites vorliegen sind die Punkte von Hand gesetzt und mit der Vorschau (tools/waffenfx-vorschau.js) geprüft. */
+     Die Punkte sind von Hand gesetzt und mit der Vorschau (tools/waffenfx-vorschau.js) geprüft. */
   const A=F([
     F([F([232,72])]),F([F([228,70])]),F([F([228,75])]),F([F([226,70])]),                       /* 0–3  Schild und Schwert */
-    F([F([45,118])]),F([F([175,62])]),F([F([50,110])]),F([F([73,70])]),                         /* 4–7  Breitschwert und Axt */
+    F([F([45,118])]),F([F([190,46])]),F([F([50,110])]),F([F([100,92])]),                         /* 4–7  Breitschwert und Axt */
     F([F([120,128])]),F([F([100,135])]),F([F([200,95])]),F([F([205,85])]),                      /* 8–11 Bogen und Armbrust */
     F([F([60,50])]),F([F([52,52])]),F([F([62,50])]),F([F([62,55])]),                            /* 12–15 Zauberstab */
     F([F([48,138]),F([205,145])]),F([F([65,105]),F([190,115])]),F([F([62,135]),F([205,130])]),F([F([55,145]),F([220,130])]),   /* 16–19 Dolche */
     F([F([65,50])]),F([F([65,60])]),F([F([78,95])]),F([F([46,75])]),                            /* 20–23 Zauberbuch */
     F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),                        /* 24–27 Alchemist (Kolben) */
     F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])])]);                          /* 28–31 Fluchweber (Puppe) */
-  return F({TYPE,W,DEFAULT,A,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */
+  /* Glow-Stärke je Held (Standard 1): Sprites mit eigenem eingebackenem Leuchten (Sonnenstab, Goldschwert, Buch-Aura, Blitz-Axt …) bekommen weniger, damit die Details erhalten bleiben. */
+  const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55});
+  return F({TYPE,W,DEFAULT,A,G,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */
