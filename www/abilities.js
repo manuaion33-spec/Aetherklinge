@@ -54,7 +54,7 @@ const ABIL=(()=>{
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
-  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer'};
+  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist'};
   const pc=v=>Math.round(v*100);
 
   /* ── Auswahl und Bedingungen (Tabellen statt if-Ketten) ── */
@@ -161,8 +161,15 @@ const ABIL=(()=>{
       {n:'Fokusruf',d:'stärkt Angriff und Krit-Chance des Teams',steps:[{op:'tbuff',base:.2,per:.04,n:2},{op:'fx',stat:'crit',v:15,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'dmg',k:.8,to:'foeT'}]},
       {n:'Blutrausch',d:'kostet eigene HP, gibt dafür einen viel stärkeren Angriffs-Buff',steps:[{op:'cost',v:.1},{op:'tbuff',base:.35,per:.06,n:2},{op:'dmg',k:1.1,to:'foeT'}]}]};
   Object.values(PAT).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
+  /* Alchemisten-Muster (Patch 4.2, Issue #7): nur über spec.pat erreichbar, nie über die Zufallswahl (mixId) – die Auswahl der übrigen Helden bleibt gleich. */
+  const PATX={
+    aoe:[{n:'Brandmischung',d:'Flächenschlag, die Mixtur belegt alle Gegner mit dem Elementstatus (Brand, Gift, Frost …)',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90},{op:'status',k:'@el',n:3,to:'foeAll'}]}],
+    single:[{n:'Ätzsäure',d:'Säureflasche auf das Ziel: bricht die Rüstung und vergiftet',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'brk',n:3,to:'foeT',shake:6},{op:'status',k:'gift',n:3,to:'foeT'}]}],
+    heal:[{n:'Lebenselixier',d:'Heiltrank für das Team, reinigt Schwächungen und gibt Regeneration',steps:[{op:'heal',base:.13,per:.035,cleanse:1},{op:'status',k:'reg',n:3,to:'team',burst:'#8fffc0'}]}],
+    buff:[{n:'Katalysator',d:'stärkt Angriff und Verteidigung des Teams, lädt die Leiste und wirft eine Mixtur',steps:[{op:'tbuff',base:.2,per:.04,n:2},{op:'fx',stat:'def',v:15,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:10,to:'team'},{op:'dmg',k:.7,to:'foeT'}]}]};
+  Object.values(PATX).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
-  function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
+  function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return(PATX[t]&&PATX[t].find(p=>p.n===sp.pat))||l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
   function stepsOf(h){const t=h.art&&h.art.t,sh=specOf(h),pt=sh&&sh.art&&!sh.pat?null:patOf(h),key=sh&&sh.art?(SHOW[h.id]?'#'+h.id:'@'+h.arch)+t:t+'/'+(pt?pt.n:'');let c=stepCache[key];
     if(!c){const base=ART_TPL[t]||NONE;c=stepCache[key]=sh&&sh.art&&sh.pat&&pt?Object.freeze({steps:pt.steps,bonus:Object.freeze([...(pt.bonus||NONE),...(sh.art.bonus||NONE)]),extra:sh.art.extra||NONE,pat:pt})
       :sh&&sh.art?Object.freeze({steps:base,bonus:sh.art.bonus||NONE,extra:sh.art.extra||NONE})

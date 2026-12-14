@@ -1,4 +1,4 @@
-/* Helden-Roster (ab Patch 0.22): genau 24 Helden, 4 je Rolle. Reine Daten + Regeln, kein DOM, kein Zeichnen.
+/* Helden-Roster (ab Patch 0.22): 28 Helden, 4 je Rolle (7 Rollen; ab Patch 4.2 mit dem Alchemisten). Reine Daten + Regeln, kein DOM, kein Zeichnen.
    Lädt nach modes.js: alle alten Helden (0–1068) sind dann erzeugt. Daraus entsteht einmal die Umwandlungs-Tabelle für alte Spielstände
    (alte id → neue id), danach wird HEROES durch die 24 ersetzt (ids 0–23). Jeder Held kann auf jeder Stufe 1–14 gezogen werden (r = 1, ev = Stufe − 1).
    Fähigkeiten sind Bausteine aus abilities.js (Muster, Twists, Passiv, Anführer), registriert über ABIL.setSpec. Neuer Held = Eintrag in DEF. */
@@ -10,10 +10,11 @@ const RST=(()=>{
     {k:'schuetze',n:'Astral-Bogenschütze',kurz:'Schütze',role:'bal',ws:['bogen','armbrust'],d:'Bogen & Armbrust'},
     {k:'magier',n:'Magier (DPS)',kurz:'Magier',role:'mag',ws:['stab'],d:'Zauberstab'},
     {k:'assassine',n:'Assassine (DPS)',kurz:'Assassine',role:'spd',ws:['dolche'],d:'Dolch'},
-    {k:'heiler',n:'Hexenmeister (Heiler)',kurz:'Heiler',role:'sup',ws:['buch'],d:'Zauberbuch'}].map(Object.freeze));
+    {k:'heiler',n:'Hexenmeister (Heiler)',kurz:'Heiler',role:'sup',ws:['buch'],d:'Zauberbuch'},
+    {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'}].map(Object.freeze));
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
-  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08]};
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08],alc:[460,74,28,.12]};
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
@@ -96,12 +97,26 @@ const RST=(()=>{
       lead:[L('regen',3),L('atk',10,{el:'licht'})],look:['#f6d6b8','#f4ecd2','long','#e8c46a','gold','none']},
     {n:'Morvane',epi:'die Seelenlaterne',el:'aether',w:'buch',f:'Heilen + Aetherbruch',t:'heal',pat:'Aufbruch',an:'Laternensegen',
       bonus:[],extra:[{op:'status',k:'aeth',n:2,to:'foeAll'}],pas:[{op:'heal',base:.02,to:'team'}],
-      lead:[L('atk',10),L('dmg',8,{role:'atk'})],look:['#a8704a','#7d3cc8','wild','#2a2238','dark','hood']}];
+      lead:[L('atk',10),L('dmg',8,{role:'atk'})],look:['#a8704a','#7d3cc8','wild','#2a2238','dark','hood']},
+    /* Zeile 7: Alchemist – Katalysator-Gürtel (Phiolen) und Destillierkolben mit Druckdüse. Sprites hero_25–28 aus tools/alchemist.py (Basis: vorhandene Helden-Bilder). */
+    {n:'Vesna',epi:'die Glutbrauerin',el:'glut',w:'flasche',f:'Brandmischung',t:'aoe',pat:'Brandmischung',an:'Brandsatz',
+      bonus:[{if:{foesN:{gte:3}},k:.3}],extra:[{op:'fx',stat:'atk',v:12,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'status',k:'brand',n:1,to:'foeLow'}],
+      lead:[L('dmg',10),L('atk',12,{role:'alc'}),L('atk',10,{el:'glut'})],look:['#eebc94','#d8431c','wild','#c0c4cf','gold','none']},
+    {n:'Maris',epi:'die Gezeitenmischerin',el:'flut',w:'flasche',f:'Heiltrank + Regeneration',t:'heal',pat:'Lebenselixier',an:'Elixier',
+      bonus:[{if:{allyLow:.4},k:.3}],extra:[{op:'shield',n:1}],pas:[{op:'heal',base:.02,to:'team'}],
+      lead:[L('regen',3),L('hp',10,{role:'alc'}),L('hp',10,{el:'flut'})],look:['#f6d6b8','#3fb6d8','long','#c0c4cf','silver','none']},
+    {n:'Orlok',epi:'der Seuchenbrenner',el:'seuche',w:'flasche',f:'Säure + Gift',t:'single',pat:'Ätzsäure',an:'Ätzguss',
+      bonus:[{if:{boss:true},k:.4},{if:{tHpLt:.5},k:.3}],extra:[],pas:[{op:'status',k:'gift',n:1,to:'foeFront'}],
+      lead:[L('crit',6),L('dmg',12,{role:'alc'}),L('dmg',10,{el:'seuche'})],look:['#a8704a','#2fa67a','short','#2a2238','dark','hood']},
+    {n:'Iridia',epi:'die Katalysatorin',el:'aether',w:'flasche',f:'Team-Buffs',t:'buff',pat:'Katalysator',an:'Katalysator',
+      bonus:[],extra:[{op:'status',k:'aeth',n:2,to:'foeT'}],pas:[{op:'gauge',v:6,to:'team'}],
+      lead:[L('gauge',10),L('start',15,{role:'alc'}),L('atk',8,{el:'aether'})],look:['#f6d6b8','#7d3cc8','long','#e46aa6','silver','none']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
     'Sternenband','Blitzstart','Frostblick','Falkenblick','Gezeitenpakt','Flammenkrone','Sonnenfluss','Leerenbund',
-    'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur'];
+    'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur',
+    'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
   const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};

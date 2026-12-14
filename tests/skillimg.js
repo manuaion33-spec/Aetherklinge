@@ -141,11 +141,11 @@ async function browser(){
   ok(B.beforeReset>0&&B.afterStart===0,'Kampfbeginn räumt alle Bilder ab');
   ok(B.sparN===undefined&&B.sparLive===0,'Grafik „Sparsam“: keine Bilder');
   ok(B.hexLive===1,'Hexenmeister (Zauberbuch, Schatten) löst im Kampf sein Bild aus');
-  /* f) Alle 24 Helden des Rosters */
+  /* f) Alle 28 Helden des Rosters */
   const C=await pg.evaluate(()=>{const o={hex:0,hexOk:0,miss:[],n:HEROES.length};for(const h of HEROES){if(h.w==='buch'){o.hex++;if(SKIM.profile(h)==='hex')o.hexOk++}
       for(const k of['art','ms','ult']){const nm=SKIM.pick(h,k),he=(h.el==='hain'||h.el==='erde')&&!(h.w==='dolche'&&k==='art');if(he){if(nm)o.miss.push(h.name+k)}else if(!nm)o.miss.push(h.name+k)}}
     o.noHE=HEROES.filter(h=>h.el==='hain'||h.el==='erde').length;return o});
-  ok(C.n===24,'24 Helden im Roster');ok(C.hex===4&&C.hexOk===4,'alle 4 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
+  ok(C.n===28,'28 Helden im Roster (24 + 4 Alchemisten)');ok(C.hex===4&&C.hexOk===4,'alle 4 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
   ok(C.miss.length===0,'jeder Held bekommt auf allen Stufen ein Bild (außer Hain/Erde: '+C.noHE+' Helden bleiben bei den bestehenden Effekten) '+C.miss.slice(0,3).join(','));
   /* g) Zeit je Bild: 10 belegte Plätze */
   const T=await pg.evaluate(()=>{const cv=document.createElement('canvas');cv.width=412;cv.height=640;const c=cv.getContext('2d');let best=1e9;
