@@ -807,6 +807,15 @@ function heroSpritesLoad(){if(HSPR.IMG.size||typeof HSD==='undefined')return;
   for(let i=0;i<HSD.n;i++){const im=new Image();im.decoding='async';im.onload=()=>{HSPR.ok++;if(HSPR.ok===HSD.n)heroSpritesReady()};im.src=HSD.list[i].f;HSPR.IMG.set(i,im)}}
 function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
+/* Anker für Aura und Boden-Schichten (CLAUDE.md §51): x = waagrechte Massenmitte, y = Körpermitte über dem Fußpunkt, in Spieleinheiten.
+   Aus den gemessenen Sprite-Daten (HSD gx, cy); ohne Sprite (gezeichnete Helden) bleibt es bei der Mitte und TY. Tabelle wird einmal gebaut, danach nur Nachschlagen. */
+const HANCH_CFG={gxMax:12,gyMin:30,gyMax:60,ty:50},HANCH_TAB=[],HANCH_ZERO=Object.freeze({x:0,y:HANCH_CFG.ty});
+function heroAnchor(h){
+  if(!h||!h.rst||typeof HSD==='undefined')return HANCH_ZERO;
+  let a=HANCH_TAB[h.id];
+  if(!a){const e=HSD.list[h.id];if(!e)return HANCH_ZERO;const K=HSPR.K,C=HANCH_CFG,gx=(e.gx||0)*K,cy=(e.cy||C.ty/K)*K;
+    a=Object.freeze({x:gx>C.gxMax?C.gxMax:gx<-C.gxMax?-C.gxMax:gx,y:cy<C.gyMin?C.gyMin:cy>C.gyMax?C.gyMax:cy});HANCH_TAB[h.id]=a}
+  return a}
 const heroSprite=h=>{if(!h||!h.rst||typeof HSD==='undefined')return null;const im=HSPR.IMG.get(h.id);return im&&im.complete&&im.naturalWidth?im:null};
 heroSpritesLoad();
 /* Scharfe Heldenbilder (Patch 3.2, CLAUDE.md §38): Das Bild (267 px) wird im Kampf mit etwa 0,7 verkleinert. Der Browser nimmt dafür einen weichen Filter

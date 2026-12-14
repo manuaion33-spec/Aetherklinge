@@ -33,11 +33,11 @@ const AURFX=(()=>{
   function under(c,u,x,y,s,t,ascR){
     const r=u.r|0;if(r<5)return;const q=typeof GQ!=='undefined'?GQ:0,asc=ascR==null?(u.asc|0):ascR;
     const LS=AURA.layers(r,u.el,q,u.ovT>0?1:0);if(!LS.length)return;
-    const a0=c.globalAlpha,sm=c.imageSmoothingEnabled,ph=(u.i|0)*5,gs=1+AURA.CFG.ascSz*asc,cy=y-AURA.CFG.TY*s;   /* Mitte jeder Schicht = Körpermitte des Helden */
+    const a0=c.globalAlpha,sm=c.imageSmoothingEnabled,ph=(u.i|0)*5,gs=1+AURA.CFG.ascSz*asc,A=typeof heroAnchor==='function'?heroAnchor(u):null,ax=A?x+A.x*s:x,cy=y-(A?A.y:AURA.CFG.TY)*s;   /* Mitte jeder Schicht = Körpermitte des Helden (Massenmitte und Höhe je Sprite, §51) */
     let fa=1;if(px()){c.imageSmoothingEnabled=false;fa=PXS.CFG.auA}   /* Klar: scharfe Pixel, etwas blasser */
     for(let i=0;i<LS.length;i++){const L=LS[i],S=src(L);if(!S)continue;const d=L.d,f=AURA.frame(t,L.fps,d.n,ph);
       const k=AURA.CFG.R*L.sz*s*gs/d.hh,g=S.g||d;c.globalAlpha=a0*L.a*fa;
-      c.drawImage(S,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,x-g.cx*k,cy-g.cy*k,d.fw*k,d.fh*k)}
+      c.drawImage(S,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,ax-g.cx*k,cy-g.cy*k,d.fw*k,d.fh*k)}
     c.globalAlpha=a0;c.imageSmoothingEnabled=sm}
   /* ---- ENDE BILD-SCHLEIFE ---- */
   const stats=()=>({img:IMG.size,tint:TINT.size,pend:PEND.size,lim:AURA.CFG.lim});

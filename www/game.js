@@ -976,7 +976,7 @@ function detLay(fh,W,H,bh,cln){
   const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,H,bh,cln?1:0,detTop,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1);
   if(sg===DLAY.sig)return DLAY;
   const top=cln?60:Math.max(detTop||170,170)+8,bottom=H-bh-2,b=HLAY.box(fh);
-  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:.3});DLAY.sig=sg;return DLAY}
+  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:.3,gb:HLAY.CFG.ground});DLAY.sig=sg;return DLAY}
 function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTransform(d,0,0,d,0,0);
   drawBg(c,time,h.el,DRI[h.el],W,H);
   const g=c.createRadialGradient(W*.6,H*.45,10,W*.6,H*.45,Math.max(W,H)*.75);g.addColorStop(0,hexA(E.c,.4));g.addColorStop(.55,hexA(E.d,.45));g.addColorStop(1,'#07060ed0');c.fillStyle=g;c.fillRect(0,0,W,H);

@@ -20,7 +20,7 @@ HSD.list.forEach((m,i)=>{ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'
 console.log('2) Bilder');
 const files=HSD.list.map(m=>path.join(dir,m.f));
 const SRC=path.join(ROOT,'raw_assets','heroes_sheet_24.png'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'hs-'));
-if(fs.existsSync(SRC)){cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),SRC,TMP,'--masken'],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','alchemist.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','fluchweber.py'),TMP],{encoding:'utf8'})}
+if(fs.existsSync(SRC)){cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),SRC,TMP,'--masken'],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','alchemist.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','fluchweber.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','anker.py'),TMP],{encoding:'utf8'})}   // anker.py schreibt gx (CLAUDE.md §51)
 const masks=HSD.list.map((m,i)=>path.join(TMP,'masken','hero_'+String(i+1).padStart(2,'0')+'.png'));
 ok(files.every(f=>fs.existsSync(f)),'alle 32 Dateien vorhanden');
 const total=files.reduce((s,f)=>s+fs.statSync(f).size,0);ok(total<1.5e6,'zusammen unter 1,5 MB ('+Math.round(total/1024)+' KB)');
@@ -65,7 +65,7 @@ console.log('3) Werkzeug');
 {const src=path.join(ROOT,'raw_assets','heroes_sheet_24.png');ok(fs.existsSync(src),'Bogen raw_assets/heroes_sheet_24.png vorhanden');
   if(fs.existsSync(src)){const tmp=TMP;
     ok(masks.slice(0,24).every(f=>fs.existsSync(f)),'Werkzeug liefert Figur-Masken (--masken) für die 24 Bogen-Helden');
-    ok(fs.readFileSync(path.join(tmp,'heldsprites.js'),'utf8')===rd('heldsprites.js'),'Werkzeug (helden.py + alchemist.py + fluchweber.py) erzeugt dieselben Maße');
+    ok(fs.readFileSync(path.join(tmp,'heldsprites.js'),'utf8')===rd('heldsprites.js'),'Werkzeug (helden.py + alchemist.py + fluchweber.py + anker.py) erzeugt dieselben Maße');
     ok(HSD.list.every(m=>Buffer.compare(fs.readFileSync(path.join(tmp,m.f)),fs.readFileSync(path.join(dir,m.f)))===0),'Werkzeug erzeugt dieselben 32 Bilder (deterministisch)');
     fs.rmSync(tmp,{recursive:true,force:true})}}
 
