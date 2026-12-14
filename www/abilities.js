@@ -10,7 +10,7 @@
 
 const ABIL=(()=>{
   /* ── Grenzen: nichts darf unbegrenzt stapeln ── */
-  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5]};
+  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5],ultMax:1};  /* ultMax: fester Deckel für den Ultra-Bonus (+100 %), siehe ultCap */
   /* Anführer-Regel (ab Patch 0.7), alle Zahlen an einer Stelle:
      teamShare  Anteil des früheren Element-Bonus, den jetzt das ganze Team bekommt (der Rest ist die Element-Förderung; wer das Element hat, bekommt wie vorher den vollen Wert)
      evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
@@ -180,7 +180,8 @@ const ABIL=(()=>{
   /* Zusatzkraft für Schlagbausteine: Summe aller erfüllten Bonus-Bedingungen */
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
   /* Ultra-Bonus (Patch 4.3): optionales spec.ult={bonus:[...]} – gleiche Bedingungen wie bei Kunst-Boni; Helden ohne ult bekommen 0 (Verhalten unverändert). */
-  function ultBonus(h,x){const sp=specOf(h),u=sp&&sp.ult;if(!u)return 0;let k=0;for(const b of u.bonus)if(ok(b,x))k+=b.k;return k}
+  const ultCap=k=>k>LIM.ultMax?LIM.ultMax:k<0?0:k;  /* Deckel: die Summe aller erfüllten Ultra-Bonus-Bedingungen bleibt bei höchstens +100 % */
+  function ultBonus(h,x){const sp=specOf(h),u=sp&&sp.ult;if(!u)return 0;let k=0;for(const b of u.bonus)if(ok(b,x))k+=b.k;return ultCap(k)}
   const passivesOf=h=>{const sp=specOf(h);return(sp&&sp.passive)||NONE};
 
   /* ── Wirkende Effekte auf Einheiten: feste Plätze (LIM.slots), Dauer, Stapelregeln ── */
@@ -334,7 +335,7 @@ const ABIL=(()=>{
   function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
-  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

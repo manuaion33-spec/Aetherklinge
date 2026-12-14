@@ -32,7 +32,13 @@ console.log('3) Ultra-Bonus gegen Verfluchte (Daten, nicht Sonderfall)');
 {const mk=(st)=>({c:null,t:{st},heroes:[],foes:[],turn:1,chain:0,mult:1,rnd:()=>0});
  for(const h of FL){const a=ABIL.ultBonus(h,{...mk({}),c:h}),b=ABIL.ultBonus(h,{...mk({fluch:2,gift:2}),c:h});
    ok(a===0||h.name==='Tamsin'&&a===0,h.name+': ohne Fluch kein Ultra-Bonus ('+a+')');ok(b>a&&b<=1.2,h.name+': mit Fluch größer ('+b+') und gedeckelt')}
- ok(H.filter(h=>h.role!=='flu').every(h=>ABIL.ultBonus(h,{...mk({fluch:2}),c:h})===0),'alle anderen Helden: Ultra-Bonus 0 (Verhalten unverändert)')}
+ ok(H.filter(h=>h.role!=='flu').every(h=>ABIL.ultBonus(h,{...mk({fluch:2}),c:h})===0),'alle anderen Helden: Ultra-Bonus 0 (Verhalten unverändert)')
+ /* Patch 4.5: fester Deckel (+100 %) */
+ ok(ABIL.LIM.ultMax===1,'Ultra-Bonus: Deckel +100 % in LIM.ultMax');
+ ok(ABIL.ultCap(.7)===.7&&ABIL.ultCap(1)===1&&ABIL.ultCap(1.35)===1&&ABIL.ultCap(9)===1&&ABIL.ultCap(-.2)===0,'ultCap: unter dem Deckel unverändert, darüber auf 1, nie negativ');
+ {const src=rd('roster.js'),mx=[...src.matchAll(/ult:\{bonus:\[([^\]]*)\]/g)].map(m=>[...m[1].matchAll(/k:([\d.]+)/g)].reduce((a,x)=>a+ +x[1],0));
+  ok(mx.length===4&&mx.every(v=>v<=ABIL.LIM.ultMax),'alle vier Fluchweber-Ultras liegen unter dem Deckel (größte Summe '+Math.max(...mx).toFixed(2)+')');
+  ok(Math.max(...mx)<=.7+1e-9,'höchster möglicher Ultra-Bonus heute +70 % – der Deckel greift nur bei künftigen Änderungen')}}
 ok(!/puppenstab|fluchweber/i.test(rd('game.js')),'keine Sonderfälle für den Fluchweber in game.js (alles über Bausteine)');
 
 console.log('4) Anführer');
