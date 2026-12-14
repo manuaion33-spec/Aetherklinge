@@ -73,10 +73,10 @@ console.log('4) Quelltext');
 const D=rd('draw.js'),G=rd('guard.js'),I=rd('index.html');
 const ord=['roster.js','heldsprites.js','draw.js'].map(f=>I.indexOf('src="'+f+'"'));ok(ord.every((v,i)=>v>0&&(i===0||v>ord[i-1])),'Ladereihenfolge roster → heldsprites → draw');
 ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,24\]/.test(G),'Sprites in guard.js angemeldet (24 bleiben immer)');
-{const a=D.indexOf('const SP=heroSprite(h);'),b=D.indexOf('else if(isArt)',a);const blk=D.slice(a,b);
+{const a=D.indexOf('if(SP){const K=HSPR.K'),b=D.indexOf('else if(isArt)',a);const blk=D.slice(a,b);
   ok(a>0&&b>a&&!/new |createElement|=>|\.push\(|Math\.random/.test(blk),'Sprite-Zweig in drawHero ohne neue Objekte')}
 ok(/if\(!heroSprite\(h\)\)heroBack\(/.test(D),'alte Rückenteile nicht unter dem Sprite');
-ok(/ARMFX\.draw\(c,h,SP,dx,dy,dw,dh,t,HSD\.list\[h\.id\]\.neck\)/.test(D),'Rüstungs-Schimmer ab Stufe 10 auf dem Sprite');
+ok(/ARMFX\.draw\(c,h,im,dx,dy,dw,dh,t,HSD\.list\[h\.id\]\.neck\)/.test(D),'Rüstungs-Schimmer ab Stufe 10 auf dem Sprite');
 ok(/heroSpritesReady\(\)\{if\(typeof PCACHE!=='undefined'\)PCACHE\.clear\(\);if\(typeof HLAY!=='undefined'\)HLAY\.clear\(\)/.test(D),'nach dem Laden: Porträts und Layout neu');
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}

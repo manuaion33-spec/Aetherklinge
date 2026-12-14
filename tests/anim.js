@@ -20,7 +20,7 @@ ok(/ANIM\.start\(h,1\);h\.lean=-\.12/.test(G)&&/ANIM\.start\(h,1\);h\.lean=-\.2/
 ok(/ANIM\.start\(h,1\);await doCut\(h,false,ms\)/.test(G)&&/ANIM\.start\(h,3\);h\.jz=/.test(G)&&/ANIM\.start\(h,1\);await doCut\(h,true\);ANIM\.start\(h,3\)/.test(G),'Kunst, Meisterkunst und Ultra: Ausholen, dann Zauber');
 ok(/h\.hp-=r\.d;ANIM\.start\(h,4\)/.test(G),'Treffer auf Helden löst Rückstoß aus');
 ok(/ANIM\.step\(h,bdt\)/.test(G)&&/ANIM\.frame\(c,bdt\)/.test(G),'Zustände und Pool laufen in Kampfzeit (stehen bei Hit-Stop still)');
-ok(/ANIM\.apply\(c,h,time,p\.s\)/.test(G)&&/ANIM\.flt\(h\)/.test(G),'Heldenfigur nutzt Pose und Treffer-Blinken');
+ok(/ANIM\.apply\(c,h,time,p\.s(,dq)?\)/.test(G)&&/ANIM\.flt\(h\)/.test(G),'Heldenfigur nutzt Pose und Treffer-Blinken');
 ok(/ANIM\.hit\(SKX\.kind\(\),r\.crit\)/.test(G)&&/ANIM\.spark\(now-lastHit\)/.test(G),'Hit-Stop und Gleichklang-Fenster aus animfx.js');
 ok(/ANIM\.clear\(\)/.test(G),'Pool wird bei Kampfbeginn geleert');
 ok(/ANIM\.begin\(\)/.test(S)&&/ANIM\.later\(BR\.t0\+i\*BR\.gap,'bolt'/.test(S)&&/ANIM\.later\(MR\.t0\+i\*MR\.gap\+MR\.fall,'meteor'/.test(S)&&/ANIM\.later\(C\.t0\+i\*C\.gap\+C\.fly,'dark'/.test(T),'Blitzruf, Meteorruf und Dunkelexplosion planen ihre Einschläge in Spielzeit');

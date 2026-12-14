@@ -809,17 +809,49 @@ function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typ
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
 const heroSprite=h=>{if(!h||!h.rst||typeof HSD==='undefined')return null;const im=HSPR.IMG.get(h.id);return im&&im.complete&&im.naturalWidth?im:null};
 heroSpritesLoad();
+/* Scharfe Heldenbilder (Patch 3.2, CLAUDE.md §38): Das Bild (267 px) wird im Kampf mit etwa 0,7 verkleinert. Der Browser nimmt dafür einen weichen Filter
+   (gemessen: nur etwa die Hälfte der Hochfrequenz-Schärfe einer Lanczos-Verkleinerung) und eine Zeichenstelle mit Bruchteil-Pixeln. Darum: einmal je Größe mit Lanczos-3
+   (vormultipliziertes Alpha, feste Puffer) auf die Zielbreite verkleinern (gerundet auf `step` Pixel), im LRU `HSC` merken und dann fast 1:1 auf ganzen Geräte-Pixeln zeichnen.
+   Nie hochskalieren (dann bleibt das Original). Erzeugen kostet einmal etwa 5 ms, `heroSharpWarm` holt es im Leerlauf vor dem Kampf. */
+const HSC=new Map(),HSCFG=Object.freeze({step:4,min:24,lim:72,lobes:3,maxW:320,maxH:240,maxTaps:72});
+const HSB={src:null,a:null,b:null,kx:null,kw:null,ks:null,kn:null,cv:null,cg:null};   /* feste Arbeitspuffer, einmal angelegt */
+function hsbInit(){if(HSB.src)return;const N=HSCFG.maxW*HSCFG.maxH*4;HSB.a=new Float32Array(N);HSB.b=new Float32Array(N);HSB.kw=new Float32Array(HSCFG.maxW*HSCFG.maxTaps);HSB.ks=new Int16Array(HSCFG.maxW);HSB.kn=new Int16Array(HSCFG.maxW);
+  HSB.cv=document.createElement('canvas');HSB.cv.width=HSCFG.maxW;HSB.cv.height=HSCFG.maxH;HSB.cg=HSB.cv.getContext('2d',{willReadFrequently:true});HSB.src=1}
+const hsLz=x=>{x=Math.abs(x);if(x<1e-6)return 1;if(x>=HSCFG.lobes)return 0;const px=Math.PI*x;return HSCFG.lobes*Math.sin(px)*Math.sin(px/HSCFG.lobes)/(px*px)};
+/* Gewichte für eine Richtung: je Zielpunkt Start, Anzahl und normierte Lanczos-Gewichte (Verkleinern: Filter wird um den Faktor gestreckt) */
+function hsKernel(sn,dn){const sc=sn/dn,f=Math.max(1,sc),sup=HSCFG.lobes*f,T=HSCFG.maxTaps;
+  for(let d=0;d<dn;d++){const c=(d+.5)*sc-.5;let a=Math.max(0,Math.ceil(c-sup)),z=Math.min(sn-1,Math.floor(c+sup));if(z-a+1>T)z=a+T-1;let sum=0;const o=d*T;
+    for(let k=a;k<=z;k++){const w=hsLz((k-c)/f);HSB.kw[o+k-a]=w;sum+=w}
+    for(let k=a;k<=z;k++)HSB.kw[o+k-a]/=sum;HSB.ks[d]=a;HSB.kn[d]=z-a+1}}
+function hsResample(im,w,h){hsbInit();const nw=im.naturalWidth,nh=im.naturalHeight,g=HSB.cg,T=HSCFG.maxTaps,A=HSB.a,B=HSB.b;
+  g.clearRect(0,0,HSCFG.maxW,HSCFG.maxH);g.drawImage(im,0,0);const D=g.getImageData(0,0,nw,nh).data;
+  for(let i=0,n=nw*nh;i<n;i++){const o=i*4,al=D[o+3]/255;A[o]=D[o]*al;A[o+1]=D[o+1]*al;A[o+2]=D[o+2]*al;A[o+3]=D[o+3]}
+  hsKernel(nw,w);   /* waagrecht: A (nw×nh) → B (w×nh) */
+  for(let y=0;y<nh;y++)for(let x=0;x<w;x++){const a=HSB.ks[x],n=HSB.kn[x],ko=x*T;let r=0,gg=0,bb=0,aa=0;for(let k=0;k<n;k++){const q=((y*nw)+a+k)*4,wt=HSB.kw[ko+k];r+=A[q]*wt;gg+=A[q+1]*wt;bb+=A[q+2]*wt;aa+=A[q+3]*wt}const o=(y*w+x)*4;B[o]=r;B[o+1]=gg;B[o+2]=bb;B[o+3]=aa}
+  hsKernel(nh,h);   /* senkrecht: B (w×nh) → Ergebnis (w×h) */
+  const out=new ImageData(w,h),O=out.data;
+  for(let y=0;y<h;y++){const a=HSB.ks[y],n=HSB.kn[y],ko=y*T;for(let x=0;x<w;x++){let r=0,gg=0,bb=0,aa=0;for(let k=0;k<n;k++){const q=(((a+k)*w)+x)*4,wt=HSB.kw[ko+k];r+=B[q]*wt;gg+=B[q+1]*wt;bb+=B[q+2]*wt;aa+=B[q+3]*wt}
+      const o=(y*w+x)*4;aa=aa<0?0:aa>255?255:aa;if(aa<1){O[o]=O[o+1]=O[o+2]=O[o+3]=0;continue}const k=255/aa;r*=k;gg*=k;bb*=k;
+      O[o]=r<0?0:r>255?255:r;O[o+1]=gg<0?0:gg>255?255:gg;O[o+2]=bb<0?0:bb>255?255:bb;O[o+3]=aa}}
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').putImageData(out,0,0);return cv}
+function heroSharp(id,wd){const im=HSPR.IMG.get(id);if(!im||!im.complete||!im.naturalWidth)return null;
+  const w=Math.max(HSCFG.min,Math.round(wd/HSCFG.step)*HSCFG.step);if(w>=im.naturalWidth||im.naturalWidth>HSCFG.maxW||im.naturalHeight>HSCFG.maxH)return null;
+  const key=id*4096+w;let v=HSC.get(key);if(v){HSC.delete(key);HSC.set(key,v);return v}
+  v=hsResample(im,w,Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth)));HSC.set(key,v);while(HSC.size>HSCFG.lim)HSC.delete(HSC.keys().next().value);return v}
 function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[artEl(h.el)],pl=polLv(),lowQ=typeof GQ!=='undefined'&&GQ>=2;
+  const SP=heroSprite(h),dd=SP&&c.canvas&&c.canvas._d||0;   /* dd = Pixeldichte der Zeichenfläche (aus fit()), nur für Bild-Helden */
+  if(dd){x=Math.round(x*dd)/dd;y=Math.round(y*dd)/dd}   /* Fußpunkt auf ganze Geräte-Pixel */
   c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
   if(pl>0&&t>0)softShadow(c,(isArt?34:30)*D.bw,7,.8);else{c.fillStyle='rgba(0,0,0,.35)';ell(c,0,1,22*D.bw,5.5)}
   const PR=h.r>=10&&typeof TFX!=='undefined';   // Prestige-Stufen 10–14: zusätzliche Schichten, Figur selbst bleibt unverändert
   if(PR)TFX.under(c,h,t);
-  const br=Math.sin(t*2.2+(h.i||0));c.translate(0,br*1.2);if(t>0)c.scale(1-br*.006,1+br*.012);
+  const br=Math.sin(t*2.2+(h.i||0));c.translate(0,dd?Math.round(br*1.2*s*dd)/(s*dd):br*1.2);if(t>0)c.scale(1-br*.006,1+br*.012);
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
-  const SP=heroSprite(h);
-  if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K;c.drawImage(SP,dx,dy,dw,dh);
-    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,SP,dx,dy,dw,dh,t,HSD.list[h.id].neck)}
+  if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K,im=dd?heroSharp(h.id,dw*s*dd)||SP:SP;
+    if(im!==SP){const q=1/(s*dd);c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,im.width*q,im.height*q)}   /* 1:1 auf ganzen Geräte-Pixeln */
+    else c.drawImage(im,dx,dy,dw,dh);
+    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,HSD.list[h.id].neck)}
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}
     if(t>0){const tr=c.getTransform(),sc=Math.hypot(tr.a,tr.b),q=Math.pow(2,Math.round(Math.log2(Math.max(.2,sc))*4)/4),key=h.id+'|'+(h.ev||0)+'|'+h.r+'|'+q+'|'+(blink?1:0)+'|'+h.look.metal+'|'+h.look.gear+'|p'+pl;

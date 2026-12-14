@@ -320,6 +320,17 @@ Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `ga
 - **Messen:** Playwright mit `Emulation.setCPUThrottlingRate` 4, **erst die Einführungsgeschichte überspringen** (`#sSkip`), sonst läuft `drawStory` statt `drawDetail` und man misst die falsche Ansicht. Bildzeiten im Headless-Browser sind überwiegend Software-Rasterung und für Geräte-Aussagen nicht belastbar; Handler-Zeit, Anzahl der Zeichnungen und unveränderte Knoten sind es.
 - **Prüfung:** `tests/menue-reaktion.js <www> [Port]` (ohne Port: Quelltext; mit Port: alle 24 Helden, alle Formen 1–14 vor und zurück, 30 schnelle Tipps, Heldenwechsel mitten im Vorwärmen, Knoten bleiben, jedes zweite Bild, sofortiges Zeichnen nach Tipp, Zeitgrenzen bei 4× gebremster CPU). In `tests/schnell.sh`.
 
+## 38. Schärfe der eigenen Helden im Kampf (ab Patch 0.32, Issue #2)
+Die Held-Sprites (267×198 px) wurden im Kampf mit dem Standard-Verkleinern des Browsers auf etwa 0,7 gezeichnet und an Bruchteil-Pixeln platziert: weicher als die als Code gezeichneten Gegner. Rein Anzeige, kein Kampfwert, Körpergröße und Fußpunkt bleiben.
+- **Verkleinern einmal, scharf:** `heroSharp(id,breite)` (`draw.js`) rechnet das Sprite mit Lanczos-3 (`hsResample`, premultipliziert, in festen `Float32Array`-Puffern `HSB`) auf die tatsächliche Gerätebreite herunter. Breite wird auf Vielfache von `HSCFG.step` (4) gerundet. Nie größer als das Original (dann `null`, das Original wird gezeichnet) und nie über `HSCFG.maxW/maxH`.
+- **Cache:** `HSC` (LRU, `HSCFG.lim` = 72, in `guard.js` als „Helden scharf“ mit 6 MB angemeldet). Im Bild nur Nachschlagen und `drawImage`. `sharpWarm()` in `startBattle` baut die Bilder der Kampf-Helden im Voraus.
+- **Dichte:** `fit(c)` setzt `c._d` (Gerätepixel je Zeichen-Einheit, `fitD()`). Nur Flächen mit `_d` bekommen scharfe Bilder (Menüs, Porträts ohne `_d` bleiben wie bisher). `drawHeroUnit`, `drawHero` und `ANIM.apply(c,h,time,s,dq)` runden den Ursprung und die Pose-Verschiebung auf ganze Gerätepixel.
+- **Lastabwurf (`FXSLOT>0`):** `heroLayer` quantisiert den Maßstab auf 1/24 (vorher 1/6), rundet den Ursprung und setzt `_d` auf die Schicht.
+- **Rüstungs-Schimmer:** `ARMFX.draw` bekommt das verkleinerte Bild (`im`), sein LRU schlüsselt nach Bild-Identität.
+- **Messen:** Vergleich immer mit einer Gleitkomma-Lanczos-Referenz je Kanal (premultipliziert), nicht mit PIL-RGBA (doppeltes Premultiplizieren) und nicht mit `imageSmoothingQuality` (in Chromium gleich wie Standard). Ergebnis: Fehler gegen die Referenz −98 %, Hochfrequenz-Energie gleich der Referenz.
+- **Regeln:** keine Krone, Rüstung bis Helm und rote Augen unverändert (Silhouette-Fläche ±2 %). Neue Held-Zeichenwege müssen `heroSharp` nutzen oder `_d` weglassen.
+- **Prüfung:** `tests/heldenschaerfe.js <www> [Port]` (ohne Port: Quelltext, Konfiguration, LRU, feste Puffer, kein Hochskalieren; mit Port: unabhängige Referenz, Kampf mit ≈1:1-Maßstab und ganzzahligen Ursprüngen, 0 Neuberechnungen im Kampf, Cache-Grenze, Lastabwurf-Schicht). In `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 
