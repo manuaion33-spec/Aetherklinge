@@ -18,7 +18,12 @@ const ANIM=(()=>{
     hs:F({hit:.035,crit:.09,art:.05,sig:.075,ms:.08,leg:.1,ult:.12,heal:0,buff:0}),   /* Hit-Stop in s je Treffer */
     hsBudget:F({art:.1,sig:.14,ms:.16,leg:.2,ult:.26}),                               /* Summe je Fähigkeit */
     hsMax:.12,
-    pool:F({n:200,gravity:260,lift:46}),
+    shake:F({hit:0,crit:8,art:5,sig:7,ms:9,leg:11,ult:13}),            /* Bildschirmwackeln je Stufe */
+    kick:F({hit:8,crit:16,art:11,sig:15,ms:18,leg:20,ult:24}),         /* Rückstoß des Gegners */
+    foeFlash:F({hit:.12,crit:.15,art:.15,sig:.18,ms:.2,leg:.22,ult:.24}), /* weißes Blinken des Gegners (s) */
+    cam:F({art:F([1.06,.4]),sig:F([1.18,.9]),ms:F([1.12,.6]),leg:F([1.18,1]),ult:F([1.15,.9])}),  /* Kamera: Zoom, Haltezeit */
+    power:F({art:1,sig:1.1,ms:1.2,leg:1.3,ult:1.5}),                    /* Einschlag-Größe je Stufe */
+    pool:F({n:320,gravity:260,lift:46}),
     later:F({n:24}),
     quality:F([1,.7,.4])                              /* Partikelmenge je Grafikstufe */
   });
@@ -34,9 +39,9 @@ const ANIM=(()=>{
   const PN=F(['bolt','meteor','dark']);
   /* Einschlag-Vorlagen: Ringe, Funken, Rauch, Trümmer (Mengen vor Qualitätsfaktor) */
   const IMP=F({
-    bolt:F({pal:0,rings:F([30]),sparks:14,speed:230,smoke:0,debris:5,d:.42}),
-    meteor:F({pal:1,rings:F([54,84]),sparks:18,speed:260,smoke:8,debris:10,d:.7}),
-    dark:F({pal:2,rings:F([46]),sparks:12,speed:200,smoke:10,debris:7,d:.65})
+    bolt:F({pal:0,rings:F([38,62]),sparks:22,speed:250,smoke:4,debris:8,d:.5}),
+    meteor:F({pal:1,rings:F([68,104]),sparks:28,speed:280,smoke:12,debris:14,d:.8}),
+    dark:F({pal:2,rings:F([58,88]),sparks:20,speed:220,smoke:14,debris:10,d:.75})
   });
 
   /* ---------- Zustände ---------- */
@@ -66,6 +71,9 @@ const ANIM=(()=>{
   function hit(kind,crit){let v=kind&&CFG.hs[kind]!==undefined?CFG.hs[kind]:CFG.hs.hit;if(crit&&v<CFG.hs.crit)v=CFG.hs.crit;
     const b=CFG.hsBudget[kind];if(b!==undefined){v=Math.min(v,Math.max(0,b-spent));spent+=v}
     return Math.min(v,CFG.hsMax)}
+  const pick=(T,kind,crit)=>{let v=kind&&T[kind]!==undefined?T[kind]:T.hit;if(crit&&T.crit>v)v=T.crit;return v};
+  const shake=(kind,crit)=>pick(CFG.shake,kind,crit),kick=(kind,crit)=>pick(CFG.kick,kind,crit),foeFlash=(kind,crit)=>pick(CFG.foeFlash,kind,crit);
+  const cam=kind=>CFG.cam[kind]||CFG.cam.art,power=kind=>CFG.power[kind]||1;
   const spark=ms=>ms>CFG.spark.min&&ms<CFG.spark.max;
 
   /* ---------- Partikel-Pool ---------- */
@@ -76,21 +84,21 @@ const ANIM=(()=>{
     PK[i]=k;PP[i]=pp;PC[i]=ci;PX[i]=x;PY[i]=y;VX[i]=vx;VY[i]=vy;LF[i]=d;DU[i]=d;SZ[i]=sz;if(live>peak)peak=live}
   const q=()=>CFG.quality[typeof GQ!=='undefined'?GQ|0:0]||1;
   let seed=1234567;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};   /* feste Zahlenfolge statt Math.random */
-  function impact(kind,x,y,gy,s){const T=IMP[kind];if(!T)return;const k=q(),pp=T.pal;
-    for(let i=0;i<T.rings.length;i++)emit(1,pp,i?2:1,x,gy,0,0,T.d*(1+i*.25),T.rings[i]*s);
+  function impact(kind,x,y,gy,s,pw){const T=IMP[kind];if(!T)return;pw=pw>0?pw:1;const k=q()*pw,pp=T.pal;
+    for(let i=0;i<T.rings.length;i++)emit(1,pp,i?2:1,x,gy,0,0,T.d*(1+i*.25),T.rings[i]*s*(.7+.3*pw));
     const ns=Math.round(T.sparks*k);for(let i=0;i<ns;i++){const a=R()*6.283,v=T.speed*(.4+R()*.8);emit(0,pp,(R()*3)|0,x,y,Math.cos(a)*v*s,Math.sin(a)*v*.7*s-40,T.d*(.5+R()*.6),CFG.px)}
     const nd=Math.round(T.debris*k);for(let i=0;i<nd;i++){const a=-1.57+(R()-.5)*2.2,v=T.speed*(.5+R()*.7);emit(3,pp,2+((R()*2)|0),x,gy,Math.cos(a)*v*s*.8,Math.sin(a)*v*s,T.d*(.9+R()*.6),CFG.px*(1+((R()*2)|0)))}
-    if(k>.5){const nm=Math.round(T.smoke*k);for(let i=0;i<nm;i++)emit(2,pp,3,x+(R()-.5)*30*s,gy-4*s,(R()-.5)*30,-CFG.pool.lift*(.5+R()),T.d*1.4,CFG.px*3)}
+    if(k>.5*pw){const nm=Math.round(T.smoke*k);for(let i=0;i<nm;i++)emit(2,pp,3,x+(R()-.5)*30*s,gy-4*s,(R()-.5)*30,-CFG.pool.lift*(.5+R()),T.d*1.4,CFG.px*3)}
     return true}
   /* Zeitleiste in Spielzeit: Einschlag nach 'delay' Sekunden, hält bei Hit-Stop mit an */
-  const LN=CFG.later.n,LD=new Float32Array(LN),LX=new Float32Array(LN),LY=new Float32Array(LN),LG=new Float32Array(LN),LS=new Float32Array(LN),LK=new Uint8Array(LN);
+  const LN=CFG.later.n,LD=new Float32Array(LN),LX=new Float32Array(LN),LY=new Float32Array(LN),LG=new Float32Array(LN),LS=new Float32Array(LN),LP=new Float32Array(LN),LK=new Uint8Array(LN);
   const KN=F(['bolt','meteor','dark']);let lc=0;
-  function later(delay,kind,x,y,gy,s){const ki=KN.indexOf(kind);if(ki<0||lc>=LN)return false;
-    for(let i=0;i<LN;i++)if(!LK[i]){LK[i]=ki+1;LD[i]=delay;LX[i]=x;LY[i]=y;LG[i]=gy;LS[i]=s;lc++;return true}return false}
+  function later(delay,kind,x,y,gy,s,pw){const ki=KN.indexOf(kind);if(ki<0||lc>=LN)return false;
+    for(let i=0;i<LN;i++)if(!LK[i]){LK[i]=ki+1;LD[i]=delay;LX[i]=x;LY[i]=y;LG[i]=gy;LS[i]=s;LP[i]=pw>0?pw:1;lc++;return true}return false}
   function clear(){LF.fill(0);LK.fill(0);live=0;lc=0;head=0}
   /* Schritt + Zeichnen in einem Durchlauf; dt = Kampfzeit (steht bei Hit-Stop still) */
   function frame(c,dt){
-    if(lc>0)for(let i=0;i<LN;i++)if(LK[i]){LD[i]-=dt;if(LD[i]<=0){const k=LK[i]-1;LK[i]=0;lc--;impact(KN[k],LX[i],LY[i],LG[i],LS[i])}}
+    if(lc>0)for(let i=0;i<LN;i++)if(LK[i]){LD[i]-=dt;if(LD[i]<=0){const k=LK[i]-1;LK[i]=0;lc--;impact(KN[k],LX[i],LY[i],LG[i],LS[i],LP[i])}}
     if(live<=0)return;
     const g=CFG.pool.gravity;
     for(let i=0;i<N;i++){if(LF[i]<=0)continue;LF[i]-=dt;if(LF[i]<=0){live--;continue}
@@ -104,6 +112,6 @@ const ANIM=(()=>{
         c.globalAlpha=k===2?.45*(1-u):1-u*u;c.fillStyle=col;c.fillRect(Math.round(PX[i]/px)*px,Math.round(PY[i]/px)*px,sz,sz)}}
     c.restore();c.globalAlpha=1}
   const stats=()=>({n:N,live,peak,later:lc,laterMax:LN});
-  return{CFG,S,start,step,pose,apply,flash,flt,begin,hit,spark,impact,later,frame,clear,stats,state:u=>u.an?u.an.s:0,
+  return{CFG,S,start,step,pose,apply,flash,flt,begin,hit,shake,kick,foeFlash,cam,power,spark,impact,later,frame,clear,stats,state:u=>u.an?u.an.s:0,
     reset(){spent=0;peak=0;seed=1234567;clear()}}
 })();
