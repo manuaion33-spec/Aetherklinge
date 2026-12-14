@@ -809,17 +809,64 @@ function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typ
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
 const heroSprite=h=>{if(!h||!h.rst||typeof HSD==='undefined')return null;const im=HSPR.IMG.get(h.id);return im&&im.complete&&im.naturalWidth?im:null};
 heroSpritesLoad();
+/* Scharfe Heldenbilder (Patch 3.2, CLAUDE.md §38): Das Bild (267 px) wird im Kampf mit etwa 0,7 verkleinert. Der Browser nimmt dafür einen weichen Filter
+   (gemessen: nur etwa die Hälfte der Hochfrequenz-Schärfe einer Lanczos-Verkleinerung) und eine Zeichenstelle mit Bruchteil-Pixeln. Darum: einmal je Größe mit Lanczos-3
+   (vormultipliziertes Alpha, feste Puffer) auf die Zielbreite verkleinern (gerundet auf `step` Pixel), im LRU `HSC` merken und dann fast 1:1 auf ganzen Geräte-Pixeln zeichnen.
+   Nie hochskalieren (dann bleibt das Original). Erzeugen kostet einmal etwa 5 ms, `heroSharpWarm` holt es im Leerlauf vor dem Kampf. */
+const HSC=new Map(),HSCFG=Object.freeze({step:4,min:24,lim:72,lobes:3,maxW:320,maxH:240,maxTaps:72,near:2,nearPct:.03,   /* Pose-Verformung (±2 %) nimmt das nächste vorhandene Bild bis ±near·step statt neu zu rechnen */
+  
+  edge:Object.freeze({lo:.12,hi:.88}),   /* Randdeckkraft: unter lo → 0, über hi → 1, dazwischen weich (weniger halbdurchsichtige Randpixel) */
+  sharp:Object.freeze({amt:.55,lim:46,solid:250})});   /* Schärfen: amt Stärke, lim größte Änderung je Kanal, solid: nur Pixel (samt Nachbarn) mit Deckkraft ≥ solid */
+const HSB={src:null,a:null,b:null,kx:null,kw:null,ks:null,kn:null,cv:null,cg:null};   /* feste Arbeitspuffer, einmal angelegt */
+function hsbInit(){if(HSB.src)return;const N=HSCFG.maxW*HSCFG.maxH*4;HSB.a=new Float32Array(N);HSB.b=new Float32Array(N);HSB.kw=new Float32Array(HSCFG.maxW*HSCFG.maxTaps);HSB.ks=new Int16Array(HSCFG.maxW);HSB.kn=new Int16Array(HSCFG.maxW);
+  HSB.cv=document.createElement('canvas');HSB.cv.width=HSCFG.maxW;HSB.cv.height=HSCFG.maxH;HSB.cg=HSB.cv.getContext('2d',{willReadFrequently:true});HSB.src=1}
+const hsLz=x=>{x=Math.abs(x);if(x<1e-6)return 1;if(x>=HSCFG.lobes)return 0;const px=Math.PI*x;return HSCFG.lobes*Math.sin(px)*Math.sin(px/HSCFG.lobes)/(px*px)};
+/* Gewichte für eine Richtung: je Zielpunkt Start, Anzahl und normierte Lanczos-Gewichte (Verkleinern: Filter wird um den Faktor gestreckt) */
+function hsKernel(sn,dn){const sc=sn/dn,f=Math.max(1,sc),sup=HSCFG.lobes*f,T=HSCFG.maxTaps;
+  for(let d=0;d<dn;d++){const c=(d+.5)*sc-.5;let a=Math.max(0,Math.ceil(c-sup)),z=Math.min(sn-1,Math.floor(c+sup));if(z-a+1>T)z=a+T-1;let sum=0;const o=d*T;
+    for(let k=a;k<=z;k++){const w=hsLz((k-c)/f);HSB.kw[o+k-a]=w;sum+=w}
+    for(let k=a;k<=z;k++)HSB.kw[o+k-a]/=sum;HSB.ks[d]=a;HSB.kn[d]=z-a+1}}
+function hsResample(im,w,h,raw){hsbInit();const nw=im.naturalWidth,nh=im.naturalHeight,g=HSB.cg,T=HSCFG.maxTaps,A=HSB.a,B=HSB.b;
+  g.clearRect(0,0,HSCFG.maxW,HSCFG.maxH);g.drawImage(im,0,0);const D=g.getImageData(0,0,nw,nh).data;
+  for(let i=0,n=nw*nh;i<n;i++){const o=i*4,al=D[o+3]/255;A[o]=D[o]*al;A[o+1]=D[o+1]*al;A[o+2]=D[o+2]*al;A[o+3]=D[o+3]}
+  hsKernel(nw,w);   /* waagrecht: A (nw×nh) → B (w×nh) */
+  for(let y=0;y<nh;y++)for(let x=0;x<w;x++){const a=HSB.ks[x],n=HSB.kn[x],ko=x*T;let r=0,gg=0,bb=0,aa=0;for(let k=0;k<n;k++){const q=((y*nw)+a+k)*4,wt=HSB.kw[ko+k];r+=A[q]*wt;gg+=A[q+1]*wt;bb+=A[q+2]*wt;aa+=A[q+3]*wt}const o=(y*w+x)*4;B[o]=r;B[o+1]=gg;B[o+2]=bb;B[o+3]=aa}
+  hsKernel(nh,h);   /* senkrecht: B (w×nh) → Ergebnis (w×h) */
+  const out=new ImageData(w,h),O=out.data;
+  for(let y=0;y<h;y++){const a=HSB.ks[y],n=HSB.kn[y],ko=y*T;for(let x=0;x<w;x++){let r=0,gg=0,bb=0,aa=0;for(let k=0;k<n;k++){const q=(((a+k)*w)+x)*4,wt=HSB.kw[ko+k];r+=B[q]*wt;gg+=B[q+1]*wt;bb+=B[q+2]*wt;aa+=B[q+3]*wt}
+      const o=(y*w+x)*4;aa=aa<0?0:aa>255?255:aa;if(aa<1){O[o]=O[o+1]=O[o+2]=O[o+3]=0;continue}const k=255/aa;r*=k;gg*=k;bb*=k;
+      O[o]=r<0?0:r>255?255:r;O[o+1]=gg<0?0:gg>255?255:gg;O[o+2]=bb<0?0:bb>255?255:bb;O[o+3]=aa}}
+  if(!raw)hsFinish(O,w,h);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').putImageData(out,0,0);return cv}
+/* Nachbearbeitung nach dem Verkleinern (nur beim Bauen, nie im Bild): Rand straffen und Innenkanten schärfen.
+   Das Verkleinern mischt die weichen Ränder der Illustration (10 % halbdurchsichtige Randpixel gegen 0,6 % bei den Bild-Gegnern). */
+function hsFinish(O,w,h){const E=HSCFG.edge,S=HSCFG.sharp,A=HSB.a,n=w*h;
+  for(let i=0;i<n;i++){const o=i*4+3,a=O[o]/255;if(a<=0||a>=1)continue;const t=a<=E.lo?0:a>=E.hi?1:(a-E.lo)/(E.hi-E.lo);O[o]=Math.round(t*t*(3-2*t)*255)}   /* Rand straffen (Smoothstep) */
+  for(let i=0;i<n*4;i++)A[i]=O[i];   /* Kopie der Farben für den Weichzeichner */
+  const sd=S.solid;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,o=i*4;if(A[o+3]<sd||A[o+3-w*4]<sd||A[o+3+w*4]<sd||A[o+3-4]<sd||A[o+3+4]<sd)continue;   /* nur Innenpixel: kein Leuchtrand am Umriss */
+    for(let c=0;c<3;c++){const k=o+c,m=(A[k]*4+A[k-4]+A[k+4]+A[k-w*4]+A[k+w*4])/8;let d=(A[k]-m)*S.amt;d=d<-S.lim?-S.lim:d>S.lim?S.lim:d;const v=A[k]+d;O[k]=v<0?0:v>255?255:v}}}
+function heroSharp(id,wd){const im=HSPR.IMG.get(id);if(!im||!im.complete||!im.naturalWidth)return null;
+  const w=Math.max(HSCFG.min,Math.round(wd/HSCFG.step)*HSCFG.step);if(w>=im.naturalWidth||im.naturalWidth>HSCFG.maxW||im.naturalHeight>HSCFG.maxH)return null;
+  const key=id*4096+w;let v=HSC.get(key);if(v){HSC.delete(key);HSC.set(key,v);return v}
+  for(let k=1;k<=HSCFG.near&&k*HSCFG.step<=Math.max(HSCFG.step,w*HSCFG.nearPct);k++)for(let sg=-1;sg<=1;sg+=2){const k2=key+sg*k*HSCFG.step;v=HSC.get(k2);if(v){HSC.delete(k2);HSC.set(k2,v);return v}}   /* Pose-Maßstab: vorhandenes Bild in der Nähe */
+  v=hsResample(im,w,Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth)));HSC.set(key,v);while(HSC.size>HSCFG.lim)HSC.delete(HSC.keys().next().value);return v}
 function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[artEl(h.el)],pl=polLv(),lowQ=typeof GQ!=='undefined'&&GQ>=2;
+  const SP=heroSprite(h),dd=SP&&c.canvas&&c.canvas._d||0;   /* dd = Pixeldichte der Zeichenfläche (aus fit()), nur für Bild-Helden */
+  if(dd){x=Math.round(x*dd)/dd;y=Math.round(y*dd)/dd}   /* Fußpunkt auf ganze Geräte-Pixel */
   c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
   if(pl>0&&t>0)softShadow(c,(isArt?34:30)*D.bw,7,.8);else{c.fillStyle='rgba(0,0,0,.35)';ell(c,0,1,22*D.bw,5.5)}
   const PR=h.r>=10&&typeof TFX!=='undefined';   // Prestige-Stufen 10–14: zusätzliche Schichten, Figur selbst bleibt unverändert
   if(PR)TFX.under(c,h,t);
-  const br=Math.sin(t*2.2+(h.i||0));c.translate(0,br*1.2);if(t>0)c.scale(1-br*.006,1+br*.012);
+  const br=Math.sin(t*2.2+(h.i||0));c.translate(0,dd?Math.round(br*1.2*s*dd)/(s*dd):br*1.2);if(t>0&&!(dd&&SP))c.scale(1-br*.006,1+br*.012);   /* Bild-Helden atmen nur über die gerundete Verschiebung: kein Nachverkleinern */
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
-  const SP=heroSprite(h);
-  if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K;c.drawImage(SP,dx,dy,dw,dh);
-    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,SP,dx,dy,dw,dh,t,HSD.list[h.id].neck)}
+  if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K,im=dd?heroSharp(h.id,dw*s*dd)||SP:SP;
+    if(im!==SP){const q=1/(s*dd),wd=dw*s*dd,u=Math.abs(wd-im.width)<=HSCFG.step/2+.01?im.width:wd;   /* im Ruhezustand 1:1 auf ganzen Geräte-Pixeln; in der Pose leicht skaliert statt neu berechnet */
+      c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,u*q,u*im.height/im.width*q)}
+    else c.drawImage(im,dx,dy,dw,dh);
+    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,HSD.list[h.id].neck);
+    if(t>0&&typeof WFXR!=='undefined')WFXR.draw(c,h,t,dx,dy,K)}   /* Waffen-Glow und Teilchen (CLAUDE.md §45) */
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}
     if(t>0){const tr=c.getTransform(),sc=Math.hypot(tr.a,tr.b),q=Math.pow(2,Math.round(Math.log2(Math.max(.2,sc))*4)/4),key=h.id+'|'+(h.ev||0)+'|'+h.r+'|'+q+'|'+(blink?1:0)+'|'+h.look.metal+'|'+h.look.gear+'|p'+pl;
@@ -999,7 +1046,8 @@ const SCN={
   zeit:{sky:['#052a2a','#1e8a82','#9af5e0'],far:'#2f8a82',mid:'#15504c',gr:['#4a8a84','#245a56','#0c2624'],acc:'#9af5e0',fog:'#b8fff0',hi:'#e8fff8'},
   aether:{sky:['#0a0420','#4a1a78','#c040c8'],far:'#5a2a88',mid:'#2a1050',gr:['#5a3a82','#2a1850','#0a0618'],acc:'#ffb0ee',fog:'#c47ad8',hi:'#ffe0f8'},
   seuche:{sky:['#2a3a10','#7a9a1a','#d6e68a'],far:'#6a7a2a',mid:'#3a4814',gr:['#6a7a30','#3a4818','#161c08'],acc:'#eeffa6',fog:'#c8dc78',hi:'#f4ffc0'}};
-const HXC=new Map();const hexA=(h,a)=>{const q=Math.round(Math.max(0,Math.min(1,a))*255),k=h+q;let s=HXC.get(k);if(s===undefined){s=h.slice(0,7)+q.toString(16).padStart(2,'0');if(HXC.size>6000)HXC.clear();HXC.set(k,s)}return s};
+/* hexA: je Farbe eine Tabelle mit 256 Deckkraft-Stufen, im Bild keine Verkettung. Grenze HEXA_MAX Farben (in guard.js angemeldet). */
+const HXC=new Map(),HEXA_MAX=400;const hexA=(h,a)=>{const q=Math.round(Math.max(0,Math.min(1,a))*255);let T=HXC.get(h);if(T===undefined){if(HXC.size>=HEXA_MAX)HXC.clear();T=new Array(256);HXC.set(h,T)}let s=T[q];if(s===undefined){s=h.slice(0,7)+q.toString(16).padStart(2,'0');T[q]=s}return s};
 const GSP=new Map();
 function glow(g,x,y,r,col,a){if(r<=0||a<=0)return;const c7=col.slice(0,7);let s=GSP.get(c7);if(!s){s=document.createElement('canvas');s.width=s.height=128;const k=s.getContext('2d'),q=k.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,c7+'ff');q.addColorStop(1,c7+'00');k.fillStyle=q;k.fillRect(0,0,128,128);if(GSP.size>120)GSP.clear();GSP.set(c7,s)}
   const o=g.globalAlpha;g.globalAlpha=o*Math.min(1,a);g.drawImage(s,x-r,y-r,r*2,r*2);g.globalAlpha=o}
@@ -1186,8 +1234,10 @@ const BGC=new Map();
 
 /* Pixel-Art-Hintergründe: 12 Schauplätze, je nach Element, Region und Stufe gewählt */
 /* Hintergründe werden erst geladen, wenn eine Stufe sie braucht (pbImg), und vor dem Kampf vorbereitet (warmStageArt). */
-const PBI=new Array(12);
-function pbImg(i){let im=PBI[i];if(!im){im=new Image();im.src='img/bg_'+i+'.png';PBI[i]=im}return im}
+/* Hintergrund-Bilder: Map mit Obergrenze (in guard.js angemeldet, ältester zuerst). Das gerade benutzte Bild rückt nach hinten (nur beim Wechsel). */
+const PBI=new Map();let PBLAST=-1;
+function pbImg(i){let im=PBI.get(i);if(!im){im=new Image();im.src='img/bg_'+i+'.png';PBI.set(i,im);PBLAST=i}
+  else if(i!==PBLAST){PBI.delete(i);PBI.set(i,im);PBLAST=i}return im}
 const PBG={glut:[4,11,7,0,10,8],flut:[3,6,9,1,2,7],hain:[9,2,8,1,6,3],sturm:[6,8,1,3,5,9],licht:[1,8,6,3,9,2],schatten:[5,10,2,0,8,11],frost:[3,1,3,6,3,8],erde:[8,7,11,1,4,9],zeit:[6,1,3,9,2,8],aether:[6,3,2,10,5,1],seuche:[9,8,2,5,10,11]};
 const PBM={0:['#ff7a2a',1],1:['#ffb050',1],2:['#b070ff',0],3:['#6ad0ff',0],4:['#ff8a2a',1],5:['#ff6a3a',1],6:['#5ab0ff',0],7:['#ff4a3a',1],8:['#ffa060',1],9:['#7affd8',0],10:['#ff7a3a',1],11:['#ff8a2a',1]};
 function pbgIdx(s){const el=s.el||'glut',L=PBG[el]||PBG.glut,lv=(s.L|0)||1,per=typeof PER==='number'?PER:20,ri=s.ri==null?lv:s.ri,boss=s.named||(s.kind==='main'&&lv%per===0);
@@ -1201,9 +1251,11 @@ function pbgBake(im,i,W,H,d){const cv=document.createElement('canvas');cv.width=
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(4,6,16,.34)');g.addColorStop(.45,'rgba(4,6,16,.06)');g.addColorStop(1,'rgba(4,6,16,.3)');c.fillStyle=g;c.fillRect(0,0,W,H);
   if(dh<H){const g2=c.createLinearGradient(0,dh*.9,0,H);g2.addColorStop(0,'rgba(4,6,16,0)');g2.addColorStop(1,'rgba(4,6,16,.38)');c.fillStyle=g2;c.fillRect(0,dh*.9,W,H-dh*.9)}
   return{cv,dh}}
+const PBL={i:-1,W:0,H:0,d:0,B:null};   /* zuletzt benutzter Hintergrund: im Bild kein Schlüssel-Text */
 function drawPixBg(c,t,W,H,s){if(save.opt.pbg===0||!(W>=2&&H>=2))return false;const i=pbgIdx(s),im=pbImg(i);if(!im.complete||!im.naturalWidth)return false;
-  const d=Math.max(.5,(c.canvas.width||W)/W),key=i+'|'+W+'|'+H+'|'+Math.round(d*100);let B=PBC.get(key);
-  if(!B){if(PBC.size>=5)PBC.clear();B=pbgBake(im,i,W,H,d);PBC.set(key,B)}
+  const d=Math.max(.5,(c.canvas.width||W)/W),dq=Math.round(d*100);let B=PBL.B;
+  if(PBL.i!==i||PBL.W!==W||PBL.H!==H||PBL.d!==dq||!B){const key=i+'|'+W+'|'+H+'|'+dq;B=PBC.get(key);
+    if(!B){if(PBC.size>=5)PBC.clear();B=pbgBake(im,i,W,H,d);PBC.set(key,B)}PBL.i=i;PBL.W=W;PBL.H=H;PBL.d=dq;PBL.B=B}
   c.save();c.imageSmoothingEnabled=false;c.drawImage(B.cv,0,0,W,H);
   const [col,warm]=PBM[i]||['#ffffff',0];
   /* Farbpuls nur über der Szene (oben), nicht über den ganzen Bildschirm */

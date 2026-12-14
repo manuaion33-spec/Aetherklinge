@@ -11,13 +11,16 @@ const Music=(()=>{
     master=ac.createDynamicsCompressor();master.threshold.value=-14;master.ratio.value=4;master.connect(ac.destination);
     musicBus=ac.createGain();musicBus.gain.value=cfg.music?cfg.mv*1.1:0;musicBus.connect(master);
     sfxBus=ac.createGain();sfxBus.gain.value=cfg.sfx?cfg.sv:0;sfxBus.connect(master);
-    // Hall
-    rev=ac.createConvolver();const len=Math.round(ac.sampleRate*1.8),ir=ac.createBuffer(2,len,ac.sampleRate);
-    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
-    rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.32;rev.connect(rg).connect(musicBus);
-    // Echo
+    // Hall und Echo: Knoten sofort, das schwere Füllen (Impulsantwort, Rauschen, Faltung) erst in späteren Aufgaben,
+    // damit der erste Tipp im Spiel nicht auf die Audio-Einrichtung wartet (CLAUDE.md §37)
+    rev=ac.createConvolver();const rg=ac.createGain();rg.gain.value=.32;rev.connect(rg).connect(musicBus);
     dly=ac.createDelay(1);const fb=ac.createGain(),dg=ac.createGain();fb.gain.value=.32;dg.gain.value=.22;dly.connect(fb).connect(dly);dly.connect(dg).connect(musicBus);
-    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+    const len=Math.round(ac.sampleRate*1.8),ir=ac.createBuffer(2,len,ac.sampleRate),nd=noise.getChannelData(0);
+    setTimeout(()=>{for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+      setTimeout(()=>{const d=ir.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);
+        setTimeout(()=>{const d=ir.getChannelData(1);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);
+          setTimeout(()=>{try{rev.buffer=ir}catch(e){}},0)},0)},0)},0);
     return ac;
   }
   const mf=m=>440*Math.pow(2,(m-69)/12);

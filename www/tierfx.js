@@ -19,8 +19,8 @@ function tdesat(cv,sat){const px=tpx();if((!(sat<1)&&!px)||!cv||!cv.getContext)r
     if(sat<1)for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const l=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=l+(a[i]-l)*sat;a[i+1]=l+(a[i+1]-l)*sat;a[i+2]=l+(a[i+2]-l)*sat}
     if(px)PXS.clean(a);
     g.putImageData(d,0,0)}catch(e){}return cv}
-function tget(key,make,sat){let v=TSPR.get(key);if(v){TSPR.delete(key);TSPR.set(key,v);return v}
-  v=tdesat(make(),sat);TSPR.set(key,v);if(TSPR.size>TLIM)TSPR.delete(TSPR.keys().next().value);return v}
+function tget(key,make,sat,arg){let v=TSPR.get(key);if(v){TSPR.delete(key);TSPR.set(key,v);return v}
+  v=tdesat(make(arg),sat);TSPR.set(key,v);if(TSPR.size>TLIM)TSPR.delete(TSPR.keys().next().value);return v}
 const tcv=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv};
 
 const TFX=(()=>{
@@ -224,7 +224,7 @@ const TFX=(()=>{
       g.fillStyle=col;g.beginPath();g.arc(0,-2,5,0,TAU);g.fill();g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=1.2;g.stroke()}
     return cv}
 
-  const planOf=h=>TIERS.plan(h.r|0,h.el,typeof GQ==='undefined'?0:GQ);
+  const planOf=h=>TIERS.plan(h.r|0,h.el,typeof GQ==='undefined'?0:GQ),sealMk=p=>sealSprite(p,p.N);
   const A=(p,l)=>p.active&&p.layers.includes(l);
   const SIGROT={blades:0,burst:.12,crystals:.12,sun:.15,zodiac:.1};
   const CRESTW={sigil:40,crystal:52,gold:60,crown:78};
@@ -233,24 +233,24 @@ const TFX=(()=>{
     /* Boden und Hintergrund: Siegel (flach, langsam drehend) und die dunkle Aura-Fläche */
     under(c,h,t){const p=planOf(h);if(!p.active)return;const sm=c.imageSmoothingEnabled;if(tpx())c.imageSmoothingEnabled=false;
       const pxs=tpx();
-      if(A(p,'aura')&&!(pxs&&PXS.CFG.soft.includes('aura'))){const sp=tget('a'+p.tier+'|'+p.el,()=>auraSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.5)*.04:1;
+      if(A(p,'aura')&&!(pxs&&PXS.CFG.soft.includes('aura'))){const sp=tget(p.keys.a,auraSprite,p.sat,p),br=p.pulse?1+Math.sin(t*1.5)*.04:1;
         c.save();c.globalAlpha=p.auraA*p.sa;c.drawImage(sp,-62*br,-168*br+6,124*br,182*br);c.restore()}
-      if(A(p,'streak')&&p.streak&&!(pxs&&PXS.CFG.soft.includes('streak'))){const sp=tget('st'+p.tier+'|'+p.el,()=>streakSprite(p),p.sat),br=p.pulse?1+Math.sin(t*1.7+p.tier)*.05:1;
+      if(A(p,'streak')&&p.streak&&!(pxs&&PXS.CFG.soft.includes('streak'))){const sp=tget(p.keys.st,streakSprite,p.sat,p),br=p.pulse?1+Math.sin(t*1.7+p.tier)*.05:1;
         c.save();c.translate(0,3);c.scale(1,br);c.globalAlpha=.92*p.sa;c.drawImage(sp,-95,-126,190,130);c.restore()}
-      if(A(p,'seal')){const N=p.gq>=1?128:176,sp=tget('s'+p.tier+'|'+p.con.kind+'|'+p.seal+'|'+N+'|'+p.el,()=>sealSprite(p,N),p.sat);
+      if(A(p,'seal')){const sp=tget(p.keys.s,sealMk,p.sat,p);
         c.save();c.translate(0,2);c.scale(1,.26);c.rotate(p.pulse?t*.35:0);c.globalAlpha=.95*p.sa;c.drawImage(sp,-58,-58,116,116);c.restore()}
       c.imageSmoothingEnabled=sm},
     /* hinter der Figur: Aufbau, Flügel, Heiligenschein, Kennzeichen */
     mid(c,h,t){const p=planOf(h);if(!p.active)return;const sm=c.imageSmoothingEnabled;if(tpx())c.imageSmoothingEnabled=false;
-      if(A(p,'sig')){const sp=tget('g'+p.tier+'|'+p.el,()=>sigSprite(p),p.sat),rot=p.pulse?(SIGROT[p.sig]||0)*t:0;
+      if(A(p,'sig')){const sp=tget(p.keys.g,sigSprite,p.sat,p),rot=p.pulse?(SIGROT[p.sig]||0)*t:0;
         c.save();c.translate(0,-54+(p.sig==='blades'&&p.pulse?Math.sin(t*1.6)*2:0));c.rotate(rot);c.globalAlpha=.97*p.sa;c.drawImage(sp,-75,-75,150,150);c.restore()}
-      if(A(p,'flow')&&p.flow){const sp=tget('fl'+p.tier+'|'+p.el,()=>flowSprite(p),p.sat);
+      if(A(p,'flow')&&p.flow){const sp=tget(p.keys.fl,flowSprite,p.sat,p);
         c.save();c.translate(0,-54);c.rotate(p.pulse?-t*.55:0);c.globalAlpha=.97*p.sa;c.drawImage(sp,-86,-86,172,172);c.restore()}
-      if(A(p,'wings')){const sp=tget('w'+p.tier+'|'+p.el,()=>wingSprite(p),p.sat),fl=p.pulse?Math.sin(t*1.8)*.07:0;
+      if(A(p,'wings')){const sp=tget(p.keys.w,wingSprite,p.sat,p),fl=p.pulse?Math.sin(t*1.8)*.07:0;
         for(const sd of[-1,1]){c.save();c.translate(sd*6,-46);c.scale(sd,1);c.rotate(fl);c.globalAlpha=p.sa;c.drawImage(sp,-10,-108,120,156);c.restore()}}
-      if(A(p,'halo')&&p.halo){const sp=tget('h'+p.tier+'|'+p.con.kind+'|'+p.halo,()=>haloSprite(p),p.sat),hs=p.halo==='double'?84:80;
+      if(A(p,'halo')&&p.halo){const sp=tget(p.keys.h,haloSprite,p.sat,p),hs=p.halo==='double'?84:80;
         c.save();c.translate(0,-64);c.rotate(p.pulse?t*(p.tier===13?.2:-.2):0);c.globalAlpha=.95*p.sa;c.drawImage(sp,-hs/2,-hs/2,hs,hs);c.restore()}
-      if(A(p,'crest')&&p.crest){const sp=tget('c'+p.tier+'|'+p.el,()=>crestSprite(p),p.sat),w=CRESTW[p.crest]||50,hh=w*66/96;
+      if(A(p,'crest')&&p.crest){const sp=tget(p.keys.c,crestSprite,p.sat,p),w=CRESTW[p.crest]||50,hh=w*66/96;
         c.save();c.translate(0,-112+(p.pulse?Math.sin(t*1.8)*2:0));c.globalAlpha=p.sa;c.drawImage(sp,-w/2,-hh*60/66,w,hh);c.restore()}
       c.imageSmoothingEnabled=sm},
     /* Vordergrund: Begleiter (nur Grafikstufe Hoch) */
@@ -270,7 +270,7 @@ const TFX=(()=>{
       c.globalAlpha=a0;c.imageSmoothingEnabled=sm},
 
     /* Waffen-Saum (Stufe 10+): Zungen entlang der Klinge, bei Waffen ohne Klinge ein Fächer, ab Stufe 12 ein Spitzenstern. P = Waffenlage aus draw.js */
-    weapon(c,h,t,P){const p=planOf(h);if(!A(p,'wfx')||!p.wfx)return;const n=p.wfx,sp=tget('f'+p.tier+'|'+p.el,()=>tongueSprite(p),p.sat),L=P.len||0,dx=Math.sin(P.ang),dy=-Math.cos(P.ang);
+    weapon(c,h,t,P){const p=planOf(h);if(!A(p,'wfx')||!p.wfx)return;const n=p.wfx,sp=tget(p.keys.f,tongueSprite,p.sat,p),L=P.len||0,dx=Math.sin(P.ang),dy=-Math.cos(P.ang);
       c.save();if(tpx())c.imageSmoothingEnabled=false;
       if(L){for(let i=0;i<n;i++){const u=.16+.8*(i+.5)/n,side=i%2?1:-1,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(7.5+p.tier*.7)*(.62+.38*Math.sin(Math.PI*(.12+.88*u)))*(1+q*.14),off=Math.min(7,3+L*.05)*side;
           c.save();c.translate(P.x+dx*L*u-dy*off,P.y+dy*L*u+dx*off);c.rotate(side*.12+(p.pulse?Math.sin(t*3.2+i*1.3)*.2:0));c.globalAlpha=.95*p.sa;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}

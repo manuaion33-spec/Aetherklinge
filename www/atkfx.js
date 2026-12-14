@@ -10,7 +10,7 @@ const ATKFX=(()=>{
   const STYLE=Object.freeze({schild:'dash',schwert:'dash',grossschwert:'two',axt:'two',dolche:'flurry',stab:'missile'});
   const FL=Object.freeze([[-36,-30,30,26],[34,-34,-30,22],[-40,6,36,-8],[-24,-40,22,36],[30,-24,-28,30],[-38,-18,40,12],[0,-42,0,40]]);
   const ICE=Object.freeze(['#ffffff','#bfeaff','#6ad0ff','#3a8aff']),HOLY=Object.freeze(['#fff6b0','#ffe23a','#8fffc0','#ffffff']);
-  const safe=f=>(...a)=>{try{return f(...a)}catch(e){return false}};
+  const safe=f=>function(a,b,c,d,e,g,h,i){try{return f(a,b,c,d,e,g,h,i)}catch(x){return false}};   /* feste Stelligkeit statt (...a) */
   const has=k=>KINDS[k]===1;
   const cl=v=>v<0?0:v>1?1:v;
   const L=(c,x0,y0,x1,y1,pp,w,col)=>{if(pp<=0)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(snap(x0),snap(y0));c.lineTo(snap(x0+(x1-x0)*pp),snap(y0+(y1-y0)*pp));c.stroke()};

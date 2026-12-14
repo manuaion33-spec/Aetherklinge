@@ -74,7 +74,7 @@ const LEG=(()=>{
       ()=>{T(80,.7,'sine',.18,30);nz(.8,.2,'lowpass',1500,150);for(let i=0;i<6;i++)nz(.06,.07,'bandpass',600+R()*900,0,i*.1,3)},
       ()=>{for(let i=0;i<8;i++){nz(.07,.05,'bandpass',800+R()*700,0,i*.14,3);T(180+R()*80,.1,'sine',.03,70,i*.14)}}];
   const snd=(el,i)=>{stats.snd++;try{SND[el][i]()}catch(e){}};
-  const sf=f=>(...a)=>{const d0=typeof CD==='number'?CD:0;try{return f(...a)}catch(e){const c=a[0];if(c&&c.restore&&typeof CD==='number'){while(CD>d0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0}}};
+  const sf=f=>function(a,b,c,d,e,g,h,i){const d0=typeof CD==='number'?CD:0;try{return f(a,b,c,d,e,g,h,i)}catch(x){if(a&&a.restore&&typeof CD==='number'){while(CD>d0)a.restore();a.globalCompositeOperation='source-over';a.globalAlpha=1;a.shadowBlur=0}}};   /* feste Stelligkeit statt (...a): kein Argument-Array je Aufruf */
   /* Ablauf */
   async function run(h,T){done.add(h.id);const el=h.el,pa=PAL[el],
     hp=heroPos(h),s=hp.s,fc=foeC(),tp=T&&!T.dead?foePos(T):fc;

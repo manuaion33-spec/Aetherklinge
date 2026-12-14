@@ -5,7 +5,7 @@
    Phase 4: Treffer-Reaktion (Ring, Aufblitzen, leichtes Wackeln)
    Jede Funktion ist abgesichert: ein Fehler hier kann den Kampf nie unterbrechen. */
 const SKX=(()=>{
-  let S=null,dimV=0,P=[],EM=[];
+  let S=null,dimV=0,P=[],EM=[];const FREE=[];   /* FREE: abgelaufene Partikel-Objekte zur Wiederverwendung (höchstens cap()) */
   const KIND={leg:{n:'LEGENDÄRE KUNST',i:1.6},sig:{n:'SIGNATUR',i:1.25},ult:{n:'ULTRA-KUNST',i:1.5},ms:{n:'MEISTERKUNST',i:1.15},art:{n:'KUNST',i:1},heal:{n:'HEILUNG',i:.9},buff:{n:'STÄRKUNG',i:.9}};
   const PTX={glut:['ember','star','diamond'],flut:['drop','ring','star'],hain:['leaf','star','diamond'],sturm:['spark','star','diamond'],licht:['mote','star','ring'],schatten:['wisp','diamond','star'],frost:['flake','diamond','star'],erde:['rock','diamond','star'],zeit:['mote','ring','star'],aether:['star','diamond','spark'],seuche:['wisp','ring','diamond']};
   const PT={glut:'ember',flut:'drop',hain:'leaf',sturm:'spark',licht:'mote',schatten:'wisp',frost:'flake',erde:'rock',zeit:'mote',aether:'star',seuche:'wisp'};
@@ -19,14 +19,15 @@ const SKX=(()=>{
   const METEORRUF=Object.freeze({13:'Meteorruf'}),MR=Object.freeze({px:3,max:6,d:1.45,t0:.4,gap:.1,fall:.4,boom:.6,tail:8,ember:12,dx:-150,dy:-120});
   const MCOL=Object.freeze(['#fff2a0','#ffd23a','#ffb02a','#ff7a1a','#ff5a1a','#d03a0a','#a01a0a','#701008']);
   /* Zackenbahn von oben zum Ziel; fest aus dem Keim berechnet, keine Zufallswerte im Zeichnen */
-  function boltPath(x1,y1,seed,n){const pts=[];let x=x1+((seed*37)%70-35);for(let i=0;i<=n;i++){const t=i/n;x=x*.62+x1*.38+((((seed*13+i*29)%23)-11)*(1-t)*1.9);pts.push([x,-8+(y1+8)*t])}pts[n]=[x1,y1];return pts}
-  const safe=f=>(...a)=>{const d0=typeof CD==='number'?CD:0;try{return f(...a)}catch(e){const c=a[0];if(c&&c.restore&&typeof CD==='number'){while(CD>d0)c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.shadowBlur=0}}};
+  const safe=f=>function(a,b,c,d,e,g,h,i){const d0=typeof CD==='number'?CD:0;try{return f(a,b,c,d,e,g,h,i)}catch(x){if(a&&a.restore&&typeof CD==='number'){while(CD>d0)a.restore();a.globalCompositeOperation='source-over';a.globalAlpha=1;a.shadowBlur=0}}};   /* feste Stelligkeit statt (...a): kein Argument-Array je Aufruf */
   function spawn(el,x,y,vx,vy,L,r,kind){if(P.length>=cap())return;const E=ELEM[el]||ELEM.licht;
-    P.push({k:kind||(R()<.3&&PTX[el]?PTX[el][1+(R()<.5?1:0)]:PT[el])||'mote',x,y,px:x,py:y,vx,vy,l:L,L,r,ph:R()*6.28,col:R()<.35?E.c:R()<.55?E.l:(ACC[el]||[E.c])[(R()*3)|0],c2:E.d,rot:R()*6.28,z:0})}
+    const q=FREE.length?FREE.pop():{k:'',x:0,y:0,px:0,py:0,vx:0,vy:0,l:0,L:0,r:0,ph:0,col:'',c2:'',rot:0,z:0};
+    q.k=kind||(R()<.3&&PTX[el]?PTX[el][1+(R()<.5?1:0)]:PT[el])||'mote';q.x=x;q.y=y;q.px=x;q.py=y;q.vx=vx;q.vy=vy;q.l=L;q.L=L;q.r=r;q.ph=R()*6.28;
+    q.col=R()<.35?E.c:R()<.55?E.l:(ACC[el]||[E.c])[(R()*3)|0];q.c2=E.d;q.rot=R()*6.28;q.z=0;P.push(q)}
   /* Phase 1 */
-  const begin=safe((h,kind,name)=>{S={h,kind,el:h.el,name:name||'',t:0,end:0};EM=[];ANIM.begin()});
+  const begin=safe((h,kind,name)=>{S={h,kind,el:h.el,name:name||'',t:0,end:0};EM.length=0;ANIM.begin()});
   const end=safe(()=>{if(S)S.end=1});
-  const reset=safe(()=>{S=null;dimV=0;P=[];EM=[]});
+  const reset=safe(()=>{S=null;dimV=0;for(let i=0;i<P.length;i++)if(FREE.length<cap())FREE.push(P[i]);P.length=0;EM.length=0});
   /* Phase 2 + 3: Haupteffekt und Partikelquellen */
   const main=safe((h,T)=>{if(!S||S.h!==h)return;const E=ELEM[h.el],K=KIND[S.kind]||KIND.art,hp=heroPos(h),fc=T&&!T.dead?foePos(T):foeC(),
       healSide=S.kind==='heal'||S.kind==='buff',tx=healSide?hp.x:fc.x,ty=(healSide?hp.y:fc.y)-34*(healSide?hp.s:fc.s);
@@ -37,7 +38,7 @@ const SKX=(()=>{
     EM.push({el:h.el,x0:hp.x,y0:hp.y-40*hp.s,x1:tx,y1:ty,t:0,d:healSide?.9:.75,n:(healSide?34:46)*K.i,k:healSide?'up':'flow',acc:0});
     if(BLITZRUF[h.id]&&!healSide)callStorm(h,T,hp,E);
     if(METEORRUF[h.id]&&!healSide)callMeteor(h,T,hp);
-    if(!healSide){if(h.w==='stab'&&h.art&&h.art.t==='aoe'&&!METEORRUF[h.id]&&h.el!=='schatten')ATKFX.star(h,T,E);if(h.el==='schatten'&&h.art&&(h.art.t==='aoe'||S.kind==='ult'))ATKFX.dark(h,T,E);if(h.el==='frost')ATKFX.vortex(h,T,E)}else if(S.kind==='heal')ATKFX.holy(h,E)});
+    if(!healSide){if(h.w==='stab'&&h.art&&h.art.t==='aoe'&&!METEORRUF[h.id]&&h.el!=='schatten')ATKFX.star(h,T,E);if(h.el==='schatten'&&h.art&&(h.art.t==='aoe'||S.kind==='ult'))ATKFX.dark(h,T,E);if(h.el==='frost')ATKFX.vortex(h,T,E)}else if(S.kind==='heal')ATKFX.holy(h,E);if(typeof SKIF!=='undefined')SKIF.cast(h,S.kind,T)});
   /* Meteorruf: Himmel glüht rot, der Stab lädt auf, dann schlägt je Gegner ein Meteor ein (gestaffelt) */
   function callMeteor(h,T,hp){const al=T&&!T.dead?[T]:alive(foes),tg=[];
     for(let i=0;i<al.length&&i<MR.max;i++){const q=foePos(al[i]);tg.push({x:q.x,y:q.y-(al[i].r||34)*.5*q.s,gy:q.y,s:q.s,x0:q.x+MR.dx-i*14,y0:MR.dy})}
@@ -45,8 +46,9 @@ const SKX=(()=>{
     setTimeout(()=>{try{for(let i=0;i<tg.length;i++)setTimeout(()=>{SFX.meteor();shake=Math.max(shake,10)},i*MR.gap*1000)}catch(e){}},(MR.t0)*1000)}
   /* Blitzruf: Wolken sammeln sich, die Axt leuchtet, dann schlägt je Ziel ein Blitz ein (gestaffelt) */
   function callStorm(h,T,hp,E){const al=T&&!T.dead?[T]:alive(foes),tg=[];
-    for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;tg.push({x:q.x,y:yy,gy:q.y,s:q.s,p:boltPath(q.x,yy,sd,9),b:boltPath(q.x+((sd%2)?26:-26)*q.s,yy-4*q.s,sd+5,6)})}
-    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
+    const bb=typeof HLAY!=='undefined'?HLAY.box(h):null;   /* gemessene Ausdehnung der Figur (Kopf, Waffe, Flügel): Entladungen laufen über die ganze Figur */
+    for(let i=0;i<al.length&&i<BR.max;i++){const q=foePos(al[i]),yy=q.y-(al[i].r||34)*.5*q.s,sd=(al[i].id|0)+i*7+(h.id|0)*3;const sl=BOLT.alloc();BOLT.gen(sl,q.x+((sd*37)%70-35),-8,q.x,yy,((sd*2654435761)>>>0)||1,1);tg.push({x:q.x,y:yy,gy:q.y,s:q.s,sl})}
+    if(!tg.length)return;fx.push({k:'sx_call',x:hp.x,y:hp.y-80*hp.s,s:hp.s,hx:hp.x,hy:hp.y,hs:hp.s,bl:bb?bb.l:0,br:bb?bb.r:0,bt:bb?bb.t:0,sd:((h.id|0)*7919+13)>>>0,red:(typeof effR==='function'?effR(h):h.r)>=14,tg,col:E.c,l:E.l,t:0,d:BR.d});for(let i=0;i<tg.length;i++)ANIM.later(BR.t0+i*BR.gap,'bolt',tg[i].x,tg[i].y,tg[i].gy,tg[i].s);
     setTimeout(()=>{try{SFX.thunder(2);shake=Math.max(shake,12);for(let i=1;i<tg.length;i++)setTimeout(()=>SFX.bolt(),i*BR.gap*1000)}catch(e){}},BR.t0*1000)}
 
   /* Phase 4: Treffer */
@@ -75,7 +77,7 @@ const SKX=(()=>{
     for(const e of EM){e.t+=dt;if(e.t>e.d)continue;e.acc+=e.n/e.d*dt*rate();while(e.acc>=1){e.acc--;const k=e.t/e.d;
         if(e.k==='up'){const x=e.x1+(R()-.5)*90,y=e.y1+30+R()*30;spawn(e.el,x,y,(R()-.5)*30,-60-R()*90,.9+R()*.5,2+R()*2.4)}
         else{const u=R()*.9,x=e.x0+(e.x1-e.x0)*u+(R()-.5)*26,y=e.y0+(e.y1-e.y0)*u+(R()-.5)*26,a=Math.atan2(e.y1-e.y0,e.x1-e.x0);spawn(e.el,x,y,Math.cos(a)*(120+R()*160)+(R()-.5)*60,Math.sin(a)*(120+R()*160)+(R()-.5)*60-20,.55+R()*.5,2+R()*2.6)}}}
-    EM=EM.filter(e=>e.t<e.d+.05);
+    {let j=0;for(let i=0;i<EM.length;i++){const e=EM[i];if(e.t<e.d+.05)EM[j++]=e}EM.length=j}
     if(P.length){c.save();for(const q of P){q.l-=dt;if(q.l<=0)continue;const age=q.L-q.l,u=q.l/q.L,al=Math.min(1,age/.08)*Math.min(1,u/.45);q.z+=dt;q.px=q.x;q.py=q.y;
         switch(q.k){case'ember':q.vy-=90*dt;q.x+=(q.vx+Math.sin(q.z*9+q.ph)*30)*dt;q.y+=q.vy*dt;break;
           case'flake':q.vx*=1-dt*1.2;q.x+=q.vx*dt+Math.sin(q.z*4+q.ph)*26*dt;q.y+=(q.vy*.35+34)*dt;q.rot+=dt*2.2;break;
@@ -101,7 +103,7 @@ const SKX=(()=>{
         else if(q.k==='mote'){c.fillStyle=q.col;const tw=.6+.4*Math.sin(q.z*14+q.ph);c.save();c.translate(q.x,q.y);c.globalAlpha=al*tw;c.beginPath();c.moveTo(0,-r*2.4);c.lineTo(r*.5,-r*.5);c.lineTo(r*2.4,0);c.lineTo(r*.5,r*.5);c.lineTo(0,r*2.4);c.lineTo(-r*.5,r*.5);c.lineTo(-r*2.4,0);c.lineTo(-r*.5,-r*.5);c.closePath();c.fill();c.restore()}
         else if(q.k==='wisp'){c.fillStyle=q.c2;c.globalAlpha=al*.55;c.beginPath();c.arc(q.x,q.y,r*2.2,0,6.3);c.fill();c.fillStyle=q.col;c.globalAlpha=al*.8;c.beginPath();c.arc(q.x,q.y,r*.9,0,6.3);c.fill()}
         else{c.fillStyle=q.col;c.beginPath();c.arc(q.x,q.y,r,0,6.3);c.fill();c.globalAlpha=al*.4;c.fillStyle=q.c2;c.beginPath();c.arc(q.x,q.y,r*2,0,6.3);c.fill()}}
-      c.restore();P=P.filter(q=>q.l>0)}
+      c.restore();{let j=0;for(let i=0;i<P.length;i++){const q=P[i];if(q.l>0)P[j++]=q;else if(FREE.length<cap())FREE.push(q)}P.length=j}}
     if(S&&!cut&&!S.end&&S.t>.1){const E=ELEM[S.el],K=KIND[S.kind]||KIND.art,hp=heroPos(S.h),a=Math.min(1,(S.t-.1)/.2),hx=hp.x,y=Math.max(40,hp.y-118*hp.s-8);
       c.save();c.globalAlpha=a*.92;c.font='800 10px Nunito,sans-serif';const t1='✦ '+K.n,t2=S.name||'';c.font='900 13px Cinzel,serif';const w=Math.max(c.measureText(t2).width,70)+26;const x=Math.max(w/2+14,Math.min(W-w/2-14,hx));
       c.fillStyle=lg(c,x-w/2,0,x+w/2,0,[E.d+'ee',E.c+'ee',E.d+'ee']);c.strokeStyle='#ffe9a8';c.lineWidth=1.5;c.beginPath();c.moveTo(x-w/2,y-17);c.lineTo(x+w/2,y-17);c.lineTo(x+w/2+8,y);c.lineTo(x+w/2,y+17);c.lineTo(x-w/2,y+17);c.lineTo(x-w/2-8,y);c.closePath();c.fill();c.stroke();
@@ -150,21 +152,23 @@ const SKX=(()=>{
       if(!lo){c.globalAlpha=dk*.85;for(let i=0;i<BR.cloud;i++){const cx=snap((i+.5)/BR.cloud*W+Math.sin(t*1.5+i)*10),cy=snap(14+(i%3)*14),w=snap(54+(i%4)*14);
         c.fillStyle=i%2?'#2a1a5a':'#1c1040';c.fillRect(cx-w/2,cy,w,P*4);c.fillRect(cx-w/2+P*3,cy-P*2,w-P*6,P*2);c.fillRect(cx-w/2+P*2,cy+P*4,w-P*4,P*2)}}}
     /* Axt lädt auf */
-    if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over'}
+    if(t<BR.t0+.05){const g=Math.min(1,t/BR.t0);c.globalCompositeOperation='lighter';c.fillStyle=f.l;c.globalAlpha=.4+.5*g;const r=snap((6+g*14)*f.s);c.fillRect(snap(f.x)-r/2,snap(f.y)-r/2,r,r);c.fillStyle='#fff';c.globalAlpha=g;c.fillRect(snap(f.x)-P,snap(f.y)-P,P*2,P*2);c.globalCompositeOperation='source-over';
+      /* Entladungen von der Axt um die Silhouette (nie über dem Hals); Pfad wechselt 30-mal je Sekunde */
+      const na=BOLT.CFG.arc.n[lo?2:GQ|0],fr=(t*30)|0,pc=f.red?BOLT.PAL.red:null;
+      for(let k=0;k<na;k++){const ks=(f.sd+Math.imul(fr,40503)+k*977)>>>0,bp=BOLT.bodyPoint(f.hx,f.hy,f.hs,BOLT.rand(ks,1),BOLT.rand(ks,2),f.bl,f.br,f.bt);
+        if(BOLT.rand(ks,3)<.3)continue;BOLT.arc(c,snap(f.x),snap(f.y),bp.x,bp.y,ks|1,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',g*.8,P*.55,P)}}
     /* Warn-Zacken: dünne Vorschau, kurz vor dem Einschlag */
     for(let i=0;i<f.tg.length;i++){const T=f.tg[i],st=BR.t0+i*BR.gap,u=t-st;
-      if(t>st-.16&&u<0){c.globalAlpha=.2;c.strokeStyle=f.l;c.lineWidth=P/2;c.beginPath();for(let q=0;q<T.p.length;q++){const px=snap(T.p[q][0]),py=snap(T.p[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
-      if(u>=0&&u<BR.len){const a=1-u/BR.len,fl=u<.2&&((t*60)|0)%3===0;
-        /* Leuchthof, Hülle, weißer Kern, Nebenast (Hauptast breit, Nebenast dünner) */
-        const wd=[P*7,P*3.6,P*1.7,P*1.3];c.lineJoin='miter';c.lineCap='butt';
-        for(let pass=0;pass<4;pass++){const path=pass===3?T.b:T.p;c.globalCompositeOperation=pass===0?'lighter':'source-over';c.globalAlpha=pass===0?a*.4:(fl&&pass>1?a*.45:a);c.strokeStyle=pass===0||pass===1?f.col:pass===3?f.l:'#fff';c.lineWidth=pass===3?P*1.5:wd[pass];
-          c.beginPath();for(let q=0;q<path.length;q++){const px=snap(path[q][0]),py=snap(path[q][1]);q?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
-        c.globalCompositeOperation='source-over';
+      if(t>st-.16&&u<0)BOLT.sketch(c,T.sl,f.red?BOLT.PAL.red[1]:f.l,.2,P/2,P);
+      if(u>=0&&u<BR.len){const a=1-u/BR.len,pc=f.red?BOLT.PAL.red:null;
+        /* organischer Blitz: Hauptkanal, Äste, Kern; Wiederentladungen mit wechselndem Pfad, danach Restglühen */
+        BOLT.show(c,T.sl,u,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',P*.8,P,a);
         /* Lichtsäule am Einschlag */
         c.globalAlpha=a*.55;c.fillStyle='#fff';c.fillRect(snap(T.x)-P*2,snap(T.y-60*T.s),P*4,snap(60*T.s));
         /* Einschlag: Bodenring, Brandfleck, Funken auf Rasterplätzen */
         const e=Math.min(1,u/.25);c.globalAlpha=(1-e*.7)*a;c.strokeStyle=f.l;c.lineWidth=P;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(12+e*64)*T.s,(5+e*24)*T.s,0,0,6.3);c.stroke();c.globalAlpha=(1-e)*a*.6;c.strokeStyle='#fff';c.lineWidth=P/2;c.beginPath();c.ellipse(snap(T.x),snap(T.gy),(6+e*34)*T.s,(2+e*13)*T.s,0,0,6.3);c.stroke();
         c.globalAlpha=a*.5;c.fillStyle='#120a2a';c.fillRect(snap(T.x)-14*T.s,snap(T.gy)-P,28*T.s,P*2);
+        if(!lo&&u<.18){const pc=f.red?BOLT.PAL.red:null,ks=(f.sd+i*131+((u*40)|0))>>>0;for(let k=0;k<2;k++){const dir=k?1:-1,rc=BOLT.CFG.arc.ground;BOLT.arc(c,snap(T.x),snap(T.gy),snap(T.x+dir*(rc[0]+(rc[1]-rc[0])*BOLT.rand(ks,k+4))*T.s),snap(T.gy+(BOLT.rand(ks,k+8)-.3)*10*T.s),(ks+k*17)|0||1,pc?pc[0]:f.col,pc?pc[1]:f.l,pc?pc[2]:'#fff',(1-u/.18)*a,P*.6,P)}}
         if(!lo){c.fillStyle=i%2?f.l:'#fff';c.globalAlpha=a;for(let k2=0;k2<BR.spark;k2++){const an=k2/BR.spark*6.283+i,v=(30+(k2%3)*26)*u*T.s;c.fillRect(snap(T.x+Math.cos(an)*v),snap(T.gy-(T.gy-T.y)*.4+Math.sin(an)*v*.7-u*30),P,P)}}}}
     /* Aufblitzen kurz und hart (zeitlich begrenzt) */
     const fu=t-BR.t0;if(!lo&&fu>=0&&fu<BR.flash){c.globalCompositeOperation='lighter';c.globalAlpha=.7*(1-fu/BR.flash);c.fillStyle='#e8f0ff';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}}

@@ -17,9 +17,10 @@ const ARMFX=(()=>{
     const d=tg.getImageData(0,0,W,H),px=d.data;let y0=H,y1=0,x0=W,x1=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[(y*W+x)*4+3]>40){if(y<y0)y0=y;if(y>y1)y1=y;if(x<x0)x0=x;if(x>x1)x1=x}
     if(y1<=y0)return null;
+    const ft=y0;   /* oberste Zeile der ganzen Figur (Hörner, Helm, Waffe), vor der Körper-Auswahl unten */
     /* Körper statt Waffenspitze: oberste Zeile mit mindestens einem Viertel der breitesten Zeile */
     {let mx=0;const rc=new Uint16Array(H);for(let y=y0;y<=y1;y++){let n=0;for(let x=x0;x<=x1;x++)if(px[(y*W+x)*4+3]>40)n++;rc[y]=n;if(n>mx)mx=n}for(let y=y0;y<=y1;y++)if(rc[y]>=mx*.25){y0=y;break}}
-    const ys=hy>0?Math.max(y0,H*hy):y0+(y1-y0)*A.head,yf=Math.max(1,(y1-y0)*A.feather),wy=y=>y<ys?0:y>ys+yf?1:(y-ys)/yf;
+    const ys=hy>0?Math.max(y0,H*hy):y0+(y1-y0)*A.head,yf=Math.max(1,(y1-y0)*A.feather),hm=r===14?(P.headMul||0):0,wy=y=>y<ys?hm:y>ys+yf?1:hm+(1-hm)*(y-ys)/yf;   /* Stufe 14: auch Kopf und Helm sind dunkel (schwächer), ohne harte Kante am Hals */
     const out=g.createImageData(W,H),o=out.data,C=r===14?[8,2,10]:tint(r,el,P.mix);
     for(let y=0;y<H;y++){const w=wy(y);if(!w)continue;for(let x=0;x<W;x++){const i=(y*W+x)*4,a=px[i+3];if(a<8)continue;o[i]=C[0];o[i+1]=C[1];o[i+2]=C[2];o[i+3]=Math.round(a*w)}}
     g.putImageData(out,0,0);
@@ -30,11 +31,10 @@ const ARMFX=(()=>{
       rg.putImageData(ri,0,0);
       if(typeof rg.filter!=='undefined'){const gl=document.createElement('canvas');gl.width=W;gl.height=H;const gg=gl.getContext('2d');gg.filter='blur('+CFG.glowBlur+'px)';gg.drawImage(rim,0,0);gg.filter='none';gg.drawImage(rim,0,0);rim=gl}}
     t.width=t.height=0;
-    return{cv,rim,W,H,bx:x0,by:ys,bw:x1-x0,bh:y1-ys,r}}
+    return{cv,rim,W,H,bx:x0,by:ys,bw:x1-x0,bh:y1-ys,ty:ft,r}}
   function get(src,r,el,hy){if(!src||!src.width)return null;let m=ARMC.get(src);
     if(m&&m.r===r&&m.el===el){ARMC.delete(src);ARMC.set(src,m);return m.v}
     const v=make(src,r,el,hy);m={r,el,v};ARMC.set(src,m);while(ARMC.size>CFG.lim)ARMC.delete(ARMC.keys().next().value);return v}
-  let SD=1;function rnd(){SD^=SD<<13;SD>>>=0;SD^=SD>>>17;SD^=SD<<5;SD>>>=0;return SD/4294967296}
   const tierOf=h=>{const r=h.r|0;return r>=10?Math.min(14,r):0};
   /* Vorladen (Kampfbeginn): nichts zu tun, die Maske braucht das fertige Körperbild; sie entsteht beim ersten Bild und bleibt im LRU. */
   /* ---- BILD-SCHLEIFE ---- */
@@ -52,13 +52,15 @@ const ARMFX=(()=>{
         if(r===14){if(m.rim)c.drawImage(m.rim,dx,dy,dw,dh)}else{c.drawImage(m.cv,dx,dy,dw,dh);c.drawImage(m.cv,dx,dy,dw,dh)}
         c.restore()}}
     c.globalCompositeOperation=op;
-    /* Stufe 14: rote Blitze über der Rüstung, Form wechselt P.fps-mal je Sekunde (fester Zufall aus Zeit und Held, eigener xorshift) */
-    if(r===14&&gq<2){const fr=Math.floor(t*P.fps),x0=dx+m.bx*sx,y0=dy+m.by*sy,w=m.bw*sx,hh=m.bh*sy;SD=((fr*2654435761+(h.id|0)*97)>>>0)||1;
-      c.save();c.beginPath();c.rect(x0,y0,w,hh);c.clip();c.lineCap='round';c.lineJoin='round';
-      for(let b=0;b<P.bolts;b++){if(rnd()<.35)continue;let x=x0+w*(.15+.7*rnd()),y=y0+hh*.05*rnd();const steps=4+((rnd()*3)|0);
-        c.beginPath();c.moveTo(x,y);for(let i=0;i<steps;i++){x+=(rnd()-.5)*w*.28;y+=hh/steps*(.7+.6*rnd());c.lineTo(x,y)}
-        c.globalAlpha=a0*.55;c.strokeStyle=P.red;c.lineWidth=2.4*sx;c.stroke();c.globalAlpha=a0*.9;c.strokeStyle=P.core;c.lineWidth=.8*sx;c.stroke()}
-      c.restore()}
+    /* Stufe 14: rote Blitze über der ganzen Figur, vom Boden bis über Kopf, Helm und Waffe, seitlich bis über Flügel und Aura.
+       Kein Clip auf die Rüstung (der schnitt früher auf Halshöhe ab): nur der Kasten um die Figur (mit Rand) begrenzt die Punkte.
+       Form wechselt P.fps-mal je Sekunde (fester Keim aus Zeit und Held, kein Zufall). */
+    if(r===14&&gq<2&&typeof BOLT!=='undefined'){const fr=Math.floor(t*P.fps),F=P.field,fx=dx+m.bx*sx,fw=m.bw*sx,ft=dy+m.ty*sy,fb=dy+(m.by+m.bh)*sy,fh=fb-ft,
+        bx0=fx-fw*F.side,bx1=fx+fw*(1+F.side),by0=ft-fh*F.top,by1=fb+fh*F.ground,pal=BOLT.PAL.red;
+      for(let b=0;b<P.bolts;b++){const sd=((Math.imul(fr,2654435761)^Math.imul(h.id|0,97)^Math.imul(b+1,40503))>>>0)||1;if(BOLT.rand(sd,7)<F.skip)continue;
+        const ux=BOLT.rand(sd,1),vx=BOLT.rand(sd,2),up=b&1;   /* jeder zweite Blitz läuft von unten nach oben */
+        const xa=fx+fw*(.1+.8*ux),xb=fx+fw*(.1+.8*vx),ya=up?fb+fh*F.ground*.5:by0+fh*F.top*.4*BOLT.rand(sd,3),yb=up?by0+fh*F.top*.4*BOLT.rand(sd,4):fb+fh*F.ground*.5;
+        BOLT.arc(c,xa,ya,xb,yb,sd,pal[0],pal[1],P.core,1,.62*sx,0,bx0,by0,bx1,by1)}}
     c.globalAlpha=a0}
   /* ---- ENDE BILD-SCHLEIFE ---- */
   const stats=()=>({cache:ARMC.size,lim:CFG.lim});

@@ -56,7 +56,7 @@ const ANIM=(()=>{
     else if(s===S.recoil){const C=CFG.recoil,k=Math.min(1,a.t/C.d),m=(1-k)*(1-k);P.x-=C.push*m*(.6+.4*Math.cos(k*9.4));P.sy*=1-C.squash*m;P.sx*=1+C.squash*m;P.r-=C.lean*m}
     return P}
   /* auf die Zeichenfläche anwenden; sc = Figurengröße */
-  function apply(c,u,time,sc){pose(u,time);c.translate(P.x*sc,P.y*sc);if(P.r)c.rotate(P.r);c.scale(P.sx,P.sy)}
+  function apply(c,u,time,sc,dq){pose(u,time);if(dq)c.translate(Math.round(P.x*sc*dq)/dq,Math.round(P.y*sc*dq)/dq);else c.translate(P.x*sc,P.y*sc);if(P.r)c.rotate(P.r);c.scale(P.sx,P.sy)}
   const flash=u=>u.an&&u.an.f>0?u.an.f:0;
   const flt=u=>{const k=flash(u);return k>0?FLT[Math.min(2,(k*3)|0)]:null};
 
