@@ -63,6 +63,9 @@ ok(cap<=C.maxSeg,'höchstens '+C.maxSeg+' Strecken, gemessen '+cap);
   let prev=Infinity,mono=true;for(let a=last+.02;a<last+1.2;a+=.1){const g=glowAt(a);if(g>prev+1e-6)mono=false;prev=g}
   ok(mono,'nach dem letzten Schlag klingt das Leuchten stetig ab (Restglühen)');ok(glowAt(last+.6)>0.001&&glowAt(last+.6)<glowAt(last),'Restglühen ist noch sichtbar, aber schwächer');
   const c1=glowAt(0),c2=glowAt(C.strike.hold+.03);ok(c1>c2,'Kern ist im Schlag hell und fällt dann schnell')}
+/* Zeichnen und Entladen ohne neue Objekte (Issue #6: keine Zuteilung im Bild) */
+for(const nm of['function draw(','function sketch(','function show(','function arc(','function bodyPoint(']){const i=B.indexOf(nm);let g='';if(i>=0){let d=0,j=B.indexOf('{',i);const k=j;for(;j<B.length;j++){if(B[j]==='{')d++;else if(B[j]==='}'){d--;if(!d)break}}g=B.slice(k,j+1)}
+  ok(g.length>20&&!/\bnew \w|\.push\(|\.map\(|\.filter\(|\.slice\(|\{\.\.\.|=>/.test(g),nm.replace('function ','').replace('(','')+': keine neuen Objekte, Listen oder Funktionen')}
 /* Ring-Pool: nie mehr als slots belegt, Umlauf ohne Fehler */
 {const seen=new Set();for(let i=0;i<C.slots*3;i++){const s=BOLT.alloc();ok(s>=1&&s<=C.slots,'Platz im Ring');seen.add(s)}ok(seen.size===C.slots,'der Ring nutzt genau '+C.slots+' Plätze');ok(BOLT.stats().slots===C.slots,'stats meldet die Platzzahl')}
 /* Pivot: Körperpunkte decken die ganze Figur ab, vom Bodenkreis bis über den Kopf, nichts endet am Hals */

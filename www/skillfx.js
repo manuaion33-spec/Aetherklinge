@@ -19,7 +19,6 @@ const SKX=(()=>{
   const METEORRUF=Object.freeze({13:'Meteorruf'}),MR=Object.freeze({px:3,max:6,d:1.45,t0:.4,gap:.1,fall:.4,boom:.6,tail:8,ember:12,dx:-150,dy:-120});
   const MCOL=Object.freeze(['#fff2a0','#ffd23a','#ffb02a','#ff7a1a','#ff5a1a','#d03a0a','#a01a0a','#701008']);
   /* Zackenbahn von oben zum Ziel; fest aus dem Keim berechnet, keine Zufallswerte im Zeichnen */
-  function boltPath(x1,y1,seed,n){const pts=[];let x=x1+((seed*37)%70-35);for(let i=0;i<=n;i++){const t=i/n;x=x*.62+x1*.38+((((seed*13+i*29)%23)-11)*(1-t)*1.9);pts.push([x,-8+(y1+8)*t])}pts[n]=[x1,y1];return pts}
   const safe=f=>function(a,b,c,d,e,g,h,i){const d0=typeof CD==='number'?CD:0;try{return f(a,b,c,d,e,g,h,i)}catch(x){if(a&&a.restore&&typeof CD==='number'){while(CD>d0)a.restore();a.globalCompositeOperation='source-over';a.globalAlpha=1;a.shadowBlur=0}}};   /* feste Stelligkeit statt (...a): kein Argument-Array je Aufruf */
   function spawn(el,x,y,vx,vy,L,r,kind){if(P.length>=cap())return;const E=ELEM[el]||ELEM.licht;
     const q=FREE.length?FREE.pop():{k:'',x:0,y:0,px:0,py:0,vx:0,vy:0,l:0,L:0,r:0,ph:0,col:'',c2:'',rot:0,z:0};
