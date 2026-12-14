@@ -971,12 +971,12 @@ const dcv=$('dcv'),dctx=dcv.getContext('2d'),DASC={asc:0,el:'glut',i:0,ovT:0};
 const DRI={hain:0,glut:1,flut:2,sturm:3,licht:4,schatten:5,frost:6,erde:7,zeit:8,aether:9,seuche:10};
 /* Platzierung des Helden auf der Heldenseite (ab Patch 0.6): die ganze Figur (Krone, Flügel, Waffe) passt zwischen Namenszeile/Formenleiste oben und Bänder unten.
    Gerechnet wird nur, wenn sich Held, Form, Größe oder Grafik ändern; im Bildlauf wird verglichen und das letzte Ergebnis benutzt. */
-const DLAY={sig:-1,s:1,x:0,y:0};
+const DLAY={sig:-1,s:1,x:0,y:0,gx:0,gy:0};
 function detLay(fh,W,H,bh,cln){
   const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,H,bh,cln?1:0,detTop,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1);
   if(sg===DLAY.sig)return DLAY;
   const top=cln?60:Math.max(detTop||170,170)+8,bottom=H-bh-2,b=HLAY.box(fh);
-  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:.3});DLAY.sig=sg;return DLAY}
+  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:cln?1:.3});DLAY.gx=HLAY.gx(b);DLAY.gy=HLAY.gy(b,typeof AURA!=='undefined'?AURA.CFG.TY:50);DLAY.sig=sg;return DLAY}   /* gx/gy: Aura und Siegel auf die Figurenmitte (§51) */
 function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTransform(d,0,0,d,0,0);
   drawBg(c,time,h.el,DRI[h.el],W,H);
   const g=c.createRadialGradient(W*.6,H*.45,10,W*.6,H*.45,Math.max(W,H)*.75);g.addColorStop(0,hexA(E.c,.4));g.addColorStop(.55,hexA(E.d,.45));g.addColorStop(1,'#07060ed0');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -987,12 +987,12 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
   c.font='700 16px serif';c.fillStyle='#ffe2a0';c.globalAlpha=.55;const gl='ᚨᛖᛏᚺᛖᚱᚲᛚᛁᛜᛖᚾ';for(let i=0;i<22;i++){const u=((i/22)+time*.03)%1,xx=-20+u*(W+40),yy=H*.59-u*24*H*.018*1.8+Math.sin(u*12+time*1.2+2)*14;c.fillText(gl[i%gl.length],xx,yy)}c.restore();
   const cln=$('detail').classList.contains('clean'),bh=cln?0:$('dBands').offsetHeight;
   let ev=detForm??evOf(h.id);if(evoFx){evoFx.t+=dt;ev=evoFx.t<1.5?evoFx.from:evoFx.to}
-  const fh=formOf(h,ev),LY=detLay(fh,W,H,bh,cln),s=LY.s,x=LY.x,y=LY.y;
+  const fh=formOf(h,ev),LY=detLay(fh,W,H,bh,cln),s=LY.s,x=LY.x,y=LY.y,gx=LY.gx*s,gy=LY.gy*s;
   if(evoFx){const t=evoFx.t;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
-  if(typeof AURFX!=='undefined')AURFX.under(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
-  if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
-  drawHero(c,{...fh,i:0},x,y,s,time);
+  if(typeof AURFX!=='undefined')AURFX.under(c,fh,x+gx,y-gy,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
+  if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x+gx,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
+  drawHero(c,{...fh,i:0,gx:LY.gx},x,y,s,time);
   if(evoFx){const t=evoFx.t;if(t<1.5){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=t/1.5;c.fillStyle=E.l;ell(c,x,y-45*s,34*s*(1+t/3),52*s*(1+t/3));c.restore()}
     const fl=t>=1.5&&t<2.3?1-(t-1.5)/.8:0;if(fl>0){c.fillStyle=`rgba(255,255,255,${fl})`;c.fillRect(0,0,W,H)}
     if(t>=1.5){const a=Math.min(1,(t-1.5)/.4)*(t>4.5?Math.max(0,1-(t-4.5)):1);c.globalAlpha=a;c.textAlign='center';c.font=`900 ${Math.round(Math.min(W/11,34))}px Cinzel,serif`;c.lineWidth=6;c.strokeStyle='#000';

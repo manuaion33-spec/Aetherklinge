@@ -442,3 +442,12 @@ Erweiterung von `animfx.js` (§32), rein Anzeige. **Eine Quelle für alles, was 
 - **Einschläge:** größere Ringe (zwei je Skill), mehr Funken, Trümmer und Rauch (`IMP`), Pool `CFG.pool.n` = 320. `ANIM.impact(kind,x,y,gy,s,power)` und `ANIM.later(…,power)` skalieren Ringgröße und Menge mit der Stufe.
 - **Leistungsbericht:** neue Zeile „Choreografie“ (Partikel-Spitze, geplante Einschläge) in `perfReport` (`meta.js`). Die Leistungsmessung selbst gibt es seit 0.2 (HUD, Bericht, Gerätetest).
 - **Prüfung:** `tests/anim.js` (jetzt 82 Prüfungen): Stufen steigen, Kritisch stärker, Nachschlagen, Zoom, Einschlag-Menge, im Kampf Wackeln, Blinken und Rückstoß je Stufe.
+
+## 51. Aura und Boden-Siegel auf der Figurenmitte (Heldenseite)
+Aura (`AURFX.under`), Aufstiegs-Siegel (`ASCFX.under`) und das Prestige-Siegel (`TFX.under` in `drawHero`) hingen am Fußpunkt. Bei Figuren mit Schild, Schwert oder Flügeln sitzt die gemessene Breite aber einseitig (Isgrim: +9 Einheiten, etwa 28 px), Aura und Kreis wirkten daneben.
+- **Eine Quelle:** `HLAY.gx(b)` (Mitte der gemessenen Breite, begrenzt auf `CFG.gxMax` = ±12 Einheiten) und `HLAY.gy(b,ty)` (Mitte der Figurenhöhe minus feste Körpermitte `AURA.CFG.TY`, begrenzt auf `CFG.gyMax` = ±10). Reine Rechnung in `layout.js`.
+- **Nur beim Layout:** `detLay` schreibt `DLAY.gx/gy` (Einheiten) zusammen mit Maßstab und Fußpunkt, also nur bei einer Änderung; im Bild wird nichts gemessen (`HLAY.box` bleibt aus `drawDetail` heraus, §36). `drawDetail` verschiebt Aura (`x+gx`, `y-gy`) und Aufstiegs-Siegel (`x+gx`); `drawHero` bekommt `gx` und verschiebt nur `TFX.under` (Flügel, Aufbau, Waffe bleiben am Körper).
+- **Nicht betroffen:** Kampf (`heroPos`), Team, Lexikon, Beschwörung. Der Versatz gilt nur, wenn `h.gx` gesetzt ist.
+- **Saubere Ansicht:** `bs` ist dort 1, damit das Boden-Siegel nicht am unteren Rand abgeschnitten wird (sonst 0,3).
+- **Prüfung:** `tests/aura-zentrierung.js` (19 Prüfungen ohne, 51 mit Browser): Grenzen und Vorzeichen, Quelltext-Verdrahtung, Figurenmitte in der Seitenmitte, Siegel-Mitte, Figur nicht abgeschnitten, Isgrim versetzt, Vireth kaum.
+

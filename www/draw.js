@@ -857,7 +857,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
   c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
   if(pl>0&&t>0)softShadow(c,(isArt?34:30)*D.bw,7,.8);else{c.fillStyle='rgba(0,0,0,.35)';ell(c,0,1,22*D.bw,5.5)}
   const PR=h.r>=10&&typeof TFX!=='undefined';   // Prestige-Stufen 10–14: zusätzliche Schichten, Figur selbst bleibt unverändert
-  if(PR)TFX.under(c,h,t);
+  if(PR){if(h.gx){c.translate(h.gx,0);TFX.under(c,h,t);c.translate(-h.gx,0)}else TFX.under(c,h,t)}   /* Boden-Siegel und Aura-Fläche auf der Figurenmitte (nur Heldenseite, §51) */
   const br=Math.sin(t*2.2+(h.i||0));c.translate(0,dd?Math.round(br*1.2*s*dd)/(s*dd):br*1.2);if(t>0&&!(dd&&SP))c.scale(1-br*.006,1+br*.012);   /* Bild-Helden atmen nur über die gerundete Verschiebung: kein Nachverkleinern */
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;

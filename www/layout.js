@@ -17,7 +17,8 @@ const HLAY=(()=>{
     cw:300,ch:240,ax:150,ay:180,   // Probefläche in Pixeln und Fußpunkt darin (deckt ±300 Einheiten breit, 360 hoch, 120 tief)
     core:30,                // halbe Breite des Kernstreifens (Kopf und Rumpf) in Einheiten
     lru:96,                 // höchstens so viele gemessene Figuren im Speicher
-    pad:.02                 // Sicherheitsrand als Anteil der Fläche (Schweben, Schütteln)
+    pad:.02,                // Sicherheitsrand als Anteil der Fläche (Schweben, Schütteln)
+    gxMax:12,gyMax:10       // größter Versatz von Aura und Boden-Siegel zur Figurenmitte (Einheiten, waagrecht, senkrecht)
   };
   /* Bezugsfigur je Grafikart: ein Schwertträger ohne Prestige. Kein Held wird größer dargestellt als diese Figur in derselben Fläche,
      damit Körper bei Wechsel zwischen Helden etwa gleich groß bleiben; nur Figuren mit mehr Ausdehnung (Flügel, Krone, lange Waffe) werden kleiner. */
@@ -84,6 +85,12 @@ const HLAY=(()=>{
     bs=bs==null?1:bs;const q=(a,v)=>v>0?a/v:Infinity;
     return Math.max(0,Math.min(q(ax-x0,b.l),q(x1-ax,b.r),q(ay-y0,b.t),q(y1-ay,b.b*bs)))}
 
+  /* Anker für Hintergrund-Schichten (Aura, Boden-Siegel): Aura und Siegel hängen am Fußpunkt, die Figur ist durch Schild, Schwert
+     oder Flügel aber oft einseitig breiter. gx = Mitte der gemessenen Breite relativ zum Fußpunkt (Figureneinheiten, begrenzt auf ±gxMax),
+     gy = Mitte der Figurenhöhe minus der festen Körpermitte ty (Einheiten, begrenzt auf ±gyMax). Reine Rechnung, ohne Zeichnen. */
+  const gx=b=>{const v=(b.r-b.l)/2;return v>CFG.gxMax?CFG.gxMax:v<-CFG.gxMax?-CFG.gxMax:v};
+  const gy=(b,ty)=>{const v=(b.ct>0?b.ct:b.t)/2-ty;return v>CFG.gyMax?CFG.gyMax:v<-CFG.gyMax?-CFG.gyMax:v};
+
   /* Größter Maßstab, bei dem der Kernstreifen (Kopf, Rumpf, Krone) nicht über die Oberkante yTop hinausragt. */
   const coreScale=(b,ay,yTop)=>{const t=b.ct>0?b.ct:b.t;return Math.max(0,(ay-yTop)/t)};
 
@@ -92,4 +99,4 @@ const HLAY=(()=>{
   const sig=(a,b,c,d,e,f,g,h,i,j,k,l)=>{let x=2166136261;x=mix(x,a);x=mix(x,b);x=mix(x,c);x=mix(x,d);x=mix(x,e);x=mix(x,f);x=mix(x,g);x=mix(x,h);x=mix(x,i);x=mix(x,j);x=mix(x,k);return mix(x,l)};
 
   const clear=()=>cache.clear();
-  return{CFG,REF,FALL,cache,box,fit,maxScale,coreScale,sig,clear,key,mode,stats:()=>({...stat,n:cache.size})}})();
+  return{CFG,REF,FALL,cache,box,fit,gx,gy,maxScale,coreScale,sig,clear,key,mode,stats:()=>({...stat,n:cache.size})}})();
