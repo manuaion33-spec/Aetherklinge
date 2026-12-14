@@ -442,3 +442,8 @@ Erweiterung von `animfx.js` (§32), rein Anzeige. **Eine Quelle für alles, was 
 - **Einschläge:** größere Ringe (zwei je Skill), mehr Funken, Trümmer und Rauch (`IMP`), Pool `CFG.pool.n` = 320. `ANIM.impact(kind,x,y,gy,s,power)` und `ANIM.later(…,power)` skalieren Ringgröße und Menge mit der Stufe.
 - **Leistungsbericht:** neue Zeile „Choreografie“ (Partikel-Spitze, geplante Einschläge) in `perfReport` (`meta.js`). Die Leistungsmessung selbst gibt es seit 0.2 (HUD, Bericht, Gerätetest).
 - **Prüfung:** `tests/anim.js` (jetzt 82 Prüfungen): Stufen steigen, Kritisch stärker, Nachschlagen, Zoom, Einschlag-Menge, im Kampf Wackeln, Blinken und Rückstoß je Stufe.
+
+## 50. Anführer-Marker im Kampf-HUD (Issue #12)
+Die Karte des Anführers in der Kampfleiste trägt ein kleines goldenes Abzeichen „★“ (`.ldr`), links unter dem „Lv“-Feld. Anführer ist derselbe Held wie in `makeHeroes`: `ABIL.leaderId(save.team)`, also der erste belegte Platz im Team; `buildParty` fragt ihn **einmal** ab und setzt den Marker beim Aufbau der Karten (zusätzlich Klasse `isl` an der Karte und „(Anführer)“ im Vorlesetext). Keine Krone (visuelle Leitplanke), keine Animation, kein Filter, `pointer-events:none`; `syncCards` und der Frame-Loop berühren ihn nicht.
+- **Lage:** links (`left:4px`, `top:21px`, 15 × 15 px); Status-Symbole (`.sts`) und Aufstiegs-Abzeichen (`.ascb`) sitzen rechts oben, „Lv“ links oben darüber.
+- **Prüfung:** `tests/anfuehrer-marker.js <www> [Port]`: Quelltext (einmal abgefragt, keine Krone, kein Filter, Regel nur für `#party`) und im echten Kampf (genau ein Marker auf Platz 1, wechselt mit dem Tausch auf Platz 1, kleineres Team, Lage in der Karte ohne Überdeckung von „Lv“, Status, Aufstieg und Namen, Tippen geht an die Karte).
