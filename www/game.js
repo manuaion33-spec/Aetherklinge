@@ -421,7 +421,7 @@ function syncCards(){for(const h of heroes){const el=$('c-'+h.i);if(!el)continue
   $('hint').textContent=phase==='player'?(turn===1&&wave===0&&sd.L<=3&&sd.kind==='main'?'Tippe deine Helden an, um anzugreifen':''):phase==='enemy'?'Gegner greifen an …':'';
   $('bAuto').classList.toggle('on',!!save.opt.auto);$('bAuto').setAttribute('aria-pressed',!!save.opt.auto);$('bSpd').textContent=spd()+'×';$('bSpd').classList.toggle('on',spd()>1);
 }
-function banner(txt,col){const b=$('banner');b.textContent=txt;b.style.setProperty('--bc',col||'#c9921a');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+function banner(txt,col,tier){const b=$('banner');b.textContent=txt;b.style.setProperty('--bc',col||'#c9921a');b.dataset.t=tier|0;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 const float=(x,y,txt,col,size)=>{let yy=y;for(let i=0;i<3;i++)for(const o of fx)if(o.txt&&o.t<.45&&Math.abs(o.x-x)<54&&Math.abs(o.y-yy)<19)yy-=20;fx.push({x,y:yy,txt,col,size:size||22,t:0})};
 function burst(x,y,col,n,sp){n=Math.ceil(n*PQ());for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:.6+Math.random()*.5,col,r:1.5+Math.random()*2.5})}}
 function souls(x,y,col,n){n=Math.ceil(n*PQ());for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*40,y:y+(Math.random()-.5)*30,vx:(Math.random()-.5)*20,vy:-40-Math.random()*70,l:.7+Math.random()*.6,col,r:1.5+Math.random()*2,fl:1})}
@@ -488,7 +488,7 @@ async function heroAct(h,mode){
     if(r&&h.role==='spd'&&Math.random()<.25&&pickTarget()){await wait(110);const q=heroPos(h);float(q.x,q.y-92*q.s,'Doppelschlag!','#9ff6ff',14);hitFoe(h,pickTarget(),.6,{})}
     if(rg){await tween(h,{ox:0,lean:0},180)}else{await wait(70);h.dash=1;await arcTo(h,0,0,260,26*s);h.dash=0}}}
   acting--;syncCards();after()}
-async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
+async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,kind:kd,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
 function foeC(){const al=alive(foes);if(!al.length)return{x:FW*.74,y:FH*.8,s:scale()};let x=0,y=0,s=0;for(const f of al){const p=foePos(f);x+=p.x;y+=p.y;s+=p.s}return{x:x/al.length,y:y/al.length,s:s/al.length}}
 function artFx(h,T){const E=ELEM[h.el],hp=heroPos(h),al=alive(foes),tp=T?foePos(T):foeC(),big=h.kl>=10?1.4:1,col=E.c,W=h.w,fc=foeC();
   camPunch(fc.x,fc.y-40*fc.s,1.1,.5);vib(30);
@@ -559,14 +559,14 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
 async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?'ms':'art',h.kl)*(isSig(h)?1.1:1)*(h.spa||1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
   const sig=isSig(h),pm=sig?1.1:1,legPlay=sig&&!ms&&LEG.ok(h);ANIM.start(h,1);await doCut(h,false,ms);if(ms){flashW=.55;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.12,.6);vib(50);shake=Math.max(shake,10)}await arcTo(h,30*heroPos(h).s,0,170,26*heroPos(h).s);ANIM.start(h,3);h.jz=18*heroPos(h).s;if(legPlay){await LEG.run(h,T)}else if(sig){sigFx(h);SKX.main(h,T);await wait(420)}else{artFx(h,T);SKX.main(h,T)}await wait(a.t==='aoe'?260:180);
   artKind=legPlay?'leg':ms?'ms':sig?'sig':'art';await runArt(h,p,akl,T,st,noheal);artKind='art';
-  if(ms){buffT=Math.max(buffT,2);buffA=Math.max(buffA,.25);critT=Math.max(critT,2);banner('Meisterkunst!','#6a1a9a');for(const x of alive(heroes)){const q=heroPos(x);float(q.x,q.y-76*q.s,'ANG↑ KRIT↑','#ffb0ff',13);souls(q.x,q.y-20*q.s,'#ff9af0',5)}}
+  if(ms){buffT=Math.max(buffT,2);buffA=Math.max(buffA,.25);critT=Math.max(critT,2);banner('Meisterkunst!','#6a1a9a',1);for(const x of alive(heroes)){const q=heroPos(x);float(q.x,q.y-76*q.s,'ANG↑ KRIT↑','#ffb0ff',13);souls(q.x,q.y-20*q.s,'#ff9af0',5)}}
   if(legPlay)LEG.after(h);await arcTo(h,0,0,200,10);h.jz=0;SKX.end();syncCards()}
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.15,.9);vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
   artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p,{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
-  artKind='art';critT=3;banner(ULTN[h.el],E.d);await tween(h,{oy:0},260);SKX.end();syncCards()}
+  artKind='art';critT=3;banner(ULTN[h.el],E.d,2);await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
@@ -797,18 +797,7 @@ function drawFx(c,f,W,H){const k=Math.max(0,f.t/f.d),b=f.big||1;if(f.t<0)return;
     c.strokeStyle=f.l;c.lineWidth=2;for(let i=0;i<5;i++){const a=i*1.26-k*4;c.beginPath();c.moveTo(Math.cos(a)*r*.4,Math.sin(a)*r*.4);c.quadraticCurveTo(Math.cos(a+.6)*r*1.6,Math.sin(a+.6)*r*1.6,Math.cos(a+1)*r*2.2,Math.sin(a+1)*r*2.2);c.stroke()}break}
   case'pillar':{c.fillStyle=lg(c,f.x-30,0,f.x+30,0,[f.col+'00','#ffffff',f.col+'00']);c.shadowColor=f.col;c.shadowBlur=30;c.fillRect(f.x-26*(1-k*.5),0,52*(1-k*.5),f.y+10);break}
   }c.restore()}
-function drawCut(c,W,H,dt){cut.t+=dt;const k=cut.t/cut.d;if(k>=1){cut=null;return}const a=k<.12?k/.12:k>.85?(1-k)/.15:1,h=cut.h,E=ELEM[h.el];
-  c.save();c.globalAlpha=a*.6;c.fillStyle='#000';c.fillRect(0,0,W,H);c.globalAlpha=a;
-  const bh=H*(cut.ult?.42:.3);c.translate(W/2,H*.4);c.rotate(-.12);c.fillStyle=lg(c,-W,0,W,0,[E.d,E.c,E.d]);c.fillRect(-W,-bh/2,W*2,bh);
-  c.strokeStyle='#ffffff66';c.lineWidth=1.5;for(let i=0;i<22;i++){const y=-bh/2+((i*53)%100)/100*bh,x=((i*131+cut.t*2200)%(W*2.4))-W*1.2;c.beginPath();c.moveTo(x,y);c.lineTo(x+60+i%5*20,y);c.stroke()}
-  c.fillStyle='#ffffffaa';c.fillRect(-W,-bh/2,W*2,3);c.fillRect(-W,bh/2-3,W*2,3);
-  const ein=1-Math.pow(1-Math.min(1,k/.22),3),im=pimg(h),S=bh*1.55;
-  c.save();c.beginPath();c.rect(-W,-bh/2,W*2,bh);c.clip();if(im.complete)c.drawImage(im,-W*.95+ein*W*.45,-S*.62,S,S);c.restore();
-  c.textAlign='right';c.font=`900 ${Math.round(Math.min(W/11,bh/4))}px Cinzel,serif`;c.lineWidth=5;c.strokeStyle='#000';const tx=W*.46+(1-ein)*W*.5;
-  c.strokeText(cut.name,tx,bh*.12);c.fillStyle='#fff';c.fillText(cut.name,tx,bh*.12);
-  c.font=`800 ${Math.round(Math.min(W/24,15))}px Nunito,sans-serif`;c.fillStyle=E.l;c.fillText(cut.ult?'ULTRA-KUNST · '+h.name:cut.ms?'✦ MEISTERKUNST · '+h.name:cut.leg?'✦ LEGENDÄRE KUNST · '+h.name:cut.sig?'✦ SIGNATUR · '+h.name:h.name,tx,bh*.12+Math.min(W/18,22));
-  if(cut.sig){c.strokeStyle='#ffd34a';c.lineWidth=4;c.globalAlpha=a*(.6+.4*Math.sin(cut.t*14));c.strokeRect(-W,-bh/2+2,W*2,bh-4)}
-  c.restore()}
+function drawCut(c,W,H,dt){cut.t+=dt;if(cut.t/cut.d>=1){cut=null;return}BNFX.draw(c,W,H,cut,ELEM[cut.h.el],pimg(cut.h))}
 function drawFoeUnit(c,f,dt,zi){const p=foePos(f),dz=f.die||0;f.flash=Math.max(0,f.flash-dt);
   if(dz>0&&GQ<2)c.filter=`brightness(${1+dz*2.4})`;
   if(f.hero){c.save();c.globalAlpha=f.alpha;c.translate(p.x,p.y);c.scale(-1,1);if(f.hvs!==f.hero){f.hv=Object.assign(f.hv||{},f.hero);f.hvs=f.hero}f.hv.i=f.i;drawHero(c,f.hv,0,0,p.s*(1+dz*.15),time);

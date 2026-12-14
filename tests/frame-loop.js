@@ -24,7 +24,7 @@ ok(/const keys=Object\.freeze\(\{/.test(TI),'Prestige-Plan trägt fertige Schlü
 const under=strip(body(TF,'under(')||TF);ok(!/'a'\+|'st'\+|'s'\+|'g'\+/.test(under.slice(under.indexOf('under'),under.indexOf('under')+1800)),'Prestige-Schichten bauen keine Schlüsseltexte pro Bild');
 
 /* ---- 2. Jeder Zwischenspeicher ist angemeldet oder begründet frei ---- */
-const FREI={DNAC:'je Held-id begrenzt (24)',WDC:'je Held-id und Rang begrenzt',FNTC:'auf 64 Einträge gedeckelt',TAB:'feste Tabelle, einmal berechnet',cache:'HLAY.cache (LRU 96), über HLAY.cache angemeldet'};
+const FREI={DNAC:'je Held-id begrenzt (24)',WDC:'je Held-id und Rang begrenzt',FNTC:'auf 64 Einträge gedeckelt',TAB:'feste Tabelle, einmal berechnet',cache:'HLAY.cache (LRU 96), über HLAY.cache angemeldet',BNG:'Verläufe der Skill-Einblendung, fest auf 160 begrenzt (CAP), Überlauf leert (CLAUDE.md §41)'};
 const files=fs.readdirSync(dir).filter(f=>/\.js$/.test(f)&&!/^(tbosses|heldsprites|aurasheets|build)\.js$/.test(f));
 const found=[];for(const f of files){const t=strip(rd(f));const re=/^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*new (?:Map|Set)\(\)/gm;let m;while((m=re.exec(t)))found.push([f,m[1]])}
 ok(found.length>=25,'Zwischenspeicher gefunden ('+found.length+')');

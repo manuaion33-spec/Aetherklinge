@@ -86,6 +86,13 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .banner{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%) scaleX(0);text-align:center;padding:14px 8px;font:900 clamp(22px,7vw,34px)/1.1 Cinzel,serif;
   color:#fff;text-shadow:0 3px 8px #000;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bc,#e8c46a) 20%,var(--bc,#e8c46a) 80%,transparent);opacity:0}
 .banner.go{animation:bn 1s ease forwards}
+.banner[data-t="1"]{font-size:clamp(26px,8vw,38px);letter-spacing:.03em;text-shadow:0 3px 8px #000,0 0 14px var(--bc,#e8c46a);background:linear-gradient(90deg,transparent,var(--bc,#e8c46a) 14%,#ffffff40 50%,var(--bc,#e8c46a) 86%,transparent)}
+.banner[data-t="1"].go{animation:bn1 1.25s ease forwards}
+.banner[data-t="2"]{font-size:clamp(30px,9.5vw,46px);letter-spacing:.05em;padding:20px 8px;text-shadow:3px 0 #ff3a3a,-3px 0 #3affff,0 4px 10px #000,0 0 22px var(--bc,#e8c46a);background:linear-gradient(90deg,transparent,#000 6%,var(--bc,#e8c46a) 22%,#ffffff60 50%,var(--bc,#e8c46a) 78%,#000 94%,transparent)}
+.banner[data-t="2"].go{animation:bn2 1.7s ease forwards}
+@keyframes bn1{0%{opacity:0;transform:translateY(-50%) scaleX(.2)}12%{opacity:1;transform:translateY(-50%) scaleX(1.04)}18%{transform:translateY(-50%) scaleX(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleX(1.08)}}
+@keyframes bn2{0%{opacity:0;transform:translateY(-50%) scaleX(.1) scaleY(1.6)}8%{opacity:1;transform:translateY(-50%) scaleX(1.12) scaleY(1)}16%{transform:translateY(-50%) scaleX(1)}30%{transform:translateY(-50%) scaleX(1.03) scaleY(1.08)}40%{transform:translateY(-50%) scaleX(1) scaleY(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleX(1.14)}}
+@media (prefers-reduced-motion:reduce){.banner[data-t="1"].go,.banner[data-t="2"].go{animation:bn 1s ease forwards}}
 @keyframes bn{0%{opacity:0;transform:translateY(-50%) scaleX(.2)}15%{opacity:1;transform:translateY(-50%) scaleX(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleX(1.05)}}
 .party{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(#141834,#0d1026);border-top:2px solid var(--gold2)}
 .card{position:relative;border-radius:12px;background:var(--panel);border:2px solid var(--rc,#2c3260);padding:0 0 6px;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;gap:3px;transition:transform .12s,opacity .2s,filter .2s}
