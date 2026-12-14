@@ -64,6 +64,10 @@ function ambBusy(){return tw.length>0||(typeof gate!=='undefined'&&gate!=null)||
 function ambStep(dt){if(!AMB[view]||ambBusy()){ambAcc=0;return dt}
   ambAcc+=dt;if(ambAcc<FLOW.AMB_STEP-.002)return 0;const d=ambAcc;ambAcc=0;return d}
 
+/* Heldenseite mit 30 Bildern/s (ab Patch 3.1): sie ist ruhig, Wechsel zeichnen sofort (`detStep(-1)`). Nicht bei der Entwicklungs-Animation. */
+let detAcc=0;
+function detStep(dt){if(dt<0){detAcc=FLOW.AMB_STEP;return 0}detAcc+=dt;if(detAcc<FLOW.AMB_STEP-.002)return 0;const d=detAcc;detAcc=0;return d}
+
 /* ── Anschluss ── */
 function flowInit(){
   dirtyWrap('renderTeam',()=>[filt,sortBy,JSON.stringify(HQ3),HIMG_OK,artOn()?1:0].join('|'));

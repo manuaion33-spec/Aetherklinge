@@ -21,6 +21,7 @@ if [ -n "$P" ]; then
   run atkfx-browser node tests/atkfx.js "$W" "$P"
   run anim-browser node tests/anim.js "$W" "$P"
   run frame-loop-browser node tests/frame-loop.js "$W" "$P"
+  run menue-reaktion-browser node tests/menue-reaktion.js "$W" "$P"
   run sim-unabhaengig node tests/sim-unabhaengig.js "$P" 5,45
 fi
 echo "SCHNELL: $bad Fehler"; [ $bad -eq 0 ]

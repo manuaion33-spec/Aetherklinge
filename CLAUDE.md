@@ -310,6 +310,16 @@ Neue Datei `animfx.js` (`ANIM`, rein Anzeige, kein Kampfwert), lädt **vor** `ga
 - **Messen:** CDP-Stichprobe `HeapProfiler.startSampling` mit `includeObjectsCollectedByMajorGC/MinorGC`, geteilt durch gezählte Bilder (rAF). Leerlauf-Kampf etwa 11 KB je Bild (vorher 12), die Probe in `tests/frame-loop.js` verlangt unter 40 KB je Bild.
 - **Prüfung:** `tests/frame-loop.js <www> [Port]` (ohne Port: Quelltext der Schleifen, Anmeldung aller Speicher; mit Port: Farbtabelle ≤400, Verdrängung bei Überfüllung, kein Speicher über seiner Grenze, Zuteilung je Bild). In `tests/schnell.sh`.
 
+## 37. Reaktionszeit der Heldenseite (ab Patch 3.1, Issue #13)
+- **Teile bauen nur sich selbst:** `renderDetail()` ruft `renderDetBands()` (Reiter und Bänder), `renderDetForms()` (Formleiste), `detMeasure()` (Höhen lesen, einmal je Bild über `detMeasureRaf`), `detKick()` und `detWarmNear()`.
+  Ein **Formwechsel** (`#dForms`) ruft nur `renderDetForms`, ein **Reiter- oder Kunst-II-Wechsel** (`#dBands`) nur `renderDetBands`. Werte, Seitenleiste und Kopf bleiben dieselben Knoten. Wer neue Elemente an die Heldenseite hängt, entscheidet, zu welchem Teil sie gehören; nie `renderDetail()` für einen Wechsel, der nur einen Teil betrifft.
+- **Bänder lazy:** `BD[k].d` und `.x` sind Getter, nur das gewählte Band wird gebaut. Die Reiterleiste liest `l/c/n/off` über `Object.keys`, **nie `Object.entries/values(BD)`** (das würde alle Getter auslösen).
+- **30 Bilder/s:** Die Heldenseite zeichnet über `detStep(dt)` (`flow.js`, `FLOW.AMB_STEP`), nicht während der Entwicklungs-Animation (`evoFx`). Jede Änderung ruft `detKick()` (`detStep(-1)`): im nächsten Bild wird sofort gezeichnet. Der Zeichner `drawDetail` bleibt wie er ist.
+- **Nachbarformen vorwärmen:** `detWarmNear()` misst im Leerlauf (180 ms nach dem Wechsel) die Maße der Formen ±1 (`HLAY.box`, LRU 96). Alter Zeitgeber wird abgebrochen, `det!==h` verwirft veraltete Aufträge.
+- **Audio-Einrichtung nicht im ersten Tipp:** `Music.ctx()` legt Knoten sofort an, füllt Rauschen, Impulsantwort (je Kanal) und Faltung in getrennten `setTimeout`-Aufgaben. Das erste Hallsignal kann dadurch einen Moment ohne Hall klingen. Nichts davon ins Bild oder in einen Tipp-Handler schieben.
+- **Messen:** Playwright mit `Emulation.setCPUThrottlingRate` 4, **erst die Einführungsgeschichte überspringen** (`#sSkip`), sonst läuft `drawStory` statt `drawDetail` und man misst die falsche Ansicht. Bildzeiten im Headless-Browser sind überwiegend Software-Rasterung und für Geräte-Aussagen nicht belastbar; Handler-Zeit, Anzahl der Zeichnungen und unveränderte Knoten sind es.
+- **Prüfung:** `tests/menue-reaktion.js <www> [Port]` (ohne Port: Quelltext; mit Port: alle 24 Helden, alle Formen 1–14 vor und zurück, 30 schnelle Tipps, Heldenwechsel mitten im Vorwärmen, Knoten bleiben, jedes zweite Bild, sofortiges Zeichnen nach Tipp, Zeitgrenzen bei 4× gebremster CPU). In `tests/schnell.sh`.
+
 ## 22. Schnelle Tests
 `sh tests/schnell.sh <www> [Port]` läuft alle Tests ohne Browser in etwa 10 s, mit Port zusätzlich Arena, Fusion und `sim-unabhaengig` (etwa 40 s). Für kleine Patches reicht das. Die lange Regression (Abschnitt 8) nur vor einer Übernahme nach `main`, wenn viel am Kampf geändert wurde.
 

@@ -246,21 +246,32 @@ function renderDetail(){
     if(h.r>=5)act+=`<button class="go" type="button" data-d="hs">Geschichte ${(save.hs[h.id]||0)}/3</button>`}
   if(!detPick)act+=detExtra(h);
   $('dAct').innerHTML=act;
+  renderDetBands();renderDetForms();detMeasure();detKick();detWarmNear()
+}
+/* Reaktionszeit (Patch 3.1, CLAUDE.md §37): Reiter und Formleiste ändern nur ihren eigenen Teil, nicht das ganze Menü. */
+function renderDetBands(){const h=det,er=effR(h),kl=klOf(h.id);
   const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
-  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):h.leadN?esc(h.leadN):'–',d:abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)},
-    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),x:`<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`,
-      d:`${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`},
-    ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,d:ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'},
-    soul:{l:'Seelenband',c:'soul',n:esc(so.n),off:!son,x:son?'':'<div class="bmeta"><span class="bv">ab 5★</span></div>',
-      d:`${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}};
+  const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):h.leadN?esc(h.leadN):'–',get d(){return abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)}},
+    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),get x(){return `<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`},
+      get d(){return `${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`}},
+    ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,get d(){return ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'}},
+    soul:{l:'Seelenband',c:'soul',n:esc(so.n),off:!son,get x(){return son?'':'<div class="bmeta"><span class="bv">ab 5★</span></div>'},
+      get d(){return `${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}}};
   if(er>=ASC.NEED_ER){const ar=ASC.rankOf(save.owned[h.id],er);BD.asc={l:'Aufstieg',c:'ascb',n:ar?ASC.label(ar).replace('Aufstieg ',''):'bereit',d:ar?`<b>${ASC.label(ar)}</b>: ${ASC.rows(ar).join(' · ')}`:'Dieser Held hat Stufe 14 erreicht und kann mit Aufstiegskernen in 5 Rängen weiter wachsen. Tippe auf „◆ Aufstieg“.'}}
   if(!BD[detBand])detBand='lead';const bs=BD[detBand];
-  $('dBands').innerHTML=`<div class="btabs">${Object.entries(BD).map(([k,b])=>`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
+  $('dBands').innerHTML=`<div class="btabs">${Object.keys(BD).map(k=>{const b=BD[k];return`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`}).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
+}
+function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
   $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
-  requestAnimationFrame(()=>{const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px')});
 }
-$('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));SFX.tap();renderDetail()});
+function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px')});}
+let detMeasureRaf=0,detWarmT=0;
+/* Zeichnet die Heldenseite im nächsten Bild sofort neu (sie läuft sonst mit 30 Bildern/s) */
+function detKick(){if(typeof detStep==='function')detStep(-1)}
+/* Maße der Nachbarformen im Leerlauf holen, damit der nächste Formwechsel nichts mehr messen muss (höchstens 2, LRU in HLAY) */
+function detWarmNear(){clearTimeout(detWarmT);const h=det;if(!h||typeof HLAY==='undefined')return;detWarmT=setTimeout(()=>{if(det!==h)return;const c=detForm??evOf(h.id),mx=maxEv(h);for(const e of[c+1,c-1]){if(e<0||e>mx)continue;try{HLAY.box(formOf(h,e))}catch(x){}}},180)}
+$('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));renderDetForms();detKick();detWarmNear();SFX.tap()});
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
 $('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
 $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
@@ -1079,7 +1090,7 @@ function loop(now){SBN=0;const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now
   const hs=hitstop>0&&view==='vBattle';if(hitstop>0)hitstop-=dt;
   if(!hs)for(const a of tw){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms),e=1-(1-k)**3;for(const p in a.to)a.o[p]=a.fr[p]+(a.to[p]-a.fr[p])*e;if(a.step)a.step(e);if(k>=1){a.done=1;a.res()}}
   {let j=0;for(let i=0;i<tw.length;i++){const a=tw[i];if(!a.done)tw[j++]=a}tw.length=j}
-  if(story)drawStory(dt);else if(det)drawDetail(dt);else if(view==='vBattle'&&sd){stepBattle(dt);drawBattle(dt);autoStep(dt)}
+  if(story)drawStory(dt);else if(det){const dd=evoFx||typeof detStep!=='function'?dt:detStep(dt);if(dd>0)drawDetail(dd)}else if(view==='vBattle'&&sd){stepBattle(dt);drawBattle(dt);autoStep(dt)}
   else{const ad=typeof ambStep==='function'?ambStep(dt):dt;if(ad>0){if(view==='vSummon')drawAltar(ad);else if(view==='vVil')drawVil(ad);else if(view==='vHome')drawHome(ad);else if(view==='vTeam'&&typeof drawFormation==='function')drawFormation(ad)}}
   requestAnimationFrame(loop)}
 
