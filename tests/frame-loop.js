@@ -23,6 +23,7 @@ ok(/PBL/.test(D)&&/PBLAST/.test(D),'Pixel-Hintergrund: letzter Treffer gemerkt (
 ok(/const keys=Object\.freeze\(\{/.test(TI),'Prestige-Plan trägt fertige Schlüssel (einmal je Plan)');
 const under=strip(body(TF,'under(')||TF);ok(!/'a'\+|'st'\+|'s'\+|'g'\+/.test(under.slice(under.indexOf('under'),under.indexOf('under')+1800)),'Prestige-Schichten bauen keine Schlüsseltexte pro Bild');
 
+{const W=rd('weaponfx.js'),a=W.indexOf('BILD-SCHLEIFE:'),b=W.indexOf('ENDE BILD-SCHLEIFE');ok(a>0&&b>a&&!BAD.test(strip(W.slice(a,b)))&&!/new (?:Map|Set)\(/.test(strip(W)),'weaponfx.js: markierte Bild-Schleife ohne Listen-Kopien, kein eigener Zwischenspeicher (§45)')}
 /* ---- 2. Jeder Zwischenspeicher ist angemeldet oder begründet frei ---- */
 const FREI={DNAC:'je Held-id begrenzt (24)',WDC:'je Held-id und Rang begrenzt',FNTC:'auf 64 Einträge gedeckelt',TAB:'feste Tabelle, einmal berechnet',cache:'HLAY.cache (LRU 96), über HLAY.cache angemeldet',BNG:'Verläufe der Skill-Einblendung, fest auf 160 begrenzt (CAP), Überlauf leert (CLAUDE.md §41)'};
 const files=fs.readdirSync(dir).filter(f=>/\.js$/.test(f)&&!/^(tbosses|heldsprites|aurasheets|build)\.js$/.test(f));
