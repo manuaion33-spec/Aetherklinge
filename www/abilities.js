@@ -54,7 +54,7 @@ const ABIL=(()=>{
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
-  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist'};
+  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber'};
   const pc=v=>Math.round(v*100);
 
   /* ── Auswahl und Bedingungen (Tabellen statt if-Ketten) ── */
@@ -163,9 +163,12 @@ const ABIL=(()=>{
   Object.values(PAT).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   /* Alchemisten-Muster (Patch 4.2, Issue #7): nur über spec.pat erreichbar, nie über die Zufallswahl (mixId) – die Auswahl der übrigen Helden bleibt gleich. */
   const PATX={
-    aoe:[{n:'Brandmischung',d:'Flächenschlag, die Mixtur belegt alle Gegner mit dem Elementstatus (Brand, Gift, Frost …)',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90},{op:'status',k:'@el',n:3,to:'foeAll'}]}],
-    single:[{n:'Ätzsäure',d:'Säureflasche auf das Ziel: bricht die Rüstung und vergiftet',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'brk',n:3,to:'foeT',shake:6},{op:'status',k:'gift',n:3,to:'foeT'}]}],
+    aoe:[{n:'Brandmischung',d:'Flächenschlag, die Mixtur belegt alle Gegner mit dem Elementstatus (Brand, Gift, Frost …)',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90},{op:'status',k:'@el',n:3,to:'foeAll'}]},{n:'Fluchwelle',d:'Flächenfluch: trifft alle Gegner und verflucht sie, Kraftbonus bei schon verfluchten Zielen',steps:[{op:'dmg',k:.95,to:'foeAll',nofx:1,gap:90},{op:'status',k:'fluch',n:3,to:'foeAll'}]}],
+    single:[{n:'Ätzsäure',d:'Säureflasche auf das Ziel: bricht die Rüstung und vergiftet',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'brk',n:3,to:'foeT',shake:6},{op:'status',k:'gift',n:3,to:'foeT'}]},{n:'Verderben',d:'konzentrierter Fluch auf ein Ziel, mit Elementstatus zusätzlich',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'fluch',n:3,to:'foeT'},{op:'status',k:'@el',n:2,to:'foeT'}]}],
     heal:[{n:'Lebenselixier',d:'Heiltrank für das Team, reinigt Schwächungen und gibt Regeneration',steps:[{op:'heal',base:.13,per:.035,cleanse:1},{op:'status',k:'reg',n:3,to:'team',burst:'#8fffc0'}]}],
+    /* Fluchweber (Patch 4.3): Flüche liegen auf den Gegnern; spätere Treffer nutzen das über Bonus-Bedingungen (foeSt:'fluch'). */
+    multi:[{n:'Fadenhagel',d:'mehrere Fadenstiche auf schwache Gegner, jeder Stich vergiftet',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:110,shake:4},{op:'status',k:'gift',n:3,to:'foeLow'}]}],
+    guard:[{n:'Puppenwacht',d:'die Begleiter-Puppe fängt Schaden ab, alle Gegner werden verflucht und leicht getroffen',steps:[{op:'shield',n:2},{op:'status',k:'shld',n:2,to:'team',burst:'#a6ff8a'},{op:'status',k:'kont',n:2,to:'team'},{op:'status',k:'fluch',n:3,to:'foeAll'},{op:'dmg',k:.6,to:'foeAll',nofx:1,gap:90}]}],
     buff:[{n:'Katalysator',d:'stärkt Angriff und Verteidigung des Teams, lädt die Leiste und wirft eine Mixtur',steps:[{op:'tbuff',base:.2,per:.04,n:2},{op:'fx',stat:'def',v:15,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:10,to:'team'},{op:'dmg',k:.7,to:'foeT'}]}]};
   Object.values(PATX).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
@@ -176,6 +179,8 @@ const ABIL=(()=>{
       :Object.freeze({steps:pt?pt.steps:base,bonus:pt&&pt.bonus?pt.bonus:NONE,extra:NONE,pat:pt})}return c}
   /* Zusatzkraft für Schlagbausteine: Summe aller erfüllten Bonus-Bedingungen */
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
+  /* Ultra-Bonus (Patch 4.3): optionales spec.ult={bonus:[...]} – gleiche Bedingungen wie bei Kunst-Boni; Helden ohne ult bekommen 0 (Verhalten unverändert). */
+  function ultBonus(h,x){const sp=specOf(h),u=sp&&sp.ult;if(!u)return 0;let k=0;for(const b of u.bonus)if(ok(b,x))k+=b.k;return k}
   const passivesOf=h=>{const sp=specOf(h);return(sp&&sp.passive)||NONE};
 
   /* ── Wirkende Effekte auf Einheiten: feste Plätze (LIM.slots), Dauer, Stapelregeln ── */
@@ -329,7 +334,7 @@ const ABIL=(()=>{
   function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
-  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

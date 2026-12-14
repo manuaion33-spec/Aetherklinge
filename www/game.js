@@ -564,7 +564,7 @@ async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,1.15,.9);vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p,{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
+  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
   artKind='art';critT=3;banner(ULTN[h.el],E.d,2);await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){

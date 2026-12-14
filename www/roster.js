@@ -11,10 +11,11 @@ const RST=(()=>{
     {k:'magier',n:'Magier (DPS)',kurz:'Magier',role:'mag',ws:['stab'],d:'Zauberstab'},
     {k:'assassine',n:'Assassine (DPS)',kurz:'Assassine',role:'spd',ws:['dolche'],d:'Dolch'},
     {k:'heiler',n:'Hexenmeister (Heiler)',kurz:'Heiler',role:'sup',ws:['buch'],d:'Zauberbuch'},
-    {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'}].map(Object.freeze));
+    {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'},
+    {k:'fluchweber',n:'Fluchweber (Puppenspieler)',kurz:'Fluchweber',role:'flu',ws:['puppenstab'],d:'Puppenstab'}].map(Object.freeze));
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
-  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08],alc:[460,74,28,.12]};
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08],alc:[460,74,28,.12],flu:[430,84,24,.12]};
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
@@ -110,13 +111,31 @@ const RST=(()=>{
       lead:[L('crit',6),L('dmg',12,{role:'alc'}),L('dmg',10,{el:'seuche'})],look:['#a8704a','#2fa67a','short','#2a2238','dark','hood']},
     {n:'Iridia',epi:'die Katalysatorin',el:'aether',w:'flasche',f:'Team-Buffs',t:'buff',pat:'Katalysator',an:'Katalysator',
       bonus:[],extra:[{op:'status',k:'aeth',n:2,to:'foeT'}],pas:[{op:'gauge',v:6,to:'team'}],
-      lead:[L('gauge',10),L('start',15,{role:'alc'}),L('atk',8,{el:'aether'})],look:['#f6d6b8','#7d3cc8','long','#e46aa6','silver','none']}];
+      lead:[L('gauge',10),L('start',15,{role:'alc'}),L('atk',8,{el:'aether'})],look:['#f6d6b8','#7d3cc8','long','#e46aa6','silver','none']},
+    /* Zeile 8: Fluchweber – Puppenstab mit Begleiter-Puppe. Sprites hero_29–32 aus tools/fluchweber.py: ÜBERGANGSLÖSUNG (abgeleitet aus vorhandenen Helden-Bildern), bis eigene Bilder vorliegen. Muster steht in abilities.js (PATX); der Ultra-Bonus gegen Verfluchte steht hier als ult. */
+    {n:'Sibylla',epi:'die Fadenzieherin',el:'schatten',w:'puppenstab',f:'Flächenfluch',t:'aoe',pat:'Fluchwelle',an:'Fluchwelle',
+      bonus:[{if:{foeSt:'fluch'},k:.35},{if:{foesN:{gte:3}},k:.2}],extra:[{op:'fx',stat:'atk',v:10,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'status',k:'fluch',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{foeSt:'fluch'},k:.5}]},
+      lead:[L('dmg',10),L('atk',12,{role:'flu'}),L('atk',10,{el:'schatten'})],look:['#d9b8c8','#6a2aa0','long','#2a2238','dark','hood']},
+    {n:'Tamsin',epi:'die Nadelhexe',el:'seuche',w:'puppenstab',f:'Fadenstiche + Gift',t:'multi',pat:'Fadenhagel',an:'Fadenhagel',
+      bonus:[{if:{foeSt:'gift'},k:.4},{if:{tHpLt:.5},k:.3}],extra:[],pas:[{op:'status',k:'gift',n:1,to:'foeLow'}],
+      ult:{bonus:[{if:{foeSt:'gift'},k:.4},{if:{foeSt:'fluch'},k:.3}]},
+      lead:[L('crit',6),L('dmg',12,{role:'flu'}),L('dmg',10,{el:'seuche'})],look:['#a8c890','#2fa67a','short','#3a5a2a','dark','hood']},
+    {n:'Kalder',epi:'der Frostschnitzer',el:'frost',w:'puppenstab',f:'Verderben',t:'single',pat:'Verderben',an:'Verderben',
+      bonus:[{if:{foeSt:'fluch'},k:.5},{if:{boss:true},k:.3}],extra:[{op:'status',k:'frier',n:2,to:'foeT'}],pas:[{op:'status',k:'frier',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{foeSt:'fluch'},k:.6}]},
+      lead:[L('atk',8),L('dmg',12,{role:'flu'}),L('dmg',10,{el:'frost'})],look:['#d8ecf6','#5aa6e0','long','#7fc8e8','silver','none']},
+    {n:'Vireth',epi:'die Zeitpuppenspielerin',el:'zeit',w:'puppenstab',f:'Puppenwacht',t:'guard',pat:'Puppenwacht',an:'Puppenwacht',
+      bonus:[{if:{foeSt:'fluch'},k:.25}],extra:[{op:'gauge',v:8,to:'team'}],pas:[{op:'fx',stat:'def',v:8,n:1,to:'team'}],
+      ult:{bonus:[{if:{foeSt:'fluch'},k:.4}]},
+      lead:[L('def',10),L('hp',12,{role:'flu'}),L('hp',10,{el:'zeit'})],look:['#f6d6b8','#e46aa6','long','#e8b0d0','gold','none']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
     'Sternenband','Blitzstart','Frostblick','Falkenblick','Gezeitenpakt','Flammenkrone','Sonnenfluss','Leerenbund',
     'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur',
-    'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband'];
+    'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband',
+    'Fluchbund','Fadenzug','Eisgelübde','Zeitenband'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
   const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
@@ -138,7 +157,7 @@ const RST=(()=>{
       hp:b[0],atk:b[1],def:b[2],crit:b[3],lead:null,leadN:LN[i],art:{t:d.t,n:d.an,p:1},
       look:{skin:lk[0],hair:lk[1],hs:lk[2],acc:lk[3],cape:true,eye:ELEM[d.el].c,metal:lk[4],gear:lk[5],wings:false}}};
   HEROES.length=0;DEF.forEach((d,i)=>HEROES.push(mk(d,i)));
-  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas}));
+  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus)}):null}));
   if(typeof ABIL!=='undefined'&&ABIL.setSpecs)ABIL.setSpecs(SPECS);
 
   /* ── Abfragen ── */
