@@ -14,7 +14,7 @@ Dazu kam das Atmen mit Skalierung, das das Bild jedes Bild leicht neu verkleiner
 - Bild-Helden atmen ohne Skalierung (nur gerundete Verschiebung).
 - Unverändert: Chibi-Größe, Fußpunkt, keine Krone, Rüstung bis zum Helm, rote Augen, Kampfwerte.
 
-## Messung (24 Helden, 184 px, headless Chromium)
+## Messung (damals 24 Helden, 184 px, headless Chromium)
 - Halbdurchsichtige Randpixel: −35 bis −55 %.
 - 95-%-Gradient der Innenkanten: +14 bis +20 %.
 - Silhouette ±2 %, mittlere Farbe gleich, Überschwingen ≤ 46 je Kanal.
@@ -27,3 +27,6 @@ Dazu kam das Atmen mit Skalierung, das das Bild jedes Bild leicht neu verkleiner
 - Pose-Verformung bei Angriffen verkleinert kurz nach.
 
 Prüfung: `tests/heldenschaerfe.js`, in `tests/schnell.sh`.
+
+## Nachmessung mit allen heutigen Helden (Doku)
+Alle 36 Helden-Sprites (24 Helden plus Alchemisten, Fluchweber, Berserker): halbdurchsichtige Randpixel ×0,46 bis ×0,72 des Rohwerts (Grenze unter 0,8), 95-%-Gradient ×1,13 bis ×1,20 (Grenze über 1,08), Silhouette ×1,000, größte Änderung je Kanal 25 bis 40 (Grenze 46). Keine Code-Änderung nötig. `tests/heldenschaerfe.js` prüft die Kanten jetzt an allen `HSD.n` Sprites statt nur an den ersten 24 (48 Prüfungen mit Browser). Nur im Headless-Browser gemessen, nicht auf einem echten Handy.

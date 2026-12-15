@@ -87,13 +87,13 @@ if(PORT){try{
   ok(B.far,'deutlich andere Größe bekommt ein eigenes Bild');
   ok(B.up===null,'kein Hochskalieren (Zielgröße über dem Original gibt null zurück)');
   ok(B.reg,'in guard.js angemeldet');
-  /* D. Nachbearbeitung (Rand straffen, Innenkanten schärfen) an allen 24 Helden, roh gegen fertig */
+  /* D. Nachbearbeitung (Rand straffen, Innenkanten schärfen) an allen Helden-Sprites (HSD.n, heute 36), roh gegen fertig */
   const Dm=await pg.evaluate(()=>{const W=184,o=[];
     const st=cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,w=cv.width,h=cv.height;let nz=0,semi=0,sil=0,gs=[],mean=[0,0,0],mc=0;
       for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4,a=d[i+3];if(a>0)nz++;if(a>10&&a<245)semi++;if(a>=128)sil++;
         if(a>=250&&d[i-w*4+3]>=250&&d[i+w*4+3]>=250&&d[i-4+3]>=250&&d[i+4+3]>=250){const L=k=>d[k]*.3+d[k+1]*.59+d[k+2]*.11;gs.push(Math.hypot(L(i+4)-L(i-4),L(i+w*4)-L(i-w*4))/2);mean[0]+=d[i];mean[1]+=d[i+1];mean[2]+=d[i+2];mc++}}
       gs.sort((a,b)=>a-b);return{semi:semi/nz,sil,g95:gs[Math.floor(gs.length*.95)],mean:mean.map(v=>v/mc)}};
-    for(let id=0;id<24;id++){const im=HSPR.IMG.get(id),h=Math.round(W*im.naturalHeight/im.naturalWidth),a=hsResample(im,W,h,true),f=hsResample(im,W,h),A=a.getContext('2d').getImageData(0,0,W,h).data,F=f.getContext('2d').getImageData(0,0,W,h).data;
+    for(let id=0;id<HSD.n;id++){const im=HSPR.IMG.get(id),h=Math.round(W*im.naturalHeight/im.naturalWidth),a=hsResample(im,W,h,true),f=hsResample(im,W,h),A=a.getContext('2d').getImageData(0,0,W,h).data,F=f.getContext('2d').getImageData(0,0,W,h).data;
       let mx=0,ds=[0,0,0],dn=0;for(let i=0;i<W*h;i++){const o=i*4;if(A[o+3]>=250&&F[o+3]>=250){dn++;for(let c=0;c<3;c++){mx=Math.max(mx,Math.abs(F[o+c]-A[o+c]));ds[c]+=F[o+c]-A[o+c]}}}
       const sa=st(a),sf=st(f);o.push({id,semi:sf.semi/Math.max(1e-9,sa.semi),sil:sf.sil/sa.sil,g95:sf.g95/sa.g95,dm:Math.max(...ds.map(v=>Math.abs(v/dn))),mx})}
     return{o,cfg:HSCFG.sharp.lim,eqEdge:HSCFG.edge.lo+HSCFG.edge.hi}});
