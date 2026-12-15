@@ -763,3 +763,17 @@ button.pill{cursor:pointer}
 .huacts .twgo small{color:#3a2300;opacity:1;font-weight:900}
 .huft{margin:2px 0 0!important;text-align:center}
 @media (max-height:700px){.view.jagd{gap:6px}.hubot{gap:6px;padding:8px}.huacts .twgo,.huacts .btn.alt{min-height:44px}.huc{padding:6px 8px;gap:4px 8px}.huimg{width:52px;height:52px}.huft{display:none}.huc .hpick{margin:2px 0}.huc .hpick button{min-height:28px;padding:3px 8px}}
+
+/* Arena-Map (Patch 4.17): Bildschirm #vArena, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Ausschnitt auf das Steintor mit den zwei Laternen) */
+.view.arena{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0b22b0 0,#0e0b2200 14%,#0e0b2200 30%,#0e0b22f2 58%),url(img/arena_map.webp) 50% 0/auto 56% no-repeat #0e0b22}
+.view.arena[hidden]{display:none!important}
+.arbot{gap:8px}
+.arrk{padding:8px 10px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.arrk b{display:block;font:800 15px Nunito,sans-serif;color:#fff}
+.arrk small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.aropp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.aropp b{font:800 14px Nunito,sans-serif;color:#fff}.aropp small{font:700 12px Nunito,sans-serif;color:#b8c2dc}
+.arfeat{margin:0;grid-template-columns:repeat(5,1fr);gap:5px}
+.arfeat>*{font-size:10px;cursor:default}.arfeat span{font-size:9px}
+.arbot .huacts{margin-top:2px}
+@media (max-height:700px){.view.arena{gap:6px}.arbot{gap:6px;padding:8px}.arrk{padding:6px 8px}.arbot .huacts .twgo,.arbot .huacts .btn.alt{min-height:44px}}

@@ -33,7 +33,7 @@ function claimables(){let n=0;if(typeof misState==='function'){const m=misState(
 function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
   const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
-function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.dunEl||'glut'):el,wb=wbInfo(),ar=rankOf(save.arena.pts),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
+function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.dunEl||'glut'):el,wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
   const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).length-seen;
   $('advTop').innerHTML=`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${owned} Helden · Stufe ${save.cleared}/${MAXST}</small></div>
     <div class="res"><span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span><span>✦ ${fmt(save.star)}</span><span>📖 ${save.books}</span></div>
@@ -48,13 +48,12 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
     card('aGold','#ffd34a','Schatzkammer','Viel Gold für Evolution, Fusion und das Dorf · heute noch '+(3-dayCount('gold'))+'/3',`<button class="btn sm" data-g="gold" type="button" ${dayCount('gold')>=3?'disabled':''}>Betreten</button>`)+
     card('aWB','#ff5a4a','Weltbosse',`HP bleiben zwischen den Versuchen erhalten · ${MODES.BOSS.hint}: Kampf bis zum Sieg, zur Niederlage oder zum Rückzug · jeder Schwierigkeitsgrad hat eigenen Fortschritt`,wbHTML())+
     card('aTrial','#ff8a5a','Wächterprüfungen','Bosse mit festen Mustern: Countdown, Element-Schild, Endschlag',trialHTML())+
-    card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
     card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${MODES.NSTD}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
     card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),arena:openArena,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons */
 function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
@@ -108,13 +107,9 @@ function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=p
   const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
   const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
   return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map((h,i)=>({id:h.id,ev:Math.min(tier[i]-h.r+ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
-function openArena(){if(!save.arena.opp)save.arena.opp=oppTeam();const o=save.arena.opp,ar=rankOf(save.arena.pts);store();
-  modal(`<h2>Arena</h2><p class="sub">Rang <b style="color:${ar[2]}">${ar[1]}</b> · ${save.arena.pts} Punkte · Sieg +25, Niederlage −10</p>
-    <p class="sub">Gegner: <b style="color:#fff">${esc(o.n)}</b> · ${o.pts} Punkte</p>
-    <div class="feat">${o.list.map(x=>{const h=formOf(HEROES[x.id],x.ev);return`<div style="--rc:${RAR[h.r].c}"><img src="${portraitURL(h)}" alt=""><span>${stars(h.r)}</span>${esc(h.name)}</div>`}).join('')}</div>
-    <div class="acts"><button class="btn" data-a="go" type="button">Kämpfen</button><button class="btn alt" data-a="new" type="button">Anderer Gegner</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
-    {go:()=>{closeModal();runArena()},new:()=>{save.arena.opp=oppTeam();openArena()}})}
-function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROES[o.list[0].id].el,kind:'arena',title:`Arena · ${o.n}`,n:1,waves:[o.list.map(x=>({hero:HEROES[x.id],ev:x.ev,hp:x.hp,atk:x.atk,def:x.def}))],music:'battle',xp:Math.round(20+L*4)});
+function arenaOpp(){if(!save.arena.opp){save.arena.opp=oppTeam();store()}return save.arena.opp}
+function openArena(){arenaOpp();goView('vArena')}
+function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROES[o.list[0].id].el,kind:'arena',back:'vArena',title:`Arena · ${o.n}`,n:1,waves:[o.list.map(x=>({hero:HEROES[x.id],ev:x.ev,hp:x.hp,atk:x.atk,def:x.def}))],music:'battle',xp:Math.round(20+L*4)});
   sd.win=R=>{save.arena.pts+=25;save.arena.win++;bump('arena');if(dayCount('arena')<5){useDay('arena');R.gems+=2}R.gold+=800;save.arena.opp=null;R.lines.push(`+25 Arena-Punkte · Rang ${rankOf(save.arena.pts)[1]}`);R.next=openArena};
   sd.lose=()=>{save.arena.pts=Math.max(0,save.arena.pts-10);save.arena.opp=null;store()};sd.noRetry=true;startBattle(sd)}
 function runEvent(){const ev=evInfo(),i=Math.min(9,ev.c),h=ev.h,L=Math.max(12,save.cleared*.75)+i*6,last=i===9;

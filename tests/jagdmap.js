@@ -16,9 +16,9 @@ ok(!/aHunt|aGiant/.test(meta)&&!/aHunt|aGiant/.test(html),'die Karten aHunt und 
 ok(!/function huntHTML|function giantHTML|huntHTML\(|giantHTML\(/.test(meta),'die alten Karten-Anzeigen huntHTML und giantHTML sind entfernt');
 ok(!/data-g="(hunt|hlist|hpick|giant)"/.test(meta)&&!/\bhunt:runHunt\b|\bgiant:runGiant\b|\bhlist:openHuntList\b|\bhpick:\(\)/.test(meta),'keine Knöpfe und Einträge der alten Karten mehr');
 ok(/hunt:\(\)=>goView\('vHunt'\)/.test(meta)&&/subTile\('hunt','🏹','Jagd'/.test(meta),'die Kachel „Jagd“ im Untermenü führt direkt in die Map');
-ok(/v==='vMap'\|\|v==='vTower'\|\|v==='vEvent'\|\|v==='vHunt'\?'vAdv'/.test(game),'die Navigation hebt bei vHunt „Abenteuer“ hervor');
+ok(/v==='vMap'\|\|v==='vTower'\|\|v==='vEvent'\|\|v==='vHunt'(\|\|v==='vArena')?\?'vAdv'/.test(game),'die Navigation hebt bei vHunt „Abenteuer“ hervor');
 ok(/v==='vHunt'&&typeof HTV!=='undefined'\)HTV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/view==='vHunt'\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/view==='vHunt'(\|\|view==='vArena')?\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
 
 /* ── Logik bleibt: Start, Punkte und Belohnung stehen weiter in meta.js ── */
 for(const f of['runHunt','finishHunt','huntInfo','huntPicks','openHuntList','runGiant','finishGiant','ghState'])ok(new RegExp('(function '+f+'\\(|const '+f+'=)').test(meta),f+' steht weiter in meta.js');
