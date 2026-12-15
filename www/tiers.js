@@ -122,7 +122,7 @@ for(let t=10;t<=TIER_TOP;t++){RAR[t].n=TIER_CFG[t].n;RAR[t].c=TIER_CFG[t].pal.ma
    10–13: feiner Lichtglanz auf der Rüstung (Körper unter dem Kopf), Grundglanz a, wandernder Streifen band, Breite bw, Takt per (s).
           Steigerung über Breite und Takt, die Deckkraft bleibt niedrig (Figur bleibt lesbar). Farbe: Stufenmetall, gemischt mit dem Element.
    14:    schwarz leuchtende Rüstung (dark = Deckkraft des Schwarz), rote Kante (rim) und rote Blitze (bolts je Blitzbild, fps Blitzwechsel).
-   15–20: wie 14, aber eigene Kantenfarbe (col), Blitzfarbe (bp = Name in BOLT.PAL), getönter Schwarzton (dc), 4–6 Blitze und eine Helligkeit ba (nur ab 18 unter 1: kein Überstrahlen).
+   15–20: wie 14, aber eigene Kantenfarbe (col), Blitzfarbe (bp = Name in BOLT.PAL), getönter Schwarzton (dc), 4–5 Blitze und eine Helligkeit ba (18/19 unter 1: kein Überstrahlen). Stufe 20 hat schwarze Blitze (bp obsidian) mit violetter Leuchtkante, ba 1, Strichbreite ×1,35 (bwk), weniger Aussetzer (skip .22).
    18–20: zusätzlich ein Regenbogen-Glanzwisch (rb): Farbverlauf von oben nach unten, nur auf der Rüstung, im wandernden Streifen
           (Breite bw, Takt per, Anteil act des Takts, Deckkraft a höchstens .4). Stufe 1–17 haben kein rb. */
 const TIER_ARMOR=Object.freeze({
@@ -137,5 +137,5 @@ const TIER_ARMOR=Object.freeze({
   17:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.6,rim:.85,headMul:1,bolts:5,fps:10,col:'#ffd23a',bp:'gold',core:'#fffbe0',dc:[18,14,3],field:Object.freeze({side:.3,top:.1,ground:.04,skip:.25})}),
   18:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.62,rim:.85,headMul:1,bolts:5,fps:11,col:'#ff6fe0',bp:'rose',core:'#ffe6f8',dc:[16,5,18],field:Object.freeze({side:.3,top:.1,ground:.04,skip:.3}),ba:.95,rb:Object.freeze({a:.34,bw:16,per:3.4,act:.45})}),
   19:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.62,rim:.85,headMul:1,bolts:5,fps:11,col:'#6fa8ff',bp:'azure',core:'#e6f0ff',dc:[5,9,22],field:Object.freeze({side:.3,top:.1,ground:.04,skip:.3}),ba:.9,rb:Object.freeze({a:.36,bw:17,per:3.2,act:.45})}),
-  20:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.64,rim:.85,headMul:1,bolts:5,fps:12,col:'#fff2c8',bp:'pearl',core:'#fff6dc',dc:[11,7,20],field:Object.freeze({side:.3,top:.1,ground:.04,skip:.35}),ba:.7,rb:Object.freeze({a:.38,bw:18,per:3.0,act:.45})})});
+  20:Object.freeze({a:.10,band:.30,bw:12,per:2.6,mix:0,dark:.64,rim:.85,headMul:1,bolts:5,fps:12,col:'#fff2c8',bp:'obsidian',core:'#000000',dc:[11,7,20],field:Object.freeze({side:.3,top:.1,ground:.04,skip:.22}),ba:1,bwk:1.35,rb:Object.freeze({a:.38,bw:18,per:3.0,act:.45})})});
 if(typeof module!=='undefined')module.exports.TIER_ARMOR=TIER_ARMOR;

@@ -74,9 +74,12 @@ ok(X.TURBO.er===20&&X.TURBO.pen>0&&X.TURBO.pen<=.4&&X.TURBO.boss>1&&X.TURBO.boss
   const pal=new Set(C.map(c=>c.pal.opal.join()));ok(pal.size===6&&new Set(C.map(c=>c.pal.main)).size===6,'jede Stufe hat ihre eigene Palette');
   const p=X.TIERS.plan(20,'glut',0),q=X.TIERS.plan(25,'glut',0);ok(p===q&&p.tier===20&&X.TIERS.cfg(99)===X.TIER_CFG[20],'Auflösung begrenzt auf Stufe 20 (Plan wird wiederverwendet)')}
 {const A=X.TIER_ARMOR,P=L.map(t=>A[t]);
-  ok(P.every(p=>p&&p.dark>=.58&&p.dark<=.7&&p.rim>0&&p.bolts>=4&&p.bolts<=6&&Array.isArray(p.dc)&&p.dc.length===3&&p.col&&p.bp&&X.BOLT.PAL[p.bp]&&p.core&&(!p.ba||(p.ba>=.7&&p.ba<=1))),'15–20: dunkle Schicht, Kante, Blitzzahl 4–6, Blitzfarbe aus BOLT.PAL');
+  ok(P.every(p=>p&&p.dark>=.58&&p.dark<=.7&&p.rim>0&&p.bolts>=4&&p.bolts<=6&&Array.isArray(p.dc)&&p.dc.length===3&&p.col&&p.bp&&X.BOLT.PAL[p.bp]&&p.core&&(!p.ba||(p.ba>=.7&&p.ba<=1))&&(!p.bwk||(p.bwk>=1&&p.bwk<=1.5))),'15–20: dunkle Schicht, Kante, Blitzzahl 4–6, Blitzfarbe aus BOLT.PAL');
   ok(P.every((p,i)=>i===0||p.bolts>=P[i-1].bolts)&&A[14].bolts<=P[0].bolts,'Blitzzahl steigt (14 ≤ 15 ≤ … ≤ 20)');
   ok(new Set(P.map(p=>p.bp)).size===6&&!Object.keys(X.BOLT.PAL).includes('undefined'),'jede Stufe hat ihre Blitzfarbe');
+  {const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*v[0]+.7152*v[1]+.0722*v[2]},O=X.BOLT.PAL[A[20].bp];
+    ok(A[20].bp==='obsidian'&&lum(O[1])<.03&&lum(O[2])<.02&&lum(A[20].core)<.02&&lum(O[0])>.2,'Stufe 20: schwarze Blitze (Hülle und Kern fast schwarz) mit heller Leuchtkante');
+    ok(L.filter(t=>t<20).every(t=>lum(X.BOLT.PAL[A[t].bp][1])>.15),'Stufe 15–19: Blitze bleiben hell');}
   ok(L.every(t=>!!A[t].rb===(t>=18))&&!A[14].rb&&!A[10].rb,'Regenbogen-Glanzwisch nur auf Stufe 18, 19 und 20');
   ok(L.filter(t=>t>=18).every(t=>{const r=A[t].rb;return r.a>0&&r.a<=.4&&r.per>=2.5&&r.act>0&&r.act<=.5&&r.bw>=12&&r.bw<=24}),'Regenbogen: Deckkraft höchstens .4, fester Takt, aktiver Anteil höchstens die Hälfte');
   ok(Object.isFrozen(A[18])&&Object.isFrozen(A[18].rb)&&Object.isFrozen(X.TURBO)&&Object.isFrozen(H[15])&&Object.isFrozen(X.TMAT),'Tabellen sind eingefroren')}
@@ -151,6 +154,10 @@ if(!PORT){console.log(`Stufen 15–20 (ohne Browser): ${n-bad}/${n} Prüfungen b
         out['b'+er]=strike(att,def,1).d;
         out['n'+er]=strike(att,{...def,boss:false},1).d;
         const t={isHero:true,er,hp:1e9,mhp:1e9,def:200,el:'glut',st:{},dead:false,x:0,y:0},a2={isHero:false,hero:false,atk:5000,el:'frost',st:{},x:0,y:0};out['t'+er]=strike(a2,t,1).d}}catch(e){out.err=e.message}finally{Math.random=rnd}return out},{});
+  /* Schwarze Blitze der Stufe 20 auf mittlerem Grund: Körper dunkler, Leuchtkante heller als der Grund (bleibt erkennbar) */
+  const Dk=await pg.evaluate(()=>{const cv=document.createElement('canvas');cv.width=160;cv.height=120;const c=cv.getContext('2d');c.fillStyle='#303040';c.fillRect(0,0,160,120);const P=TIER_ARMOR[20],pal=BOLT.PAL[P.bp];
+    BOLT.arc(c,80,6,80,114,4242,pal[0],pal[1],P.core,P.ba||1,1.2,0);const d=c.getImageData(0,0,160,120).data;let mn=999,mx=0,hi=0,lo=0;for(let i=0;i<d.length;i+=4){const l=(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722);if(l<mn)mn=l;if(l>mx)mx=l;if(Math.abs(d[i]-48)+Math.abs(d[i+1]-48)+Math.abs(d[i+2]-64)>6){if(l<30)lo++;else if(l>70)hi++}}return{mn,mx,hi,lo}});
+  ok(Dk.mn<20&&Dk.hi>40&&Dk.lo>40,'Stufe 20 gerendert: schwarzer Blitzkörper ('+Dk.lo+' Pixel) mit heller Leuchtkante ('+Dk.hi+' Pixel) auf mittlerem Grund, Mindesthelligkeit '+Math.round(Dk.mn));
   ok(!Tb.err&&Tb.b20>Tb.b19*1.3&&Tb.n20>Tb.n19*1.15,'Turbo: Stufe 20 macht gegen einen Boss deutlich mehr Schaden als Stufe 19 (Durchschlag + Bossschaden), auch gegen Nicht-Bosse mehr ('+JSON.stringify(Tb)+')');
   ok(Tb.t20<Tb.t19&&Tb.t20/Tb.t19>.8,'Turbo: Stufe 20 erleidet weniger Schaden, aber höchstens 20 % ('+Tb.t20+' / '+Tb.t19+')');
   ok(errs.length===0,'keine Skriptfehler '+errs.join('|'));
