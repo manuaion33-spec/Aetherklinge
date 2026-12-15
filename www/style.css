@@ -746,3 +746,20 @@ button.pill{cursor:pointer}
 .evbot .islrow .btn{min-height:44px;padding-left:14px;padding-right:14px}
 .evft{margin:2px 0 0!important;text-align:center}
 @media (max-height:700px){.view.event{gap:6px}.evbot{gap:6px;padding:8px}.evwk .twgo{min-height:44px}.evbot .islrow .btn{min-height:40px}.evwk{padding:6px 8px}}
+
+/* Jagd-Map (Patch 4.16): Bildschirm #vHunt für Bestienjagd und Großjagd, Hintergrund ein statisches WebP (Querformat, Burg und Drachen) */
+.view.jagd{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#120e2ab0 0,#120e2a00 14%,#120e2a00 30%,#120e2af2 58%),url(img/hunt_map.webp) 50% 0/auto 56% no-repeat #120e2a}
+.view.jagd[hidden]{display:none!important}
+.hubot{gap:8px}
+.huc{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:start;padding:8px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.huimg{width:64px;height:64px;border-radius:10px;border:2px solid var(--ec,#7cf3ff);object-fit:cover;background:#0006}
+.huc b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.huc small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.huc .hpick{margin:4px 0 4px}.huc .hms{margin:3px 0 0;gap:3px}.huc .hms span{padding:2px 5px}.huc .hms small{display:inline;margin:0 0 0 3px}
+.huc .hpick button{min-height:32px;padding:4px 10px}
+.huacts{grid-column:1/-1;display:flex;gap:8px}
+.huacts .twgo{flex:1;min-height:50px;font-size:15px;flex-direction:row;gap:8px}
+.huacts .btn.alt{min-height:50px;padding-left:14px;padding-right:14px}
+.huacts .twgo small{color:#3a2300;opacity:1;font-weight:900}
+.huft{margin:2px 0 0!important;text-align:center}
+@media (max-height:700px){.view.jagd{gap:6px}.hubot{gap:6px;padding:8px}.huacts .twgo,.huacts .btn.alt{min-height:44px}.huc{padding:6px 8px;gap:4px 8px}.huimg{width:52px;height:52px}.huft{display:none}.huc .hpick{margin:2px 0}.huc .hpick button{min-height:28px;padding:3px 8px}}
