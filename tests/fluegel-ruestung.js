@@ -6,7 +6,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www'),PORT=process.argv[3];
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}else if(process.env.V)console.log('  ok',m)};
-const ctx={console,Math,module:{exports:{}}};vm.createContext(ctx);vm.runInContext(rd('data.js'),ctx);
+const ctx={console,Math,module:{exports:{}}};vm.createContext(ctx);vm.runInContext(rd('progression.js')+'\n'+rd('data.js'),ctx);
 vm.runInContext(rd('tiers.js')+'\n;this.__A=TIER_ARMOR;this.__Q=TIER_QUALITY;this.__C=TIER_CFG;',ctx);
 vm.runInContext(rd('wings.js')+'\n;this.__W=WING;',ctx);
 const A=ctx.__A,W=ctx.__W,C=ctx.__C;

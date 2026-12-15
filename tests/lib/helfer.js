@@ -10,7 +10,7 @@ const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;retur
 const seededInt=(rnd,n)=>Math.min(n-1,Math.floor(rnd()*n));
 const chi=(obs,exp)=>obs.reduce((a,o,i)=>a+(o-exp[i])*(o-exp[i])/exp[i],0);
 const chiCrit=df=>{const z=3.0902323,k=2/(9*df);return df*Math.pow(1-k+z*Math.sqrt(k),3)};
-const DEF_FILES=['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'];
+const DEF_FILES=['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'];
 function loadGame(dir,files,expose){
   const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Float64Array};vm.createContext(ctx);
   for(const f of files||DEF_FILES)vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});

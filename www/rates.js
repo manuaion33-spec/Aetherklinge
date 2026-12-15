@@ -3,7 +3,7 @@
    Gewicht / Summe der Gewichte. Es wird nie mit Kommazahlen verglichen, deshalb gibt es keine Rundungsfehler. */
 const SUMMON={
   /* Stufe → Gewicht (das eine Beschwörungstor) */
-  weights:{1:360000,2:250000,3:170000,4:110000,5:20000,6:35000,7:22000,8:13000,9:8000,10:4500,11:2500,12:2000,13:1200,14:800},
+  weights:PROG.RATES,
   pityAfter:60,   // Garantie: so viele Züge ohne Stufe ≥ pityMin, dann ist der nächste Zug mindestens pityMin
   pityMin:5,
   ten:{std:3},         // letzter Zug eines 10ers: mindestens diese Stufe, wenn bis dahin keine kam

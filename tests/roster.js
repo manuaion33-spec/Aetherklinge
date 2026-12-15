@@ -6,7 +6,7 @@ const dir=path.resolve(process.argv[2]||'www'),PORT=+process.argv[3]||0;
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={gatePull,HEROES,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}',ctx);
 const {gatePull,HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}=ctx.X;
 
@@ -81,7 +81,7 @@ const ord=['modes.js','roster.js','tbosses.js','game.js'].map(f=>I.indexOf('src=
 ok(/RST\.migrate\(save\)/.test(G)&&G.indexOf('RST.migrate(save)')<G.indexOf('if(!HEROES[id]||!o'),'Umwandlung läuft vor dem Aussortieren unbekannter ids');
 ok(/RST\.growAt\(ev,o\.lv\)/.test(G),'Werte wachsen über RST.grow');
 ok(/BYR=\[null,1,2,3,4,5\]\.map\(r=>r&&HEROES\.filter\(h=>!h\.ex&&!h\.cat\)\)/.test(G),'jeder Held in jedem Beschwörungs-Pool');
-ok(/RST\.artP\(er\)/.test(D),'Kunstkraft mit der Stufe (formOf)');
+ok(/RST\.artOf\(h,er\)/.test(D)&&/const artP=er=>/.test(rd('roster.js')),'Kunstkraft mit der Stufe (formOf ruft RST.artOf, die Formel steht in roster.js)');
 ok(!/EVH\[/.test(M)&&!/h\.r>=rMin&&h\.r<=rMax/.test(M),'keine alten Pools in meta.js');
 ok(/RST\.groupOf\(h\)\.k/.test(W3)&&/RST\.byGroup/.test(P3),'Filter und Portal nach Rollen');
 ok(!/HEROES\[\d{3,}\]/.test(G+M+D+W3+P3),'keine festen alten Helden-ids');

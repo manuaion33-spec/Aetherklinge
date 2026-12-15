@@ -19,7 +19,7 @@ ok(/id="stockBtn"/.test(I),'Knopf „Lager räumen“ in der Sammlung');
 
 /* ---- 2. Regeln ---- */
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Number};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={STOCK,stockDup,stockUsed,stockFree,stockRoom,stockMigrate,gateCan}',ctx);
 const {STOCK,stockDup,stockUsed,stockFree,stockRoom,stockMigrate,gateCan}=ctx.X;
 const owned=k=>{const o={};for(let i=0;i<k;i++)o[i]={lv:1,xp:0,aw:0};return o};

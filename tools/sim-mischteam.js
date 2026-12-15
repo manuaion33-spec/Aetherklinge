@@ -6,7 +6,7 @@
 const vm=require('vm'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(process.argv[2]||'www');
 function load(root){const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Date,Symbol,Uint8Array,Float32Array,Int32Array};ctx.window=ctx;vm.createContext(ctx);
-  let src=['data.js','abilities.js','story.js','rates.js','sonder.js','modes.js','roster.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;\n');
+  let src=['progression.js','data.js','abilities.js','story.js','rates.js','sonder.js','modes.js','roster.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;\n');
   src+='\n;this.__x={HEROES,FOES,stageData,mult,ABIL};';vm.runInContext(src,ctx);return ctx.__x}
 const {HEROES,ABIL,FOES,stageData,mult}=load(ROOT);
 const OPT=JSON.parse(process.argv[3]||'{}');if(OPT.curse){Object.assign(ABIL.POW.curse,OPT.curse)}   /* Vergleichsläufe: z. B. {"curse":{"per":.3}} */

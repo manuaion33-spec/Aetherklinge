@@ -32,7 +32,7 @@ const AURA=(()=>{
     12:[{fx:'astral_gyroscope',a:.38,sz:1.18},{fx:'@el',a:.84,sz:1.06}],
     13:[{fx:'starfall_cascade',a:.4,sz:1.22},{fx:'@el',a:.86,sz:1.08}],
     14:[{fx:'starfall_cascade',a:.44,sz:1.26},{fx:'@el',a:.88,sz:1.1}]};
-  const ELS=Object.keys(EL),MAXR=14;
+  const ELS=Object.keys(EL),MAXR=PROG.MAX;
   const sheetOf=(fx,el)=>fx==='@el'?EL[el]:fx;
   const mk=(sheet,el,a,sz,fps)=>{const tint=OWN[sheet]!==el;return{sheet,el,tint,key:tint?sheet+'|'+el:sheet,pkey:sheet+'|'+el+'|p',a,sz,fps,d:AUS[sheet]}};   /* pkey: Atlas im Stil „Klar“ */
   /* Ergebnis vorab für alle Stufen, Elemente, Grafikstufen und Überladung: im Bild nur Nachschlagen */

@@ -4,7 +4,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www'),PORT=process.argv[3];
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Float32Array};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','heldsprites.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','heldsprites.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={HEROES,RST,ABIL,gatePool,ROLE,ROLEN}',ctx);
 const {HEROES:H,RST,ABIL,gatePool,ROLE,ROLEN}=ctx.X;
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};

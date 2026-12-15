@@ -5,7 +5,7 @@ const dir=path.resolve(process.argv[2]||'www'),PORT=+process.argv[3]||0;
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={SUMMON,GATE:SUMMON.GATE,gateCost,gateCan,gatePool,gateHero,gatePull,gateMigrate,GATE_OLD,pullTier,rollWeighted,HEROES,RST,ELS}',ctx);
 const {SUMMON,GATE,gateCost,gateCan,gatePool,gateHero,gatePull,gateMigrate,GATE_OLD,pullTier,HEROES:H,RST,ELS}=ctx.X;
 const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};

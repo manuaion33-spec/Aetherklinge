@@ -2,7 +2,7 @@
    Ränge I–V für jeden Helden, der Entwicklungsstufe 14 erreicht hat. Spielstand: save.owned[id].asc (0–5), save.akern (Aufstiegskerne).
    Das Spiel ruft die Funktionen auf und speichert; ascend.js verändert nie save. */
 const ASC=(()=>{
-  const MAX=5,NEED_ER=14;
+  const MAX=5,NEED_ER=PROG.UNLOCK.aufstieg;
   const NAMES=['','Erwacht','Entfesselt','Erhaben','Unsterblich','Apex'];
   /* Kosten für den Schritt auf Rang r (Index r-1): Kerne, Gold, Essenz des eigenen Elements */
   const COST={kern:[2,4,7,11,16],gold:[300000,600000,1000000,1500000,2500000],ess:[40,60,90,130,180]};

@@ -17,7 +17,7 @@ const RST=(()=>{
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
   const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12],ber:[520,88,26,.12]};
-  const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
+  const SC=PROG.LEADER.roster;   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
   /* ── Die 24 Helden. f = Schwerpunkt (Anzeige), t = Kunstart, pat = Muster aus ABIL.PAT, bonus/extra = Twists, pas = Passiv (Rundenende), lead = Anführer. ── */
@@ -162,14 +162,17 @@ const RST=(()=>{
     'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
-  const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
+  const GR=PROG.GROW,grow=ev=>{const s=PROG.clamp((ev|0)+1);return s<=GR.knee?1+GR.step*(s-1):GR.at*(1+GR.tail*(s-GR.knee))};
   /* Stufen-Bonus an das Level koppeln (Patch 4.11): Ein frisch gezogener Held mit hoher Stufe soll nicht sofort Karten schaffen, die auf Level 50 und mehr ausgelegt sind.
      Der Bonus aus grow(ev) wirkt zu GATE.min auf Level 1 und wächst linear bis zu 100 % ab GATE.lv. Die Rechnung ist rein (kein DOM, kein Zufall) und wird nur in stats() gebraucht. */
-  const GATE=Object.freeze({min:.2,lv:40});
+  const GATE=PROG.GATE;
   const gate=lv=>{const L=Math.max(1,lv|0);return L>=GATE.lv?1:GATE.min+(1-GATE.min)*(L-1)/(GATE.lv-1)};
   const growAt=(ev,lv)=>1+(grow(ev)-1)*gate(lv);
   /* Kunstkraft über die Stufe (wie früher die Grundstufe: +18 % je Stern bis 5★) */
-  const artP=er=>1+.18*(Math.max(1,Math.min(5,er|0))-1);
+  const AP=PROG.ARTP;
+  const artP=er=>1+AP.per*(Math.max(1,Math.min(AP.max,er|0))-1);
+  /* Kunstkraft einer Heldenform: Roster-Helden wachsen mit der Stufe (früher in draw.js formOf) */
+  const artOf=(h,er)=>h.rst?{...h.art,p:artP(er)}:h.art;
 
   /* ── Umwandlungs-Tabelle der alten Helden: Rolle aus Waffe/Rolle, dann gleiches Element in der Gruppe, sonst fest verteilt ── */
   const WG={schild:0,grossschwert:1,axt:1,hammer:1,sense:1,glefe:1,anker:1,schwert:1,speer:1,bogen:2,armbrust:2,buechse:2,chakram:2,angel:2,
@@ -213,5 +216,5 @@ const RST=(()=>{
     if(!team.length){const k=Object.keys(owned)[0];if(k!=null)team.push(+k)}s.team=team.slice(0,5);
     if(s.arena)s.arena.opp=null;s.rst=VER;return sum}
 
-  return{GROUPS,ROLE_OF,BASE,DEF,N,SC,grow,GATE,gate,growAt,artP,pool,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
+  return{GROUPS,ROLE_OF,BASE,DEF,N,SC,grow,GATE,gate,growAt,artP,artOf,pool,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
 if(typeof module!=='undefined')module.exports={RST};

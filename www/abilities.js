@@ -16,7 +16,7 @@ const ABIL=(()=>{
      evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
      cap        Obergrenze der Summe je Wert (Anteile): nichts schaukelt sich unbegrenzt hoch
      static     Bedingungen, die für Auren Sinn haben (Aura wird einmal bei Kampfbeginn berechnet, ohne HP und Ziel) */
-  const LEAD={teamShare:.5,evPer:.05,evMax:1.5,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5,start:.6,regen:.1,eva:.3},keys:['atk','hp','def','gauge','crit','dmg','taken','start','regen','eva'],static:['teamN','er']};
+  const LEAD={teamShare:.5,evPer:PROG.LEADER.pool.per,evMax:PROG.LEADER.pool.max,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5,start:.6,regen:.1,eva:.3},keys:['atk','hp','def','gauge','crit','dmg','taken','start','regen','eva'],static:['teamN','er']};
   /* Skill-Kurven (ab Patch 0.21): Schlagkraft je Kunstart und Skill-Level (1–10), eine Quelle für doArt und doUlt.
      Kraft = base · (1 + lv · (Skill-Level − 1)). Auf Skill-Level 1 genau wie vorher (Kunst ×1, Meisterkunst ×1,6, Ultra ×2,4);
      jede Stufe gibt einen festen Anteil des Grundwerts dazu, höhere Kunstarten wachsen schneller: Kunst +10 %, Meister +13 %, Ultra +16 % je Stufe. */

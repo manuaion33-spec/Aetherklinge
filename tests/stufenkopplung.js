@@ -8,7 +8,7 @@ const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const near=(a,b,e)=>Math.abs(a-b)<=e;
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Number};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={HEROES,RST,ABIL}',ctx);const {HEROES:H,RST,ABIL}=ctx.X;
 const R=rd('roster.js'),G=rd('game.js');
 

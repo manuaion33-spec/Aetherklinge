@@ -1,6 +1,6 @@
 /* Siehe CLAUDE.md · Prüft Beschwörungsraten und Garantie ohne Browser.  Start: node tests/raten.js */
 const vm=require('vm'),fs=require('fs');const ctx={Math,console};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','www','rates.js'),'utf8')+';this.X={SUMMON,rollWeighted,pullTier,rateTotal,ratePct,rateCheck}',ctx);const {SUMMON,rollWeighted,pullTier,rateTotal,ratePct,rateCheck}=ctx.X;
+vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','www','progression.js'),'utf8')+'\n'+fs.readFileSync(require('path').join(__dirname,'..','www','rates.js'),'utf8')+';this.X={SUMMON,rollWeighted,pullTier,rateTotal,ratePct,rateCheck}',ctx);const {SUMMON,rollWeighted,pullTier,rateTotal,ratePct,rateCheck}=ctx.X;
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FEHLER:',m)}};
 const W=SUMMON.weights,T=rateTotal(W);console.log('Summe',T,'rateCheck',JSON.stringify(rateCheck()));
 /* 1) lückenlos: jeder ganzzahlige Würfelwert 0..T-1 ergibt genau die Gewichte */

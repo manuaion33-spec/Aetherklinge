@@ -16,7 +16,7 @@ function formOf(h,ev){ev=ev||0;if(!ev)return h;const er=Math.min(MAXR,h.r+ev),L=
   if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][er-8];if(L.gear==='horns')L.gear=''}
   if(er>=13)L.hair=mixHex(L.hair,'#ffffff',er>=14?.55:.3);
   const pth=er>=10&&typeof save!=='undefined'&&save&&save.owned&&save.owned[h.id]?save.owned[h.id].path:undefined;
-  return{...h,r:er,ev,look:L,path:pth,art:h.rst&&typeof RST!=='undefined'?{...h.art,p:RST.artP(er)}:h.art}}   /* Roster: Kunstkraft wächst mit der Stufe */
+  return{...h,r:er,ev,look:L,path:pth,art:typeof RST!=='undefined'?RST.artOf(h,er):h.art}}   /* Roster: Kunstkraft wächst mit der Stufe (Formel in roster.js) */
 function lg(c,x0,y0,x1,y1,st){const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach((s,i)=>g.addColorStop(i/(st.length-1),s));return g}
 function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);
   return`rgb(${Math.round(r+(f-r)*p)},${Math.round(g+(f-g)*p)},${Math.round(b+(f-b)*p)})`}

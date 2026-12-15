@@ -10,7 +10,7 @@ const src=f=>fs.readFileSync(path.join(W,f),'utf8');
 
 /* --- Regeln laden (ohne Browser) --- */
 const ctx={console,Math,Object,Uint8ClampedArray,Map,Set};vm.createContext(ctx);
-vm.runInContext(src('vfxdata.js')+'\n'+src('aurasheets.js')+'\n'+src('auradata.js')+'\n'+src('aurafx.js')+'\n;this.AUS=AUS;this.AURA=AURA;this.AURFX=AURFX;this.VFXD=VFXD',ctx);
+vm.runInContext(src('progression.js')+'\n'+src('vfxdata.js')+'\n'+src('aurasheets.js')+'\n'+src('auradata.js')+'\n'+src('aurafx.js')+'\n;this.AUS=AUS;this.AURA=AURA;this.AURFX=AURFX;this.VFXD=VFXD',ctx);
 const {AUS,AURA,AURFX,VFXD}=ctx;
 const ELS=['glut','flut','hain','sturm','licht','schatten','frost','erde','zeit','aether','seuche'];
 

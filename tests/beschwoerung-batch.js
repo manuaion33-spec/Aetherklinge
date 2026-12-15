@@ -6,7 +6,7 @@ const dir=path.resolve(process.argv[2]||'www');
 const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.X={SUMMON,GATE:SUMMON.GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST}',ctx);
 const {SUMMON,GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST}=ctx.X;
 /* feste Zufallsfolge (gleiche Bauart wie in tests/tor.js) */

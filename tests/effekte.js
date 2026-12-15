@@ -6,7 +6,7 @@ const src=f=>fs.readFileSync(path.join(dir,f),'utf8');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 /* Umgebung: Daten + Zeichenteil ohne Browser. GQ = Grafikstufe. */
 const ctx={console,Math:Object.create(Math),GQ:0};vm.createContext(ctx);
-vm.runInContext(src('data.js')+'\n'+src('vfxdata.js')+'\n'+src('vfx.js')+'\nthis.__D=VFXD;this.__V=VFX;this.__E=ELS;',ctx);
+vm.runInContext(src('progression.js')+'\n'+src('data.js')+'\n'+src('vfxdata.js')+'\n'+src('vfx.js')+'\nthis.__D=VFXD;this.__V=VFX;this.__E=ELS;',ctx);
 const D=ctx.__D,V=ctx.__V,ELS=ctx.__E;
 const HEX=/^#[0-9a-f]{6}$/i;
 

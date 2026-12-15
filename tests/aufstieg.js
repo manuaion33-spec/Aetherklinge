@@ -6,6 +6,7 @@ const fs=require('fs'),path=require('path');
 const W=path.resolve(process.argv[2]||'www'),PORT=+process.argv[3]||0;
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const src=f=>fs.readFileSync(path.join(W,f),'utf8');
+global.PROG=require(path.join(W,'progression.js'));   /* ascend.js liest PROG.UNLOCK.aufstieg */
 const ASC=require(path.join(W,'ascend.js'));
 
 /* --- Regeln --- */
@@ -25,7 +26,7 @@ ok(ASC.statMul(0)===1&&ASC.klBonus(0)===0&&ASC.startGauge(0)===0&&ASC.vfxBonus(0
 for(let r=1;r<=5;r++){ok(ASC.statMul(r)>ASC.statMul(r-1),'Werte steigen '+r);ok(ASC.klBonus(r)>ASC.klBonus(r-1),'Kunstkraft steigt '+r);ok(ASC.startGauge(r)>=ASC.startGauge(r-1),'Startleiste '+r);ok(ASC.rows(r).length>=2,'Anzeige Rang '+r)}
 ok(ASC.synMul(3,0)===1&&ASC.synMul(3,2)>1&&ASC.synMul(5,10)<=1.2+1e-9,'Element-Synergie mit Obergrenze');
 /* Kunstkraft über den bestehenden Kern: ABIL.pwr wächst, Effekt-Grenzen gelten weiter */
-{const vm=require('vm'),ctx={console};vm.createContext(ctx);try{vm.runInContext(src('abilities.js')+';this.ABIL=ABIL',ctx);const A=ctx.ABIL;
+{const vm=require('vm'),ctx={console};vm.createContext(ctx);try{vm.runInContext(src('progression.js')+'\n'+src('abilities.js')+';this.ABIL=ABIL',ctx);const A=ctx.ABIL;
   const p0=A.pwr(14,10),p5=A.pwr(14,10+ASC.klBonus(5));ok(p5>p0,'Kunstkraft Rang V > Rang 0');
   ok(A.shieldCut(p5)<=A.shieldCut(p0)+1e-9||A.shieldCut(p5)>=A.shieldCut(p0)-1,'Schild-Funktion läuft');
   if(A.dotMul)ok(A.dotMul(p5)>=A.dotMul(p0)&&A.dotMul(p5*100)<=A.dotMul(p5*1000)+1e-9,'Debuff-Kraft mit Obergrenze')}catch(e){ok(false,'abilities.js laden: '+e.message)}}

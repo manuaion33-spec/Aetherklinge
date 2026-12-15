@@ -16,7 +16,7 @@ const mult=(a,d)=>BEATS[a]===d?1.5:(BEATS[d]===a&&!PAIRED[a])?.75:1;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 const RAR=[null,
-  {c:'#b08a66',rate:38,max:20},{c:'#bcc6d4',rate:30,max:35},{c:'#e8c46a',rate:22,max:50},{c:'#c58cff',rate:8,max:70},{c:'#ff8fd0',rate:2,max:100}];
+  {c:'#b08a66',rate:38,max:PROG.CAP[1]},{c:'#bcc6d4',rate:30,max:PROG.CAP[2]},{c:'#e8c46a',rate:22,max:PROG.CAP[3]},{c:'#c58cff',rate:8,max:PROG.CAP[4]},{c:'#ff8fd0',rate:2,max:PROG.CAP[5]}];
 const stars=r=>r>7?r+'★':'★'.repeat(r);
 
 const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8],alc:[1,1,1],flu:[.95,1.1,.9],hex:[.95,1.1,.9],ber:[1.05,1.12,.9]};
@@ -158,12 +158,12 @@ const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 
 /* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */
-RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={c:'#ffa64d',rate:0,max:170};RAR[9]={c:'#ff5577',rate:0,max:190};RAR[10]={c:'#ffe14d',rate:0,max:200};RAR[11]={c:'#9a7aff',rate:0,max:210};RAR[12]={c:'#ffd88a',rate:0,max:220};RAR[13]={c:'#c8f0ff',rate:0,max:230};RAR[14]={c:'#fff6e0',rate:0,max:250};
+RAR[6]={c:'#7cf3ff',rate:0,max:PROG.CAP[6]};RAR[7]={c:'#ffffff',rate:0,max:PROG.CAP[7]};RAR[8]={c:'#ffa64d',rate:0,max:PROG.CAP[8]};RAR[9]={c:'#ff5577',rate:0,max:PROG.CAP[9]};RAR[10]={c:'#ffe14d',rate:0,max:PROG.CAP[10]};RAR[11]={c:'#9a7aff',rate:0,max:PROG.CAP[11]};RAR[12]={c:'#ffd88a',rate:0,max:PROG.CAP[12]};RAR[13]={c:'#c8f0ff',rate:0,max:PROG.CAP[13]};RAR[14]={c:'#fff6e0',rate:0,max:PROG.CAP[14]};
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
-const MAXR=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
+const MAXR=PROG.MAX,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
 const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht'};
-const maxTop=r=>14;   /* ab 0.22: jeder Roster-Held kann bis Stufe 14 wachsen */const maxEv=h=>maxTop(h.r)-h.r;
-const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0});
+const maxTop=r=>PROG.MAX;   /* ab 0.22: jeder Roster-Held kann bis Stufe 14 wachsen */const maxEv=h=>maxTop(h.r)-h.r;
+const evoCost=PROG.evoCost;   /* Kosten und Schwellen: progression.js */
 const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz',frost:'Frostessenz',erde:'Erdessenz',zeit:'Zeitessenz',aether:'Aetheressenz',seuche:'Seuchenessenz'};
 
 /* Seelenband ab 5★ (eigene passive Fähigkeit) */

@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__H=HEROES;this.__A=ABIL;this.__LD=leadDesc',ctx);
 const H=ctx.__H,A=ctx.__A,LEAD=A.LEAD;let n=0,bad=0;A.setPool(false);   /* Regeln der alten Anführer; Pool-Bausteine (ab 0.21) prüft tests/vielfalt.js */
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};

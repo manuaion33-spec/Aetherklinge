@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path');
 const {seeded,seededInt,loadGame}=require('./lib/helfer');
 const dir=path.resolve(process.argv[2]||'www');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
-const {ELS,ELEM,BEATS,PAIRED,mult}=loadGame(dir,['data.js'],['ELS','ELEM','BEATS','PAIRED','mult']);
+const {ELS,ELEM,BEATS,PAIRED,mult}=loadGame(dir,['progression.js','data.js'],['ELS','ELEM','BEATS','PAIRED','mult']);
 const strip=t=>t.replace(/\/\*[^]*?\*\//g,'').replace(/(^|[^:])\/\/.*$/gm,'$1');
 /* Der Soll-Aufbau, unabhängig vom Code aufgeschrieben: drei Kreise und ein Paar */
 const RING6=['glut','hain','erde','sturm','flut','frost'],RING3=['zeit','aether','seuche'],PAIR=['licht','schatten'];

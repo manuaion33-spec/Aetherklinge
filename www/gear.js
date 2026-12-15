@@ -6,9 +6,9 @@
    · Effekte wirken über die bestehenden Multiplikatoren (ABIL.healCalc, shieldCut, dotMul)
      und sind dort weiter durch deren Obergrenzen begrenzt.                                  */
 const GEAR=(()=>{
-  const MAXR=14;
+  const MAXR=PROG.MAX;
   /* Stärke je Stufe (Index = Stufe). 1–5 = 1+0,25·(r−1) wie bisher, 10–14 mit größeren Schritten */
-  const MUL=Object.freeze([0,1,1.25,1.5,1.75,2,2.3,2.6,2.9,3.2,3.7,4.2,4.7,5.2,5.8]);
+  const MUL=PROG.GEAR_MUL;
   /* Namensvorsilben: Stamm + Endung nach Geschlecht des Teils (der → -er, das → -es, die → -e) */
   const STEM=Object.freeze(['Schlicht','Solid','Fein','Prächtig','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig']);
   const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es'});

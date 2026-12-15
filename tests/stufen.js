@@ -2,7 +2,7 @@
 const vm=require('vm'),fs=require('fs'),path=require('path');
 const dir=process.argv[2]||path.join(__dirname,'..','www');
 const ctx={Math,console,navigator:{},document:{},window:{}};vm.createContext(ctx);
-for(const f of['data.js','rates.js','tiers.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
+for(const f of['progression.js','data.js','rates.js','tiers.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
 vm.runInContext('this.X={TIERS,TIER_CFG,TIER_QUALITY,RAR,ELEM,ELS,SUMMON,rateCheck,rateTotal}',ctx);
 const {TIERS,TIER_CFG,TIER_QUALITY,RAR,ELEM,ELS,SUMMON,rateCheck,rateTotal}=ctx.X;
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FEHLER:',m)}};

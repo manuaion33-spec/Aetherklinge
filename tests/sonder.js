@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__H=HEROES;this.__NH=NH;this.__A=ABIL;this.__S=SND;this.__WEAP=WEAP;this.__WK=WK;this.__WNEW=WNEW;this.__ELS=ELS;this.__SUM=SUMMON;this.__RW=rollWeighted;this.__GM=gateMigrate',ctx);
 const H=ctx.__H,NH=ctx.__NH,A=ctx.__A,S=ctx.__S,WEAP=ctx.__WEAP,WK=ctx.__WK,ELS=ctx.__ELS;
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};

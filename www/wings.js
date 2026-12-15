@@ -32,7 +32,7 @@ const WING=(()=>{
     12:{rows:3,n:8,len:66,w:7.4,a:.44,sat:.55,tip:.52,edge:.55,arm:.60,pair2:0, spread:1.40,lift:.13},
     13:{rows:3,n:8,len:69,w:7.6,a:.43,sat:.54,tip:.54,edge:.60,arm:.65,pair2:.42,spread:1.42,lift:.14},
     14:{rows:3,n:9,len:72,w:7.6,a:.42,sat:.52,tip:.55,edge:.65,arm:.65,pair2:.48,spread:1.45,lift:.14}};
-  const MINR=4,MAXR=14;
+  const MINR=4,MAXR=PROG.MAX;
   const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
   const toHex=v=>'#'+v.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
   const mix=(a,b,k)=>{const A=hex(a),B=hex(b);return toHex(A.map((v,i)=>v+(B[i]-v)*k))};

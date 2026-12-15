@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www');
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__H0=HEROES.slice();this.__NEV=MODES.NEWEV.slice();this.__EV=MODES.EVALL.slice()',ctx);
 vm.runInContext(fs.readFileSync(path.join(dir,'roster.js'),'utf8')+'\n',ctx,{filename:'roster.js'});
 vm.runInContext('this.__H=HEROES;this.__M=MODES;this.__E=ELS;this.__R=REGIONS;this.__NH=NH;this.__RST=RST',ctx);
@@ -21,7 +21,7 @@ ok(ctx.__RST.OLDN===1069,'Umwandlungs-Tabelle kennt alle 1069 alten Helden');
 ok(H.length===36&&H.every((h,i)=>h.id===i),'Roster: 36 Helden, ID = Position');
 ok(M.NSTD===36,'Lexikon zählt den Roster (36)');
 /* Zweites Laden ergibt dieselben Helden (fester Zufallsstrom) */
-{const c2={console,Math};vm.createContext(c2);for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);
+{const c2={console,Math};vm.createContext(c2);for(const f of['progression.js','data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);
  vm.runInContext('this.__H=HEROES',c2);ok(JSON.stringify(c2.__H)===JSON.stringify(H),'Roster ist deterministisch')}
 
 /* 2) Wächterprüfungen */
