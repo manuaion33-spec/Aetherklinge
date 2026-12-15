@@ -1,0 +1,18 @@
+/* Gemeinsame Helfer für Tests (Issue #8). Siehe CLAUDE.md §48.
+   Nur für tests/, wird vom Spiel nie geladen. Benutzen:  const {seeded,chi,chiCrit,loadGame}=require('./lib/helfer');
+   - seeded(seed)      wiederholbarer Zufallsgenerator mit Wert in [0,1): gleiche Zahlenfolge für denselben Seed.
+                       Bauart wie bisher in tests/tor.js (lineare Kongruenz), damit bestehende Ergebnisse gleich bleiben.
+   - seededInt(rnd,n)  ganze Zahl in [0,n).
+   - chi(obs,exp)      Chi-Quadrat-Summe; chiCrit(df) Schranke bei p = 0,001 (Näherung nach Wilson-Hilferty, brauchbar ab df 3).
+   - loadGame(dir,files,expose)  lädt Spieldateien in eine vm und gibt die Namen aus „expose“ zurück (reine Logik, kein DOM). */
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
+const seededInt=(rnd,n)=>Math.min(n-1,Math.floor(rnd()*n));
+const chi=(obs,exp)=>obs.reduce((a,o,i)=>a+(o-exp[i])*(o-exp[i])/exp[i],0);
+const chiCrit=df=>{const z=3.0902323,k=2/(9*df);return df*Math.pow(1-k+z*Math.sqrt(k),3)};
+const DEF_FILES=['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'];
+function loadGame(dir,files,expose){
+  const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Float64Array};vm.createContext(ctx);
+  for(const f of files||DEF_FILES)vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+  vm.runInContext('this.__X={'+expose.join(',')+'}',ctx);return ctx.__X}
+module.exports={seeded,seededInt,chi,chiCrit,loadGame,DEF_FILES};

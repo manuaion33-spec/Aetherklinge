@@ -394,9 +394,10 @@ function mkFoe(d,i){const g=sd.g;
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
   const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');tone(70,1.4,'sawtooth',.05,45)}}
 function buildParty(){
-  $('party').innerHTML=heroes.map(h=>`<div class="card${h.er>=10?' tp'+h.er:''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)} angreifen">
-    <img src="${portraitURL(h)}" alt=""><span class="lv">Lv ${h.lv}</span><span class="sts"></span><span class="nm">${esc(h.name)}</span>${h.asc?`<span class="ascb" title="${ASC.label(h.asc)}">${'◆'.repeat(h.asc)}</span>`:''}
-    <div class="bars"><div class="hp"><i></i></div><div class="gg"><i></i>${h.er>=5?'<b></b>':''}</div>${h.er>=6?'<div class="ug"><i></i></div>':''}</div><button class="art" type="button">KUNST</button></div>`).join('');
+  const lid=ABIL.leaderId(save.team);   /* derselbe Anführer wie in makeHeroes: erster belegter Platz im Team */
+  $('party').innerHTML=heroes.map(h=>{const isL=lid!=null&&save.team[h.i]===lid;return`<div class="card${h.er>=10?' tp'+h.er:''}${isL?' isl':''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)}${isL?' (Anführer)':''} angreifen">
+    <img src="${portraitURL(h)}" alt=""><span class="lv">Lv ${h.lv}</span>${isL?'<span class="ldr" title="Anführer">★</span>':''}<span class="sts"></span><span class="nm">${esc(h.name)}</span>${h.asc?`<span class="ascb" title="${ASC.label(h.asc)}">${'◆'.repeat(h.asc)}</span>`:''}
+    <div class="bars"><div class="hp"><i></i></div><div class="gg"><i></i>${h.er>=5?'<b></b>':''}</div>${h.er>=6?'<div class="ug"><i></i></div>':''}</div><button class="art" type="button">KUNST</button></div>`}).join('');
   heroes.forEach(h=>{const el=$('c-'+h.i);
     el.addEventListener('click',e=>{if(el._sw){el._sw=0;return}if(!e.target.closest('.art'))heroAct(h,0)});
     el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();heroAct(h,bestMode(h))}else if(e.key==='ArrowDown'){e.preventDefault();heroGuard(h)}});
