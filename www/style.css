@@ -821,3 +821,16 @@ button.pill{cursor:pointer}
 .dgbtn.one{grid-template-columns:1fr}
 .dgbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
 @media (max-height:700px){.view.dungeon{gap:6px}.dgbot{gap:5px;padding:8px}.dgd,.dgsum small{display:none}.dgcard{padding:6px 8px}.dgsum{padding:5px 8px}.dgchips button{min-height:30px}}
+
+/* Wächterprüfungen-Map (Patch 4.22): Bildschirm #vTrial, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Korridor mit Wächter) */
+.view.trial{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#070d1aa0 0,#070d1a00 14%,#070d1a00 30%,#070d1af2 56%),url(img/trial_map.webp) 50% 0/auto 56% no-repeat #070d1a}
+.view.trial[hidden]{display:none!important}
+.trbot{gap:7px;max-height:66%;min-height:0;overflow:hidden}
+.trbot .trl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-top:0}
+.trbot .trsum{flex:none}
+.trsum{padding:7px 10px;border-radius:12px;background:#0e1626ee;border:2px solid #b8913a}
+.trsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.trsum small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.trbot .tri .btn{min-height:44px;min-width:92px}
+@media (max-height:700px){.view.trial{gap:6px}.trbot{gap:5px;padding:8px;max-height:72%}.trbot .trl{gap:4px}.trbot .tri{padding:3px 8px}.trsum{padding:5px 8px}.trsum small{display:none}}
+

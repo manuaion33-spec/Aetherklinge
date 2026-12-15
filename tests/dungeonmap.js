@@ -15,9 +15,9 @@ ok(/dungeonview\.js/.test(html)&&html.indexOf('dungeonview.js')>html.indexOf('vo
 ok(!/card\('aDaily'/.test(meta)&&!/card\('aGlim'/.test(meta)&&!/card\('aGold'/.test(meta)&&!/\[data-de\]/.test(meta),'die alten Karten (Tages-Dungeon, Glimmerling-Höhle, Schatzkammer) und ihr Klick-Zweig stehen nicht mehr im Abenteuer-Menü');
 ok(/l\.querySelector\('#aWB'\)/.test(w3)&&!/#aDaily/.test(w3),'das Wochenfest hängt nicht mehr an der entfernten Karte');
 ok(/subTile\('dun'/.test(meta)&&/dun:\(\)=>goView\('vDungeon'\)/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Dungeons“ und öffnet die Map');
-ok(/\|\|v==='vDungeon'\?'vAdv'/.test(game),'die Navigation hebt bei vDungeon „Abenteuer“ hervor');
+ok(/\|\|v==='vDungeon'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vDungeon „Abenteuer“ hervor');
 ok(/v==='vDungeon'&&typeof DGV!=='undefined'\)DGV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vDungeon'\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vDungeon'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
 ok(/\.view\.dungeon\{[^}]*img\/dungeon_map\.webp/.test(css)&&/\.view\.dungeon\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/dungeon_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.dungeon/.test(css),'Regeln für kleine Bildschirme sind da');
 
