@@ -29,19 +29,30 @@ function updBadges(){const n=claimables();const b=document.querySelector('.nav [
   const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
 /* Profil-Block (Titel + Teamstärke): gemeinsam für die Abenteuer-Übersicht und das Abenteuer-Kachelmenü */
+/* Ressourcen mit Namen (antippbar: menuview.js, openRes) */
+/* Untertitel und Hinweis der Kachel „Wochenfest“ */
+function festSub(){const w=wkNo3(),dn=save.fest&&save.fest.w===w&&save.fest.done,d=7-((dayNo3()+3)%7);return`${ELEM[festEl()].n}woche · ${dn?'geholt':'noch '+d+' Tag'+(d>1?'e':'')}`}
+function festHot(){const w=wkNo3();return!(save.fest&&save.fest.w===w&&save.fest.done)}
+function resHTML(){const v=[['gems','Juwelen','<i class="gem"></i>',save.gems],['gold','Gold','<i class="coin"></i>',save.gold],['star','Sternenstaub','✦',save.star],['books','Kunstbücher','📖',save.books]];
+  return`<div class="res">${v.map(x=>`<span data-res="${x[0]}">${x[2]}<b>${fmt(x[3])}</b><small>${x[1]}</small></span>`).join('')}</div>
+    <div class="essrow">${ELS.map(e=>`<span data-res="e_${e}"><i class="edot" style="--ec:${ELEM[e].c}"></i><b>${save.ess[e]}</b><small>${ESSN[e]}</small></span>`).join('')}</div>`}
 function profHTML(){return`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${Object.keys(save.owned).length} Helden · Stufe ${save.cleared}/${MAXST}</small></div>`}
 /* Rückweg aus allen Abenteuer-Ansichten: direkt ins Kachelmenü „Abenteuer“ (nicht auf die Übersichtsseite) */
 function backToAdv(){closeModal();show('vAdv');openSub('adv')}
 function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
   const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).length-seen;
-  $('advTop').innerHTML=`${profHTML()}
-    <div class="res"><span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span><span>✦ ${fmt(save.star)}</span><span>📖 ${save.books}</span></div>
-    <div class="essrow">${ELS.map(e=>`<span title="${ESSN[e]}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}</div>`;
-  const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
+  $('advTop').innerHTML=`<div data-res="all">${profHTML()}</div>${resHTML()}`;
+  /* Gruppen im Muster des Abenteuer-Menüs: Überschrift, darunter Kacheln (gleiche Aktionen wie zuvor: data-g, data-wheel) */
+  const sec=(id,col,title,sub,tiles)=>`<div class="acard asec" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="subg">${tiles}</div></div>`;
+  const gt=(a,ic,t,sm,bad,attr)=>`<button class="stile${bad?' hot':''}" ${attr||`data-g="${a}"`} type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`;
+  const fseen=Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length,loginOK=save.login.last!==today();
   $('advList').innerHTML=
-    card('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',`<button class="btn sm" data-g="mis" type="button">Missionen</button><button class="btn sm alt" data-g="ach" type="button">Erfolge</button><button class="btn sm alt" data-g="login" type="button">Login-Bonus</button>`)+
-    card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${MODES.NSTD}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
-    card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
+    sec('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',
+      gt('mis','📜','Missionen','Tägliche und wöchentliche Aufgaben',cl>0)+gt('ach','🏆','Erfolge','Titel und Belohnungen')+gt('login','🎁','Login-Bonus',loginOK?'Heute noch abholbar':'Heute geholt',loginOK))+
+    sec('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${MODES.NSTD}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${fseen}/${Object.keys(FOES).length}`,
+      gt('dex','📖','Helden',`${seen}/${MODES.NSTD} entdeckt`)+gt('fdex','👾','Gegner',`${fseen}/${Object.keys(FOES).length} entdeckt`)+gt('wheel','🔮','Elementrad','Stärken und Schwächen',0,'data-wheel="1"'))+
+    sec('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',
+      gt('code','💾','Spielstand-Code','Sichern und Laden'));
   updBadges()}
 $('advList').addEventListener('click',e=>{
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
@@ -863,9 +874,9 @@ function goView(v,sel,tx){closeModal();show(v);if(sel)requestAnimationFrame(()=>
 function subTile(k,ic,t,sm,bad){return`<button class="stile${bad?' hot':''}" data-a="${k}" type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`}
 function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
-  if(k==='adv'){html=`<div class="profc">${profHTML()}</div><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
-      subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`)+subTile('hunt','🏹','Jagd',`Bestie ${Math.max(0,3-dayCount('hunt'))}/3 · Riese ${Math.max(0,MODES.GIANT.tries-dayCount('giant'))}/${MODES.GIANT.tries}`)+`</div>`;
-    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt')}}
+  if(k==='adv'){html=`<button class="profc" data-a="res" type="button" aria-label="Details zum Schlachtenmeister">${profHTML()}<small class="tap">Tippen für Details</small></button><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
+      subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`)+subTile('hunt','🏹','Jagd',`Bestie ${Math.max(0,3-dayCount('hunt'))}/3 · Riese ${Math.max(0,MODES.GIANT.tries-dayCount('giant'))}/${MODES.GIANT.tries}`)+subTile('fest','🌟','Wochenfest',festSub(),festHot())+`</div>`;
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt'),fest:()=>openFest(),res:()=>openRes('all',true)}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
       subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}

@@ -65,7 +65,7 @@ if(!PORT){console.log(`Weltboss-Map (ohne Browser): ${n-bad}/${n} Prüfungen bes
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('aWB')&&!document.querySelector('#vAdv [data-g="wb"]')),'Abenteuer-Liste zeigt keine Weltboss-Karte und keine Angreifen-Knöpfe mehr');
-  ok(await pg.evaluate(()=>!!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest und Lexikon bleiben in der Abenteuer-Liste');
+  ok(await pg.evaluate(()=>!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest steht im Kachelmenü (nicht mehr in der Übersicht), Lexikon bleibt in der Liste');
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);
   const tile=await pg.evaluate(()=>{const t=document.querySelector('#sheet [data-a="wb"]');return t?t.innerText:null});
   ok(tile&&/Weltboss/.test(tile)&&/Lv \d+/.test(tile),'Untermenü „Abenteuer“ zeigt „Weltboss“ mit Name und Stufe ('+(tile||'').replace(/\n/g,' ')+')');

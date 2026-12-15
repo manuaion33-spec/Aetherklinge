@@ -854,3 +854,30 @@ button.pill{cursor:pointer}
 .profc .prof small{font:800 12px Nunito}
 .subg.adv .stile{min-height:70px}
 @media (max-height:700px){.subg.adv{gap:6px;margin:6px 0}.subg.adv .stile{min-height:60px;padding:5px 4px;gap:1px}.subg.adv .stile i{width:30px;height:30px}.subg.adv .stile i .ic{width:20px;height:20px}.subg.adv .stile b{font-size:13px}.subg.adv .stile small{font-size:10px}.profc{margin-bottom:2px;padding-bottom:4px}.sheet:has(.subg.adv) h2{font-size:24px;margin:2px 0}}
+
+/* Übersicht im Muster des Abenteuer-Menüs, benannte Ressourcen, Schlachtenmeister- und Wochenfest-Fenster (Patch 4.25) */
+.asec .subg{margin:8px 0 2px}
+.advtop [data-res]{cursor:pointer}
+.res span,.essrow span{align-items:baseline}.res span b,.essrow span b{font-weight:900}
+.res small,.essrow small{color:var(--mut);font:800 11.5px Nunito}
+.essrow{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.essrow span{min-width:0}.essrow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.essrow .edot{align-self:center}
+button.profc{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;padding:0 0 8px;margin:0 0 6px}
+button.profc .tap{display:block;margin-top:2px;color:#9fe6ff;font:800 10.5px Nunito}
+.sheet ul.resl{margin:0 0 8px}.sheet ul.resl li.rrow{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:6px 4px}
+.rrow .rn{display:flex;align-items:center;gap:6px}.rrow .rn b{font:900 14px Cinzel,serif;color:var(--gold)}.rrow .ri{font-style:normal;width:16px;text-align:center;color:#ffe08a}
+.rrow em{font:900 15px Nunito;color:#fff;font-style:normal}.rrow small{grid-column:1/-1;color:var(--mut);font:700 11.5px/1.3 Nunito}
+.rrow.cur{background:#2a2450;border-radius:8px;box-shadow:inset 0 0 0 2px var(--gold2)}
+.sheet h3.rh{font:900 14px Cinzel,serif;color:var(--gold);margin:8px 0 2px;text-align:left}
+.sheet ul.fest{margin:0 0 8px}.sheet ul.fest li.frow{display:block;padding:8px 4px;text-align:left}
+.frow .fh{display:flex;justify-content:space-between;align-items:baseline}.frow .fh b{font:900 16px Cinzel,serif;color:var(--gold)}.frow .fh span{font:800 12px Nunito;color:var(--mut)}
+.frow small{display:block;color:#cfd6e2;font:700 11.5px/1.3 Nunito;margin:2px 0}.frow small.fb{color:#ffe08a}.frow small.fb.got{color:#9fff9a}
+.frow .btn{margin-top:4px;min-height:40px}.frow.lock .fh b{color:#8a8fa8}
+.sheet .fnote{margin:4px 0 8px;font-size:12px}
+@media (max-height:700px){.sheet ul.resl li.rrow{padding:4px 4px}.rrow small{font-size:10.5px}.frow small{font-size:10.5px}.frow .btn{min-height:36px}.asec .subg{margin-top:6px}}
+
+button.profc{outline:none}
+.sheet ul.fest li.frow{display:grid;grid-template-columns:1fr auto;gap:1px 10px;align-items:center;padding:7px 4px}
+.frow .fh{grid-column:1}.frow small{grid-column:1}.frow .btn{grid-column:2;grid-row:1/span 4;margin:0;align-self:center;min-width:92px}
+.frow .fh{flex-direction:row;align-items:baseline;gap:8px}
+.sheet .acts.stick{position:sticky;bottom:-18px;margin:6px -16px -18px;padding:12px 16px 16px;background:linear-gradient(#12163000,#121630 28%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}

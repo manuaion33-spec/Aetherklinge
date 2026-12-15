@@ -99,23 +99,16 @@ function runVortex(k,diff){
     R.again=dayCount('vx'+k)<3?()=>runVortex(k,diff):null};
   sd.again=()=>runVortex(k,diff);startBattle(sd)}
 function runFestBoss(diff){
-  diff=diff|0;const el=festEl(),w=wkNo3(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],
-    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${VXDIFF[diff]})`,xp:Math.round(L*40)});
-  sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});
-    if(!f.done){f.done=1;R.gems+=30+diff*10;R.star+=60;R.ess[el]=(R.ess[el]||0)+20;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
-    else{R.gold+=Math.round(1500+L*40)*(1+diff*.5);R.ess[el]=(R.ess[el]||0)+6;R.lines.push('Festwächter erneut besiegt')}
-    bump('dungeon');if(view==='vAdv')renderAdv()};
+  diff=FESTD.clamp(diff);if(!FESTD.open(diff,save.cleared))return;
+  const D=FESTD.list[diff],el=festEl(),w=wkNo3(),L=FESTD.L(diff,lvBase()),
+    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${D.n})`,xp:FESTD.xp(L),back:'vAdv'});
+  sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});const F=FESTD.first(diff);
+    if(!f.done){f.done=1;R.gems+=F.gems;R.star+=F.star;R.ess[el]=(R.ess[el]||0)+F.ess;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
+    else{const A=FESTD.again(diff,L);R.gold+=A.gold;R.ess[el]=(R.ess[el]||0)+A.ess;R.lines.push('Festwächter erneut besiegt')}
+    /* Extrem/Ultra: einmaliger Wochen-Bonus je Stufe */
+    const B=FESTD.bonus(diff);if(B){const x=f.x||(f.x={});if(!x[diff]){x[diff]=1;R.gems+=B.gems;R.star+=B.star;R.ess[el]=(R.ess[el]||0)+B.ess;R.items.push(makeItem(Math.max(80,save.cleared),B.itemR,0));R.lines.push(`${D.n}-Wochenbonus: ◆ +${B.gems} Juwelen · ✦ +${B.star} Sternenstaub`)}}
+    bump('dungeon');R.next=()=>{if(typeof openFest==='function')openFest()};if(view==='vAdv')renderAdv()};
   startBattle(sd)}
-const _renderAdv3=renderAdv;
-renderAdv=function(){
-  _renderAdv3();const l=document.getElementById('advList');if(!l)return;
-  const fe=festEl(),E=ELEM[fe],w=wkNo3(),done=save.fest&&save.fest.w===w&&save.fest.done,days=7-((dayNo3()+3)%7);
-  const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
-  const html=card('aFest',E.c,`Wochenfest: ${E.n}woche`,`Noch ${days} Tag${days>1?'e':''} · Belohnungen der Tore mit ${E.n} ×1,25`,
-      `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`);
-  const anchor=l.querySelector('#aDex');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
-  const dex=l.querySelector('#aDex .ab');if(dex&&!dex.querySelector('[data-wheel]'))dex.insertAdjacentHTML('beforeend','<button class="btn sm alt" data-wheel="1" type="button">Elementrad</button>')};
-document.getElementById('advList').addEventListener('click',e=>{
-  {const f=e.target.closest('[data-fest]');if(f){SFX.tap();return runFestBoss(+f.dataset.fest)}}
-  if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
+/* Das Wochenfest steht im Kachelmenü „Abenteuer“ (menuview.js: openFest); hier bleibt nur das Elementrad. */
+document.getElementById('advList').addEventListener('click',e=>{if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
 initSearch();

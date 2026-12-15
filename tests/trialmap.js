@@ -63,7 +63,7 @@ if(!PORT){console.log(`Wächterprüfungen-Map (ohne Browser): ${n-bad}/${n} Prü
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('aTrial')&&!document.querySelector('#vAdv [data-g="trial"]')),'Abenteuer-Liste zeigt keine Wächterprüfungen-Karte und keine Antreten-Knöpfe mehr');
-  ok(await pg.evaluate(()=>!!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest und Lexikon bleiben in der Abenteuer-Liste');
+  ok(await pg.evaluate(()=>!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest steht im Kachelmenü (nicht mehr in der Übersicht), Lexikon bleibt in der Liste');
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);
   const tile=await pg.evaluate(()=>{const t=document.querySelector('#sheet [data-a="trial"]');return t?t.innerText:null});
   ok(tile&&/Wächterprüfungen/.test(tile)&&/\d+\/11 bestanden/.test(tile),'Untermenü „Abenteuer“ zeigt „Wächterprüfungen“ mit Stand ('+(tile||'').replace(/\n/g,' ')+')');

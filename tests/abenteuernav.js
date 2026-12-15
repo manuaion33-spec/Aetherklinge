@@ -14,10 +14,10 @@ ok(/function backToAdv\(\)\{closeModal\(\);show\('vAdv'\);openSub\('adv'\)\}/.te
 for(const f of Object.keys(VIEWS)){const s=src(f+'.js');
   ok(/typeof backToAdv==='function'\?backToAdv\(\):show\('vAdv'\)/.test(s)&&(s.match(/backToAdv/g)||[]).length===2,f+': Zurück führt über backToAdv() ins Kachelmenü')}
 ok(/function profHTML\(\)/.test(meta)&&(meta.match(/profHTML\(\)/g)||[]).length>=3,'Profil-Block kommt aus einer gemeinsamen Funktion (Übersicht und Kachelmenü)');
-ok(/class="profc">\$\{profHTML\(\)\}<\/div><h2>[^<]*<\/h2><div class="subg adv"/.test(meta.replace(/\$\{ico\('⚔','h'\)\}/,'')),'Kachelmenü beginnt mit dem Profil-Block und danach den Kacheln');
+ok(/class="profc" data-a="res" type="button"[^>]*>\$\{profHTML\(\)\}[\s\S]{0,80}<\/button><h2>[^<]*<\/h2><div class="subg adv"/.test(meta.replace(/\$\{ico\('⚔','h'\)\}/,'')),'Kachelmenü beginnt mit dem Profil-Block und danach den Kacheln');
 ok(/\.profc\{text-align:center/.test(css)&&/@media \(max-height:700px\)\{\.subg\.adv/.test(css),'Profil mittig, kompakte Kacheln auf kleinen Bildschirmen');
 /* Logik unverändert: Tageszähler und Kachel-Ziele */
-ok(['map','dun','vortex','tower','wb','arena','event','trial','hunt'].every(k=>new RegExp("subTile\\('"+k+"'").test(meta)),'alle neun Kacheln sind noch da');
+ok(['map','dun','vortex','tower','wb','arena','event','trial','hunt','fest'].every(k=>new RegExp("subTile\\('"+k+"'").test(meta)),'alle zehn Kacheln sind da');
 ok(!/save\.(title|cleared)\s*=[^=]/.test(meta.slice(meta.indexOf('function profHTML'),meta.indexOf('function profHTML')+400)),'der Profil-Block schreibt nichts in den Spielstand');
 
 if(!PORT){console.log(`Abenteuer-Navigation (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
@@ -34,10 +34,10 @@ if(!PORT){console.log(`Abenteuer-Navigation (ohne Browser): ${n-bad}/${n} Prüfu
     if(!has){sel=await pg.evaluate(v=>{const b=[...document.querySelectorAll('#'+v+' button')].find(x=>/Zurück/.test(x.textContent));return b?('#'+v+' button.ib'):''},v)}
     await pg.click(has?`#${v} ${sel}`:sel);await pg.waitForTimeout(350);
     const r=await pg.evaluate(()=>({view,open:!document.getElementById('modal').hidden,h2:(document.querySelector('#sheet h2')||{}).textContent||'',tiles:document.querySelectorAll('#sheet .stile').length}));
-    ok(r.view==='vAdv'&&r.open&&/Abenteuer/.test(r.h2)&&r.tiles===9,`${v}: Zurück öffnet das Kachelmenü „Abenteuer“ mit 9 Kacheln (${JSON.stringify(r)})`)}
+    ok(r.view==='vAdv'&&r.open&&/Abenteuer/.test(r.h2)&&r.tiles===10,`${v}: Zurück öffnet das Kachelmenü „Abenteuer“ mit 10 Kacheln (${JSON.stringify(r)})`)}
   /* Schließen zeigt die Übersicht, keine Hängepartie */
   await pg.click('#sheet [data-a="x"]');await pg.waitForTimeout(250);
-  ok(await pg.evaluate(()=>document.getElementById('modal').hidden&&view==='vAdv'&&!!document.getElementById('aDex')),'Schließen zeigt die Abenteuer-Übersicht (Missionen, Wochenfest, Lexikon)');
+  ok(await pg.evaluate(()=>document.getElementById('modal').hidden&&view==='vAdv'&&!!document.getElementById('aDex')),'Schließen zeigt die Abenteuer-Übersicht (Missionen, Lexikon, Spielstand)');
   /* Kachel führt weiter, Zurück kommt wieder */
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);await pg.click('#sheet [data-a="event"]');await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>view==='vEvent'&&document.getElementById('modal').hidden),'Kachel „Event-Insel“ öffnet die Event-Insel');

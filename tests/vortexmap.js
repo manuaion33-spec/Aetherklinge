@@ -13,7 +13,7 @@ const root=path.resolve(W,'..');
 ok(/<section class="view vortex" id="vVortex"/.test(html)&&/id="vxBot"/.test(html)&&/data-vxv="back"/.test(html),'Ansicht #vVortex mit Zurück-Knopf und Feld ist vorhanden');
 ok(/vortexview\.js/.test(html)&&html.indexOf('vortexview.js')>html.indexOf('arenaview.js'),'vortexview.js ist eingebunden (nach den anderen Ansichten)');
 ok(!/card\('aVx'/.test(w3)&&!/data-vx="\$\{g\.id\}"/.test(w3)&&!/closest\('\[data-vx\]'\)/.test(w3),'die alte Karte „Wirbel-Tore“ und ihr Klick-Zweig stehen nicht mehr im Abenteuer-Menü (world3.js)');
-ok(/aFest/.test(w3)&&/data-fest/.test(w3),'das Wochenfest (Festwächter) bleibt im Abenteuer-Menü');
+ok(/runFestBoss/.test(w3)&&/subTile\('fest'/.test(meta),'das Wochenfest (Festwächter) steht als Kachel im Abenteuer-Menü');
 ok(/subTile\('vortex'/.test(meta)&&/vortex:\(\)=>goView\('vVortex'\)/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Wirbel-Tore“ und öffnet die Map');
 ok(/\|\|v==='vVortex'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vVortex „Abenteuer“ hervor');
 ok(/v==='vVortex'&&typeof VXV!=='undefined'\)VXV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
@@ -63,7 +63,7 @@ if(!PORT){console.log(`Wirbel-Tor-Map (ohne Browser): ${n-bad}/${n} Prüfungen b
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('aVx')&&!document.querySelector('#vAdv [data-vx]')),'Abenteuer-Liste zeigt keine Wirbel-Tor-Karte und keine Tor-Knöpfe mehr');
-  ok(await pg.evaluate(()=>!!document.getElementById('aFest')),'das Wochenfest bleibt in der Abenteuer-Liste');
+  ok(await pg.evaluate(()=>{openSub('adv');const t=!!document.querySelector('#sheet [data-a="fest"]');closeModal();return t}),'das Wochenfest steht als Kachel im Abenteuer-Menü');
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);
   const tile=await pg.evaluate(()=>{const t=document.querySelector('#sheet [data-a="vortex"]');return t?t.innerText:null});
   ok(tile&&/Wirbel-Tore/.test(tile)&&/\d\/9/.test(tile),'Untermenü „Abenteuer“ zeigt „Wirbel-Tore“ mit Rest-Versuchen ('+(tile||'').replace(/\n/g,' ')+')');
