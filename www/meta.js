@@ -419,8 +419,6 @@ const getTal=u=>u==null?null:save.tals.find(t=>t.u===u)||null;
 function talOwner(u){for(const id in save.owned)if(save.owned[id].tal===u)return +id;return null}
 const ALT2={aoe:'single',single:'aoe',multi:'aoe',heal:'buff',guard:'heal',buff:'guard'},ART2N={single:'Durchbruch',aoe:'Weitschlag',heal:'Lebensquell',guard:'Bollwerk',buff:'Kampfruf'};
 const art2=a=>{const t=ALT2[a.t]||'single';return{...a,t,n:ART2N[t],alt:1}};
-const SPN=[{k:'atk',n:'Kraft',d:'ANG +4 %',c:[2,3,4,6,8]},{k:'hp',n:'Vitalität',d:'HP +4 %',c:[2,3,4,6,8]},{k:'def',n:'Bollwerk',d:'VER +4 %',c:[2,3,4,6,8]},
-  {k:'crit',n:'Schärfe',d:'Krit-Chance +2 %',c:[3,5,8]},{k:'art',n:'Kunstmeister',d:'Kunst-Schaden +6 %',c:[3,5,8]},{k:'gauge',n:'Aetherfluss',d:'Kunstleiste lädt 5 % schneller',c:[3,5,8]}];
 
 function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]||0)+n,tr=()=>pickA(['tHP','tATK','tDEF']);
   if(sd.kind==='main'){if(sd.boss){if(Math.random()<.5)add(tr(),1);if(!sd.named&&Math.random()<.06)(Rw.tals=Rw.tals||[]).push(makeTal(talR(0)))}
@@ -461,10 +459,13 @@ $('dBands').addEventListener('click',e=>{const t=e.target.closest('[data-bt]');i
 $('dSide').addEventListener('click',e=>{if(e.target.closest('[data-tal]')&&det)talPick(det)});
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!det)return;const d=b.dataset.d;if(d==='lore')openLore(det);else if(d==='path')openPath(det);else if(d==='sf')openStarFuse(det);else if(d==='sp')openSP(det);else if(d==='imp')openImp(det);else if(d==='kris')useKris(det)});
 function openSP(h){const o=save.owned[h.id];o.sn=o.sn||{};const sp=o.sp||0;
-  modal(`<h2>Seelenpfad</h2><p class="sub">${esc(h.name)} · <b style="color:#fff">${sp}</b> Seelenpunkte. Helden mit 7★ verdienen Punkte mit jedem Sieg im Team (Boss 2, Wächter 3).</p>
-    <div class="ilist">${SPN.map(N=>{const n=o.sn[N.k]||0,mx=N.c.length,c=N.c[n];return`<div class="arow"><i>${'◆'.repeat(n)}${'◇'.repeat(mx-n)}</i><span><b>${N.n} <em>${n}/${mx}</em></b><small>${N.d} pro Stufe · jetzt +${N.k==='crit'?n*2:N.k==='art'?n*6:N.k==='gauge'?n*5:n*4} %</small></span><button class="btn sm" type="button" data-a="buy" data-k="${N.k}" ${n>=mx||sp<c?'disabled':''}>${n>=mx?'Max.':c+' SP'}</button></div>`}).join('')}</div>
+  modal(`<h2>Seelenpfad</h2><p class="sub">${esc(h.name)} · <b style="color:#fff">${fmt(sp)}</b> Seelenpunkte. Jeder Knoten hat bis zu ${SOUL.MAX} Stufen, jede neue Stufe kostet mehr. Helden mit 7★ verdienen Punkte mit jedem Sieg im Team (Boss 2, Wächter 3).</p>
+    <div class="ilist">${SOUL.nodes.map(N=>{const n=SOUL.lvl(o.sn[N.k]),fin=n>=SOUL.MAX,c=SOUL.cost(N.k,n),c10=SOUL.total(N.k,n,n+10),k10=Math.min(10,SOUL.MAX-n),nx=Math.round((SOUL.pct(N.k,n+1)-SOUL.pct(N.k,n))*10)/10;
+      return`<div class="arow"><i class="sbar" aria-hidden="true"><u style="height:${(n/SOUL.MAX*100).toFixed(1)}%"></u></i><span><b>${N.n} <em>${n}/${SOUL.MAX}</em></b><small>${N.d}: jetzt +${SOUL.pct(N.k,n)} %${fin?' · Maximum erreicht':` · nächste Stufe +${nx} %`}</small></span><span class="sbuy"><button class="btn sm" type="button" data-a="buy" data-k="${N.k}" ${fin||sp<c?'disabled':''}>${fin?'Max.':fmt(c)+' SP'}</button>${fin?'':`<button class="btn sm alt" type="button" data-a="buy10" data-k="${N.k}" ${sp<c10?'disabled':''}>×${k10} · ${fmt(c10)} SP</button>`}</span></div>`}).join('')}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {buy:b=>{const N=SPN.find(x=>x.k===b.dataset.k),n=o.sn[N.k]||0,c=N.c[n];if(n>=N.c.length||(o.sp||0)<c)return;o.sp-=c;o.sn[N.k]=n+1;store();SFX.sync();if(det)renderDetail();openSP(h)}})}
+    {buy:b=>soulBuy(h,b.dataset.k,1),buy10:b=>soulBuy(h,b.dataset.k,10)})}
+/* Kauf im Seelenpfad: Rechnung in SOUL.buy (Logik), hier nur Spielstand schreiben und neu anzeigen */
+function soulBuy(h,k,times){const o=save.owned[h.id];o.sn=o.sn||{};const r=SOUL.buy(k,o.sn[k],o.sp||0,times);if(!r.bought)return;o.sp=r.sp;o.sn[k]=r.n;store();SFX.sync();if(det)renderDetail();openSP(h)}
 function openImp(h){const o=save.owned[h.id];o.imp=o.imp||{};const rows=[['tHP','hp','HP'],['tATK','atk','ANG'],['tDEF','def','VER']];
   modal(`<h2>Aethertränke</h2><p class="sub">${esc(h.name)} · jeder Trank erhöht einen Wert dauerhaft um 1 %, höchstens um 20 %.</p>
     <div class="ilist">${rows.map(([k,s,n])=>`<div class="arow"><i>${BIT[k].ic}</i><span><b>${BIT[k].n} <em>×${save.bag[k]||0}</em></b><small>${n} jetzt +${o.imp[s]||0} % / 20 %</small></span><button class="btn sm" type="button" data-a="use" data-k="${k}" data-s="${s}" ${!(save.bag[k]>0)||(o.imp[s]||0)>=20?'disabled':''}>Trinken</button></div>`).join('')}</div>
