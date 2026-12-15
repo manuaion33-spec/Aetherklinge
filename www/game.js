@@ -829,6 +829,7 @@ function drawHeroUnit(c,h,dt){const p=heroPos(h),dq=c.canvas._d||0;   /* Fußpun
   if(h.lean)c.rotate(h.lean);
   if(!h.dead&&h.koA<.01)ANIM.apply(c,h,time,p.s,dq);
   AURAK=.6;if(FXSLOT>0)heroLayer(c,h,p.s);else drawHero(c,h,0,0,p.s,time);AURAK=1;c.filter='none';c.restore();
+  if(!h.dead&&h.koA<.01&&typeof AURFX!=='undefined')AURFX.over(c,h,p.x,p.y,p.s,time);   /* vorderer Mantelsaum (§52) */
   if(h.ovT>0&&typeof ASCFX!=='undefined')ASCFX.over(c,h,p.x,p.y,p.s,time);
   if(h.guard&&!h.dead){const pu=.5+.5*Math.sin(time*4);c.save();c.globalCompositeOperation='lighter';c.translate(p.x-4*p.s,p.y-34*p.s);c.fillStyle=`rgba(110,180,255,${.12+.06*pu})`;c.strokeStyle=`rgba(170,225,255,${.6+.3*pu})`;c.lineWidth=2.4;
     c.beginPath();c.arc(0,0,40*p.s,-.95,.95);c.arc(0,0,33*p.s,.95,-.95,true);c.closePath();c.fill();c.stroke();for(let i=-2;i<=2;i++){const a=i*.36;c.beginPath();c.arc(Math.cos(a)*36.5*p.s,Math.sin(a)*36.5*p.s,2.2*p.s,0,7);c.fill()}c.restore()}}
@@ -967,7 +968,7 @@ function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,
     for(let i=0;i<10;i++){const a=time*.8+i*.628,r=(80+Math.sin(time+i)*8)*k;star4(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r*.45,(2+Math.sin(time*3+i)*1.5)*k,'#fff')}}
   c.restore();
   if(altarFlash>0){c.fillStyle=`rgba(255,255,255,${altarFlash*.8})`;c.fillRect(0,0,W,H)}}
-const dcv=$('dcv'),dctx=dcv.getContext('2d'),DASC={asc:0,el:'glut',i:0,ovT:0};
+const dcv=$('dcv'),dctx=dcv.getContext('2d'),DASC={asc:0,el:'glut',i:0,ovT:0,id:0,rst:0};
 const DRI={hain:0,glut:1,flut:2,sturm:3,licht:4,schatten:5,frost:6,erde:7,zeit:8,aether:9,seuche:10};
 /* Platzierung des Helden auf der Heldenseite (ab Patch 0.6): die ganze Figur (Krone, Flügel, Waffe) passt zwischen Namenszeile/Formenleiste oben und Bänder unten.
    Gerechnet wird nur, wenn sich Held, Form, Größe oder Grafik ändern; im Bildlauf wird verglichen und das letzte Ergebnis benutzt. */
@@ -976,7 +977,7 @@ function detLay(fh,W,H,bh,cln){
   const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,H,bh,cln?1:0,detTop,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1);
   if(sg===DLAY.sig)return DLAY;
   const top=cln?60:Math.max(detTop||170,170)+8,bottom=H-bh-2,b=HLAY.box(fh);
-  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:.3});DLAY.sig=sg;return DLAY}
+  HLAY.fit(DLAY,b,0,top,W,bottom,{ref:HLAY.REF[m],bs:.3,gb:HLAY.CFG.ground});DLAY.sig=sg;return DLAY}
 function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTransform(d,0,0,d,0,0);
   drawBg(c,time,h.el,DRI[h.el],W,H);
   const g=c.createRadialGradient(W*.6,H*.45,10,W*.6,H*.45,Math.max(W,H)*.75);g.addColorStop(0,hexA(E.c,.4));g.addColorStop(.55,hexA(E.d,.45));g.addColorStop(1,'#07060ed0');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -991,8 +992,9 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
   if(evoFx){const t=evoFx.t;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
   if(typeof AURFX!=='undefined')AURFX.under(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
-  if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
+  if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;DASC.id=h.id;DASC.rst=fh.rst;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
   drawHero(c,{...fh,i:0},x,y,s,time);
+  if(typeof AURFX!=='undefined'&&!evoFx)AURFX.over(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* vorderer Mantelsaum (§52) */
   if(evoFx){const t=evoFx.t;if(t<1.5){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=t/1.5;c.fillStyle=E.l;ell(c,x,y-45*s,34*s*(1+t/3),52*s*(1+t/3));c.restore()}
     const fl=t>=1.5&&t<2.3?1-(t-1.5)/.8:0;if(fl>0){c.fillStyle=`rgba(255,255,255,${fl})`;c.fillRect(0,0,W,H)}
     if(t>=1.5){const a=Math.min(1,(t-1.5)/.4)*(t>4.5?Math.max(0,1-(t-4.5)):1);c.globalAlpha=a;c.textAlign='center';c.font=`900 ${Math.round(Math.min(W/11,34))}px Cinzel,serif`;c.lineWidth=6;c.strokeStyle='#000';

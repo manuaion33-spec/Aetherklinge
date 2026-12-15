@@ -9,7 +9,8 @@ const AURA=(()=>{
     frost_bloom:'frost',magma_geysers:'erde',starlit_nebula:'aether',jade_dragon_coil:'seuche'};   /* Zeit nutzt das Gyroskop umgefärbt */
   const CFG={
     TY:50,               /* Körpermitte (Rumpf) des Helden in Einheiten über dem Fußpunkt: dort liegt die Mitte jeder Aura */
-    R:66,                /* halbe Höhe der Aura in Einheiten bei sz 1 (Held ohne Flügel ≈ 100 hoch) */
+    R:58,                /* Rückfall: halbe Höhe der Aura in Einheiten bei sz 1 (gezeichneter Held ≈ 100 hoch). Roster-Helden: heroAnchor(h).r aus ihrer Körperhöhe (§52) */
+    wrapW:.22,wrapA:.5,  /* vorderer Mantelsaum: Breite jedes Randstreifens (Anteil der Aura-Breite) und Deckkraft-Faktor */
     fps:12,fpsMid:8,     /* Bildrate auf Grafik Hoch / Mittel, Sparsam = Standbild */
     lowA:.85,            /* Deckkraft-Faktor auf Sparsam */
     ascSz:.02,           /* je Aufstiegsrang etwas größer */

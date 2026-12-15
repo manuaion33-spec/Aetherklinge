@@ -39,6 +39,7 @@ const ASCFX=(()=>{
   const gq=()=>typeof GQ!=='undefined'?GQ:0;
   /* ---------- BILD-SCHLEIFE: keine neuen Objekte, keine Pfeilfunktionen, kein push/map/filter/slice ---------- */
   function under(c,u,x,y,s,t){const r=u.asc|0;if(r<1)return;const cv=SEAL.get(sealKey[r]+u.el);if(!cv)return;
+    const A=typeof heroAnchor==='function'?heroAnchor(u):null;if(A){x+=A.fx*s;y-=A.fy*s}   /* Siegel auf der Fußmitte (§51) */
     const ov=u.ovT>0,R=(34+4*r)*s,pu=.5+.5*Math.sin(t*(ov?6:2.2)+(u.i|0));
     const k=px();c.save();if(k)c.imageSmoothingEnabled=false;c.translate(x,y);c.scale(1,.36);c.rotate(t*(.25+.06*r)*(u.i%2?-1:1));
     c.globalAlpha=((.5+.08*r)+(ov?.25*pu:.08*pu))*(k?PXS.CFG.sealA:1);c.drawImage(cv,-R,-R,2*R,2*R);c.restore()}

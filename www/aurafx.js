@@ -30,15 +30,32 @@ const AURFX=(()=>{
     if(PEND.has(K))return null;return fill(L.sheet,L.el,K,p)}
   function warm(units){const q=typeof GQ!=='undefined'?GQ:0,p=px();for(const L of AURA.need(units,q,[])){const K=p?L.pkey:L.key;(p||L.tint)?(TINT.has(K)||fill(L.sheet,L.el,K,p)):load(L.sheet)}}
   /* ---- BILD-SCHLEIFE ---- */
+  /* Aura wie ein Mantel (CLAUDE.md §52): Mitte = Massenmitte und Körperhöhe des Sprites, Größe = Körperhöhe des Sprites (A.r) mal Stufenfaktor,
+     also eng am Körper statt weit über ihn hinaus. Immer weich skaliert: die Atlanten sind höher aufgelöst (tools/auren.py, FH 192), so wirkt es fein
+     wie die Heldenbilder und nicht wie ein hochgezogener Hintergrund. Klar bleibt in Farbe und Kontur, nicht in grober Pixelung. */
   function under(c,u,x,y,s,t,ascR){
     const r=u.r|0;if(r<5)return;const q=typeof GQ!=='undefined'?GQ:0,asc=ascR==null?(u.asc|0):ascR;
     const LS=AURA.layers(r,u.el,q,u.ovT>0?1:0);if(!LS.length)return;
-    const a0=c.globalAlpha,sm=c.imageSmoothingEnabled,ph=(u.i|0)*5,gs=1+AURA.CFG.ascSz*asc,cy=y-AURA.CFG.TY*s;   /* Mitte jeder Schicht = Körpermitte des Helden */
-    let fa=1;if(px()){c.imageSmoothingEnabled=false;fa=PXS.CFG.auA}   /* Klar: scharfe Pixel, etwas blasser */
+    const a0=c.globalAlpha,sm=c.imageSmoothingEnabled,sq=c.imageSmoothingQuality,ph=(u.i|0)*5,gs=1+AURA.CFG.ascSz*asc,A=typeof heroAnchor==='function'?heroAnchor(u):null,ax=A?x+A.x*s:x,cy=y-(A?A.y:AURA.CFG.TY)*s,R=A?A.r:AURA.CFG.R;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';const fa=px()?PXS.CFG.auA:1;
     for(let i=0;i<LS.length;i++){const L=LS[i],S=src(L);if(!S)continue;const d=L.d,f=AURA.frame(t,L.fps,d.n,ph);
-      const k=AURA.CFG.R*L.sz*s*gs/d.hh,g=S.g||d;c.globalAlpha=a0*L.a*fa;
-      c.drawImage(S,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,x-g.cx*k,cy-g.cy*k,d.fw*k,d.fh*k)}
-    c.globalAlpha=a0;c.imageSmoothingEnabled=sm}
+      const k=R*L.sz*s*gs/d.hh,g=S.g||d;c.globalAlpha=a0*L.a*fa;
+      c.drawImage(S,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,ax-g.cx*k,cy-g.cy*k,d.fw*k,d.fh*k)}
+    c.globalAlpha=a0;c.imageSmoothingEnabled=sm;c.imageSmoothingQuality=sq}
+  /* Vorderer Mantelsaum: Hauptschicht noch einmal VOR der Figur, nur an den äußeren Rändern (links und rechts) und nur von der Körpermitte abwärts,
+     dünn überblendet. So greift die Aura dezent um die Figur herum (Tiefe), ohne Gesicht, Brust oder Waffe zu verdecken. Nicht auf Sparsam. */
+  function over(c,u,x,y,s,t,ascR){
+    const r=u.r|0;if(r<5)return;const q=typeof GQ!=='undefined'?GQ:0;if(q>=2)return;
+    const LS=AURA.layers(r,u.el,q,u.ovT>0?1:0);if(!LS.length)return;
+    const L=LS[LS.length-1],S=src(L);if(!S)return;
+    const asc=ascR==null?(u.asc|0):ascR,A=typeof heroAnchor==='function'?heroAnchor(u):null,d=L.d,g=S.g||d,gs=1+AURA.CFG.ascSz*asc,
+      k=(A?A.r:AURA.CFG.R)*L.sz*s*gs/d.hh,ax=(A?x+A.x*s:x)-g.cx*k,ay=y-(A?A.y:AURA.CFG.TY)*s-g.cy*k,w=d.fw*k,e=w*AURA.CFG.wrapW,f=AURA.frame(t,L.fps,d.n,(u.i|0)*5),
+      a0=c.globalAlpha,sm=c.imageSmoothingEnabled,sq=c.imageSmoothingQuality;
+    const by=y-(A?A.y:AURA.CFG.TY)*s,bh=ay+d.fh*k-by;   /* ab der Körpermitte abwärts */
+    c.save();c.beginPath();c.rect(ax,by,e,bh);c.rect(ax+w-e,by,e,bh);c.clip();
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=a0*L.a*AURA.CFG.wrapA*(px()?PXS.CFG.auA:1);
+    c.drawImage(S,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,ax,ay,w,d.fh*k);
+    c.restore();c.globalAlpha=a0;c.imageSmoothingEnabled=sm;c.imageSmoothingQuality=sq}
   /* ---- ENDE BILD-SCHLEIFE ---- */
   const stats=()=>({img:IMG.size,tint:TINT.size,pend:PEND.size,lim:AURA.CFG.lim});
-  return{IMG,TINT,under,warm,src,stats,make,lut,flush:()=>{TINT.clear();PEND.clear()}}})();
+  return{IMG,TINT,under,over,warm,src,stats,make,lut,flush:()=>{TINT.clear();PEND.clear()}}})();

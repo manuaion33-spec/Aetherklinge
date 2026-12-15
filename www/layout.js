@@ -17,7 +17,8 @@ const HLAY=(()=>{
     cw:300,ch:240,ax:150,ay:180,   // Probefläche in Pixeln und Fußpunkt darin (deckt ±300 Einheiten breit, 360 hoch, 120 tief)
     core:30,                // halbe Breite des Kernstreifens (Kopf und Rumpf) in Einheiten
     lru:96,                 // höchstens so viele gemessene Figuren im Speicher
-    pad:.02                 // Sicherheitsrand als Anteil der Fläche (Schweben, Schütteln)
+    pad:.02,                // Sicherheitsrand als Anteil der Fläche (Schweben, Schütteln)
+    ground:16               // Tiefe des Boden-Siegels unter dem Fußpunkt in Einheiten (Aufstiegs-Siegel (34+4·5)·0,36 minus Fußanhebung 4, Prestige-Siegel 58·0,26+2-4)
   };
   /* Bezugsfigur je Grafikart: ein Schwertträger ohne Prestige. Kein Held wird größer dargestellt als diese Figur in derselben Fläche,
      damit Körper bei Wechsel zwischen Helden etwa gleich groß bleiben; nur Figuren mit mehr Ausdehnung (Flügel, Krone, lange Waffe) werden kleiner. */
@@ -68,10 +69,11 @@ const HLAY=(()=>{
        va    0 = oben, 1 = unten ausrichten (Standard 1)
        bs    Anteil der Unterkante (Bodensiegel, Schatten), der in die Fläche passen muss (Standard 1)
        maxS  harte Obergrenze für den Maßstab
+       gb    Mindest-Platz unter dem Fußpunkt in Einheiten (Boden-Siegel ganz im Bild), unabhängig von bs
        pad   Sicherheitsrand als Anteil (Standard CFG.pad) */
   function fit(out,b,x0,y0,x1,y1,o){
     o=o||NO;const pad=o.pad==null?CFG.pad:o.pad,mx=(x1-x0)*pad,my=(y1-y0)*pad;x0+=mx;x1-=mx;y0+=my;y1-=my;
-    const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),bs=o.bs==null?1:o.bs,bb=b.b*bs,bw=Math.max(1,b.l+b.r),bh=Math.max(1,b.t+bb);
+    const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),bs=o.bs==null?1:o.bs,bb=Math.max(b.b*bs,o.gb||0),bw=Math.max(1,b.l+b.r),bh=Math.max(1,b.t+bb);
     let s=Math.min(w/bw,h/bh);
     const R=o.ref;if(R){const sr=Math.min(w/Math.max(1,R.l+R.r),h/Math.max(1,R.t+R.b*bs));if(sr<s)s=sr}
     if(o.maxS&&s>o.maxS)s=o.maxS;
