@@ -46,7 +46,7 @@ console.log('3) Abgrenzung zum Fluchweber und Quelltext');
 {const g=rd('game.js');ok(!/Selene|Gaia|Aurelia|Morvane|Hexenmeister/.test(g),'keine Sonderfälle für Hexenmeister in game.js (alles über Bausteine)');
  ok(/ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g)&&/if\(!\(x\.st\.fluch>0\)\)x\.cs=0/.test(g),'DoT-Tick multipliziert mit den Stapeln und räumt sie beim Ablauf auf')}
 {const g=rd('game.js');ok(/'blut'\]\)\{if\(x\.st\[k\]>0\)/.test(g)&&/k==='blut'\?1:ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g),'Blutung (Berserker) tickt im selben Schleifenzug wie die DoTs, bekommt aber keinen Fluch-Multiplikator')}
-{const g=rd('game.js');ok(/const stIcons=x=>/.test(g)&&/\.sts'\)\.textContent=stIcons\(h\)/.test(g)&&/const sts=stIcons\(f\)/.test(g),'Statussymbole: Gegner und Karten nutzen stIcons (Fluch ×N)');
+{const g=rd('game.js');ok(/const stIcons=x=>SV\.text\(x\)/.test(g)&&/SVFX\.card\(el,h\)/.test(g)&&/SVFX\.chips\(c,SV\.view\(f\)/.test(g)&&/SV\.link\('fluch',x=>ABIL\.curseOf\(x\)\)/.test(g),'Zustands-Marken: Gegner und Karten über SV/SVFX, der Fluch zeigt seine Stapel (☾×N)');
   ok(/alive\(heroes\)\.some\(isHealer\)/.test(g)&&!/role==='sup'/.test(g),'Team-Regeneration hängt an der Heilkunst (isHealer), nicht mehr an der Rolle sup')}
 {const P2=gatePool();ok(P2.length===36&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 36 Helden, Hexenmeister inklusive')}
 {const s={owned:{3:{lv:30,xp:0,aw:0,at:1},700:{lv:12,xp:0,aw:0,at:2}},team:[3,700],gems:5,gold:1,dust:0,ess:0};const r=RST.migrate(s);ok(r&&Object.keys(s.owned).every(k=>+k<32),'alte Spielstände (alte Heiler → Hexenmeister) bleiben gültig')}
@@ -87,7 +87,8 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     reset();await doArt(U(21),false);const a1=Math.max(...cs());reset();await doArt(U(21),true);const a2=Math.max(...cs());LEG.ok=okL;out.ms=[a1,a2];
     /* h) Ultra: legt Stapel und trifft Verfluchte härter */
     const ult=async cursed=>{reset();for(const f of foes){f.st=cursed?{fluch:3}:{};f.cs=cursed?3:0}const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(22);u.gauge=u.mg=999;await doUlt(u);return{d:f0-foes.reduce((s,f)=>s+f.hp,0),cs:cs()}};
-    out.ultPlain=await ult(false);out.ultCursed=await ult(true);
+    /* Der Schaden streut stark (Krit, Zufall: gemessen 1,2- bis 2,4-fach). Für den Vergleich ist der Zufall festgestellt (Math.random = 0,5). */
+    const rnd=Math.random;Math.random=()=>.5;try{out.ultPlain=await ult(false);out.ultCursed=await ult(true)}finally{Math.random=rnd}
     out.alive=heroes.every(x=>!x.dead);
     /* i) Anzeige: Fluch ×N am Gegner, weg bei Ablauf, Tod, Reinigung */
     reset();const G=foes[0];G.st={fluch:3};G.cs=3;const i1=stIcons(G);G.cs=5;const i5=stIcons(G);G.st.fluch=0;const i0=stIcons(G);G.st={fluch:2,seuche:1};G.cs=2;const iM=stIcons(G);G.st={fluch:3};G.cs=0;const iF=stIcons(G);

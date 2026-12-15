@@ -219,7 +219,15 @@ select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid
 .bbar .tg{min-width:46px;min-height:34px;font-size:13px;padding:0 8px}.bbar .tg.on{background:var(--gold);color:#3a2300}
 .ug{height:5px;border-radius:3px;background:#0007;overflow:hidden}.ug i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cf3ff,#fff,#ff8fd0);transition:width .3s}
 .art.u{background:linear-gradient(90deg,#7cf3ff,#ffffff,#ff8fd0);animation:ul 1s linear infinite}@keyframes ul{50%{filter:brightness(1.3)}}
-.card .sts{position:absolute;top:2px;right:3px;font-size:13px;text-shadow:0 1px 2px #000}
+/* Zustands-Marken an der Heldenkarte (Patch 4.8, Issue #9): zwei mal zwei unten auf dem Porträt (Gesicht, Level, Anführer-Stern und Name bleiben frei).
+   .sts ist eine Null-Höhe-Zeile direkt unter dem Bild; die Marken füllen von unten rechts nach links und dann nach oben. Bei Überzahl: 3 Marken + „+N“.
+   Randfarbe nach Art: Schild blau, Schwächung rot, Stärkung grün, Zähler orange, „+N“ grau (rot, wenn eine Schwächung dahinter steckt). */
+.card .sts{position:relative;z-index:3;flex:none;width:100%;height:0;min-height:0;box-sizing:border-box;padding:0 3px;display:flex;flex-flow:row-reverse wrap-reverse;align-content:flex-start;gap:3px;transform:translateY(-3px);pointer-events:none}
+.card .sts i{display:flex;align-items:center;gap:1px;font-style:normal;background:#070a1cf5;border:2px solid #5fe88a;border-radius:7px;padding:1px 3px;box-shadow:0 0 0 1px #000a;white-space:nowrap}
+.card .sts i[hidden]{display:none}
+.card .sts u{text-decoration:none;font-size:12px;line-height:1.1}
+.card .sts b{font:900 11px/1.1 Nunito,sans-serif;color:#fff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
+.card .sts .svs{border-color:#7fd0ff}.card .sts .svd{border-color:#ff5a4a}.card .sts .svb{border-color:#5fe88a}.card .sts .svk{border-color:#ffb060}.card .sts .svm{border-color:#aab0d0}.card .sts .svm.svx{border-color:#ff5a4a}
 .tile.r7{background:linear-gradient(135deg,#2a1f4a,#163a52,#4a1f3a)}.tile.r7 .st{background:linear-gradient(90deg,#7cf3ff,#fff,#ff8fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tile.sel{outline:3px solid #7cff9a;outline-offset:-3px}.tile.sel::after{content:"✓";position:absolute;top:22%;left:0;right:0;text-align:center;font:900 30px Nunito;color:#7cff9a;text-shadow:0 2px 4px #000}
 .tile.unk img{filter:brightness(0) opacity(.55)}.tile.unk{cursor:default}
