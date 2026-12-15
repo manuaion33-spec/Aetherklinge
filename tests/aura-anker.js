@@ -93,13 +93,13 @@ for(const r of R){if(!r.fig||!r.au){ok(false,r.name+' ev'+r.ev+': Aura oder Figu
   if(r.rst)ok(Math.abs(r.au.x-r.fig.x)<=11,r.name+' ev'+r.ev+': Aura und Figurenmasse liegen beieinander (Abstand '+(r.au.x-r.fig.x).toFixed(1)+')')}
 console.log('  Aura: größte Abweichung waagrecht '+worstX.toFixed(1)+', senkrecht '+worstY.toFixed(1)+' über '+nn+' Fälle');
 
-/* Boden-Kreis über alle 36 Helden: Stufe 14 gegen Stufe 9 mit denselben Pixeln der Figur; was dazukommt (Siegel), liegt mittig unter den Füßen */
+/* Das Siegel ist golden (Rot≈Grün); die rosa/roten Blitze der Stufe 14 (Rot weit über Grün), die bis an die Füße reichen, zählen nicht zum Ring. Boden-Kreis über alle 36 Helden: Stufe 14 gegen Stufe 9 mit denselben Pixeln der Figur; was dazukommt (Siegel), liegt mittig unter den Füßen */
 const G=await pg.evaluate(async()=>{
   const out=[],cv=document.createElement('canvas');cv.width=600;cv.height=520;const c=cv.getContext('2d',{willReadFrequently:true}),X=300,Y=400;
   const grab=(h,ev)=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,600,520);drawHero(c,{...formOf(h,ev-h.r),i:0},X,Y,1,0);return c.getImageData(0,0,600,520).data};
   for(let id=0;id<36;id++){const h=HEROES[id];if(!h)continue;
     const lo=grab(h,9),hi=grab(h,14);let x0=600,x1=-1,y0=520,y1=-1;
-    for(let y=Y-14;y<Y+26;y++)for(let x=0;x<600;x++){const i=(y*600+x)*4+3;if(hi[i]>50&&lo[i]<10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    for(let y=Y-14;y<Y+26;y++)for(let x=0;x<600;x++){const i=(y*600+x)*4+3;if(hi[i]>50&&lo[i]<10&&hi[i-3]-hi[i-2]<40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
     const a=heroAnchor({...formOf(h,9-h.r),i:0});
     out.push({id,name:h.name,rst:!!h.rst,ring:x1<0?null:{cx:(x0+x1)/2-X,cy:Y-(y0+y1)/2,w:x1-x0},fx:a.fx,fy:a.fy})}
   return out});

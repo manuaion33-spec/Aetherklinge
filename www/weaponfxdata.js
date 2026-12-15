@@ -40,7 +40,7 @@ const WFX=(()=>{
     F([F([65,50])]),F([F([65,60])]),F([F([78,95])]),F([F([46,75])]),                            /* 20–23 Zauberbuch */
     F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),                        /* 24–27 Alchemist (Kolben) */
     F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])]),
-    F([F([54,105]),F([230,105])]),F([F([36,105]),F([212,105])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])])]);   /* 32–35 Berserker (Doppeläxte: je Held zwei Axtköpfe, aus tools/berserker.py) */
+    F([F([66,61]),F([29,140])]),F([F([200,61]),F([237,140])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])])]);   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
   /* Glow-Stärke je Held (Standard 1): Sprites mit eigenem eingebackenem Leuchten (Sonnenstab, Goldschwert, Buch-Aura, Blitz-Axt …) bekommen weniger, damit die Details erhalten bleiben. */
   const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55,32:.7,33:.7,34:.7,35:.7});
   return F({TYPE,W,DEFAULT,A,G,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */

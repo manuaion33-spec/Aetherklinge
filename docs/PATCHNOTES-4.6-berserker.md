@@ -23,5 +23,5 @@ Das eine Tor zieht jetzt aus 36 Helden. Alte Spielstände bleiben gültig, es wi
 
 ## Für Entwickler
 - CLAUDE.md §53. Neue Bausteine nur über Daten (`spec.ls`, `spec.wut`, Status `blut`), keine Sonderfälle in `game.js`.
-- Sprites sind eine **Übergangslösung** (`tools/berserker.py`: zwei vorhandene Figuren, alte Klingen gelöscht, Doppeläxte im Werkzeug gezeichnet). Eigene Bilder können die Dateien `hero_33–36.webp` ersetzen.
+- Sprites sind eine **Übergangslösung** (`tools/berserker.py`: vorhandene Figuren, alte Klingen gelöscht, Äxte im Werkzeug gezeichnet). Grimmar und Hrodgar tragen auf der Thorvald-Figur eine beidhändige Doppelblatt-Axt am langen Schaft: nach vorn geschwungene Blätter mit Rippen-Runen, leuchtender Schneide und einer Hülse mit Ringen und Blutrubin. Eigene Bilder können die Dateien `hero_33–36.webp` ersetzen.
 - Neuer Test `tests/berserker.js` (93 Prüfungen, davon 13 im echten Kampf), aufgenommen in `tests/schnell.sh`. Bestehende Tests rechnen mit 36 Helden und 9 Rollen.

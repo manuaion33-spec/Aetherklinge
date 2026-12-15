@@ -61,7 +61,7 @@ for(let i=32;i<36;i++){const m=HSD.list[i],f=path.join(dir,m.f);
   ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'.webp'&&fs.existsSync(f),'hero_'+(i+1)+': Datei vorhanden');
   const b=fs.readFileSync(f);ok(b.toString('ascii',8,12)==='WEBP'&&(b.toString('ascii',12,16)==='VP8L'||b.toString('ascii',12,16)==='VP8X'),'hero_'+(i+1)+': WebP');
   ok(m.row===9&&m.col===i-31&&m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30&&m.src>=1&&m.src<=24,'hero_'+(i+1)+': Zeile 9, Maße von Basis-Held '+m.src);
-  ok(m.src!==5&&m.src!==7,'hero_'+(i+1)+': nicht aus den Zweihandaxt-Helden (Kael, Isgrim) abgeleitet')}
+  ok(m.src!==7,'hero_'+(i+1)+': nicht aus Kael abgeleitet (Thorvald, src 5, ist als Basis erlaubt)')}
 {const T=fs.readFileSync(path.join(dir,'..','tools','berserker.py'),'utf8');ok(/ÜBERGANGSLÖSUNG/.test(T),'Werkzeug tools/berserker.py kennzeichnet die Sprites als Übergangslösung');
  ok(/Doppeläxte/.test(T)&&!/hsd\['list'\]\[sp\['base'\]\].*flamm/i.test(T),'Werkzeug zeichnet die Doppeläxte selbst')}
 {const C=fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8');ok(/Übergangslösung/i.test(C.slice(C.indexOf('## 53'))),'CLAUDE.md §53 kennzeichnet die Sprites als Übergangslösung')}
