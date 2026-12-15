@@ -36,7 +36,7 @@ console.log('3) Ultra-Bonus gegen Verfluchte (Daten, nicht Sonderfall)');
  /* Patch 4.5: fester Deckel (+100 %) */
  ok(ABIL.LIM.ultMax===1,'Ultra-Bonus: Deckel +100 % in LIM.ultMax');
  ok(ABIL.ultCap(.7)===.7&&ABIL.ultCap(1)===1&&ABIL.ultCap(1.35)===1&&ABIL.ultCap(9)===1&&ABIL.ultCap(-.2)===0,'ultCap: unter dem Deckel unverändert, darüber auf 1, nie negativ');
- {const src=rd('roster.js'),mx=[...src.matchAll(/ult:\{bonus:\[([^\]]*)\]/g)].map(m=>[...m[1].matchAll(/k:([\d.]+)/g)].reduce((a,x)=>a+ +x[1],0));
+ {const src=rd('roster.js').split('Zeile 8:')[1],mx=[...src.matchAll(/ult:\{bonus:\[([^\]]*)\]/g)].map(m=>[...m[1].matchAll(/k:([\d.]+)/g)].reduce((a,x)=>a+ +x[1],0));
   ok(mx.length===4&&mx.every(v=>v<=ABIL.LIM.ultMax),'alle vier Fluchweber-Ultras liegen unter dem Deckel (größte Summe '+Math.max(...mx).toFixed(2)+')');
   ok(Math.max(...mx)<=.7+1e-9,'höchster möglicher Ultra-Bonus heute +70 % – der Deckel greift nur bei künftigen Änderungen')}}
 ok(!/puppenstab|fluchweber/i.test(rd('game.js')),'keine Sonderfälle für den Fluchweber in game.js (alles über Bausteine)');

@@ -10,12 +10,12 @@ const RST=(()=>{
     {k:'schuetze',n:'Astral-Bogenschütze',kurz:'Schütze',role:'bal',ws:['bogen','armbrust'],d:'Bogen & Armbrust'},
     {k:'magier',n:'Magier (DPS)',kurz:'Magier',role:'mag',ws:['stab'],d:'Zauberstab'},
     {k:'assassine',n:'Assassine (DPS)',kurz:'Assassine',role:'spd',ws:['dolche'],d:'Dolch'},
-    {k:'heiler',n:'Hexenmeister (Heiler)',kurz:'Heiler',role:'sup',ws:['buch'],d:'Zauberbuch'},
+    {k:'hexenmeister',n:'Hexenmeister (Flüche & DoTs)',kurz:'Hexenmeister',role:'hex',ws:['buch'],d:'Zauberbuch'},
     {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'},
     {k:'fluchweber',n:'Fluchweber (Puppenspieler)',kurz:'Fluchweber',role:'flu',ws:['puppenstab'],d:'Puppenstab'}].map(Object.freeze));
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
-  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],sup:[500,58,32,.08],alc:[460,74,28,.12],flu:[430,84,24,.12]};
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12]};
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
@@ -86,19 +86,24 @@ const RST=(()=>{
     {n:'Tempra',epi:'Sekundenklinge',el:'zeit',w:'dolche',f:'Zugleiste',t:'multi',pat:'Wirbelsturm',an:'Sekundentanz',
       bonus:[{if:{turn:{lte:2}},k:.35}],extra:[{op:'gauge',v:20,to:'self'}],pas:[{op:'gauge',v:10,to:'self'}],
       lead:[L('gauge',10,{role:'spd'}),L('eva',5)],look:['#f6d6b8','#e46aa6','twin','#c0c4cf','silver','winghelm']},
-    /* Zeile 6: Hexenmeister (Heiler) – Zauberbuch */
-    {n:'Selene',epi:'Gezeitenhexe',el:'flut',w:'buch',f:'Notheilung',t:'heal',pat:'Lebensband',an:'Gezeitensegen',
-      bonus:[],extra:[{op:'gauge',v:10,to:'allyLow'}],pas:[{op:'heal',base:.03,to:'allyLow'}],
-      lead:[L('hp',12),L('regen',4,{role:'tank'})],look:['#f3cba6','#3fb6d8','long','#2b4d7a','silver','none']},
-    {n:'Gaia',epi:'Waldseherin',el:'hain',w:'buch',f:'Schutz-Heilung',t:'heal',pat:'Schutzsegen',an:'Blätterschild',
-      bonus:[],extra:[{op:'fx',stat:'def',v:12,n:2,to:'team',stack:{mode:'refresh',max:1}}],pas:[{op:'fx',stat:'taken',v:-5,n:1,to:'team',stack:{mode:'replace'}}],
-      lead:[L('def',10),L('taken',-6,{role:'sup'})],look:['#d39b6e','#6b4424','bun','#8a5a2a','gold','hood']},
-    {n:'Aurelia',epi:'Lichtbeschwörerin',el:'licht',w:'buch',f:'Heilen + Strafen',t:'heal',pat:'Strafendes Licht',an:'Sonnenurteil',
-      bonus:[{if:{allyLow:.4},k:.3}],extra:[],pas:[{op:'heal',base:.02,to:'team'}],
-      lead:[L('regen',3),L('atk',10,{el:'licht'})],look:['#f6d6b8','#f4ecd2','long','#e8c46a','gold','none']},
-    {n:'Morvane',epi:'die Seelenlaterne',el:'aether',w:'buch',f:'Heilen + Aetherbruch',t:'heal',pat:'Aufbruch',an:'Laternensegen',
-      bonus:[],extra:[{op:'status',k:'aeth',n:2,to:'foeAll'}],pas:[{op:'heal',base:.02,to:'team'}],
-      lead:[L('atk',10),L('dmg',8,{role:'atk'})],look:['#a8704a','#7d3cc8','wild','#2a2238','dark','hood']},
+    /* Zeile 6: Hexenmeister (Patch 4.7, Fluch-Stapel): legen mit jeder Kunst und jedem Rundenende Fluch-Stapel (op:'curse', Deckel POW.curse.cap) auf die Gegner;
+       Gift, Brand und Seuche wirken auf verfluchten Zielen je Stapel stärker (ABIL.curseMul im DoT-Tick). Die DoTs legen die Helden selbst (extra), der Fluchweber bleibt davon getrennt (st.fluch ohne Stapel). Sprites und Zauberbuch unverändert (hero_21–24). */
+    {n:'Selene',epi:'Gezeitenhexe',el:'flut',w:'buch',f:'Seuche + Fluch-Stapel',t:'single',pat:'Seelenfäule',an:'Gezeitenfluch',
+      bonus:[{if:{cursedN:{gte:2}},k:.4}],extra:[{op:'status',k:'seuche',n:3,to:'foeT'}],pas:[{op:'curse',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{cursedN:{gte:3}},k:.6},{if:{cursedN:{gte:1}},k:.3}],curse:1},
+      lead:[L('dmg',10),L('atk',12,{role:'hex'}),L('hp',10,{el:'flut'})],look:['#f3cba6','#3fb6d8','long','#2b4d7a','silver','none']},
+    {n:'Gaia',epi:'Waldseherin',el:'hain',w:'buch',f:'Gift + Fluch-Stapel',t:'multi',pat:'Dornenfluch',an:'Dornenhain',
+      bonus:[{if:{cursedN:{gte:2}},k:.35},{if:{foesN:{gte:3}},k:.2}],extra:[{op:'status',k:'gift',n:3,to:'foeLow'}],pas:[{op:'curse',n:1,to:'foeLow'}],
+      ult:{bonus:[{if:{cursedN:{gte:3}},k:.55},{if:{foeSt:'gift'},k:.3}],curse:1},
+      lead:[L('def',10),L('dmg',12,{role:'hex'}),L('hp',10,{el:'hain'})],look:['#d39b6e','#6b4424','bun','#8a5a2a','gold','hood']},
+    {n:'Aurelia',epi:'Lichtbeschwörerin',el:'licht',w:'buch',f:'Brand + Fluch-Stapel',t:'aoe',pat:'Strafbrand',an:'Sonnenurteil',
+      bonus:[{if:{cursedN:{gte:2}},k:.4},{if:{foesN:{gte:3}},k:.2}],extra:[{op:'status',k:'brand',n:3,to:'foeAll'}],pas:[{op:'curse',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{cursedN:{gte:3}},k:.6},{if:{foeSt:'brand'},k:.3}],curse:1},
+      lead:[L('crit',6),L('atk',12,{role:'hex'}),L('atk',10,{el:'licht'})],look:['#f6d6b8','#f4ecd2','long','#e8c46a','gold','none']},
+    {n:'Morvane',epi:'die Seelenlaterne',el:'aether',w:'buch',f:'Gift + 3 Fluch-Stapel',t:'single',pat:'Seelenernte',an:'Laternenfluch',
+      bonus:[{if:{cursedN:{gte:3}},k:.5},{if:{boss:true},k:.3}],extra:[{op:'status',k:'gift',n:3,to:'foeT'}],pas:[{op:'curse',n:1,to:'foeHigh'}],
+      ult:{bonus:[{if:{cursedN:{gte:3}},k:.6},{if:{cursedN:{gte:1}},k:.3}],curse:2},
+      lead:[L('gauge',10),L('dmg',12,{role:'hex'}),L('atk',8,{el:'aether'})],look:['#a8704a','#7d3cc8','wild','#2a2238','dark','hood']},
     /* Zeile 7: Alchemist – Katalysator-Gürtel (Phiolen) und Destillierkolben mit Druckdüse. Sprites hero_25–28 aus tools/alchemist.py (Basis: vorhandene Helden-Bilder). */
     {n:'Vesna',epi:'die Glutbrauerin',el:'glut',w:'flasche',f:'Brandmischung',t:'aoe',pat:'Brandmischung',an:'Brandsatz',
       bonus:[{if:{foesN:{gte:3}},k:.3}],extra:[{op:'fx',stat:'atk',v:12,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'status',k:'brand',n:1,to:'foeLow'}],
@@ -157,7 +162,7 @@ const RST=(()=>{
       hp:b[0],atk:b[1],def:b[2],crit:b[3],lead:null,leadN:LN[i],art:{t:d.t,n:d.an,p:1},
       look:{skin:lk[0],hair:lk[1],hs:lk[2],acc:lk[3],cape:true,eye:ELEM[d.el].c,metal:lk[4],gear:lk[5],wings:false}}};
   HEROES.length=0;DEF.forEach((d,i)=>HEROES.push(mk(d,i)));
-  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus)}):null}));
+  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus),curse:d.ult.curse|0}):null}));
   if(typeof ABIL!=='undefined'&&ABIL.setSpecs)ABIL.setSpecs(SPECS);
 
   /* ── Abfragen ── */

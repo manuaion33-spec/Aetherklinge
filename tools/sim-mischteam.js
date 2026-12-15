@@ -14,7 +14,7 @@ let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/429
 const GOOD={shld:1,reg:1,kont:1,rein:1,wall:1,buff:1};
 const dN=t=>{let n=0;for(const k in t.st)if(t.st[k]>0&&!GOOD[k])n++;return n};
 const roleHeroes=r=>HEROES.filter(h=>h.role===r);
-const core=['tank','sup','bal','spd'].map(r=>roleHeroes(r)[0]);
+const core=['tank','hex','bal','spd'].map(r=>roleHeroes(r)[0]);
 function growthOf(L){return 1+L*.55}
 function mkHero(h,g){const K=g*.9*(1+.12*(ER-1)),pw=ABIL.pwr(ER,KL);return{h,id:h.id,isHero:1,role:h.role,el:h.el,w:h.w,art:h.art,c:h,atk:h.atk*K,def:h.def*K*.9,mhp:Math.round(h.hp*K*3),crit:h.crit,gauge:0,ug:0,er:ER,kl:KL,gm:1,st:{},sp:{},fx:[],dead:0,dmg:0,pw}}
 function mkFoe(d,g,S,A){const B=FOES[d.t],bz=d.boss?3.2:d.elite?1.7:1;return{isHero:0,el:d.el,boss:!!d.boss,atk:B.atk*g*A*(d.boss?1.25:1),def:B.def*g*.9,mhp:Math.round(B.hp*g*S*bz),st:{},sp:{},dead:0,name:d.t}}
@@ -33,6 +33,7 @@ function runStep(h,s,x,p,T,bk){const pw=h.pw;
     else for(let i=0;i<n;i++)for(const t of L){if(t.dead)continue;hit(h,t,(s.k+bk)*p*ABIL.stateDmg(pw,dN(t)))}}
   else if(s.op==='status'){const k=s.k==='@el'?({glut:'brand',seuche:'seuche',frost:'frost'}[h.el]||'brand'):s.k;for(const t of (s.to&&s.to.startsWith('foe')?tg(s.to):[]))if(!t.dead){t.st[k]=Math.max(t.st[k]||0,s.n);t.sp[k]=pw}
     if(s.to==='team'&&(s.k==='shld'||s.k==='kont'))for(const u of alive(heroes))u.st[s.k]=s.n}
+  else if(s.op==='curse'){for(const t of tg(s.to||'foeT'))if(!t.dead){const had=ABIL.curseOf(t);t.st.fluch=Math.max(t.st.fluch||0,ABIL.POW.curse.dur);t.cs=Math.min(ABIL.POW.curse.cap,had+ABIL.curseN(pw,s.n,'art'))}}
   else if(s.op==='heal'){const hc=s.base+s.per*0;const amt=u=>Math.round(u.mhp*ABIL.healCalc?(ABIL.healCalc(s.base,s.per,h.er,h.kl)):u.mhp*.15);
     const tgt=s.to==='self'?[h]:s.to==='allyLow'?[alive(heroes).reduce((a,b)=>a.hp/a.mhp<b.hp/b.mhp?a:b)]:alive(heroes);if(!tgt[0])return;for(const u of tgt)u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*(s.base+(s.per||0)*(pw-1)*5)));
     if(s.cleanse)for(const u of alive(heroes))u.st={}}
@@ -55,7 +56,7 @@ function battle(team,sd,g,S,A){heroes=team.map(h=>mkHero(h,g));for(const u of he
         else if(h.er>=6&&h.ug>=100){h.ug=0;h.gauge=0;doUlt(h)}
         else if(h.gauge>=100){h.gauge-=100;doArt(h,T);gain(h,5)}
         else{cn(h,'atk');const r=hit(h,T,1);gain(h,22+(r.m>1?10:0)+(r.crit?6:0)+5)}}
-      for(const f of alive(foes)){for(const k of['brand','gift','seuche']){if(f.st[k]>0){const d=Math.max(1,Math.round(f.mhp*(f.boss?.02:.05)*ABIL.dotMul(f.sp[k])));f.hp-=d;if(f.hp<=0)f.dead=1}}for(const k in f.st)if(f.st[k]>0)f.st[k]--;}
+      for(const f of alive(foes)){for(const k of['brand','gift','seuche']){if(f.st[k]>0){const d=Math.max(1,Math.round(f.mhp*(f.boss?.02:.05)*ABIL.dotMul(f.sp[k])*ABIL.curseMul(ABIL.curseOf(f))));f.hp-=d;if(f.hp<=0)f.dead=1}}for(const k in f.st)if(f.st[k]>0)f.st[k]--;}
       for(const f of alive(foes)){const al=alive(heroes);if(!al.length)break;const tk=al.filter(u=>u.role==='tank');const t=tk.length&&rnd()<.5?tk[rnd()*tk.length|0]:al[rnd()*al.length|0];
         const r=strike(f,t,f.boss&&rnd()<.3?1.4:1);t.hp-=r.d;if(t.hp<=0)t.dead=1;gain(t,10)}
       if(buffT>0)buffT--;if(critT>0)critT--;

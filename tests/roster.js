@@ -13,7 +13,7 @@ const {gatePull,HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}
 console.log('1) Anzahl und Rollen');
 ok(H.length===32&&H.every((h,i)=>h.id===i),'genau 32 Helden, id = Position');
 ok(RST.GROUPS.length===8,'8 Rollen');
-const WANT=[['tank',['schild']],['atk',['grossschwert','axt']],['bal',['bogen','armbrust']],['mag',['stab']],['spd',['dolche']],['sup',['buch']],['alc',['flasche']],['flu',['puppenstab']]];
+const WANT=[['tank',['schild']],['atk',['grossschwert','axt']],['bal',['bogen','armbrust']],['mag',['stab']],['spd',['dolche']],['hex',['buch']],['alc',['flasche']],['flu',['puppenstab']]];
 RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length===4,g.n+': 4 Helden');
   ok(l.every(h=>h.role===WANT[i][0]&&WANT[i][1].includes(h.w)),g.n+': Rolle '+WANT[i][0]+' und Waffe '+WANT[i][1].join('/'));
   ok(WANT[i][1].every(w=>l.some(h=>h.w===w)),g.n+': jede Waffe der Rolle kommt vor');
@@ -21,7 +21,7 @@ RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length===4,g.n+': 4 Helde
   ok(new Set(l.map(h=>ABIL.patOf(h).n)).size===4,g.n+': 4 verschiedene Kunst-Muster');
   ok(new Set(l.map(h=>h.focus)).size===4,g.n+': 4 verschiedene Schwerpunkte');
   ok(l.every(h=>ROLE[h.role]&&ROLEN[h.role]),g.n+': Rollenwerte und Name vorhanden')});
-ok(RST.byGroup(3).every(h=>h.art.t!=='heal')&&RST.byGroup(5).every(h=>h.art.t==='heal'),'Magier machen Schaden, Hexenmeister heilen (eigenständig)');
+ok(RST.byGroup(3).every(h=>h.art.t!=='heal')&&RST.byGroup(5).every(h=>h.art.t!=='heal'&&h.role==='hex'),'Magier und Hexenmeister machen Schaden (Hexenmeister: Flüche und DoTs, keine Heiler mehr)');
 ok(ELS.every(e=>H.some(h=>h.el===e)),'alle 11 Elemente vertreten');
 ok(new Set(H.map(h=>h.name)).size===32,'Namen eindeutig');
 ok(H.every(h=>h.r===1&&maxEv(h)===13),'jeder Held kann von Stufe 1 bis 14 wachsen');
@@ -29,7 +29,7 @@ ok(H.every(h=>!h.cat&&!h.ex),'keine Sonder-/Event-Helden mehr');
 ok(H.every(h=>{const b=bondOf(h);return!b||(H[b.p]&&RST.groupOf(H[b.p])===RST.groupOf(h))}),'Seelenbund-Partner existiert und ist in derselben Rolle');
 
 console.log('2) Fähigkeiten');
-const OPS=new Set(['dmg','status','fx','heal','gauge','shield','tbuff','cost']),CK=new Set(Object.keys(ABIL.CONDS)),TGK=new Set(Object.keys(ABIL.TG)),STATS=new Set(ABIL.LEAD.keys);
+const OPS=new Set(['dmg','status','fx','heal','gauge','shield','tbuff','cost','curse']),CK=new Set(Object.keys(ABIL.CONDS)),TGK=new Set(Object.keys(ABIL.TG)),STATS=new Set(ABIL.LEAD.keys);
 const condsOk=b=>!b.if||Object.keys(b.if).every(k=>CK.has(k));
 const toOk=t=>!t.to||typeof t.to!=='string'||TGK.has(t.to);
 for(const h of H){const s=ABIL.stepsOf(h),L=ABIL.leadOf(h),P=ABIL.passivesOf(h);

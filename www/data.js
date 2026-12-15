@@ -19,7 +19,7 @@ const RAR=[null,
   {c:'#b08a66',rate:38,max:20},{c:'#bcc6d4',rate:30,max:35},{c:'#e8c46a',rate:22,max:50},{c:'#c58cff',rate:8,max:70},{c:'#ff8fd0',rate:2,max:100}];
 const stars=r=>r>7?r+'★':'★'.repeat(r);
 
-const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8],alc:[1,1,1],flu:[.95,1.1,.9]};
+const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8],alc:[1,1,1],flu:[.95,1.1,.9],hex:[.95,1.1,.9]};
 const WEAP=[
   {k:'schwert',n:'Schwert',role:'bal',art:'aoe',an:'schnitt'},
   {k:'grossschwert',n:'Großschwert',role:'atk',art:'single',an:'bruch'},
@@ -70,7 +70,7 @@ function leadDesc(h){if(!h.lead&&!(typeof ABIL!=='undefined'&&ABIL.isShow(h)))re
   if(typeof ABIL!=='undefined')return ABIL.leadText(h);   /* Team-Basis + gezielte Förderung, aus den Bausteinen (abilities.js) */
   const l=h.lead,who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
   return{atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t]}
-const ROLEN={tank:'Krieger (Tank)',atk:'Krieger (DPS)',bal:'Astral-Schütze',mag:'Magier',spd:'Assassine',sup:'Heiler',alc:'Alchemist',flu:'Fluchweber'};   /* ab 0.22: die 6 Rollen des Rosters (roster.js) */
+const ROLEN={tank:'Krieger (Tank)',atk:'Krieger (DPS)',bal:'Astral-Schütze',mag:'Magier',spd:'Assassine',sup:'Heiler',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister'};   /* ab 0.22: die 6 Rollen des Rosters (roster.js) */
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
   const DIST=[0,14,14,13,11,8];

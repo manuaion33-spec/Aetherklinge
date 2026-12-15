@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* Spielstand */
 const SKEY='aetherklingen-v2';
-/* ab 0.22: je ein Held aus fünf Rollen (Tank, Krieger, Schütze, Magier, Heiler), Start auf Stufe RST_START */
+/* ab 0.22: je ein Held aus fünf Rollen (Tank, Krieger, Schütze, Magier, Rolle hex), Start auf Stufe RST_START */
 const RST_START=3;
 function starters(){return[0,4,8,12,20].filter(id=>HEROES[id])}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
@@ -445,7 +445,7 @@ function strike(att,def,k,elem){
   if(def.metal)d=crit?2:1;
   return{d:Math.max(1,Math.round(d)),m,crit}}
 function spawnOrb(x,y,k){const tg=alive(heroes);if(!tg.length)return;const a=Math.random()*6.283;orbs.push({x,y,vx:Math.cos(a)*120,vy:Math.sin(a)*120-60,k,t:0,h:tg[Math.random()*tg.length|0]})}
-function killFoe(f,p,col){SFX.die();f.hp=0;f.dead=true;burst(p.x,p.y-30*p.s,col,30,200);souls(p.x,p.y-30*p.s,col,16);hitstop=Math.max(hitstop,.07);f.die=0;tween(f,{die:1},520);tween(f,{alpha:0},560);if(target===f)target=alive(foes)[0]||null;
+function killFoe(f,p,col){SFX.die();f.hp=0;f.dead=true;f.cs=0;burst(p.x,p.y-30*p.s,col,30,200);souls(p.x,p.y-30*p.s,col,16);hitstop=Math.max(hitstop,.07);f.die=0;tween(f,{die:1},520);tween(f,{alpha:0},560);if(target===f)target=alive(foes)[0]||null;
   if(!f.fled){bump('kills');save.fdex[f.type]=(save.fdex[f.type]||0)+1;if(f.boss)bump('bosses');for(let i=0;i<(f.boss?6:2);i++)spawnOrb(p.x,p.y-30*p.s,'gc');
     if(f.metal)sd.glimK=(sd.glimK||0)+1}}
 function hitFoe(h,f,k,o){o=o||{};
@@ -538,6 +538,9 @@ async function runArt(h,p,akl,T,st,noheal){
   for(const s of set.extra)if(ABIL.ok(s,x))await runStep(h,s,x,p,akl,st,noheal,0)}
 /* Effekt-Matrix: die Logik meldet nur Typ, Element, Stufe, Quelle, Ziel (vfx.js zeichnet). artKind = Art der laufenden Kunst */
 let artKind='art';
+/* Fluch-Stapel (Patch 4.7, Rolle hex): Stapel auf Gegner legen. Stapel addieren sich bis POW.curse.cap, die Dauer wird aufgefrischt; sie zählen nur, solange st.fluch läuft (ABIL.curseOf). Gilt für Kunst, Meisterkunst (artKind) und die Ultra (artKind 'ult'). */
+function addCurse(h,u,n,d){if(!u||u.dead||u.isHero)return;const pw=ABIL.pwr(h.er,h.kl),had=ABIL.curseOf(u);addSt(u,'fluch',(d||ABIL.POW.curse.dur),pw);if(!(u.st.fluch>0))return;
+  u.cs=Math.min(ABIL.POW.curse.cap,had+ABIL.curseN(pw,n,artKind));const q=foePos(u);float(q.x,q.y-64*q.s,'Fluch ×'+u.cs,'#b48cff',15);vfxE('debuff',h,u)}
 const vfxE=(t,h,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,h.el,Math.min(5,VFXD.level(h.er,artKind)+(h.asc?ASC.vfxBonus(h.asc):0)),h,u)};
 async function runStep(h,s,x,p,akl,st,noheal,bk){
   const op=s.op;
@@ -548,6 +551,7 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
       else{const t=l[0]||x.t;if(!t||t.dead)break;hitFoe(h,t,q(t),{st});vfxE('dmg',h,t);if(n>1){if(s.shake)shake=s.shake;await wait(s.gap||0)}}}}
   else if(op==='cost'){const c=Math.min(h.hp-1,Math.round(h.mhp*s.v));if(c>0){h.hp-=c;const q=heroPos(h);float(q.x,q.y-80*q.s,'−'+fmt(c)+' HP','#ff7a7a',15)}}
   else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,GOODST[sk]||!h.gx?pw:pw*h.gx.dot);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
+  else if(op==='curse'){for(const u of ABIL.targets(s,x))addCurse(h,u,s.n,s.d)}
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true;if(typeof ATKFX!=='undefined')ATKFX.revive(u)}
@@ -565,7 +569,7 @@ async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ult'));vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);await wait(70)}
+  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
   artKind='art';critT=3;banner(ULTN[h.el],E.d,2);await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
@@ -654,10 +658,11 @@ async function bossSkill(f){const [n,k]=BSK[f.type],fp=foePos(f),col=ELEM[f.el].
   for(const h of al){if(h.dead)continue;foeAttack(f,h,.8);if(k==='acid')addSt(h,'gift',3);if(k==='hellfire'&&Math.random()<.5)addSt(h,'brand',2)}
   shake=Math.max(shake,14);await tween(f,{oy:0,ox:0},260)}
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
-  for(const k of['brand','gift','seuche']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
+  for(const k of['brand','gift','seuche']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])*ABIL.curseMul(ABIL.curseOf(x))));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
     if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
   if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
-  for(const k in x.st)if(x.st[k]>0)x.st[k]--}
+  for(const k in x.st)if(x.st[k]>0)x.st[k]--;
+  if(!(x.st.fluch>0))x.cs=0}   /* Fluch abgelaufen: Stapel weg */
 function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){float(hp.x,hp.y-86*hp.s,'Ausgewichen!','#c8f0ff',16);return}if(h.st.shld>0){const sn=h.shc||1;if(sn>1)h.shc=sn-1;else{h.st.shld=0;h.shc=0}float(hp.x,hp.y-86*hp.s,'Geblockt!','#9ad8ff',18);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
     if(h.st.kont>0&&f&&!f.dead&&!f.hero){float(hp.x+20*hp.s,hp.y-104*hp.s,'Konter!','#ffd08a',15);hitFoe(h,f,.6,{})}return}h.hp-=r.d;ANIM.start(h,4);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();shake=Math.max(shake,r.crit?9:5);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=Math.max(hitstop,.04);if(r.crit)vib(20);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),r.crit?'#ff4a4a':'#ff8a8a',r.crit?28:22);
