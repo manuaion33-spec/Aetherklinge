@@ -12,9 +12,9 @@ const SHOWN=[...new Set(H.map(h=>h.w))].sort();
 
 console.log('1) Daten');
 ok(Object.isFrozen(WFX)&&Object.isFrozen(WFX.W)&&Object.isFrozen(WFX.TYPE)&&Object.isFrozen(WFX.A)&&Object.isFrozen(WFX.DEFAULT),'alles eingefroren');
-ok(JSON.stringify(Object.keys(WFX.W).sort())===JSON.stringify(SHOWN)&&SHOWN.length===10,'genau die 10 im Kampf sichtbaren Waffen haben Daten ('+SHOWN.join(', ')+')');
+ok(JSON.stringify(Object.keys(WFX.W).sort())===JSON.stringify(SHOWN)&&SHOWN.length===11,'genau die 11 im Kampf sichtbaren Waffen haben Daten ('+SHOWN.join(', ')+')');
 ok(Object.keys(WFX.W).every(k=>WK[k]),'jede Waffe mit Daten gibt es in WEAP');
-ok(WEAP0.length===13&&WEAP.length===31,'WEAP/WEAP0 unverändert (13 Ur-Waffen, 31 gesamt mit den 6 Sonder-Waffen)');
+ok(WEAP0.length===13&&WEAP.length===32,'WEAP/WEAP0 unverändert (13 Ur-Waffen, 32 gesamt mit Sonder-, Alchemist-, Fluchweber- und Berserker-Waffen)');
 for(const [k,w] of Object.entries(WFX.W)){const g=w.glow,f=w.fx,b=w.boost;
   ok(g.r>=8&&g.r<=40&&g.a>=.1&&g.a<=.6&&g.pulse>=0&&g.pulse<=.5,k+': Glow-Werte im Rahmen (r '+g.r+', a '+g.a+')');
   ok(f&&WFX.TYPE[f.t]&&f.n>=1&&f.n<=WFX.MAXP&&f.spread>=0&&f.spread<=20,k+': Teilchen-Art '+(f&&f.t)+' vorhanden, Anzahl ≤ '+WFX.MAXP);
@@ -23,9 +23,9 @@ for(const [k,w] of Object.entries(WFX.W)){const g=w.glow,f=w.fx,b=w.boost;
   if(typeof w.sheet==='string')ok(fs.existsSync(path.join(dir,'..',w.sheet))||fs.existsSync(path.join(dir,w.sheet)),k+': eingetragene Bilddatei '+w.sheet+' liegt im Repo')}
 for(const [k,t] of Object.entries(WFX.TYPE))ok(t.life>0&&t.size>0&&t.a>0&&t.a<=1&&['dot','ring','dia'].includes(t.shape)&&['c','l'].includes(t.col),'Teilchen-Art '+k+' gültig');
 ok(WFX.DEFAULT.fx===null&&WFX.DEFAULT.glow.a<=.3,'Standard für übrige Waffen: nur dezenter Glow, keine Teilchen');
-ok(WFX.A.length===H.length&&H.length===32,'ein Ankerpunkt-Eintrag je Held (32)');
+ok(WFX.A.length===H.length&&H.length===36,'ein Ankerpunkt-Eintrag je Held (36)');
 WFX.A.forEach((a,i)=>ok(a.length>=1&&a.length<=2&&a.every(p=>p[0]>=0&&p[0]<=267&&p[1]>=0&&p[1]<=198),'Held '+i+': 1–2 Ankerpunkte im Sprite (267×198)'));
-ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<32&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–31, Werte 0,3–1');
+ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<36&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–35, Werte 0,3–1');
 ok(H.filter(h=>h.w==='dolche').every(h=>WFX.A[h.id].length===2),'Dolche: je ein Ankerpunkt pro Klinge');
 
 console.log('2) Quelltext');
@@ -88,7 +88,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     out.gsp=[gsp0,GSP.size];out.alive=heroes.some(x=>!x.dead);
     return out});
   console.log('Messung: Kosten je Bild ohne/mit Glow (ms) '+r.cost.map(v=>v.toFixed(2)).join(' → ')+', Glow-Speicher '+r.gsp.join(' → '));
-  ok(r.sprites===32,'alle 32 Sprites geladen ('+r.sprites+')');
+  ok(r.sprites===36,'alle 36 Sprites geladen ('+r.sprites+')');
   ok(r.diff.every(d=>d[1]>2000),'echtes Zeichnen: Glow verändert das Bild bei allen geprüften Waffen ('+r.diff.map(d=>d.join(':')).join(' ')+')');
   ok(r.q[1]>r.q[2]&&r.q[0]>r.q[1],'sparsame Stufe: Glow bleibt sichtbar, aber schwächer als die volle Stufe ('+r.q.join(' / ')+')');
   ok(r.cost[1]-r.cost[0]<1.2,'Mehrkosten je Held und Bild unter 1,2 ms ('+r.cost[0].toFixed(2)+' → '+r.cost[1].toFixed(2)+' ms, Software-Zeichnung)');

@@ -10,7 +10,7 @@
 
 const ABIL=(()=>{
   /* ── Grenzen: nichts darf unbegrenzt stapeln ── */
-  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5],ultMax:1};  /* ultMax: fester Deckel für den Ultra-Bonus (+100 %), siehe ultCap */
+  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5],ultMax:1,ls:.25,wut:{max:8,cap:.6}};  /* ultMax: fester Deckel für den Ultra-Bonus (+100 %), siehe ultCap */
   /* Anführer-Regel (ab Patch 0.7), alle Zahlen an einer Stelle:
      teamShare  Anteil des früheren Element-Bonus, den jetzt das ganze Team bekommt (der Rest ist die Element-Förderung; wer das Element hat, bekommt wie vorher den vollen Wert)
      evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
@@ -53,8 +53,8 @@ const ABIL=(()=>{
   const durBonus=(pw,own)=>own&&over(pw)>=POW.syn.dur.need?POW.syn.dur.n:0;
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
-  const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',stun:'betäubt ist'};
-  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber'};
+  const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',blut:'blutet',stun:'betäubt ist'};
+  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber',ber:'Berserker'};
   const pc=v=>Math.round(v*100);
 
   /* ── Auswahl und Bedingungen (Tabellen statt if-Ketten) ── */
@@ -163,13 +163,13 @@ const ABIL=(()=>{
   Object.values(PAT).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   /* Alchemisten-Muster (Patch 4.2, Issue #7): nur über spec.pat erreichbar, nie über die Zufallswahl (mixId) – die Auswahl der übrigen Helden bleibt gleich. */
   const PATX={
-    aoe:[{n:'Brandmischung',d:'Flächenschlag, die Mixtur belegt alle Gegner mit dem Elementstatus (Brand, Gift, Frost …)',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90},{op:'status',k:'@el',n:3,to:'foeAll'}]},{n:'Fluchwelle',d:'Flächenfluch: trifft alle Gegner und verflucht sie, Kraftbonus bei schon verfluchten Zielen',steps:[{op:'dmg',k:.95,to:'foeAll',nofx:1,gap:90},{op:'status',k:'fluch',n:3,to:'foeAll'}]}],
-    single:[{n:'Ätzsäure',d:'Säureflasche auf das Ziel: bricht die Rüstung und vergiftet',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'brk',n:3,to:'foeT',shake:6},{op:'status',k:'gift',n:3,to:'foeT'}]},{n:'Verderben',d:'konzentrierter Fluch auf ein Ziel, mit Elementstatus zusätzlich',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'fluch',n:3,to:'foeT'},{op:'status',k:'@el',n:2,to:'foeT'}]}],
+    aoe:[{n:'Erdspalter',d:'wuchtiger Spaltschlag auf alle Gegner, jeder blutet',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90,shake:6},{op:'status',k:'blut',n:3,to:'foeAll'}]},{n:'Brandmischung',d:'Flächenschlag, die Mixtur belegt alle Gegner mit dem Elementstatus (Brand, Gift, Frost …)',steps:[{op:'dmg',k:1.05,to:'foeAll',nofx:1,gap:90},{op:'status',k:'@el',n:3,to:'foeAll'}]},{n:'Fluchwelle',d:'Flächenfluch: trifft alle Gegner und verflucht sie, Kraftbonus bei schon verfluchten Zielen',steps:[{op:'dmg',k:.95,to:'foeAll',nofx:1,gap:90},{op:'status',k:'fluch',n:3,to:'foeAll'}]}],
+    single:[{n:'Schlächterhieb',d:'schwerer Axthieb auf ein Ziel, es blutet, angeschlagene Ziele werden hart getroffen',steps:[{op:'dmg',k:2.1,to:'foeT',shake:8},{op:'status',k:'blut',n:3,to:'foeT'}]},{n:'Ätzsäure',d:'Säureflasche auf das Ziel: bricht die Rüstung und vergiftet',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'brk',n:3,to:'foeT',shake:6},{op:'status',k:'gift',n:3,to:'foeT'}]},{n:'Verderben',d:'konzentrierter Fluch auf ein Ziel, mit Elementstatus zusätzlich',steps:[{op:'dmg',k:1.9,to:'foeT'},{op:'status',k:'fluch',n:3,to:'foeT'},{op:'status',k:'@el',n:2,to:'foeT'}]}],
     heal:[{n:'Lebenselixier',d:'Heiltrank für das Team, reinigt Schwächungen und gibt Regeneration',steps:[{op:'heal',base:.13,per:.035,cleanse:1},{op:'status',k:'reg',n:3,to:'team',burst:'#8fffc0'}]}],
     /* Fluchweber (Patch 4.3): Flüche liegen auf den Gegnern; spätere Treffer nutzen das über Bonus-Bedingungen (foeSt:'fluch'). */
-    multi:[{n:'Fadenhagel',d:'mehrere Fadenstiche auf schwache Gegner, jeder Stich vergiftet',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:110,shake:4},{op:'status',k:'gift',n:3,to:'foeLow'}]}],
+    multi:[{n:'Wirbelhieb',d:'mehrere schnelle Axthiebe auf schwache Gegner, jeder Treffer lässt bluten',steps:[{op:'dmg',k:.68,to:'foeLow',hits:{base:3,perEr:.4},gap:105,shake:5},{op:'status',k:'blut',n:2,to:'foeLow'}]},{n:'Fadenhagel',d:'mehrere Fadenstiche auf schwache Gegner, jeder Stich vergiftet',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:110,shake:4},{op:'status',k:'gift',n:3,to:'foeLow'}]}],
     guard:[{n:'Puppenwacht',d:'die Begleiter-Puppe fängt Schaden ab, alle Gegner werden verflucht und leicht getroffen',steps:[{op:'shield',n:2},{op:'status',k:'shld',n:2,to:'team',burst:'#a6ff8a'},{op:'status',k:'kont',n:2,to:'team'},{op:'status',k:'fluch',n:3,to:'foeAll'},{op:'dmg',k:.6,to:'foeAll',nofx:1,gap:90}]}],
-    buff:[{n:'Katalysator',d:'stärkt Angriff und Verteidigung des Teams, lädt die Leiste und wirft eine Mixtur',steps:[{op:'tbuff',base:.2,per:.04,n:2},{op:'fx',stat:'def',v:15,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:10,to:'team'},{op:'dmg',k:.7,to:'foeT'}]}]};
+    buff:[{n:'Kriegsruf',d:'treibt das ganze Team an: mehr Angriff, mehr Krit, volle Wucht, danach ein blutiger Hieb',steps:[{op:'cost',v:.05},{op:'tbuff',base:.26,per:.05,n:2},{op:'fx',stat:'crit',v:12,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:8,to:'team'},{op:'dmg',k:.9,to:'foeT'},{op:'status',k:'blut',n:2,to:'foeT'}]},{n:'Katalysator',d:'stärkt Angriff und Verteidigung des Teams, lädt die Leiste und wirft eine Mixtur',steps:[{op:'tbuff',base:.2,per:.04,n:2},{op:'fx',stat:'def',v:15,n:2,to:'team',stack:{mode:'refresh',max:1}},{op:'gauge',v:10,to:'team'},{op:'dmg',k:.7,to:'foeT'}]}]};
   Object.values(PATX).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
   function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return(PATX[t]&&PATX[t].find(p=>p.n===sp.pat))||l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
@@ -181,6 +181,12 @@ const ABIL=(()=>{
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
   /* Ultra-Bonus (Patch 4.3): optionales spec.ult={bonus:[...]} – gleiche Bedingungen wie bei Kunst-Boni; Helden ohne ult bekommen 0 (Verhalten unverändert). */
   const ultCap=k=>k>LIM.ultMax?LIM.ultMax:k<0?0:k;  /* Deckel: die Summe aller erfüllten Ultra-Bonus-Bedingungen bleibt bei höchstens +100 % */
+  /* Berserker (Patch 4.6, Issue #14): Lebensraub und Wut kommen als Daten (spec.ls, spec.wut). Helden ohne diese Felder: ls 0, wut-Faktor 1 (Verhalten unverändert). */
+  const lsOf=h=>{const sp=specOf(h);if(!sp||!sp.ls)return 0;return Math.min(LIM.ls,sp.ls*(1+.05*Math.max(0,(h.er||h.r||1)-1)))};
+  const wutOf=h=>{const sp=specOf(h);return(sp&&sp.wut)||null};
+  const wutMul=h=>{const w=wutOf(h);return w?1+Math.min(LIM.wut.cap,w.dmg*(h.wut|0)):1};
+  const wutAdd=h=>{const w=wutOf(h);if(!w)return 0;h.wut=Math.min(Math.min(LIM.wut.max,w.max),(h.wut|0)+1);return h.wut};
+  const wutTempo=h=>{const w=wutOf(h);return w?w.tempo*(h.wut|0):0};
   function ultBonus(h,x){const sp=specOf(h),u=sp&&sp.ult;if(!u)return 0;let k=0;for(const b of u.bonus)if(ok(b,x))k+=b.k;return ultCap(k)}
   const passivesOf=h=>{const sp=specOf(h);return(sp&&sp.passive)||NONE};
 
@@ -233,7 +239,7 @@ const ABIL=(()=>{
     return `${STATN[b.stat]} ${sign(b.v)} % für ${who(b.to)}${c?', '+c:''}${f}`}
   function descStep(s){const c=ifText(s),tg=TGN[typeof s.to==='string'?s.to:'team']||'das Team';let d;
     if(s.op==='fx')d=`${STATN[s.stat]} ${sign(s.v)} % für ${s.n} Runden (${tg}${s.stack&&s.stack.mode==='add'?', stapelt bis ×'+Math.min(s.stack.max||1,LIM.stackMax):''})`;
-    else if(s.op==='status')d=`${s.k==='@el'?'den Elementstatus des Helden':s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':s.k} für ${s.n} Runden auf ${tg}`;
+    else if(s.op==='status')d=`${s.k==='@el'?'den Elementstatus des Helden':s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='blut'?'Blutung':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':s.k} für ${s.n} Runden auf ${tg}`;
     else if(s.op==='heal')d=`heilt ${tg} um ${pc(s.base)} %`;else if(s.op==='gauge')d=`Kunstladung ${sign(s.v)} für ${tg}`;else if(s.op==='cleanse')d=`entfernt Statuseffekte von ${tg}`;
     else if(s.op==='dmg')d=`Schaden ×${(s.k).toFixed(2).replace('.',',')} auf ${tg}${s.hits?` (${s.hits.base}+ Treffer)`:''}${s.chain?` (bis ${s.chain.n} Sprünge, je −${pc(1-s.chain.fall)} %)`:''}`;
     else if(s.op==='cost')d=`kostet ${pc(s.v)} % der eigenen HP`;else if(s.op==='shield')d=`Schild für das Team (${s.n} Runden)`;
@@ -260,7 +266,8 @@ const ABIL=(()=>{
       for(const b of pt.bonus||NONE)out.push({chip:'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''})}if(!sh)return out}
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
     for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
-    for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});return out}
+    for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});
+    {const w=wutOf(h);if(w)out.push({chip:'WUT',cls:'dmg',val:'+'+pc(w.dmg)+' % je Stufe',who:`wächst mit jedem eigenen Angriff und jedem erlittenen Treffer (bis ${w.max}), dazu +${w.tempo} Kunstladung je Stufe und Runde`,cond:'im ganzen Kampf',sc:''});const l=lsOf(h);if(l)out.push({chip:'LEBENSRAUB',cls:'hp',val:pc(l)+' %',who:'des verursachten Schadens kommen als Leben zurück',cond:'bei jedem Treffer',sc:''})}return out}
   const leadExtra=h=>((specOf(h)||{}).lead||[]).map(descAura);
   const artExtra=h=>{const sp=specOf(h),s=sp&&sp.art;return s?[...s.bonus.map(b=>descBonus(b,h.art.t)),...s.extra.map(descStep)]:[]};
   const passiveExtra=h=>passivesOf(h).map(s=>`Rundenende: ${descStep(s)}`);
@@ -335,7 +342,7 @@ const ABIL=(()=>{
   function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
-  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{SKILL,skMul,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,lsOf,wutOf,wutMul,wutAdd,wutTempo,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

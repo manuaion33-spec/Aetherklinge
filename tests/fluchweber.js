@@ -13,7 +13,7 @@ const FL=H.filter(h=>h.role==='flu'),by=nm=>H.find(h=>h.name===nm);
 
 console.log('1) Klasse, Waffe, Rolle');
 ok(FL.length===4&&FL.every((h,i)=>h.id===28+i),'genau 4 Fluchweber, ids 28–31');
-ok(RST.GROUPS.length===8&&RST.GROUPS[7].k==='fluchweber'&&RST.groupOf(FL[0])===RST.GROUPS[7],'8. Rolle „Fluchweber“, byGroup/groupOf stimmen');
+ok(RST.GROUPS.length===9&&RST.GROUPS[7].k==='fluchweber'&&RST.groupOf(FL[0])===RST.GROUPS[7],'8. Rolle „Fluchweber“, byGroup/groupOf stimmen');
 ok(FL.every(h=>h.w==='puppenstab'&&h.grp==='fluchweber'&&WK.puppenstab&&WK.puppenstab.n==='Puppenstab'),'Waffe Puppenstab (puppenstab)');
 ok(WEAP0.length===13&&!WEAP0.some(w=>w.k==='puppenstab'||w.k==='flasche'),'WEAP0 bleibt bei den 13 Ur-Waffen (alte Spielstände gleich)');
 ok(ROLE.flu&&ROLEN.flu==='Fluchweber','Rolle in ROLE/ROLEN eingetragen');
@@ -37,20 +37,20 @@ console.log('3) Ultra-Bonus gegen Verfluchte (Daten, nicht Sonderfall)');
  ok(ABIL.LIM.ultMax===1,'Ultra-Bonus: Deckel +100 % in LIM.ultMax');
  ok(ABIL.ultCap(.7)===.7&&ABIL.ultCap(1)===1&&ABIL.ultCap(1.35)===1&&ABIL.ultCap(9)===1&&ABIL.ultCap(-.2)===0,'ultCap: unter dem Deckel unverändert, darüber auf 1, nie negativ');
  {const src=rd('roster.js'),mx=[...src.matchAll(/ult:\{bonus:\[([^\]]*)\]/g)].map(m=>[...m[1].matchAll(/k:([\d.]+)/g)].reduce((a,x)=>a+ +x[1],0));
-  ok(mx.length===4&&mx.every(v=>v<=ABIL.LIM.ultMax),'alle vier Fluchweber-Ultras liegen unter dem Deckel (größte Summe '+Math.max(...mx).toFixed(2)+')');
-  ok(Math.max(...mx)<=.7+1e-9,'höchster möglicher Ultra-Bonus heute +70 % – der Deckel greift nur bei künftigen Änderungen')}}
+  ok(mx.length===8&&mx.every(v=>v<=ABIL.LIM.ultMax),'alle acht Ultras mit Bonus (4 Fluchweber, 4 Berserker) liegen unter dem Deckel (größte Summe '+Math.max(...mx).toFixed(2)+')');
+  ok(Math.max(...mx)<=.8+1e-9,'höchster möglicher Ultra-Bonus heute +80 % (Berserker) – der Deckel greift nur bei künftigen Änderungen')}}
 ok(!/puppenstab|fluchweber/i.test(rd('game.js')),'keine Sonderfälle für den Fluchweber in game.js (alles über Bausteine)');
 
 console.log('4) Anführer');
-ok(new Set(FL.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 32 vorhanden');
+ok(new Set(FL.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 36 vorhanden');
 for(const h of FL){const L=ABIL.leadOf(h);ok(L.length>=3&&L.some(b=>b.to&&b.to.role==='flu')&&L.some(b=>b.to&&b.to.el===h.el),h.name+': Team-Basis + Bonus für Fluchweber + Bonus für das eigene Element')}
 
 console.log('5) Pool, Lexikon, Stufen');
-{const P=gatePool();ok(P.length===32&&FL.every(h=>P.includes(h)),'Das eine Tor zieht aus 32 Helden, Fluchweber inklusive')}
-ok(MODES.NSTD===32,'Lexikon zählt 32');
+{const P=gatePool();ok(P.length===36&&FL.every(h=>P.includes(h)),'Das eine Tor zieht aus 36 Helden, Fluchweber inklusive')}
+ok(MODES.NSTD===36,'Lexikon zählt 36');
 
 console.log('6) Sprites (ÜBERGANGSLÖSUNG)');
-ok(HSD.n===32&&HSD.list.length===32,'32 Sprite-Einträge');
+ok(HSD.n===36&&HSD.list.length===36,'36 Sprite-Einträge');
 for(let i=28;i<32;i++){const m=HSD.list[i],f=path.join(dir,m.f);
   ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'.webp'&&fs.existsSync(f),'hero_'+(i+1)+': Datei vorhanden');
   const b=fs.readFileSync(f);ok(b.toString('ascii',8,12)==='WEBP'&&b.toString('ascii',12,16)==='VP8L'||b.toString('ascii',12,16)==='VP8X','hero_'+(i+1)+': WebP');
@@ -58,7 +58,7 @@ for(let i=28;i<32;i++){const m=HSD.list[i],f=path.join(dir,m.f);
 ok(fs.existsSync(path.join(dir,'..','tools','fluchweber.py')),'Werkzeug tools/fluchweber.py vorhanden');
 {const T=fs.readFileSync(path.join(dir,'..','tools','fluchweber.py'),'utf8');ok(/ÜBERGANGSLÖSUNG/.test(T),'Werkzeug kennzeichnet die Sprites als Übergangslösung')}
 {const C=fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8');ok(/Übergangslösung/i.test(C.slice(C.indexOf('## 44'))),'CLAUDE.md §44 kennzeichnet die Sprites als Übergangslösung')}
-{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,32\]/.test(G),'Sprite-Speicher in guard.js für 32 angemeldet')}
+{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,36\]/.test(G),'Sprite-Speicher in guard.js für 36 angemeldet')}
 
 console.log('7) Alte Spielstände');
 {const s={owned:{3:{lv:30,xp:0,aw:0,at:1},500:{lv:12,xp:0,aw:0,at:2}},team:[3,500],gems:5,gold:1,dust:0,ess:0};

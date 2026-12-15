@@ -1,4 +1,4 @@
-/* Tests für den Roster (ab Patch 0.22, ab 4.2 mit Alchemist): 32 Helden, 4 je Rolle (8 Rollen), eigene Schwerpunkte, alle Fähigkeiten wirksam,
+/* Tests für den Roster (ab Patch 0.22, ab 4.2 mit Alchemist): 36 Helden, 4 je Rolle (9 Rollen), eigene Schwerpunkte, alle Fähigkeiten wirksam,
    Umwandlung alter Spielstände ohne verwaiste ids, Skill-Kurven, Ausrüstung/Wächterstein.
    Aufruf: node tests/roster.js <www> [Port]   (ohne Port: ohne Browser; mit Port: jeder Held im echten Kampf) */
 const fs=require('fs'),vm=require('vm'),path=require('path');
@@ -11,9 +11,9 @@ vm.runInContext('this.X={gatePull,HEROES,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,S
 const {gatePull,HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}=ctx.X;
 
 console.log('1) Anzahl und Rollen');
-ok(H.length===32&&H.every((h,i)=>h.id===i),'genau 32 Helden, id = Position');
-ok(RST.GROUPS.length===8,'8 Rollen');
-const WANT=[['tank',['schild']],['atk',['grossschwert','axt']],['bal',['bogen','armbrust']],['mag',['stab']],['spd',['dolche']],['sup',['buch']],['alc',['flasche']],['flu',['puppenstab']]];
+ok(H.length===36&&H.every((h,i)=>h.id===i),'genau 36 Helden, id = Position');
+ok(RST.GROUPS.length===9,'9 Rollen');
+const WANT=[['tank',['schild']],['atk',['grossschwert','axt']],['bal',['bogen','armbrust']],['mag',['stab']],['spd',['dolche']],['sup',['buch']],['alc',['flasche']],['flu',['puppenstab']],['ber',['doppelaxt']]];
 RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length===4,g.n+': 4 Helden');
   ok(l.every(h=>h.role===WANT[i][0]&&WANT[i][1].includes(h.w)),g.n+': Rolle '+WANT[i][0]+' und Waffe '+WANT[i][1].join('/'));
   ok(WANT[i][1].every(w=>l.some(h=>h.w===w)),g.n+': jede Waffe der Rolle kommt vor');
@@ -23,7 +23,7 @@ RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length===4,g.n+': 4 Helde
   ok(l.every(h=>ROLE[h.role]&&ROLEN[h.role]),g.n+': Rollenwerte und Name vorhanden')});
 ok(RST.byGroup(3).every(h=>h.art.t!=='heal')&&RST.byGroup(5).every(h=>h.art.t==='heal'),'Magier machen Schaden, Hexenmeister heilen (eigenständig)');
 ok(ELS.every(e=>H.some(h=>h.el===e)),'alle 11 Elemente vertreten');
-ok(new Set(H.map(h=>h.name)).size===32,'Namen eindeutig');
+ok(new Set(H.map(h=>h.name)).size===36,'Namen eindeutig');
 ok(H.every(h=>h.r===1&&maxEv(h)===13),'jeder Held kann von Stufe 1 bis 14 wachsen');
 ok(H.every(h=>!h.cat&&!h.ex),'keine Sonder-/Event-Helden mehr');
 ok(H.every(h=>{const b=bondOf(h);return!b||(H[b.p]&&RST.groupOf(H[b.p])===RST.groupOf(h))}),'Seelenbund-Partner existiert und ist in derselben Rolle');
@@ -41,7 +41,7 @@ for(const h of H){const s=ABIL.stepsOf(h),L=ABIL.leadOf(h),P=ABIL.passivesOf(h);
   ok(L.length>=2&&L.every(b=>b.t==='aura'&&STATS.has(b.stat)&&b.sc&&condsOk(b)),h.name+': Anführer mit 2+ Bausteinen und Skalierung');
   ok(L.some(b=>!b.to)&&L.some(b=>b.to),h.name+': Anführer = Team-Basis + Förderung');
   ok(!!h.leadN&&ABIL.leadRows(h).length>0&&ABIL.artRows(h).some(r=>r.chip==='MUSTER'),h.name+': Anzeige (Anführer-Name, Zeilen, Muster)')}
-{const sig=JSON.stringify(H.map(h=>ABIL.leadOf(h).map(b=>b.stat+(b.to?JSON.stringify(b.to):'')).join()));ok(new Set(JSON.parse(sig)).size===32,'32 verschiedene Anführerfähigkeiten')}
+{const sig=JSON.stringify(H.map(h=>ABIL.leadOf(h).map(b=>b.stat+(b.to?JSON.stringify(b.to):'')).join()));ok(new Set(JSON.parse(sig)).size===36,'36 verschiedene Anführerfähigkeiten')}
 ok(ABIL.skMul('art',1)<ABIL.skMul('ms',1)&&ABIL.skMul('ms',1)<ABIL.skMul('ult',1),'Kunst < Meister < Ultra (Grundwert)');
 for(const k of['art','ms','ult'])for(let l=1;l<10;l++)ok(ABIL.skMul(k,l+1)>ABIL.skMul(k,l),k+': Level '+(l+1)+' stärker als '+l);
 ok(ABIL.skMul('ult',10)/ABIL.skMul('ult',1)>ABIL.skMul('ms',10)/ABIL.skMul('ms',1)&&ABIL.skMul('ms',10)/ABIL.skMul('ms',1)>ABIL.skMul('art',10)/ABIL.skMul('art',1),'Wachstum je Level: Ultra > Meister > Kunst');
@@ -69,7 +69,7 @@ ok(RST.OLDN===1069,'Tabelle kennt alle 1069 alten Helden');
 {const s={owned:{0:{lv:1,xp:0,aw:0,at:0}},team:[0],rst:RST.VER};ok(RST.migrate(s)===null,'neuer Spielstand wird nicht umgewandelt')}
 
 console.log('5) Pools, Tor, Modi');
-ok(MODES.NSTD===32,'Lexikon zählt 32');
+ok(MODES.NSTD===36,'Lexikon zählt 36');
 ok(ELS.every(e=>MODES.trialPool(e).length>0&&MODES.trialPool(e).every(h=>h.el===e)),'Prüfungs-Belohnung: Roster-Held des Elements');
 ok(MODES.ISLANDS.every(I=>H[I.hero]&&H[I.hero].el===I.el),'Inseln vergeben Roster-Helden ihres Elements');
 ok(SND.list().length===0,'keine Sonder-Helden mehr');
@@ -95,7 +95,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
   const r=await pg.evaluate(async()=>{if(typeof endStory==='function')try{endStory()}catch(e){}save.tut=new Proxy({},{get:()=>1});
     save.opt.spd=50;const out=[];const W=ms=>new Promise(z=>setTimeout(z,ms));
     for(const h of HEROES){save.owned[h.id]={lv:60,xp:0,aw:0,at:h.id,ev:9,kl:5}}
-    for(let g=0;g<8;g++){const ids=RST.byGroup(g).map(x=>x.id);save.team=[...ids,g===5?0:20];
+    for(let g=0;g<9;g++){const ids=RST.byGroup(g).map(x=>x.id);save.team=[...ids,g===5?0:20];
       const sd=customStage({L:20,el:'glut',kind:'test',title:'Test',n:1,waves:[[{t:'golem',el:'erde'},{t:'golem',el:'hain'},{t:'golem',el:'flut'}]],music:'battle'});startBattle(sd);await W(400);
       for(const u of heroes.filter(x=>ids.includes(x.id))){for(const f of foes){f.dead=false;f.hp=f.mhp=1e7}for(const x of heroes){x.hp=Math.max(1,Math.round(x.mhp*.4));x.dead=false}
         const f0=foes.reduce((s,f)=>s+f.hp,0),h0=heroes.reduce((s,x)=>s+x.hp,0),g0=heroes.reduce((s,x)=>s+(x.gauge||0),0),st0=foes.reduce((s,f)=>s+Object.values(f.st||{}).filter(v=>v>0).length,0);
@@ -113,7 +113,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
   for(const x of r.out){ok(!x.err,x.n+': Kunst/Meister/Ultra/Passiv ohne Fehler '+x.err);
     ok(x.dmg>0||x.t==='heal'&&x.heal>0,x.n+': Kunst wirkt ('+(x.t==='heal'?'Heilung '+x.heal:'Schaden '+x.dmg)+')');
     ok(x.er===10,x.n+': Stufe 10 im Kampf');ok(x.pas,x.n+': Passiv verändert etwas')}
-  ok(r.out.length===32,'alle 32 Helden im Kampf geprüft');
+  ok(r.out.length===36,'alle 36 Helden im Kampf geprüft');
   ok(r.eq.hp1>r.eq.hp0&&r.eq.ghp>0,'Ausrüstung erhöht die Werte (grüner Bonus '+r.eq.ghp+')');
   ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3).join(' | '));
   console.log(`${n} Prüfungen, ${bad} Fehler`);await b.close();process.exit(bad?1:0)})();

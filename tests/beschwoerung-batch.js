@@ -46,7 +46,7 @@ console.log('1) 10 000 Zehnerzüge, je frischer Spielstand');
   ok(total===N*10,'Heldenzahl insgesamt '+total);
   ok(c<CHI[31],'Heldenverteilung gleichmäßig über '+ids.length+' Helden: χ² '+c.toFixed(1)+' < '+CHI[31]);
   const rc=RST.GROUPS.map(g=>roles.get(g)||0);   /* Gruppen sind Objekte: nach Identität zählen */
-  ok(rc.length===8&&rc.every(c=>Math.abs(c-total/8)/(total/8)<.03),'jede der 8 Rollen bekommt etwa ein Achtel ('+rc.join(', ')+')')}}
+  ok(rc.length===9&&rc.every(c=>Math.abs(c-total/9)/(total/9)<.03),'jede der 9 Rollen bekommt etwa ein Neuntel ('+rc.join(', ')+')')}}
 
 console.log('2) Ein durchgehender Spielstand: Garantie über Zuggrenzen hinweg');
 {const N=10000,rnd=seeded(77),s={gems:GATE.c10*N,pity:0,free:''},start=s.gems;let run=0,maxRun=0,low=0,all=0,floorOk=true;
@@ -95,6 +95,6 @@ console.log('6) Keine Seiteneffekte auf Daten');
 {const w0=JSON.stringify(SUMMON.weights),g0=JSON.stringify(GATE),p0=POOL.map(h=>h.id).join();
  const s={gems:1e6,pity:0,free:''},rnd=seeded(31);for(let i=0;i<500;i++)gatePull(s,10,false,DAY,rnd);
  ok(JSON.stringify(SUMMON.weights)===w0&&JSON.stringify(GATE)===g0,'Gewichte und Tor-Daten nach 5 000 Zügen unverändert');
- ok(gatePool().map(h=>h.id).join()===p0&&gatePool().length===32,'Pool nach 5 000 Zügen unverändert (32 Helden)')}
+ ok(gatePool().map(h=>h.id).join()===p0&&gatePool().length===36,'Pool nach 5 000 Zügen unverändert (36 Helden)')}
 
 console.log(bad?`\n${bad} von ${n} Prüfungen FEHLGESCHLAGEN`:`Alle ${n} Beschwörungs-Batch-Tests bestanden`);process.exit(bad?1:0);
