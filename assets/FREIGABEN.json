@@ -49,6 +49,16 @@
    "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
    "quelle": "tools/wirbel-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/wirbel-map.png, Spielbild www/img/wirbel_map.webp",
    "freigabe": "Eigenerzeugung für das Projekt, 2026-12-16"
+  },
+  "assets/ui/dungeon-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/dungeon-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/dungeon-map.png, Spielbild www/img/dungeon_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17"
+  },
+  "www/img/dungeon_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/dungeon-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/dungeon-map.png, Spielbild www/img/dungeon_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17"
   }
  }
 }

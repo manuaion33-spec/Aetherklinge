@@ -601,3 +601,11 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Code:** nur die zwei Pfade in `draw.js` (`img/h_'+el+'.webp'` und `…_b.webp`); `loadArt` und der Zwischenspeicher sind unverändert. Die Asset-Prüfung erlaubt PNG nur noch für `bg_*` (`CFG['legacy_png']`).
 - **Prüfung:** `tests/heldenschaerfe.js` (misst Kanten und Randpixel der fertigen Heldenbilder, Vorher/Nachher gleich), `tests/frame-loop.js`, `tests/assets.js`.
 
+## 71. Tages-Dungeon-Map (ab Patch 4.21)
+- **Was:** Die drei täglichen Dungeons (Tages-Dungeon mit Essenzen, Glimmerling-Höhle, Schatzkammer) haben eine eigene Vollbild-Ansicht `#vDungeon` vor einer Gewölbehalle mit Tor. Einstieg: Untermenü **Abenteuer → Dungeons**. Die drei Karten `aDaily`, `aGlim`, `aGold` und ihr Klick-Zweig in der Abenteuer-Liste sind entfernt. Das Wochenfest (`aFest`) hängt jetzt vor `#aWB`.
+- **Trennung:** `www/dungeonview.js` (`DGV`) ist nur Anzeige und Bedienung. Reine Datenfunktion `DGV.info(wd,pick,used)` (kein DOM, kein `save`). Die Regeln bleiben in `meta.js`: `runEss`, `runGlim`, `runGold`, `dayCount`/`useDay` (`save.dun`: `ess` 5, `glim` 3, `gold` 3 pro Tag). Die Elementwahl an Tagen mit freier Wahl läuft über `setDunEl(e)` in `meta.js` (prüft Element und Tag), nicht in der Ansicht.
+- **Eingriff in die Kämpfe:** nur `back:'vDungeon'` in den drei `customStage`-Aufrufen. Belohnungen, Stärke, Tageszähler und Spielstand sind unverändert.
+- **Zeichnen:** nur beim Öffnen und nach einer Aktion (`show('vDungeon')` → `DGV.render`), nie im Bild. Hintergrund ist ein statisches WebP per CSS (`img/dungeon_map.webp`), kein Canvas, kein Zwischenspeicher.
+- **Bild:** `tools/dungeon-map.py` berechnet das Bild komplett selbst (Mauerwerk, zwei Säulenpaare, Spitzbogen-Tor mit Licht, Fackeln, Kristalle, Plattenboden; fester Zufallswert, keine Vorlage). Schreibt `assets/ui/dungeon-map.png` (320×180) und `www/img/dungeon_map.webp` (960×540, verlustfrei, höchstens 58 KB). Eintrag in `assets/FREIGABEN.json` als eigene Arbeit.
+- **Prüfung:** `tests/dungeonmap.js` (32 ohne, 57 mit Browser: Aufbau, Logik unverändert, Tagesgrenzen, Elementwahl, Kampfstart und Rückweg, 360×640), `tests/frame-loop.js`, `tests/assets.js`, `python3 tools/asset-check.py`.
+

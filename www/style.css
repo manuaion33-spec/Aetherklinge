@@ -801,3 +801,23 @@ button.pill{cursor:pointer}
 .vxbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .vxbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
 @media (max-height:700px){.view.vortex{gap:6px}.vxbot{gap:5px;padding:8px}.vxd,.vxfest small{display:none}.vxgate{padding:6px 8px}.vxfest{padding:5px 8px}}
+
+/* Tages-Dungeon-Map (Patch 4.21): Bildschirm #vDungeon, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Gewölbehalle mit Tor) */
+.view.dungeon{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0a0c1ca0 0,#0a0c1c00 14%,#0a0c1c00 30%,#0a0c1cf2 56%),url(img/dungeon_map.webp) 50% 0/auto 56% no-repeat #0a0c1c}
+.view.dungeon[hidden]{display:none!important}
+.dgbot{gap:7px}
+.dgsum{padding:7px 10px;border-radius:12px;background:#12142aee;border:2px solid #b8913a}
+.dgsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.dgsum small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.dgcard{padding:7px 10px 8px;border-radius:12px;background:#10142eee;border:2px solid #2a3260;border-left:5px solid var(--ec,#b8913a)}
+.dgh{display:flex;align-items:center;gap:8px}
+.dgh b{font:800 14px Nunito,sans-serif;color:#fff;flex:1 1 auto;min-width:0}
+.dgh em{font:800 12px Nunito,sans-serif;color:#ffe9a8;font-style:normal}
+.dgd{display:block;font:600 11px Nunito,sans-serif;color:#aab4d8;margin:1px 0 5px}
+.dgchips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px}
+.dgchips button{min-height:36px;padding:3px 8px;border-radius:10px;border:2px solid #2a3260;background:#181c3c;color:#dfe6ff;font:700 12px Nunito,sans-serif;display:inline-flex;align-items:center;gap:4px}
+.dgchips button.on{border-color:var(--ec,#ffd34a);background:#262b58;color:#fff}
+.dgbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dgbtn.one{grid-template-columns:1fr}
+.dgbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
+@media (max-height:700px){.view.dungeon{gap:6px}.dgbot{gap:5px;padding:8px}.dgd,.dgsum small{display:none}.dgcard{padding:6px 8px}.dgsum{padding:5px 8px}.dgchips button{min-height:30px}}
