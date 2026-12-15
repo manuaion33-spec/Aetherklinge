@@ -10,10 +10,15 @@
 
 /* Grafikstufe (save.opt.q: 0 Hoch, 1 Mittel, 2 Sparsam) → erlaubte Schichten */
 const TIER_QUALITY=[
-  {layers:['seal','aura'],pulse:1},   // Hoch: alles, mit Bewegung
+  {layers:['seal','aura','orbit'],pulse:1},   // Hoch: alles, mit Bewegung und Begleitern (ab Stufe 11)
   {layers:['seal','aura'],        pulse:1},   // Mittel: ohne Begleiter
   {layers:['seal'],                                                          pulse:0}    // Sparsam: nur Siegel, ohne Bewegung
 ];
+
+/* Waffen-Veredelung je Entwicklungsstufe (Index = Anzahl Entwicklungen ev = Stufe − 1). Stufe 1–9: 0,1,2,3,3,4,4,5,5; Stufe 10–14: 6 bis 10.
+   Die Zeichnung (draw.js) kennt ab 1 und ab 2 eigene Formen (unverändert); ab 3 wachsen Leuchten und Edelstein weiter, gedeckelt. Reine Zahlen, kein neuer Cache-Eintrag. */
+const WEAPON_REF=Object.freeze([0,1,2,3,3,4,4,5,5,6,7,8,9,10]);
+const weaponRef=ev=>WEAPON_REF[Math.max(0,Math.min(13,ev|0))];
 
 const TIER_CFG={
   1:{legacy:1},2:{legacy:1},3:{legacy:1},4:{legacy:1},5:{legacy:1},6:{legacy:1},7:{legacy:1},8:{legacy:1},9:{legacy:1},
@@ -25,28 +30,28 @@ const TIER_CFG={
             damit Flügel, Spitzen und Flächen nicht wuchtig wirken und der Held im Zentrum lesbar bleibt. */
   10:{n:'Ewig',        pal:{main:'#c9d6ea',deep:'#1d2c52',acc:'#59b8ff',edge:'#0b1226',glow:'#7fc8ff'},
       layers:['seal','aura'],
-      seal:'ticks', spikes:0,  sig:'blades',   flow:2, streak:0,  crest:null,      wfx:2, halo:null,     wing:{kind:'feather',n:5,len:60,w:6.5,rows:1,spread:1.45,lift:.2}, orbit:null,
+      seal:'ticks', spikes:0,  sig:'blades',   flow:2, streak:3,  crest:null,      wfx:2, halo:null,     wing:{kind:'feather',n:5,len:60,w:6.5,rows:1,spread:1.45,lift:.2}, orbit:null,
       lim:{auraA:.7,orbit:0},
       soft:{a:.7,sat:.7}},
   11:{n:'Kosmisch',    pal:{main:'#6b5cff',deep:'#10124a',acc:'#35e0ff',edge:'#03041a',glow:'#4a6bff'},
-      layers:['seal','aura'],
-      seal:'stars', spikes:0,  sig:'burst',    flow:3, streak:5,  crest:'sigil',   wfx:3, halo:null,     wing:{kind:'feather',n:6,len:72,w:7.5,rows:2,spread:1.5,lift:.2},  orbit:{kind:'planets',n:3},
-      lim:{auraA:.75,orbit:3},
+      layers:['seal','aura','orbit'],
+      seal:'stars', spikes:0,  sig:'burst',    flow:3, streak:5,  crest:'sigil',   wfx:3, halo:null,     wing:{kind:'feather',n:6,len:69,w:7,rows:2,spread:1.52,lift:.2},  orbit:{kind:'planets',n:2},
+      lim:{auraA:.75,orbit:2},
       soft:{a:.72,sat:.72}},
   12:{n:'Transzendent',pal:{main:'#a050f0',deep:'#2e0b66',acc:'#ffd978',edge:'#12032c',glow:'#c07bff'},
-      layers:['seal','aura'],
-      seal:'hex',   spikes:6,  sig:'crystals', flow:3, streak:7,  crest:'crystal', wfx:4, halo:'single', wing:{kind:'crystal',n:5,len:78,w:8,rows:2,spread:1.45,lift:.2},   orbit:{kind:'gems',n:4},
-      lim:{auraA:.75,orbit:4},
+      layers:['seal','aura','orbit'],
+      seal:'hex',   spikes:8,  sig:'crystals', flow:3, streak:7,  crest:'crystal', wfx:4, halo:'single', wing:{kind:'crystal',n:7,len:78,w:7.5,rows:2,spread:1.58,lift:.2},   orbit:{kind:'gems',n:3},
+      lim:{auraA:.75,orbit:3},
       soft:{a:.74,sat:.74}},
   13:{n:'Unendlich',   pal:{main:'#f0a820',deep:'#5a2e00',acc:'#fff1b8',edge:'#1f0e00',glow:'#ffb83a'},
-      layers:['seal','aura'],
-      seal:'double',spikes:16, sig:'sun',      flow:4, streak:9,  crest:'gold',    wfx:5, halo:'double', wing:{kind:'feather',n:7,len:84,w:7.5,rows:2,spread:1.55,lift:.2}, orbit:{kind:'arc',n:2},
-      lim:{auraA:.8,orbit:2},
+      layers:['seal','aura','orbit'],
+      seal:'double',spikes:16, sig:'sun',      flow:4, streak:9,  crest:'gold',    wfx:5, halo:'double', wing:{kind:'feather',n:8,len:87,w:8,rows:2,spread:1.64,lift:.2}, orbit:{kind:'arc',n:3},
+      lim:{auraA:.8,orbit:3},
       soft:{a:.76,sat:.76}},
   14:{n:'Allmächtig',  pal:{main:'#e8ecff',deep:'#221c64',acc:'#ff9ad9',edge:'#0a0a28',glow:'#b7c4ff',opal:['#ff6fb5','#6fd8ff','#ffe36f','#a98aff']},
-      layers:['seal','aura'],
-      seal:'prism', spikes:24, sig:'zodiac',   flow:5, streak:11, crest:'crown',   wfx:6, halo:null,     wing:{kind:'feather',n:8,len:96,w:8.5,rows:3,spread:1.7,lift:.25}, orbit:{kind:'shields',n:3},
-      lim:{auraA:.85,orbit:3},
+      layers:['seal','aura','orbit'],
+      seal:'prism', spikes:24, sig:'zodiac',   flow:5, streak:11, crest:'crown',   wfx:6, halo:'double', wing:{kind:'feather',n:9,len:96,w:8.5,rows:3,spread:1.7,lift:.25}, orbit:{kind:'shields',n:4},
+      lim:{auraA:.85,orbit:4},
       soft:{a:.78,sat:.78}}
 };
 
@@ -64,13 +69,20 @@ const TIERS=(()=>{
   function contrast(pal,elColor){
     const lp=lumOf(pal.main),le=lumOf(elColor||'#888888'),d=Math.abs(lp-le),light=lp>.35,low=d<.18;
     return{edgeCol:light?pal.edge:'#e9f6ff',edgeA:low?.9:.65,glowMul:low?.65:1,kind:light?'d':'l'}}
+  /* Begleiter einmal je Plan vorbereiten (Farben, Cache-Schlüssel, Größen, Sprite-Argumente): im Bild keine Listen, keine Verkettung, keine Pfeilfunktionen (§36) */
+  function orbitPlan(o,ec,pal,er){if(!o)return null;const n=Math.min(6,o.n|0),cols=[],keys=[],args=[];
+    for(let i=0;i<n;i++){const col=o.kind==='planets'?[ec,pal.acc,'#a98aff'][i%3]:ec;cols.push(col);keys.push('o'+o.kind+'|'+col+'|'+er);args.push({kind:o.kind,col,p:null})}
+    return Object.freeze({kind:o.kind,n:n,cols:Object.freeze(cols),keys:Object.freeze(keys),args:Object.freeze(args),sz:Object.freeze(o.kind==='gems'?[11,17]:o.kind==='shields'?[14,17]:[13,15])})}
   function build(er,el,gq){
     const cfg=TIER_CFG[er],Q=TIER_QUALITY[Math.max(0,Math.min(2,gq|0))],ec=(typeof ELEM!=='undefined'&&ELEM[el])?ELEM[el].c:'#888888';
     const layers=cfg.layers.filter(l=>Q.layers.includes(l)),con=contrast(cfg.pal,ec),N=(gq|0)>=1?128:176,k=er+'|'+el;
     /* keys: Schlüssel der vorgezeichneten Sprites (TSPR), einmal je Plan gebaut, im Bild keine Verkettung (§36) */
     const keys=Object.freeze({a:'a'+k,st:'st'+k,s:'s'+er+'|'+con.kind+'|'+cfg.seal+'|'+N+'|'+el,g:'g'+k,fl:'fl'+k,w:'w'+k,h:'h'+er+'|'+con.kind+'|'+cfg.halo,c:'c'+k,f:'f'+k});
-    return Object.freeze({keys,N,tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,spikes:cfg.spikes,sig:cfg.sig,flow:cfg.flow,streak:cfg.streak,crest:cfg.crest,wfx:cfg.wfx,
-      halo:cfg.halo,wing:cfg.wing,orbit:cfg.orbit,layers,auraA:cfg.lim.auraA,sa:cfg.soft?cfg.soft.a:1,sat:cfg.soft?cfg.soft.sat:1,pulse:Q.pulse,gq:gq|0,el,con})}
+    const orbit=orbitPlan(cfg.orbit,ec,cfg.pal,er);
+    const plan=Object.freeze({keys,N,tier:er,active:layers.length>0,pal:cfg.pal,seal:cfg.seal,spikes:cfg.spikes,sig:cfg.sig,flow:cfg.flow,streak:cfg.streak,crest:cfg.crest,wfx:cfg.wfx,
+      halo:cfg.halo,wing:cfg.wing,orbit,layers,auraA:cfg.lim.auraA,sa:cfg.soft?cfg.soft.a:1,sat:cfg.soft?cfg.soft.sat:1,pulse:Q.pulse,gq:gq|0,el,con});
+    if(orbit)for(const a of orbit.args)a.p=plan;
+    return plan}
   return{
     /* Plan für (Stufe, Element, Grafikstufe). Unter Stufe 10 gibt es keine Prestige-Schichten. */
     plan(er,el,gq){if(!(er>=10))return NONE;er=Math.min(14,er|0);const a=PL[er]||(PL[er]={}),b=a[el]||(a[el]=[]);

@@ -12,7 +12,8 @@ for(let t=1;t<=14;t++){ok(RAR[t]&&RAR[t].n&&RAR[t].c,'RAR['+t+'] unvollständig'
 for(let t=10;t<=14;t++){const c=TIER_CFG[t];ok(c.n===RAR[t].n,'Name Stufe '+t+' nicht aus einer Quelle');ok(c.pal&&c.pal.main&&c.pal.deep&&c.pal.acc&&c.pal.edge&&c.pal.glow,'Palette '+t);
   ok(Array.isArray(c.layers)&&['seal','aura'].every(l=>c.layers.includes(l)),'Pflicht-Schichten Siegel/Aura '+t);
   /* ab 0.21 B: keine Krone, kein Heiligenschein, keine Zacken-Aufbauten, keine Prestige-Flügel (Flügel bleiben ab 9 gleich, wingfx.js), keine Begleiter, kein Waffen-Saum, keine Lichtsäule */
-  ok(['crest','halo','sig','flow','wings','orbit','wfx','streak'].every(l=>!c.layers.includes(l)),'keine Krone/Aufbauten/Flügel/Begleiter auf Stufe '+t);
+  ok(['crest','halo','sig','flow','wings','wfx','streak'].every(l=>!c.layers.includes(l)),'keine Krone/Aufbauten/Flügel auf Stufe '+t);
+  ok(c.layers.includes('orbit')===(t>=11)&&(t<11||(c.orbit&&c.orbit.n>=2)),'Begleiter-Schicht (orbit) ab Stufe 11 aktiv (Patch 4.13), Stufe 10 ohne');
   ok(c.lim&&c.lim.auraA>0&&c.lim.auraA<=.9,'Aura-Deckkraft '+t);ok(c.lim.orbit>=0&&c.lim.orbit<=6,'Begleiter ≤ 6 (Stufe '+t+')');
   ok(c.wing&&c.wing.n>=5&&c.wing.rows>=1&&c.wing.rows<=3,'Flügel '+t);ok(!!c.sig&&!!c.seal,'Aufbau und Siegel '+t);
   ok(!c.orbit||c.orbit.n<=c.lim.orbit||c.orbit.kind==='arc','Begleiterzahl passt zur Grenze '+t)}
@@ -25,7 +26,7 @@ const crests=[11,12,13,14].map(t=>TIER_CFG[t].crest);ok(!TIER_CFG[10].crest&&new
 ok([10,11,12,13,14].every(t=>!TIER_CFG[t].layers.includes('crest')),'keine Krone auf Stufe 10–14 (ab 0.21 B)');
 const nondec=(key,from)=>{const v=[10,11,12,13,14].map(t=>TIER_CFG[t][key]||0);for(let i=1;i<v.length;i++)ok(v[i]>=v[i-1],key+' steigt mit der Stufe: '+v);return v};
 const fl=nondec('flow'),st=nondec('streak'),sp=nondec('spikes'),wf=nondec('wfx');
-ok(fl[4]>fl[0]&&st[4]>st[1]&&sp[4]>sp[2]&&wf[4]>wf[0],'Stufe 14 hat jeweils die meisten Formen');ok(!TIER_CFG[10].streak&&!TIER_CFG[10].spikes&&!TIER_CFG[11].spikes,'Stufe 10 ohne Lichtbalken/Zacken, 11 ohne Siegel-Zacken');
+ok(fl[4]>fl[0]&&st[4]>st[1]&&sp[4]>sp[2]&&wf[4]>wf[0],'Stufe 14 hat jeweils die meisten Formen');ok(!TIER_CFG[10].spikes&&!TIER_CFG[11].spikes&&TIER_CFG[10].streak>0&&TIER_CFG[14].streak>TIER_CFG[10].streak,'Stufe 10 und 11 ohne Siegel-Zacken, Lichtstreifen steigen von Stufe 10 (Patch 4.13)');
 ok(TIER_CFG[14].streak<=12&&TIER_CFG[14].flow<=6&&TIER_CFG[14].wfx<=8&&TIER_CFG[14].spikes<=32,'Formen-Obergrenzen (Leistung)');
 const expectNames=['Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'];
 for(let i=0;i<5;i++)ok(RAR[10+i].n===expectNames[i],'Name '+(10+i)+': '+RAR[10+i].n);

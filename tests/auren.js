@@ -72,8 +72,8 @@ for(const s of Object.keys(AUS)){const d=AUS[s];
       for(const el of ELS){const pl=tc.TIERS.plan(t,el,0);ok(pl.sa===f.a&&pl.sat===f.sat,'Plan trägt Dämpfung '+t+' '+el)}}
     const g=tc.softHex('#ff0000',.5);ok(g!=='#ff0000'&&parseInt(g.slice(3,5),16)>0,'softHex entsättigt ('+g+')');ok(tc.softHex('#808080',.5)==='#808080','Grau bleibt grau')}
   catch(e){ok(false,'tiers.js laden: '+e.message)}
-  const f=src('tierfx.js');const calls=f.match(/tget\(p\.keys\.\w+,\w+,p\.sat,p\)|tget\('o'[^;]*?,p\.sat\)/g)||[];
-  ok(calls.length>=10&&calls.every(x=>/,p\.sat(,p)?\)$/.test(x)),'jedes vorgezeichnete Prestige-Bild wird gedämpft ('+calls.length+')');
+  const f=src('tierfx.js');const calls=f.match(/tget\(p\.keys\.\w+,\w+,p\.sat,p\)|tget\('o'[^;]*?,p\.sat\)|tget\(o\.keys\[i\],orbMake,p\.sat,o\.args\[i\]\)/g)||[];
+  ok(calls.length>=10&&calls.every(x=>/,p\.sat(,p|,o\.args\[i\])?\)$/.test(x)),'jedes vorgezeichnete Prestige-Bild wird gedämpft ('+calls.length+')');
   ok((f.match(/\*p\.sa\b|globalAlpha=p\.sa\b|a0\*p\.sa/g)||[]).length>=12,'Deckkraft-Dämpfung in allen Schichten');
   ok(/function tget\(key,make,sat,arg\)[\s\S]{0,120}tdesat\(make\(arg\),sat\)/.test(f),'Entsättigen nur beim Erzeugen (Cache), nicht pro Bild');
   ok(/softHex\(P0\[q\],k\)/.test(f),'Karten-Kacheln mit gedämpften Farben')}

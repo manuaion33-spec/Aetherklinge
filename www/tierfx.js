@@ -224,6 +224,7 @@ const TFX=(()=>{
       g.fillStyle=col;g.beginPath();g.arc(0,-2,5,0,TAU);g.fill();g.strokeStyle=rgba(pal.edge,.9);g.lineWidth=1.2;g.stroke()}
     return cv}
 
+  const orbMake=a=>orbSprite(a.kind,a.col,a.p);   /* Sprite-Erzeuger ohne Pfeilfunktion im Bild */
   const planOf=h=>TIERS.plan(h.r|0,h.el,typeof GQ==='undefined'?0:GQ),sealMk=p=>sealSprite(p,p.N);
   const A=(p,l)=>p.active&&p.layers.includes(l);
   const SIGROT={blades:0,burst:.12,crystals:.12,sun:.15,zodiac:.1};
@@ -254,18 +255,18 @@ const TFX=(()=>{
         c.save();c.translate(0,-112+(p.pulse?Math.sin(t*1.8)*2:0));c.globalAlpha=p.sa;c.drawImage(sp,-w/2,-hh*60/66,w,hh);c.restore()}
       c.imageSmoothingEnabled=sm},
     /* Vordergrund: Begleiter (nur Grafikstufe Hoch) */
-    over(c,h,t){const p=planOf(h);if(!A(p,'orbit')||!p.orbit)return;const o=p.orbit,ec=ecol(p.el);
+    over(c,h,t){const p=planOf(h);if(!A(p,'orbit')||!p.orbit)return;const o=p.orbit;
       if(o.kind==='arc'){ /* 13: Goldring um die Hüfte (vordere Hälfte) */
         c.save();c.lineCap='round';for(let i=0;i<o.n;i++){const y=-8-i*5,sw=Math.sin(t*2+i)*.3,rx=40+i*8,ry=9+i*2;
           c.strokeStyle=p.pal.edge;c.globalAlpha=.9*p.sa;c.lineWidth=4.4;c.beginPath();c.ellipse(0,y,rx,ry,0,sw,Math.PI-sw);c.stroke();
           c.strokeStyle=i?p.pal.acc:p.pal.main;c.globalAlpha=p.sa;c.lineWidth=2.4;c.beginPath();c.ellipse(0,y,rx,ry,0,sw,Math.PI-sw);c.stroke()}c.restore();return}
-      const cols=o.kind==='planets'?[ec,p.pal.acc,'#a98aff']:[ec,ec,ec,ec],sz=o.kind==='gems'?[11,17]:o.kind==='shields'?[14,17]:[13,15];
+      const sz=o.sz;
       const a0=c.globalAlpha,sm=c.imageSmoothingEnabled;c.globalAlpha=a0*p.sa;if(tpx())c.imageSmoothingEnabled=false;
-      for(let i=0;i<Math.min(6,o.n);i++){const col=cols[i%cols.length];let a,x,y;
+      for(let i=0;i<o.n;i++){let a,x,y;
         if(o.kind==='planets'){a=t*(.9+i*.3)+i*2.1;const rx=46+i*8;x=Math.cos(a)*rx;y=-48+Math.sin(a)*rx*.32;if(Math.sin(a)<0&&i)continue}
         else if(o.kind==='gems'){a=t*.7+i*TAU/o.n;x=Math.cos(a)*44;y=-52+Math.sin(a)*14-6*Math.sin(t*2+i)}
         else{a=t*.6+i*2.094;x=Math.cos(a)*52;y=-48+Math.sin(a)*16;if(Math.sin(a)<-.2)continue}
-        const sp=tget('o'+o.kind+'|'+col+'|'+p.tier,()=>orbSprite(o.kind,col,p),p.sat);
+        const sp=tget(o.keys[i],orbMake,p.sat,o.args[i]);
         c.drawImage(sp,x-sz[0]/2,y-sz[1]/2,sz[0],sz[1])}
       c.globalAlpha=a0;c.imageSmoothingEnabled=sm},
 

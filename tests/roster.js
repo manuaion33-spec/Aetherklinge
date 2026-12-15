@@ -49,7 +49,7 @@ ok(ABIL.skMul('ult',10)/ABIL.skMul('ult',1)>ABIL.skMul('ms',10)/ABIL.skMul('ms',
 console.log('3) Wachstum über die Stufen');
 let prev=0;for(let ev=0;ev<14;ev++){const g=RST.grow(ev);ok(g>prev,'Stufe '+(ev+1)+' stärker');prev=g}
 ok(Math.abs(RST.grow(4)-2.5)<1e-9&&Math.abs(RST.grow(13)-11.5)<1e-9,'Stufe 5 = ×2,5, Stufe 14 = ×11,5 (wie früher 5★ auf 14)');
-ok(RST.artP(1)===1&&Math.abs(RST.artP(5)-1.72)<1e-9&&RST.artP(14)===RST.artP(5),'Kunstkraft wie früher (bis 5★ +18 % je Stern)');
+ok(RST.artP(1)===1&&Math.abs(RST.artP(5)-1.72)<1e-9&&Math.abs(RST.artP(14)-2.26)<1e-9&&RST.artP(6)>RST.artP(5),'Kunstkraft: bis 5★ +18 % je Stern wie früher, danach +6 % je Stufe bis ×2,26 (Patch 4.13)');
 
 console.log('4) Umwandlung alter Spielstände');
 ok(RST.OLDN===1069,'Tabelle kennt alle 1069 alten Helden');

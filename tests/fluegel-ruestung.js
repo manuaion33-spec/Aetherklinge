@@ -20,7 +20,8 @@ const A=ctx.__A,W=ctx.__W,C=ctx.__C;
 console.log('1) Flügel');
 
 /* 2) Prestige-Schichten: keine Krone, kein Heiligenschein, keine Zacken-Aufbauten, keine Begleiter */
-{for(let t=10;t<=14;t++)for(const l of['crest','halo','sig','flow','wings','orbit','wfx','streak'])ok(!C[t].layers.includes(l),'Stufe '+t+' ohne '+l);
+{for(let t=10;t<=14;t++)for(const l of['crest','halo','sig','flow','wings','wfx','streak'])ok(!C[t].layers.includes(l),'Stufe '+t+' ohne '+l);
+for(let t=10;t<=14;t++)ok(C[t].layers.includes('orbit')===(t>=11),'Stufe '+t+(t>=11?' mit':' ohne')+' Begleiter-Schicht (Patch 4.13)');
  for(const q of ctx.__Q)ok(!q.layers.some(l=>['crest','halo','wings','sig'].includes(l)),'Grafikstufe ohne Krone/Aufbau')}
 console.log('2) Schichten');
 

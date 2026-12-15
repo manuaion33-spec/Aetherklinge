@@ -9,7 +9,7 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit stufenkopplung progression-identitaet; do
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit stufenkopplung progression; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
@@ -35,7 +35,7 @@ if [ -n "$P" ]; then
   run kampffeedback-browser node tests/kampffeedback.js "$W" "$P"
   run sammlungslimit-browser node tests/sammlungslimit.js "$W" "$P"
   run stufenkopplung-browser node tests/stufenkopplung.js "$W" "$P"
-  run progression-identitaet-browser node tests/progression-identitaet.js "$W" "$P"
+  run progression-browser node tests/progression.js "$W" "$P"
   run anfuehrer-reset-browser node tests/anfuehrer-reset.js "$W" "$P"
   run anfuehrer-marker-browser node tests/anfuehrer-marker.js "$W" "$P"
   run waffenfx-browser node tests/waffenfx.js "$W" "$P"

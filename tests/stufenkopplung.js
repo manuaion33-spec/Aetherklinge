@@ -22,7 +22,7 @@ ok(RST.gate(0)===.2&&RST.gate(-5)===.2&&RST.gate(NaN)===.2&&RST.gate(undefined)=
   for(let ev=1;ev<=13;ev++)if(!(RST.growAt(ev,2)>RST.growAt(ev-1,2)))d=false}
  ok(a,'growAt liegt immer zwischen 1 und grow(ev) (nie stärker als vorher)');ok(b,'ab Level 40 gilt unverändert grow(ev) (Level-60-Helden für Karte 65 bleiben gleich)');
  ok(c,'Stufe 1 (ev 0) ist von der Kopplung unberührt');ok(d,'höhere Stufe bleibt bei gleichem Level immer stärker')}
-ok(near(RST.growAt(5,2),1+2.5*(.2+.8/39),1e-12),'Beispiel: Stufe 6 auf Level 2 hat ×'+RST.growAt(5,2).toFixed(3)+' statt ×3,5');
+ok(near(RST.growAt(5,2),1+(RST.grow(5)-1)*(.2+.8/39),1e-12)&&near(RST.grow(5),2.5+.375+5/72,1e-12),'Beispiel: Stufe 6 auf Level 2 hat ×'+RST.growAt(5,2).toFixed(3)+' statt ×'+RST.grow(5).toFixed(2)+' (Patch 4.13: Stufe 6 = ×2,94)');
 
 console.log('2) Anbindung: ein Aufruf in stats(), keine zweite Stelle');
 ok(/RST\.growAt\(ev,o\.lv\)/.test(G)&&!/RST\.grow\(/.test(G),'stats() nutzt RST.growAt(ev, Level); RST.grow steht nicht mehr in game.js');

@@ -252,7 +252,7 @@ function arms(c,h,L,E,M,pass,D){D=D||dna(h);const hp=HANDS[h.w]||[[14,-24],[-14,
   return hp}
 function wingsOf(h){return h.look.wings}
 function heroBody(c,h,t,blink){const L=h.look,E=ELEM[h.el],M=MET[L.metal]||MET.silver,D=dna(h),hs=D.hs2||L.hs;
-  WREF=Math.min(2,h.ev||0);WTH=wTheme(h);WB=c.getTransform();WH=h;WCOL=WREF>=2?['#fff6c8','#ffffff',E.l]:WREF>=1?[E.l,'#ffffff',E.c]:null;BLINK=blink;
+  WREF=weaponRef(h.ev||0);WTH=wTheme(h);WB=c.getTransform();WH=h;WCOL=WREF>=2?['#fff6c8','#ffffff',E.l]:WREF>=1?[E.l,'#ffffff',E.c]:null;BLINK=blink;
   if(L.wings&&!(typeof WINGFX!=='undefined'&&WING.show(h.r)))drawWings(c,E,t);
   if(L.cape||h.r>=5)drawCape(c,h.r>=5?D.c1:E.d,t,D,h.r);
   if(D.scarf)scarf(c,D,t,'back');
@@ -309,7 +309,7 @@ function guard(c,w,E){const D=WD,G=D?D.met:GOLD,st=D?D.g:0,ac=D?D.acc:E.c,gold=(
   if(WREF>=2){for(const sd of[-1,1]){poly(c,[[sd*w*.45,1.5],[sd*w*1.0,4.5],[sd*w*.62,-1]]);F(c,gold(),.7)}poly(c,[[-2.2,1.5],[0,7.5],[2.2,1.5]]);F(c,gold(),.7)}
   rr(c,-w/2,-1.6,w,3.2,1.5);F(c,lg(c,0,-2,0,2,G),.9);
   if(D&&D.br>=5){c.strokeStyle=ac;c.lineWidth=.8;c.beginPath();c.moveTo(-w*.48,0);c.lineTo(w*.48,0);c.stroke()}
-  gem(c,0,0,Math.max(1.6,1.6+(D?D.br*.25:0)+(WREF>=2?.6:0)),ac)}
+  gem(c,0,0,Math.max(1.6,1.6+(D?D.br*.25:0)+(WREF>=2?.6+Math.min(.9,(WREF-2)*.15):0)),ac)}
 function grip(c,len){const D=WD,G=D?D.met:GOLD,p=D?D.p:0,ac=D?D.acc:'#fff';rr(c,-1.4,1.4,2.8,len,1);F(c,'#3a2418',.8);
   c.strokeStyle=G[1];c.lineWidth=.5;for(let i=0;i<len/2.4;i++){c.beginPath();c.moveTo(-1.4,2+i*2.4);c.lineTo(1.4,3.2+i*2.4);c.stroke()}
   if(p===0){EP(c,0,len+2.2,2,2);F(c,G[1],.8)}else if(p===1){c.strokeStyle=G[1];c.lineWidth=1.2;EP(c,0,len+2.8,2.2,2.2);c.stroke()}
@@ -795,9 +795,9 @@ function flutHeadInto(g,h){const k=flutHead(h),[Ht,St,Vt]=k.hc,css=a=>'rgb('+(a[
 /* Seelenwaffe: die Meisterwaffe im Zeichenstil schwebt neben dem Bildhelden (verschmilzt beide Grafikarten) */
 function soulWeapon(c,h,E,t){if(c.globalAlpha<.35||!h.w)return;const L=h.look||{},M=MET[L.metal]||MET.silver,back=h.w==='schild'||h.w==='bogen'||h.w==='buch',sd=back?-1:1,hid=Math.abs(h.id|0),
     br=Math.min(5,(HEROES[h.id]||h).r),wk=(br>=5?1.55:br>=4?1.35:br>=3?1.2:1.08)*.78,E2=E;
-  WH=h;WREF=Math.min(2,h.ev||0);WTH=wTheme(h);WB=c.getTransform();WCOL=WREF>=2?['#fff6c8','#ffffff',E.l]:WREF>=1?[E.l,'#ffffff',E.c]:null;BLINK=false;
+  WH=h;WREF=weaponRef(h.ev||0);WTH=wTheme(h);WB=c.getTransform();WCOL=WREF>=2?['#fff6c8','#ffffff',E.l]:WREF>=1?[E.l,'#ffffff',E.c]:null;BLINK=false;
   c.save();c.translate(sd*56,-30+Math.sin(t*1.6+hid)*2.4);c.rotate(sd*(back?.08:-.2)+Math.sin(t*1.2+hid)*.035);c.scale(wk,wk);
-  c.shadowColor=WREF>=2?'#fff1a8':E.c;c.shadowBlur=WREF>=2?14:8;
+  c.shadowColor=WREF>=2?'#fff1a8':E.c;c.shadowBlur=WREF>=2?14+Math.min(6,(WREF-2)*1.2):8;
   weapon(c,h,E2,M,t,[[0,0],[0,0]]);c.restore()}
 /* ── Roster-Sprites (ab 0.22): 24 Bilder aus tools/helden.py, Maße und Fußpunkt in HSD (heldsprites.js).
    Alle Bilder haben dasselbe Format und denselben Fußpunkt, gleicher Maßstab für alle: kein Held springt beim Wechsel.

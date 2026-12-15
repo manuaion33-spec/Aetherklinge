@@ -16,7 +16,7 @@ const ABIL=(()=>{
      evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
      cap        Obergrenze der Summe je Wert (Anteile): nichts schaukelt sich unbegrenzt hoch
      static     Bedingungen, die für Auren Sinn haben (Aura wird einmal bei Kampfbeginn berechnet, ohne HP und Ziel) */
-  const LEAD={teamShare:.5,evPer:PROG.LEADER.pool.per,evMax:PROG.LEADER.pool.max,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5,start:.6,regen:.1,eva:.3},keys:['atk','hp','def','gauge','crit','dmg','taken','start','regen','eva'],static:['teamN','er']};
+  const LEAD={teamShare:.5,evPer:PROG.LEADER.per,evMax:PROG.LEADER.max,cap:{atk:.8,hp:.8,def:.8,gauge:.8,crit:.4,dmg:.6,taken:-.5,start:.6,regen:.1,eva:.3},keys:['atk','hp','def','gauge','crit','dmg','taken','start','regen','eva'],static:['teamN','er']};
   /* Skill-Kurven (ab Patch 0.21): Schlagkraft je Kunstart und Skill-Level (1–10), eine Quelle für doArt und doUlt.
      Kraft = base · (1 + lv · (Skill-Level − 1)). Auf Skill-Level 1 genau wie vorher (Kunst ×1, Meisterkunst ×1,6, Ultra ×2,4);
      jede Stufe gibt einen festen Anteil des Grundwerts dazu, höhere Kunstarten wachsen schneller: Kunst +10 %, Meister +13 %, Ultra +16 % je Stufe. */
@@ -31,8 +31,8 @@ const ABIL=(()=>{
        buffCap Obergrenze des Angriffs-Buffs (vorher unbegrenzt, bis +146 %) */
   const POW={tier:.18,lvl:.06,ref:1.72,
     /* Hexenmeister (Patch 4.7): Fluch-Stapel auf einem Ziel verstärken dessen DoT-Schaden (Brand/Gift/Seuche) um per je Stapel, höchstens cap Stapel; Meisterkunst und Legendenkunst legen kind mehr Stapel (die Ultra legt ihre Stapel über spec.ult.curse), über der Referenz kommt ein Stapel je step Überschuss dazu (höchstens +bonusMax). dur = Standarddauer. */
-    curse:{cap:5,per:.15,dur:3,step:1.2,bonusMax:2,kind:{art:0,sig:0,ms:1,leg:1,ult:0}},
-    dot:{w:.5,max:2.2},mark:{brk:{base:.3,cap:.75},aeth:{base:.2,cap:.5},w:.6},
+    curse:{cap:PROG.CURSE.cap,per:.15,dur:3,step:PROG.CURSE.step,bonusMax:PROG.CURSE.bonusMax,kind:{art:0,sig:0,ms:1,leg:1,ult:0}},
+    dot:{w:PROG.DOT.w,max:PROG.DOT.max},mark:{brk:{base:.3,cap:.75},aeth:{base:.2,cap:.5},w:.6},
     shield:{cut:.5,cutW:.07,cutMax:.75,hits:{step:1.2,max:3}},
     heal:{regen:{rounds:2,w:.5,max:.15},revive:{w:.25,max:.6},ult:{base:.3,w:.06,max:.6}},
     buffCap:1.5,

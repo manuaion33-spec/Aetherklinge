@@ -72,7 +72,7 @@ ok(boostOk===elOnly.length,'Element bekommt mehr als der Rest und den vollen fr�
  const e0=eff(h,B,h.r),e1=eff(h,B,h.r+1),e3=eff(h,B,h.r+3),eMax=eff(h,B,14);
  near(e0,h.lead.v/100,'Grundstufe: unveränderter Wert');ok(e1>e0&&e3>e1,'höhere Entwicklungsstufe wirkt stärker ('+e0.toFixed(3)+' → '+e1.toFixed(3)+' → '+e3.toFixed(3)+')');
  near(e1/e0,1+LEAD.evPer,'+'+LEAD.evPer*100+' % je Stufe',1e-9);
- ok(eMax<=e0*LEAD.evMax+1e-9,'Skalierung begrenzt auf ×'+LEAD.evMax);near(eMax,Math.min(e0*LEAD.evMax,LEAD.cap.atk),'bei Stufe 14 am Deckel von ×'+LEAD.evMax,1e-9);
+ ok(eMax<=e0*LEAD.evMax+1e-9,'Skalierung begrenzt auf ×'+LEAD.evMax);near(eMax,Math.min(e0*Math.min(LEAD.evMax,1+LEAD.evPer*(14-h.r)),LEAD.cap.atk),'bei Stufe 14 am Deckel von ×'+LEAD.evMax+' (erreicht ab Grundstufe 1, sonst +'+LEAD.evPer*100+' % je Stufe bis 14)',1e-9);
  const lo=eff(h,B,Math.max(1,h.r-2));near(lo,e0,'Stufe unter der Grundstufe: keine Abwertung',1e-9)}
 {/* Skalierung gilt für alle Anführer-Arten und alle Werte */
  let mono=0;for(const h of plain){const B={el:h.lead.el||'glut',w:'schwert',art:{t:'single'}},a=eff(h,B,h.r),b=eff(h,B,Math.min(14,h.r+4));if(b>=a)mono++;else ok(false,'Skalierung fällt #'+h.id)}
