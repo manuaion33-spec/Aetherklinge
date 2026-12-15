@@ -807,6 +807,17 @@ function heroSpritesLoad(){if(HSPR.IMG.size||typeof HSD==='undefined')return;
   for(let i=0;i<HSD.n;i++){const im=new Image();im.decoding='async';im.onload=()=>{HSPR.ok++;if(HSPR.ok===HSD.n)heroSpritesReady()};im.src=HSD.list[i].f;HSPR.IMG.set(i,im)}}
 function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
+/* Anker für Aura und Boden-Schichten (CLAUDE.md §51): x = waagrechte Massenmitte, y = Körpermitte über dem Fußpunkt, in Spieleinheiten.
+   Aus den gemessenen Sprite-Daten (HSD gx, cy); ohne Sprite (gezeichnete Helden) bleibt es bei der Mitte und TY. Tabelle wird einmal gebaut, danach nur Nachschlagen. */
+const HANCH_CFG={gxMax:12,gyMin:30,gyMax:60,ty:50,fxMax:6,fy:4,rK:1.12,rMin:48,rMax:64,r:58},HANCH_TAB=[],HANCH_ZERO=Object.freeze({x:0,y:HANCH_CFG.ty,fx:0,fy:0,r:HANCH_CFG.r});
+const hanchClamp=(v,m)=>v>m?m:v<-m?-m:v;
+function heroAnchor(h){
+  if(!h||!h.rst||typeof HSD==='undefined')return HANCH_ZERO;
+  let a=HANCH_TAB[h.id];
+  if(!a){const e=HSD.list[h.id];if(!e)return HANCH_ZERO;const K=HSPR.K,C=HANCH_CFG,cy=(e.cy||C.ty/K)*K,r=(e.bh||165)*K/2*C.rK;
+    a=Object.freeze({x:hanchClamp((e.gx||0)*K,C.gxMax),y:cy<C.gyMin?C.gyMin:cy>C.gyMax?C.gyMax:cy,
+      fx:hanchClamp((e.fx||0)*K,C.fxMax),fy:C.fy,r:r<C.rMin?C.rMin:r>C.rMax?C.rMax:r});HANCH_TAB[h.id]=a}
+  return a}
 const heroSprite=h=>{if(!h||!h.rst||typeof HSD==='undefined')return null;const im=HSPR.IMG.get(h.id);return im&&im.complete&&im.naturalWidth?im:null};
 heroSpritesLoad();
 /* Scharfe Heldenbilder (Patch 3.2, CLAUDE.md §38): Das Bild (267 px) wird im Kampf mit etwa 0,7 verkleinert. Der Browser nimmt dafür einen weichen Filter
@@ -855,9 +866,11 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
   const SP=heroSprite(h),dd=SP&&c.canvas&&c.canvas._d||0;   /* dd = Pixeldichte der Zeichenfläche (aus fit()), nur für Bild-Helden */
   if(dd){x=Math.round(x*dd)/dd;y=Math.round(y*dd)/dd}   /* Fußpunkt auf ganze Geräte-Pixel */
   c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';c.lineCap='round';
+  const GA=heroAnchor(h);c.translate(GA.fx,-GA.fy);   /* Schatten und Boden-Siegel auf die Fußmitte (§51) */
   if(pl>0&&t>0)softShadow(c,(isArt?34:30)*D.bw,7,.8);else{c.fillStyle='rgba(0,0,0,.35)';ell(c,0,1,22*D.bw,5.5)}
   const PR=h.r>=10&&typeof TFX!=='undefined';   // Prestige-Stufen 10–14: zusätzliche Schichten, Figur selbst bleibt unverändert
   if(PR)TFX.under(c,h,t);
+  c.translate(-GA.fx,GA.fy);
   const br=Math.sin(t*2.2+(h.i||0));c.translate(0,dd?Math.round(br*1.2*s*dd)/(s*dd):br*1.2);if(t>0&&!(dd&&SP))c.scale(1-br*.006,1+br*.012);   /* Bild-Helden atmen nur über die gerundete Verschiebung: kein Nachverkleinern */
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;

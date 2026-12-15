@@ -114,7 +114,7 @@ print(json.dumps(out))`;
   ok(!/document|window|getContext|Image\(|save\./.test(d),'auradata.js: kein DOM, kein Spielstand');
   const loop=f.slice(f.indexOf('BILD-SCHLEIFE'),f.indexOf('ENDE BILD-SCHLEIFE'));ok(loop.length>100,'Bild-Schleife markiert');
   ok(!/\bnew\b|=>|\.push\(|\.map\(|\.filter\(|\.slice\(|document|Math\.random/.test(loop),'Bild-Schleife ohne neue Objekte/Zufall');
-  ok(/AURA\.CFG\.TY\*s/.test(loop)&&/g=S\.g\|\|d/.test(loop)&&/g\.cx\*k/.test(loop)&&/g\.cy\*k/.test(loop)&&/\/d\.hh/.test(loop)&&!/d\.a[xy]/.test(loop),'Zeichnen mittig auf der Körpermitte (cx/cy/hh statt Fußpunkt; Klar mit neu gemessener Mitte S.g, Größe wie Weich)');
+  ok(/AURA\.CFG\.TY/.test(loop)&&/heroAnchor\(u\)/.test(loop)&&/g=S\.g\|\|d/.test(loop)&&/g\.cx\*k/.test(loop)&&/g\.cy\*k/.test(loop)&&/\/d\.hh/.test(loop)&&!/d\.a[xy]/.test(loop),'Zeichnen mittig auf der Körpermitte (cx/cy/hh statt Fußpunkt; Klar mit neu gemessener Mitte S.g, Größe wie Weich)');
   ok(!/save\.|\.hp\s*=|gauge\s*=/.test(f),'aurafx.js ändert keinen Spielzustand');
   ok(/\['Auren',\(\)=>AURFX\.IMG/.test(gu)&&/\['Auren-Farben',\(\)=>AURFX\.TINT/.test(gu),'Caches in guard.js angemeldet');
   ok(/while\(TINT\.size>AURA\.CFG\.lim\)/.test(f),'Umfärb-Cache mit LRU-Grenze');

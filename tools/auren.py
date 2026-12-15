@@ -20,14 +20,14 @@ from PIL import Image
 CELL = 516          # Größe eines Einzelbilds im Quell-Sheet
 COLS, ROWS = 8, 4   # Raster im Quell-Sheet
 STEP = 2            # jedes zweite Bild -> 16 Bilder
-FH = 112            # Höhe eines Atlas-Bildes in Pixeln
+FH = 160            # Höhe eines Atlas-Bildes in Pixeln (1,43-fach feiner als vorher; mehr sprengt das Größenlimit von www/img)
 ACOLS = 4           # Spalten im Atlas
 FRONT_A = 0.6
 ROW_MIN = 0.04       # Zeile zählt zum Inhalt, wenn sie mindestens 4 % der vollsten Zeile hat
 DARK = (0.10, 0.30)  # dunkle, trübe Pixel werden durchsichtig: Alpha × Rampe über die Helligkeit (max r,g,b)
 GLOW_A = 0.5
 A_MIN = 10          # schwächere Pixel zählen als leer
-QUALITY = 82
+QUALITY = 70
 
 def frames(path):
     if not os.path.exists(path): return None
