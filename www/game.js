@@ -10,7 +10,7 @@ const RST_START=3;
 /* Heiler = Held mit Heilkunst (art.t 'heal'). Seit Patch 4.7 ist das nicht mehr eine Rolle (die Gruppe 6 wirkt Flüche), sondern eine Fähigkeit: nur Maris. Sie ersetzt den früheren Heiler auf dem Starthelden-Platz 5. */
 const isHealer=h=>!!(h&&h.art&&h.art.t==='heal');
 function starters(){const sup=HEROES.find(isHealer);return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
-const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
+const DEF=()=>({dup:{},gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',bag:{},tals:[],tu:0,gate:SUMMON.GATE.k});
 function fresh(){const st=starters(),owned={};st.forEach((id,i)=>owned[id]={lv:1,xp:0,aw:0,at:i,ev:RST_START-1});return{...DEF(),owned,team:st.slice(),rst:RST.VER}}
@@ -44,6 +44,7 @@ save.cleared=Math.min(save.cleared,MAXST);
 /* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
 save.twr=TOWER.migrate(save.twr,save.tower);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);ASC.migrate(save);
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
+stockMigrate(save);   /* Lager (Issue #31): alte Spielstände ohne dup bekommen {}, ungültige Einträge und alles über STOCK.cap fallen weg */
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
 if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
 if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
@@ -96,7 +97,12 @@ const tierEv=(h,tier)=>tier?Math.max(0,Math.min(maxEv(h),tier-h.r)):0;   /* Entw
 function gainHero(h,tier){save.dex[h.id]=1;const o=save.owned[h.id],ev=tierEv(h,tier);
   if(!o){save.owned[h.id]={lv:1,xp:0,aw:0,at:++save.n};if(ev)save.owned[h.id].ev=ev;if(save.team.length<5)save.team.push(h.id);return'NEU'}
   const up=ev>(o.ev||0);if(up)o.ev=ev;const pre=up?'Aufstieg · ':'';
-  if(o.aw<5){o.aw++;return pre+'Erwacht +1'}if((o.kl||1)<10){o.kl=(o.kl||1)+1;return pre+'Kunst +1'}addXP(h.id,need(h,o.lv));return pre+'+EP'}
+  if(o.aw<5){o.aw++;return pre+'Erwacht +1'}if((o.kl||1)<10){o.kl=(o.kl||1)+1;return pre+'Kunst +1'}
+  /* Überzähliges Duplikat: ins Lager (Issue #31, zählt zur Kapazität STOCK.cap); ist es voll, wie früher als EP */
+  if(stockFree(save)>0){if(!save.dup||typeof save.dup!=='object')save.dup={};save.dup[h.id]=(save.dup[h.id]|0)+1;return pre+'Lager +1'}
+  addXP(h.id,need(h,o.lv));return pre+'+EP'}
+/* Lager räumen: jedes Duplikat wird zu EP seines Helden (wie früher beim Ziehen). id leer = alle. Gibt die Zahl geräumter Duplikate zurück. */
+function stockSpend(id){let n=0;const d=save.dup||{};for(const k of(id==null?Object.keys(d):[String(id)])){const c=d[k]|0,h=HEROES[k],o=save.owned[k];if(!c||!h||!o){continue}for(let i=0;i<c;i++)addXP(+k,need(h,o.lv));n+=c;delete d[k]}return n}
 
 /* Ton */
 let ac=null;
@@ -204,7 +210,7 @@ function renderTeam(){
   renderFormation();
   const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
   $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
-  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${MODES.NSTD}`+(so?` · Sonder ${so}/${SND.list().length}`:'')}
+  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${MODES.NSTD}`+(so?` · Sonder ${so}/${SND.list().length}`:'')+` · Lager ${stockUsed(save)} / ${STOCK.cap}`;{const dn=stockDup(save),b=$('stockBtn');b.hidden=!dn;if(dn)b.textContent=`Lager räumen (${fmt(dn)})`}}
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
   const so={r:(a,b)=>effR(b)-effR(a)||save.owned[b.id].lv-save.owned[a.id].lv,lv:(a,b)=>save.owned[b.id].lv-save.owned[a.id].lv||effR(b)-effR(a),
@@ -213,6 +219,7 @@ function renderTeam(){
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderTeam()}});
 $('sort').addEventListener('change',e=>{sortBy=e.target.value;renderTeam()});
+$('stockBtn').addEventListener('click',()=>{const n=stockSpend();store();renderTeam();if(n)info('Lager geräumt',`${fmt(n)} Duplikate wurden zu EP deiner Helden. Lager: ${stockUsed(save)} / ${STOCK.cap}.`)});
 for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
@@ -313,7 +320,7 @@ function renderSummon(){const G=SUMMON.GATE,day=today();
   $('s1').disabled=!gateCan(save,1,false,day);$('s10').disabled=!gateCan(save,10,false,day);$('sFree').hidden=!gateCan(save,1,true,day);
   $('starN').textContent=save.star;
   if(!$('rates').childElementCount)$('rates').innerHTML=[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
-  $('pity').textContent=`Garantie: Spätestens nach ${Math.max(0,SUMMON.pityAfter-(save.pity|0))} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.`;if(typeof portalRefresh==='function')portalRefresh()}
+  {const fr=stockFree(save);$('pity').textContent=`Garantie: Spätestens nach ${Math.max(0,SUMMON.pityAfter-(save.pity|0))} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden. Lager: ${stockUsed(save)} / ${STOCK.cap}`+(fr<1?' – voll, räume es im Team-Menü (Sammlung).':fr<10?` – für ein 10er fehlen ${10-fr} Plätze, räume das Lager im Team-Menü.`:'.')}if(typeof portalRefresh==='function')portalRefresh()}
 $('bInfo').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null;
 function summon(n,free){if(gate)return;

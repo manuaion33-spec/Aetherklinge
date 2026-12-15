@@ -510,3 +510,12 @@ Die Aura liegt eng am Körper wie ein Mantel statt weit hinter und über der Fig
 - **Blutung und Fluch:** Die Blutung (`blut`, §53) tickt im selben Zug wie Brand, Gift und Seuche, bekommt aber **keinen** Fluch-Multiplikator (§55 nennt nur Gift, Brand und Seuche). `tests/hexenmeister.js` prüft das im Quelltext.
 - **Statusanzeige:** `stIcons` (Fluch ×N) und die Wut-Anzeige (💢) stehen nebeneinander an den Heldenkarten.
 - **Tore und Pools:** Das eine Tor zieht aus allen 36 Helden (`tests/hexenmeister.js`, `tests/pool-verteilung.js`).
+
+## 60. Lager-Limit 1000 (ab Patch 4.10, Issue #31)
+- **Modell:** Die Sammlung hat weiter einen Eintrag je Held (`save.owned`). Überzählige Doppelte (nach Erwachen 5 und Kunst 10) landen im **Lager** `save.dup[id]` (Anzahl je Held). Belegt = Anzahl Helden + Summe des Lagers.
+- **Eine Quelle:** `STOCK.cap = 1000` in `www/rates.js`. Regeln `stockUsed`, `stockFree`, `stockRoom`, `stockMigrate` stehen dort, ohne DOM und ohne Zufall. Die Anzeige liest `STOCK.cap`, keine verstreuten Zahlen.
+- **Beschwörung:** `gateCan` verlangt zusätzlich freien Platz: ein 1er braucht 1, ein 10er braucht 10 Plätze (gesperrt ab 991 belegt). Auch der tägliche Gratis-Zug braucht Platz. Kosten und Raten bleiben unverändert.
+- **Doppelte:** `gainHero` legt Doppelte ins Lager (`Lager +1`), solange Platz ist. Ist es voll, gibt es wie früher EP. `stockSpend` (Knopf „Lager räumen“ im Team-Menü) wandelt Exemplare in EP um.
+- **Alte Spielstände:** `repairSave` ruft `stockMigrate`: kein `dup` wird zu `{}`, ungültige Werte und unbekannte Helden fallen weg, die Summe wird auf das Limit gekappt (größter Stapel zuerst). Helden werden nie gelöscht.
+- **Anzeige:** Team-Menü `Lager n / 1000`, Beschwörung nennt den Stand und bei Platzmangel den Grund.
+- **Test:** `tests/sammlungslimit.js` (999/1000/1001, 10er-Grenze, Migration, Browser).
