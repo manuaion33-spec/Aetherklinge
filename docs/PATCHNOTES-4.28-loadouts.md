@@ -8,3 +8,4 @@
 - Trägt ein anderer Held ein gespeichertes Teil, wird es von ihm übernommen.
 - Überschreiben und Löschen fragen einmal nach („Sicher?“).
 - Alte Spielstände bleiben gültig, die Plätze sind anfangs leer.
+- **Umbenennen:** Jeder belegte Platz hat einen ✎-Knopf. Name bis 14 Zeichen, dazu schnelle Kurznamen (Story, Boss, Turm, Arena, Farmen, Event). Leer lassen oder „Standard“ stellt „Loadout n“ wieder her. Beim Überschreiben bleibt der Name erhalten.

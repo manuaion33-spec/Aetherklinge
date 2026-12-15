@@ -31,6 +31,16 @@ ok(L.put(sv,0,e)&&sv.loads[0].n==='Test','put legt auf Platz 1 ab');
 ok(L.put(sv,8,e)===false&&L.put(sv,-1,e)===false&&L.put(sv,3,null)===false,'put: Platz außerhalb oder leerer Eintrag wird abgelehnt');
 ok(L.del(sv,0)&&sv.loads[0]===null&&L.del(sv,9)===false,'del leert den Platz');
 
+/* ── Umbenennen ── */
+ok(L.name('  Mein   Boss-Team  ')==='Mein Boss-Team'&&L.name('a<b>c')==='abc'&&L.name('x\u0000y\n z')==='xy z','name: Leerraum zusammengefasst, Steuerzeichen und spitze Klammern entfernt');
+ok(L.name('x'.repeat(40)).length===L.NAME_MAX&&L.name(null)===''&&L.name(undefined)===''&&L.name(5)==='5','name: gekürzt, null/undefined leer, Zahl als Text');
+ok(L.label(null,2)==='Loadout 3'&&L.label({n:''},0)==='Loadout 1'&&L.label({n:'Boss'},0)==='Boss','label: Standardname bei leerem Namen');
+sv=mk();L.put(sv,2,L.snapshot(sv,''));ok(L.rename(sv,2,'  Turm  ')&&sv.loads[2].n==='Turm','rename setzt den Namen');
+ok(L.rename(sv,2,'   ')&&sv.loads[2].n===''&&L.label(sv.loads[2],2)==='Loadout 3','rename: leere Eingabe fällt auf den Standardnamen zurück');
+ok(L.rename(sv,5,'x')===false&&L.rename(sv,-1,'x')===false&&L.rename(sv,8,'x')===false,'rename: leerer oder ungültiger Platz wird abgelehnt');
+L.rename(sv,2,'Arena');const cp=J(sv);L.fix(cp);ok(cp.loads[2].n==='Arena','Name überlebt fix (Spielstand laden)');
+ok(sv.loads[2].team.length===3&&Object.keys(sv.loads[2].eq).length===2,'rename lässt Team und Ausrüstung unberührt');
+
 /* ── Laden ── */
 sv=mk();e=L.snapshot(sv,'T');const before=JSON.stringify(sv);L.plan(sv,e);ok(JSON.stringify(sv)===before,'plan verändert den Spielstand nicht');
 sv.team=[5,4];sv.owned[1].eq=[null,null];sv.owned[1].tal=null;sv.owned[2].eq=[14,null];
@@ -69,6 +79,7 @@ ok(!/document|localStorage|window\.|\bsave\b|store\(|innerHTML|getContext|setTim
 ok(!/requestAnimationFrame|setInterval|getContext|drawImage|new Image/.test(lv),'loadoutview.js: kein Frame-Loop, kein Zeichnen, keine Bilder');
 ok(/LOAD\.fix\(save\)/.test(gm),'game.js bereinigt save.loads beim Laden des Spielstands');
 ok(ix.indexOf('loadouts.js')>0&&ix.indexOf('loadouts.js')<ix.indexOf('game.js')&&ix.indexOf('loadoutview.js')>ix.indexOf('meta.js'),'Skriptreihenfolge: loadouts.js vor game.js, loadoutview.js nach meta.js');
+ok(/save\.loads\[i\]\?save\.loads\[i\]\.n:''/.test(lv),'Überschreiben behält den eigenen Namen');
 ok(/id="fLoad"/.test(ix),'Knopf „Loadouts“ im Team-Kopf');
 ok(!/loads/.test(src('abilities.js'))&&!/LOAD/.test(src('gear.js')),'keine Loadout-Sonderfälle in Fähigkeiten oder Ausrüstung');
 
@@ -108,8 +119,33 @@ if(!PORT){console.log(`Loadouts (ohne Browser): ${n-bad}/${n} Prüfungen bestand
   ok(/fehlt/.test(t)&&/nicht mehr vorhanden/.test(t),'fehlender Held und verkaufte Ausrüstung: kurzer Hinweis, kein Absturz');
   ok(await pg.evaluate(()=>JSON.stringify(__ae.save.team)===JSON.stringify(__ids.slice(0,2))&&__ae.save.owned[__ids[0]].eq[0]===__rel),'Teil-Laden: vorhandene Helden und Relikt gesetzt');
   await pg.evaluate(()=>closeModal());
+  /* Umbenennen */
+  await pg.evaluate(()=>closeModal());await pg.click('#fLoad');await pg.waitForTimeout(100);
+  ok(await pg.evaluate(()=>document.querySelectorAll('#sheet [data-a^="r"]').length)===1,'ein Umbenennen-Knopf je belegtem Platz');
+  const row=await pg.evaluate(()=>{const s=document.getElementById('sheet').getBoundingClientRect();return[...document.querySelectorAll('#sheet .ldrow')].filter(r=>!r.classList.contains('ldem')).every(r=>{const q=r.getBoundingClientRect();return q.left>=s.left-1&&q.right<=s.right+1&&[...r.querySelectorAll('button')].every(b=>{const z=b.getBoundingClientRect();return z.right<=q.right+1&&z.width>0})})});
+  ok(row,'Zeile mit Laden, Speichern, ✎, ✕ passt bei 360 Breite');
+  await pg.click('#sheet [data-a="r0"]');await pg.waitForTimeout(120);
+  const dlg=await pg.evaluate(()=>{const f=document.getElementById('ldIn'),sh=document.getElementById('sheet').getBoundingClientRect(),r=f.getBoundingClientRect();return{ml:f.maxLength,v:f.value,chips:document.querySelectorAll('#sheet .ldc').length,fits:r.left>=sh.left&&r.right<=sh.right,foc:document.activeElement===f,btn:[...document.querySelectorAll('#sheet .acts button')].every(b=>{const q=b.getBoundingClientRect();return q.left>=sh.left&&q.right<=sh.right&&q.bottom<=innerHeight})}});
+  ok(dlg.ml===14&&dlg.chips===6&&dlg.fits&&dlg.foc&&dlg.btn,'Umbenennen-Fenster: Eingabe (14 Zeichen, fokussiert), 6 Kurznamen, passt in 360×640 ('+JSON.stringify(dlg)+')');
+  await pg.fill('#ldIn','  Boss   Team  ');await pg.click('#sheet [data-a="ok"]');await pg.waitForTimeout(100);
+  ok(await pg.evaluate(()=>__ae.save.loads[0].n==='Boss Team'&&document.querySelector('#sheet .ldrow .ldt span').innerText==='Boss Team'),'Name wird gespeichert und in der Liste gezeigt');
+  await pg.click('#sheet [data-a="r0"]');await pg.waitForTimeout(80);await pg.click('#sheet [data-a="c2"]');
+  ok(await pg.evaluate(()=>document.getElementById('ldIn').value==='Turm'),'Kurzname-Chip füllt die Eingabe');
+  await pg.click('#sheet [data-a="ok"]');await pg.waitForTimeout(80);ok(await pg.evaluate(()=>__ae.save.loads[0].n==='Turm'),'Kurzname gespeichert');
+  await pg.click('#sheet [data-a="r0"]');await pg.waitForTimeout(80);await pg.fill('#ldIn','');await pg.click('#sheet [data-a="ok"]');await pg.waitForTimeout(80);
+  ok(await pg.evaluate(()=>__ae.save.loads[0].n===''&&document.querySelector('#sheet .ldrow .ldt span').innerText==='Loadout 1'),'leere Eingabe: Standardname „Loadout 1“');
+  await pg.click('#sheet [data-a="r0"]');await pg.waitForTimeout(80);await pg.evaluate(()=>{document.getElementById('ldIn').value='<b>x</b>Sehr langer Name'});await pg.press('#ldIn','Enter');await pg.waitForTimeout(80);
+  ok(await pg.evaluate(()=>{const n=__ae.save.loads[0].n;return n.length<=14&&!/[<>]/.test(n)&&!document.querySelector('#sheet .ldt b')}),'Eingabe mit Tags und zu lang: bereinigt, gekürzt, Enter speichert, kein HTML in der Liste');
+  await pg.click('#sheet [data-a="r0"]');await pg.waitForTimeout(80);await pg.click('#sheet [data-a="x"]');await pg.waitForTimeout(60);
+  ok(await pg.evaluate(()=>!!document.querySelector('#sheet .ldlist')),'Zurück geht zur Liste, ohne zu speichern');
+  await pg.evaluate(()=>{__ae.save.loads[0].n='Mein Team'});
+  await pg.click('#sheet [data-a="s0"]');await pg.click('#sheet [data-a="s0"]');await pg.waitForTimeout(80);
+  ok(await pg.evaluate(()=>__ae.save.loads[0].n==='Mein Team'),'Überschreiben behält den eigenen Namen');
+  await pg.evaluate(()=>{__ae.save.team=__ids.slice(3,5)});await pg.click('#sheet [data-a="l0"]');await pg.waitForTimeout(120);
+  ok(/Mein Team geladen/.test(await pg.evaluate(()=>document.getElementById('sheet').innerText)),'Hinweis nach dem Laden nennt den eigenen Namen');
+  await pg.evaluate(()=>closeModal());await pg.click('#fLoad');await pg.waitForTimeout(80);
   /* Löschen mit zweitem Tipp */
-  await pg.click('#fLoad');await pg.waitForTimeout(100);await pg.click('#sheet [data-a="d0"]');await pg.waitForTimeout(80);
+  await pg.click('#sheet [data-a="d0"]');await pg.waitForTimeout(80);
   ok(await pg.evaluate(()=>!!__ae.save.loads[0]),'Löschen: erster Tipp löscht noch nicht');
   await pg.click('#sheet [data-a="d0"]');await pg.waitForTimeout(80);
   ok(await pg.evaluate(()=>__ae.save.loads[0]===null),'Löschen: zweiter Tipp leert den Platz');
@@ -118,6 +154,6 @@ if(!PORT){console.log(`Loadouts (ohne Browser): ${n-bad}/${n} Prüfungen bestand
   ok(await pg.evaluate(()=>__ae.save.loads.every(x=>x&&x.team.length>0)),'alle 8 Plätze lassen sich belegen');
   const saved=await pg.evaluate(()=>JSON.stringify(__ae.save.loads));await pg.evaluate(()=>closeModal());
   await pg.reload();await pg.waitForTimeout(2000);
-  ok(await pg.evaluate(()=>JSON.stringify(__ae.save.loads))===saved,'Loadouts überleben das Neuladen der Seite');
+  ok(await pg.evaluate(()=>JSON.stringify(__ae.save.loads))===saved,'Loadouts samt Namen überleben das Neuladen der Seite');
   ok(pg.errs.length===0,'keine Skriptfehler: '+pg.errs.join('|'));
   await b.close();console.log(`Loadouts: ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)})();

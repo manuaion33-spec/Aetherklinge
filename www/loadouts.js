@@ -8,9 +8,12 @@ const LOAD=(()=>{
   const cleanMap=(m,pair)=>{const o={};if(m&&typeof m==='object')for(const k of Object.keys(m)){const id=+k;if(!int(id))continue;const v=m[k];
     if(pair){if(Array.isArray(v)){const a=[int(v[0])?v[0]:null,int(v[1])?v[1]:null];if(a[0]!=null||a[1]!=null)o[id]=a}}else if(int(v))o[id]=v}return o};
   /* Ein gespeicherter Eintrag, bereinigt (null = ungültig). */
+  /* Name bereinigen: Steuerzeichen und spitze Klammern raus, Leerraum zusammenfassen, auf NAME_MAX kürzen. Leer = Standardname. */
+  const name=v=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NAME_MAX).trim();
+  const label=(e,i)=>(e&&e.n)||'Loadout '+(i+1);
   function clean(e){if(!e||typeof e!=='object'||!Array.isArray(e.team))return null;
     const team=[...new Set(e.team.filter(int))].slice(0,TEAM_MAX);if(!team.length)return null;
-    return{n:String(e.n||'').slice(0,NAME_MAX),team,eq:cleanMap(e.eq,1),tal:cleanMap(e.tal,0)}}
+    return{n:name(e.n),team,eq:cleanMap(e.eq,1),tal:cleanMap(e.tal,0)}}
   /* Beim Laden des Spielstands: save.loads auf genau SLOTS Plätze (leer = null). Alte Spielstände ohne Feld bekommen leere Plätze. */
   function fix(sv){const a=Array.isArray(sv.loads)?sv.loads:[];sv.loads=Array.from({length:SLOTS},(_,i)=>clean(a[i]));return sv.loads}
   /* Aktuellen Stand als Eintrag festhalten. */
@@ -34,6 +37,8 @@ const LOAD=(()=>{
     for(const x of p.tal){const o=ownerOf(sv,x.u,'tal');if(o!=null)sv.owned[o].tal=null;sv.owned[x.id].tal=x.u}
     return{ok:true,heroes:p.team.length,lostHeroes:p.lostHeroes.length,lostItems:p.lostItems,lostTals:p.lostTals,leaderLost:p.leaderLost,moved:p.moved}}
   const put=(sv,i,e)=>{if(!(i>=0&&i<SLOTS))return false;fix(sv)[i]=clean(e);return sv.loads[i]!=null};
+  /* Umbenennen: nur belegte Plätze; leere Eingabe fällt auf den Standardnamen zurück. */
+  const rename=(sv,i,v)=>{if(!(i>=0&&i<SLOTS)||!fix(sv)[i])return false;sv.loads[i].n=name(v);return true};
   const del=(sv,i)=>{if(!(i>=0&&i<SLOTS))return false;fix(sv)[i]=null;return true};
   /* Kurztext zum Bericht nach dem Laden. */
   function report(r){if(!r.ok)return'Keiner der gespeicherten Helden ist noch da. Das Team bleibt unverändert.';
@@ -44,5 +49,5 @@ const LOAD=(()=>{
     if(r.lostTals)t.push(`${r.lostTals} Talisman${r.lostTals===1?'':'e'} nicht mehr vorhanden.`);
     if(r.moved)t.push(`${r.moved} Ausrüstung${r.moved===1?'':'en'} von anderen Helden übernommen.`);
     return t.join(' ')}
-  return Object.freeze({SLOTS,TEAM_MAX,NAME_MAX,clean,fix,snapshot,plan,apply,put,del,report})
+  return Object.freeze({SLOTS,TEAM_MAX,NAME_MAX,name,label,clean,fix,snapshot,plan,apply,put,rename,del,report})
 })();
