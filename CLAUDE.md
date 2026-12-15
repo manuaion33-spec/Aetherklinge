@@ -504,3 +504,9 @@ Die Aura liegt eng am Körper wie ein Mantel statt weit hinter und über der Fig
 - **Balance (gemessen mit `tools/sim-mischteam.js`, Stufe 8, Fähigkeit 5, n=150, Etagen 60/120/200):** Hexenmeister als fünfter Platz gewinnen 52/57/55 %, die anderen Rollen 45–60 %; kein Ausreißer. Ohne Fluch-Bonus (`per:0`) sind es 54/51/50 %, mit doppeltem Bonus (`per:0,3`) 53/56/54 %, ein Deckel von 8 statt 5 ändert nichts (die Stapel erreichen ihn im Modell kaum). Die Werte aus §55 bleiben deshalb unverändert. Die Simulation kennt das Passiv (jede Runde ein Stapel) nicht und streut um etwa ±4 Punkte; sie zeigt Abstände, keine echten Siegraten.
 - **Werkzeug:** `tools/sim-mischteam.js` stellt Maris als Heiler des Kernteams (Tank, Maris, Ausgewogen, Tempo) und führt die Rolle `hex` mit. Vergleichsläufe: `'{"curse":{"per":0.3}}'` überschreibt `ABIL.POW.curse` (gültiges JSON, `0.3` statt `.3`). Die Ultra legt in der Simulation ihre Stapel (`spec.ult.curse`).
 - **Tests:** `tests/hexenmeister.js` (73 Prüfungen): Anzeige, Einstieg, Übersicht, Quelltext-Regeln; `tests/mischteam.js` prüft sieben Rollen.
+
+## 57. Zusammenführung Berserker (4.6) und Hexenmeister (4.7)
+- **Stand:** 36 Helden in 9 Rollen (Gruppen: Tank, Krieger, Schütze, Magier, Assassine, Hexenmeister, Alchemist, Fluchweber, Berserker). Hexenmeister liegt auf ids 20–23, Berserker auf 32–35. Die alte Heiler-Rolle `sup` gibt es nicht mehr (§55/§56).
+- **Blutung und Fluch:** Die Blutung (`blut`, §53) tickt im selben Zug wie Brand, Gift und Seuche, bekommt aber **keinen** Fluch-Multiplikator (§55 nennt nur Gift, Brand und Seuche). `tests/hexenmeister.js` prüft das im Quelltext.
+- **Statusanzeige:** `stIcons` (Fluch ×N) und die Wut-Anzeige (💢) stehen nebeneinander an den Heldenkarten.
+- **Tore und Pools:** Das eine Tor zieht aus allen 36 Helden (`tests/hexenmeister.js`, `tests/pool-verteilung.js`).

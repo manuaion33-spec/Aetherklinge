@@ -45,6 +45,7 @@ console.log('3) Abgrenzung zum Fluchweber und Quelltext');
  ok(H.filter(h=>h.role!=='hex').every(h=>!stepsOps(h).includes('curse')),'nur Hexenmeister nutzen den Baustein curse')}
 {const g=rd('game.js');ok(!/Selene|Gaia|Aurelia|Morvane|Hexenmeister/.test(g),'keine Sonderfälle für Hexenmeister in game.js (alles über Bausteine)');
  ok(/ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g)&&/if\(!\(x\.st\.fluch>0\)\)x\.cs=0/.test(g),'DoT-Tick multipliziert mit den Stapeln und räumt sie beim Ablauf auf')}
+{const g=rd('game.js');ok(/'blut'\]\)\{if\(x\.st\[k\]>0\)/.test(g)&&/k==='blut'\?1:ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g),'Blutung (Berserker) tickt im selben Schleifenzug wie die DoTs, bekommt aber keinen Fluch-Multiplikator')}
 {const g=rd('game.js');ok(/const stIcons=x=>/.test(g)&&/\.sts'\)\.textContent=stIcons\(h\)/.test(g)&&/const sts=stIcons\(f\)/.test(g),'Statussymbole: Gegner und Karten nutzen stIcons (Fluch ×N)');
   ok(/alive\(heroes\)\.some\(isHealer\)/.test(g)&&!/role==='sup'/.test(g),'Team-Regeneration hängt an der Heilkunst (isHealer), nicht mehr an der Rolle sup')}
 {const P2=gatePool();ok(P2.length===36&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 36 Helden, Hexenmeister inklusive')}
