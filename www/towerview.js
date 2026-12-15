@@ -1,0 +1,58 @@
+/* Turm-Map (Patch 4.14): Bildschirm #vTower für den Endlosen Turm.
+   Nur Anzeige und Bedienung. Die Regeln stehen in tower.js (TOWER), der Stand in save.twr, Start/Belohnung in meta.js
+   (runTower, claimTowerMs). Hier wird nichts berechnet, was dort schon steht, und nichts am Stand verändert.
+   Gezeichnet wird nur beim Öffnen und nach einer Aktion (show('vTower') → TWV.render), nie im Bild.
+   Hintergrund: ein statisches WebP (img/tower_map.webp, per CSS), kein Canvas, kein Zwischenspeicher. */
+const TWV=(()=>{
+  const CFG=Object.freeze({
+    done:4,      /* wie viele bereits abgeholte Meilensteine in der Übersicht stehen */
+    ahead:3,     /* wie viele kommende Meilensteine in der Übersicht stehen */
+    chips:6      /* so viele Einstiegsetagen als Knöpfe */
+  });
+  /* ---- reine Daten (kein DOM) ---- */
+  function info(T){const ev=TOWER.CFG.every,nx=T.best+1;
+    return{best:T.best,next:nx,cp:TOWER.cpOf(T.best),nextCp:Math.ceil(nx/ev)*ev,pending:TOWER.pendingMs(T),starts:TOWER.starts(T),tsp:T.tsp,runs:T.runs,bosses:Math.floor(T.best/ev),every:ev}}
+  /* Meilensteine: abholbare zuerst, dann die letzten abgeholten, dann die nächsten. state: open | done | next */
+  function milestones(T){const I=info(T),L=[],mk=(F,state)=>({F,state,tier:TOWER.msTier(F),tsp:TOWER.CFG.tsp.ms});
+    for(const F of I.pending)L.push(mk(F,'open'));
+    const dn=[];for(let F=I.every;F<=T.best;F+=I.every)if(T.ms[F])dn.push(F);
+    for(const F of dn.slice(-CFG.done))L.push(mk(F,'done'));
+    for(let i=1,F=I.cp;i<=CFG.ahead;i++){F+=I.every;L.push(mk(F,'next'))}
+    return L}
+  /* Persönliche Bestleistungen (lokale „Rangliste“) aus dem Turm-Stand */
+  function records(T){const I=info(T),th=I.best?TOWER.theme(I.best):null;
+    return[['Höchste Etage',I.best],['Letzter Checkpoint',I.cp||'–'],['Bezwungene Boss-Etagen',I.bosses],['Abschnitt',th?th.n:'–'],['Turm-Splitter',I.tsp],['Meilensteine abgeholt',Object.keys(T.ms).length],['Läufe',I.runs]]}
+  /* ---- Anzeige ---- */
+  const E=s=>typeof esc==='function'?esc(String(s)):String(s);
+  const F_=n=>typeof fmt==='function'?fmt(n):String(n);
+  function render(){const mid=$('twMid'),bot=$('twBot');if(!mid||!bot)return;
+    const T=save.twr,I=info(T),pm=I.pending.length;
+    mid.innerHTML=`<div class="twlv"><small>AKTUELLE EBENE</small><b>${F_(I.next)}</b></div>
+      <div class="twhs"><span>Highscore: Etage <b>${F_(I.best)}</b></span><span>◆ ${F_(I.tsp)} Turm-Splitter</span></div>`;
+    const chips=I.starts.filter(f=>f!==I.next).slice(-CFG.chips);
+    bot.innerHTML=`${typeof towerPreview==='function'?towerPreview(I.next):''}
+      <button class="btn twgo" data-tv="start" type="button">HERAUSFORDERUNG STARTEN<small>Etage ${F_(I.next)}</small></button>
+      ${chips.length?`<div class="twstart">${chips.map(f=>`<button class="btn alt sm" data-tv="from" data-f="${f}" type="button">Ab Etage ${f}</button>`).join('')}</div>`:''}
+      <div class="twrow"><button class="btn alt${pm?' hot':''}" data-tv="ms" type="button">Belohnungen${pm?` (${pm})`:''}</button><button class="btn alt" data-tv="rank" type="button">Rangliste</button></div>
+      <div class="twrow"><button class="btn alt sm" data-tv="team" type="button">Team anpassen</button><button class="btn alt sm" data-tv="gear" type="button">Ausrüstung</button></div>`}
+  function openMs(){const T=save.twr,I=info(T),L=milestones(T),lab={open:'abholbar',done:'abgeholt',next:'kommt'};
+    modal(`<h2>Belohnungen</h2><p class="sub">Alle ${I.every} Etagen wartet ein Meilenstein: ein Ausrüstungsteil der höchsten Stufe, die dort fallen kann, dazu Edelsteine und Turm-Splitter.</p>
+      <ul class="twms">${L.map(m=>`<li class="${m.state}"><b>Etage ${m.F}</b><span>${E(GEAR.label(m.tier))}-Teil · ◆ +${m.tsp}</span><em>${lab[m.state]}</em></li>`).join('')}</ul>
+      <div class="acts">${I.pending.length?`<button class="btn" data-a="claim" type="button">Abholen (${I.pending.length})</button>`:''}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+      {claim:()=>{claimTowerMs();render()}})}
+  function openRank(){const R=records(save.twr);
+    modal(`<h2>Rangliste</h2><p class="sub">Deine persönlichen Bestleistungen im Endlosen Turm.</p>
+      <ul class="twrk">${R.map(r=>`<li><span>${E(r[0])}</span><b>${typeof r[1]==='number'?F_(r[1]):E(r[1])}</b></li>`).join('')}</ul>
+      <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
+  function act(a,b){const T=save.twr;
+    if(a==='back'){show('vAdv');return}
+    if(a==='start'){runTower(T.best+1);return}
+    if(a==='from'){runTower(+b.dataset.f);return}
+    if(a==='ms'){openMs();return}
+    if(a==='rank'){openRank();return}
+    if(a==='team'){goView('vTeam');return}
+    if(a==='gear')goView('vGear','#igrid')}
+  function init(){const v=$('vTower');if(!v)return;
+    v.addEventListener('click',e=>{const b=e.target.closest('[data-tv]');if(!b||b.disabled)return;SFX.tap();act(b.dataset.tv,b)})}
+  return Object.freeze({CFG,info,milestones,records,render,openMs,openRank,init})})();
+if(typeof document!=='undefined')TWV.init();

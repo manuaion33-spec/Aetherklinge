@@ -46,7 +46,6 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
       ['Leicht','Mittel','Schwer'].map((n,i)=>`<button class="btn sm${i?' alt':''}" data-g="ess" data-d="${i}" type="button" ${dayCount('ess')>=5?'disabled':''}>${n}</button>`).join(''))+
     card('aGlim','#dfe6f0','Glimmerling-Höhle','Glänzende Wesen mit riesiger Erfahrung. Sie fliehen nach 3 Runden · heute noch '+(3-dayCount('glim'))+'/3',`<button class="btn sm" data-g="glim" type="button" ${dayCount('glim')>=3?'disabled':''}>Betreten</button>`)+
     card('aGold','#ffd34a','Schatzkammer','Viel Gold für Evolution, Fusion und das Dorf · heute noch '+(3-dayCount('gold'))+'/3',`<button class="btn sm" data-g="gold" type="button" ${dayCount('gold')>=3?'disabled':''}>Betreten</button>`)+
-    card('aTower','#c58cff',`Endloser Turm · Bestwert Etage ${save.twr.best}`,`${esc(TOWER.floor(F).theme)} · ${esc(rule.n)}${TOWER.pendingMs(save.twr).length?' · Meilensteine bereit!':''}`,`<button class="btn sm" data-g="tower" type="button">Etage ${F}</button>`)+
     card('aWB','#ff5a4a','Weltbosse',`HP bleiben zwischen den Versuchen erhalten · ${MODES.BOSS.hint}: Kampf bis zum Sieg, zur Niederlage oder zum Rückzug · jeder Schwierigkeitsgrad hat eigenen Fortschritt`,wbHTML())+
     card('aTrial','#ff8a5a','Wächterprüfungen','Bosse mit festen Mustern: Countdown, Element-Schild, Endschlag',trialHTML())+
     card('aHunt','#7cf3ff','Bestienjagd','Wöchentliche Punktejagd mit Bestenliste',huntHTML())+
@@ -83,14 +82,8 @@ function runTower(F){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1)};
   sd.again=()=>runTower(F);startBattle(sd)}
 function towerPreview(F){const fl=TOWER.floor(F),E=ELEM[fl.el];return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span>${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
-function openTower(){const T=save.twr,nx=T.best+1,st=TOWER.starts(T),pm=TOWER.pendingMs(T),nextCp=Math.ceil(nx/TOWER.CFG.every)*TOWER.CFG.every;
-  modal(`<h2>🗼 Endloser Turm</h2><p class="sub">Bestwert: Etage ${T.best} · Checkpoint: Etage ${TOWER.cpOf(T.best)} · ◆ ${T.tsp} Turm-Splitter</p>
-    ${towerPreview(nx)}<p class="mut" style="margin:6px 0">Jede 10. Etage ist eine Boss-Etage ohne Rundenlimit und ein Checkpoint. Nächster Checkpoint: Etage ${nextCp}. Boss-Etagen und Meilensteine liefern Ausrüstung bis ${GEAR.label(TOWER.maxTier(nextCp))}.</p>
-    ${pm.length?`<button class="btn" data-a="ms" type="button">Meilenstein-Belohnungen abholen (${pm.length})</button>`:''}
-    <div class="twstart">${st.slice(-8).map(f=>`<button class="btn ${f===nx?'':'alt'} sm" data-tw="${f}" type="button">${f===nx?'Weiter: ':'Ab '}Etage ${f}</button>`).join('')}</div>
-    <div class="acts"><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {ms:claimTowerMs,team:()=>goView('vTeam'),gear:()=>goView('vGear','#igrid')});
-  $('sheet').querySelector('.twstart').addEventListener('click',e=>{const b=e.target.closest('[data-tw]');if(b){SFX.tap();closeModal();runTower(+b.dataset.tw)}})}
+/* Turm-Übersicht = Bildschirm vTower (towerview.js, Patch 4.14); das frühere Modal und die Karte im Abenteuer-Bildschirm entfallen */
+function openTower(){goView('vTower')}
 function openTowerCP(F){const fl=TOWER.floor(F+1);
   modal(`<h2>🏁 Checkpoint Etage ${F}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab Etage ${F+1} wieder einsteigen.</p>${towerPreview(F+1)}
     <p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
@@ -908,7 +901,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){html=`<h2>${ico('⚔','h')} Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons','Essenzen, Erfahrung, Gold')+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/6 bestanden`)+subTile('hunt','🏹','Bestienjagd',`noch ${Math.max(0,3-dayCount('hunt'))}/3 heute`)+`</div>`;
-    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:()=>goView('vAdv','#aTower'),wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent'),trial:()=>goView('vAdv','#aTrial'),hunt:()=>goView('vAdv','#aHunt')}}
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:openTower,wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent'),trial:()=>goView('vAdv','#aTrial'),hunt:()=>goView('vAdv','#aHunt')}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
       subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}
