@@ -45,7 +45,7 @@ const TWV=(()=>{
       <ul class="twrk">${R.map(r=>`<li><span>${E(r[0])}</span><b>${typeof r[1]==='number'?F_(r[1]):E(r[1])}</b></li>`).join('')}</ul>
       <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
   function act(a,b){const T=save.twr;
-    if(a==='back'){show('vAdv');return}
+    if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='start'){runTower(T.best+1);return}
     if(a==='from'){runTower(+b.dataset.f);return}
     if(a==='ms'){openMs();return}

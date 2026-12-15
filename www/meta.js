@@ -28,9 +28,13 @@ function claimables(){let n=0;if(typeof misState==='function'){const m=misState(
 function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
   const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
+/* Profil-Block (Titel + Teamstärke): gemeinsam für die Abenteuer-Übersicht und das Abenteuer-Kachelmenü */
+function profHTML(){return`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${Object.keys(save.owned).length} Helden · Stufe ${save.cleared}/${MAXST}</small></div>`}
+/* Rückweg aus allen Abenteuer-Ansichten: direkt ins Kachelmenü „Abenteuer“ (nicht auf die Übersichtsseite) */
+function backToAdv(){closeModal();show('vAdv');openSub('adv')}
 function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
   const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).length-seen;
-  $('advTop').innerHTML=`<div class="prof"><b>${esc(save.title||'Beschwörer')}</b><small>Teamstärke ${fmt(teamPower())} · ${owned} Helden · Stufe ${save.cleared}/${MAXST}</small></div>
+  $('advTop').innerHTML=`${profHTML()}
     <div class="res"><span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span><span>✦ ${fmt(save.star)}</span><span>📖 ${save.books}</span></div>
     <div class="essrow">${ELS.map(e=>`<span title="${ESSN[e]}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}</div>`;
   const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
@@ -859,7 +863,7 @@ function goView(v,sel,tx){closeModal();show(v);if(sel)requestAnimationFrame(()=>
 function subTile(k,ic,t,sm,bad){return`<button class="stile${bad?' hot':''}" data-a="${k}" type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`}
 function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
-  if(k==='adv'){html=`<h2>${ico('⚔','h')} Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
+  if(k==='adv'){html=`<div class="profc">${profHTML()}</div><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`)+subTile('hunt','🏹','Jagd',`Bestie ${Math.max(0,3-dayCount('hunt'))}/3 · Riese ${Math.max(0,MODES.GIANT.tries-dayCount('giant'))}/${MODES.GIANT.tries}`)+`</div>`;
     A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt')}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+

@@ -38,7 +38,7 @@ const HTV=(()=>{
         <div class="huacts"><button class="btn twgo" data-hv="giant" type="button" ${G.disabled?'disabled':''}>JAGEN <small>${G.left}/${G.tries} heute</small></button></div></div>
       <p class="small mut huft">${MODES.BOSS.hint} · Punkte für Schaden, Gleichklang und Kette · die Beute wächst mit den Punkten</p>`}
   function act(a,b){
-    if(a==='back'){show('vAdv');return}
+    if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='pick'){huntInfo();save.hunt.sel=b.dataset.hp||null;store();render();return}
     if(a==='hunt'){runHunt();return}
     if(a==='list'){openHuntList();return}

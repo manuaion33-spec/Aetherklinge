@@ -20,7 +20,7 @@ const TRV=(()=>{
         return`<div class="tri${x.lock?' lock':''}" style="--tc:${C}"><i class="edot" style="--ec:${C}"></i><span><b>${E(trialN(T))}</b><small>${x.lock?`🔒 ab Stufe ${x.u}`:x.done?'✔ bestanden · Belohnung: Essenzen':`Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`}</small></span>
           <button class="btn sm${x.done?' alt':''}" type="button" data-tri="${x.i}" ${x.can?'':'disabled'}>${x.done?'Erneut':'Antreten'}</button></div>`}).join('')}</div>`}
   function act(b){
-    if(b.dataset.trv==='back'){show('vAdv');return}
+    if(b.dataset.trv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.tri!=null)openTrial(+b.dataset.tri)}
   function init(){const v=$('vTrial');if(!v)return;
     v.addEventListener('click',e=>{const b=e.target.closest('[data-trv],[data-tri]');if(!b||b.disabled)return;SFX.tap();act(b)})}

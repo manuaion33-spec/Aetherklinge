@@ -21,7 +21,7 @@ const VXV=(()=>{
         <small class="vxd">${E(g.d)}</small>
         <div class="vxbtn">${VXDIFF.map((n,i)=>`<button class="btn${i?' alt':''}" data-vx="${g.id}" data-vd="${i}" type="button" ${g.full?'disabled':''}>${n}</button>`).join('')}</div></div>`).join('')}`}
   function act(b){
-    if(b.dataset.vxv==='back'){show('vAdv');return}
+    if(b.dataset.vxv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.vx!=null){runVortex(+b.dataset.vx,+b.dataset.vd)}}
   function init(){const v=$('vVortex');if(!v)return;
     v.addEventListener('click',e=>{const b=e.target.closest('[data-vxv],[data-vx]');if(!b||b.disabled)return;SFX.tap();act(b)})}

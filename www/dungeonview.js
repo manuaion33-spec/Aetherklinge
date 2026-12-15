@@ -27,7 +27,7 @@ const DGV=(()=>{
         <small class="dgd">Viel Gold für Evolution, Fusion und das Dorf</small>
         <div class="dgbtn one"><button class="btn" data-dg="gold" type="button" ${V.gold.full?'disabled':''}>Betreten</button></div></div>`}
   function act(b){
-    if(b.dataset.dgv==='back'){show('vAdv');return}
+    if(b.dataset.dgv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.dgel){setDunEl(b.dataset.dgel);render();return}
     const g=b.dataset.dg;
     if(g==='ess')runEss(+b.dataset.dd);else if(g==='glim')runGlim();else if(g==='gold')runGold()}

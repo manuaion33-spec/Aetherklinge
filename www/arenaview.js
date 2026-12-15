@@ -26,7 +26,7 @@ const ARV=(()=>{
       <div class="huacts"><button class="btn twgo" data-ar="go" type="button">KÄMPFEN</button>
         <button class="btn alt" data-ar="new" type="button">Anderer Gegner</button></div>`}
   function act(a){
-    if(a==='back'){show('vAdv');return}
+    if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='go'){runArena();return}
     if(a==='new'){save.arena.opp=oppTeam();store();render()}}
   function init(){const v=$('vArena');if(!v)return;

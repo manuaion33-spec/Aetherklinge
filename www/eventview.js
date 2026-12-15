@@ -34,7 +34,7 @@ const EVV=(()=>{
           ${hms(I.ms)}<button class="btn sm" data-ev="isl" data-i="${I.k}" type="button" ${I.disabled?'disabled':''}>${I.label}</button></div></div>`}).join('')}
       <p class="small mut evft">Heute noch ${left}/${MODES.ISL.perDay} Inselkämpfe · die Inseln wechseln wöchentlich, der Fortschritt bleibt</p>`}
   function act(a,b){
-    if(a==='back'){show('vAdv');return}
+    if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='week'){runEvent();return}
     if(a==='isl')runIsland(b.dataset.i)}
   function init(){const v=$('vEvent');if(!v)return;

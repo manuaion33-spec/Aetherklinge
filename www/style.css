@@ -846,3 +846,11 @@ button.pill{cursor:pointer}
 .wbbot .wbrow .btn{min-height:44px;min-width:92px;flex:none}
 @media (max-height:700px){.view.wboss{gap:6px}.wbbot{gap:5px;padding:8px;max-height:72%}.wbsum small{display:none}.wbsum{padding:5px 8px}.wbbot .wbrow{padding:3px 2px}}
 
+
+/* Abenteuer-Kachelmenü: Profil oben mittig, kompakte Kacheln auf kleinen Bildschirmen */
+.profc{text-align:center;margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.profc .prof{display:flex;flex-direction:column;align-items:center;gap:2px}
+.profc .prof b{font:900 clamp(18px,5vw,22px) Cinzel,serif}
+.profc .prof small{font:800 12px Nunito}
+.subg.adv .stile{min-height:70px}
+@media (max-height:700px){.subg.adv{gap:6px;margin:6px 0}.subg.adv .stile{min-height:60px;padding:5px 4px;gap:1px}.subg.adv .stile i{width:30px;height:30px}.subg.adv .stile i .ic{width:20px;height:20px}.subg.adv .stile b{font-size:13px}.subg.adv .stile small{font-size:10px}.profc{margin-bottom:2px;padding-bottom:4px}.sheet:has(.subg.adv) h2{font-size:24px;margin:2px 0}}

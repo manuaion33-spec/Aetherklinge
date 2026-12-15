@@ -20,7 +20,7 @@ const WBV=(()=>{
       <div class="wbl">${V.items.map(x=>`<div class="wbrow${x.open?'':' lock'}"><span><b>${E(x.n)}</b><small><i class="edot" style="--ec:${ELEM[x.el].c}"></i>${E(x.boss)} · Lv ${x.lv}${x.open?` · Belohnung ×${String(x.rw).replace('.',',')}`:` · 🔒 ab Stufe ${x.need}`}</small><div class="wbbar"><i style="width:${x.pct}%"></i></div></span>
         <button class="btn sm${x.k==='normal'?'':' alt'}" type="button" data-wbd="${x.k}" ${x.can?'':'disabled'}>Angreifen</button></div>`).join('')}</div>`}
   function act(b){
-    if(b.dataset.wbv==='back'){show('vAdv');return}
+    if(b.dataset.wbv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.wbd)runWB(b.dataset.wbd)}
   function init(){const v=$('vWBoss');if(!v)return;
     v.addEventListener('click',e=>{const b=e.target.closest('[data-wbv],[data-wbd]');if(!b||b.disabled)return;SFX.tap();act(b)})}
