@@ -540,6 +540,7 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Doppelte:** `gainHero` legt Doppelte ins Lager (`Lager +1`), solange Platz ist. Ist es voll, gibt es wie früher EP. `stockSpend` (Knopf „Lager räumen“ im Team-Menü) wandelt Exemplare in EP um.
 - **Alte Spielstände:** `repairSave` ruft `stockMigrate`: kein `dup` wird zu `{}`, ungültige Werte und unbekannte Helden fallen weg, die Summe wird auf das Limit gekappt (größter Stapel zuerst). Helden werden nie gelöscht.
 - **Anzeige:** Team-Menü `Lager n / 1000`, Beschwörung nennt den Stand und bei Platzmangel den Grund.
+- **Anzeige:** Der Zähler im Team-Menü steht auf `n/1000` (`STOCK.cap`) statt auf der Zahl der Katalog-Helden (`n/36`); es gibt kein zusätzliches Lager und keine Änderung an Spielständen oder Heldenregeln.
 - **Test:** `tests/sammlungslimit.js` (999/1000/1001, 10er-Grenze, Migration, Browser).
 
 ## 64. Turm-Map: Vollbild-Ansicht für den Endlosen Turm (ab Patch 4.14)

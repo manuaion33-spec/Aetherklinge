@@ -211,7 +211,7 @@ function renderTeam(){
   renderFormation();
   const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
   $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
-  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${MODES.NSTD}`+(so?` · Sonder ${so}/${SND.list().length}`:'')+` · Lager ${stockUsed(save)} / ${STOCK.cap}`;{const dn=stockDup(save),b=$('stockBtn');b.hidden=!dn;if(dn)b.textContent=`Lager räumen (${fmt(dn)})`}}
+  const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${STOCK.cap}`+(so?` · Sonder ${so}/${SND.list().length}`:'')+` · Lager ${stockUsed(save)} / ${STOCK.cap}`;{const dn=stockDup(save),b=$('stockBtn');b.hidden=!dn;if(dn)b.textContent=`Lager räumen (${fmt(dn)})`}}
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
   const so={r:(a,b)=>effR(b)-effR(a)||save.owned[b.id].lv-save.owned[a.id].lv,lv:(a,b)=>save.owned[b.id].lv-save.owned[a.id].lv||effR(b)-effR(a),
