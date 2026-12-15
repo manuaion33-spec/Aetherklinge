@@ -55,3 +55,10 @@ Auffälligkeiten:
 6. **Echter Handy-Test** der Auren, Effekte und Hintergründe (Ladezeit, Speicher, Transparenz). Das ist die einzige Lücke, die keine Prüfung im Repository schließt.
 
 Aufräum-Patches (2 bis 4) ändern Dateien und Verweise, deshalb jeweils eigener Branch und danach der volle Testlauf (`tests/schnell.sh`) sowie die Asset-Prüfung.
+
+## Nachtrag: Bereinigung der Punkte 2 und 3 (Branch `chore/assets-aufraeumen-2-3`)
+- **Duplikate (93 auf 0):** 92 Gegnerbilder entfernt aus `assets/sprites/enemies` (die Kopien in `assets/turm-bosse` sind die Quelle von `tools/turm-bosse.py` und `bosse.json`), dazu `assets/portraits/heroes/1797123595497.png` (identisch mit `raw_assets/heroes_sheet_24.png`, die `tools/helden.py` und `tests/helden-sprites.js` lesen).
+- **Dateinamen (72 auf 0):** 64 Gegnerbilder in `assets/sprites/enemies` kleingeschrieben mit Bindestrichen (`Furnance Golem.png` wird zu `furnace-golem.png`), 8 Kampf-Hintergründe nach Inhalt benannt (`wald-runenplatz-rund`, `wald-runenweg`, `wald-runenhuegel`, `wald-runenteiche`, `gruft-truhenhalle-fackeln`, `gruft-saeulenhalle-thron`, `gruft-kuppelhalle`, `kerker-lichtschacht`), 15 Skill-Quellbilder von Zeitstempel auf den Spielnamen umbenannt (`kosm_strahl.png` und so weiter), `tools/skillimgs.py` angepasst. Der erzeugte Atlas `skillfx.webp` und `skillimgs.js` sind byte-gleich wie vorher.
+- **Baseline:** `tools/asset-baseline.json` neu geschrieben, 0 Einträge. Spiel-Bündel `www/` unverändert.
+- **Stand danach:** neue Fehler 0, Altlasten 0, Warnungen 0, Hinweise 102 (Krone-Regel 6, große Quelldateien 22, ungenutzte Rohdateien 74).
+

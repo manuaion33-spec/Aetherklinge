@@ -15,21 +15,21 @@ from PIL import Image
 
 # Quelle (ohne .png) -> Name im Spiel. Reihenfolge = Reihenfolge im Atlas.
 NAMES = [
-    ('20261213_213536', 'kosm_strahl'),        # kosmischer blauer Strahl mit hellem Einschlagspunkt
-    ('20261213_213559', 'blitz_schlag'),       # vertikaler Blitz mit Bodenaufwurf
-    ('20261213_213615', 'void_wirbel'),        # dunkler Void-/Seelen-Wirbel
-    ('20261213_213636', 'klingen_schub'),      # horizontaler roter Strahl-/Klingenschub
-    ('20261213_213716', 'ruinen_saeule'),      # dunkle Rauchsäule mit Feuerherd
-    ('20261213_213743', 'energie_bogen'),      # gebogener blauer Energiebogen
-    ('20261213_213809', 'feuer_wolke'),        # große Feuer-/Explosionswolke
-    ('20261213_213836', 'flammen_stoss'),      # diagonaler Flammen-/Gasstoß
-    ('20261213_213903', 'energie_kugel'),      # runde blaue Energiekugel
-    ('20261213_213932', 'detonation'),         # kompakte Detonation
-    ('20261213_213954', 'kuppel_entladung'),   # Kuppel-/Feld-Entladung
-    ('20261213_214018', 'feuer_void_strahl'),  # diagonaler Feuer-/Void-Strahl
-    ('20261213_214200', 'gift_schaedel'),      # grüner Totenkopf mit Schweif
-    ('20261213_214236', 'meteor_schwall'),     # Feuer-/Meteor-Schwall
-    ('20261213_214308', 'sternen_licht'),      # dunkelblauer Sternenlicht-Effekt
+    ('kosm_strahl', 'kosm_strahl'),        # kosmischer blauer Strahl mit hellem Einschlagspunkt
+    ('blitz_schlag', 'blitz_schlag'),       # vertikaler Blitz mit Bodenaufwurf
+    ('void_wirbel', 'void_wirbel'),        # dunkler Void-/Seelen-Wirbel
+    ('klingen_schub', 'klingen_schub'),      # horizontaler roter Strahl-/Klingenschub
+    ('ruinen_saeule', 'ruinen_saeule'),      # dunkle Rauchsäule mit Feuerherd
+    ('energie_bogen', 'energie_bogen'),      # gebogener blauer Energiebogen
+    ('feuer_wolke', 'feuer_wolke'),        # große Feuer-/Explosionswolke
+    ('flammen_stoss', 'flammen_stoss'),      # diagonaler Flammen-/Gasstoß
+    ('energie_kugel', 'energie_kugel'),      # runde blaue Energiekugel
+    ('detonation', 'detonation'),         # kompakte Detonation
+    ('kuppel_entladung', 'kuppel_entladung'),   # Kuppel-/Feld-Entladung
+    ('feuer_void_strahl', 'feuer_void_strahl'),  # diagonaler Feuer-/Void-Strahl
+    ('gift_schaedel', 'gift_schaedel'),      # grüner Totenkopf mit Schweif
+    ('meteor_schwall', 'meteor_schwall'),     # Feuer-/Meteor-Schwall
+    ('sternen_licht', 'sternen_licht'),      # dunkelblauer Sternenlicht-Effekt
 ]
 MAXE = 200          # längste Kante im Atlas in Pixeln (größer lohnt sich auf dem Handy nicht)
 PAD = 2             # Rand um jedes Bild im Atlas

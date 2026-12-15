@@ -25,7 +25,7 @@ ok(I.indexOf('skillimgs.js')<I.indexOf('skillimg.js')&&I.indexOf('skillimg.js')<
 ok(/SKIF\.cast\(h,S\.kind,T\)/.test(S)&&/SKIF\.draw\(c,bdt\);SKX\.over/.test(G)&&/bseq\+\+;if\(typeof SKIF!=='undefined'\)SKIF\.reset\(\);sd=d;/.test(G),'eingebunden: Auslösen (SKX.main), Zeichnen (vor SKX.over), Zurücksetzen (Kampfbeginn)');
 /* Quellen und Atlas */
 const SRC=path.join(root,'assets/effects/skills'),PY=fs.readFileSync(path.join(root,'tools/skillimgs.py'),'utf8');
-const pairs=[...PY.matchAll(/\('(\d{8}_\d{6})',\s*'([a-z_]+)'\)/g)].map(m=>[m[1],m[2]]);
+const pairs=[...PY.matchAll(/\('([a-z_]+)',\s*'([a-z_]+)'\)/g)].map(m=>[m[1],m[2]]);
 ok(pairs.length===15&&new Set(pairs.map(p=>p[0])).size===15&&new Set(pairs.map(p=>p[1])).size===15,'Werkzeug kennt genau 15 verschiedene Quellen und Namen');
 ok(pairs.every(p=>fs.existsSync(path.join(SRC,p[0]+'.png'))),'alle 15 Quell-PNGs liegen in assets/effects/skills');
 ok(fs.readdirSync(SRC).filter(f=>/\.png$/.test(f)).length===15,'in assets/effects/skills liegen genau die 15 Quellen (keine fremden Bilder)');
