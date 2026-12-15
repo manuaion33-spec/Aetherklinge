@@ -532,3 +532,12 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Neue Art oder neues Schlagwort:** in `HF.K` anhängen und in alle Tabellen (`HF.T.*`, `TXT`, `TCOL`, `TSZ`, `NCOL`) einen Wert je Art eintragen; `tests/kampffeedback.js` verlangt einen Wert je Art. In `game.js` nur die eine Aufrufstelle ergänzen.
 - **Prüfung:** `tests/kampffeedback.js <www> [Port]` (ohne Port: Quelltext, Regeln, Steigerung, Ketten, Deckel, Schlagwort-Priorität, Pool in einer Attrappe; mit Port: echte Kämpfe mit festem Zufall — 30 Krit-Treffer ergeben ein Schlagwort und 30 Zahlen, Hit-Stop und Schütteln bleiben in den Grenzen, Block/Ausweichen/Konter/Verletzt, Effekte laufen von selbst ab).
 
+
+## 60. Lager-Limit 1000 (ab Patch 4.10, Issue #31)
+- **Modell:** Die Sammlung hat weiter einen Eintrag je Held (`save.owned`). Überzählige Doppelte (nach Erwachen 5 und Kunst 10) landen im **Lager** `save.dup[id]` (Anzahl je Held). Belegt = Anzahl Helden + Summe des Lagers.
+- **Eine Quelle:** `STOCK.cap = 1000` in `www/rates.js`. Regeln `stockUsed`, `stockFree`, `stockRoom`, `stockMigrate` stehen dort, ohne DOM und ohne Zufall. Die Anzeige liest `STOCK.cap`, keine verstreuten Zahlen.
+- **Beschwörung:** `gateCan` verlangt zusätzlich freien Platz: ein 1er braucht 1, ein 10er braucht 10 Plätze (gesperrt ab 991 belegt). Auch der tägliche Gratis-Zug braucht Platz. Kosten und Raten bleiben unverändert.
+- **Doppelte:** `gainHero` legt Doppelte ins Lager (`Lager +1`), solange Platz ist. Ist es voll, gibt es wie früher EP. `stockSpend` (Knopf „Lager räumen“ im Team-Menü) wandelt Exemplare in EP um.
+- **Alte Spielstände:** `repairSave` ruft `stockMigrate`: kein `dup` wird zu `{}`, ungültige Werte und unbekannte Helden fallen weg, die Summe wird auf das Limit gekappt (größter Stapel zuerst). Helden werden nie gelöscht.
+- **Anzeige:** Team-Menü `Lager n / 1000`, Beschwörung nennt den Stand und bei Platzmangel den Grund.
+- **Test:** `tests/sammlungslimit.js` (999/1000/1001, 10er-Grenze, Migration, Browser).

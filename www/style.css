@@ -53,6 +53,8 @@ main{position:relative;overflow:hidden;grid-row:2}.top{grid-row:1}.nav{grid-row:
 .tile .ld{background:#ff7a3d;color:#fff}
 .tile.empty{display:grid;place-items:center;aspect-ratio:.78;color:var(--mut);font-size:26px;border-style:dashed}
 .colhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
+.colhead .stockbtn{margin-left:auto;font:800 12px Nunito,sans-serif;color:#ffe9a8;background:#2a2147;border:2px solid #c9a24a;border-radius:10px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.colhead .stockbtn[hidden]{display:none}
 select{font:800 15px Nunito;background:#0e1228;color:var(--ink);border:2px solid var(--gold2);border-radius:10px;min-height:40px;padding:0 10px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
 .chips button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--line);background:#0e1228;color:var(--ink);font:800 13px Nunito;cursor:pointer;display:flex;align-items:center;gap:6px}

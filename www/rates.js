@@ -17,8 +17,28 @@ Object.freeze(SUMMON.weights);
 /* ── Das eine Tor: reine Regeln (kein DOM, kein Zeichnen). Das Spiel nimmt die Helden auf (gainHero) und speichert. ── */
 /* Kosten eines Vorgangs: n = 1 oder 10; gratis nur als 1×. -1 = nicht erlaubt. */
 function gateCost(n,free){if(free)return n===1?0:-1;return n===1?SUMMON.GATE.c1:n===10?SUMMON.GATE.c10:-1}
-/* Prüft Bestand und Gratis-Zug (day = heutiges Datum als Text). Verändert nichts. */
+/* ── Lager (Issue #31): die EINE Stelle für die Kapazität. Das Lager fasst höchstens STOCK.cap Einheiten: jeder besessene Held
+   (ein Eintrag je Held) und jedes Duplikat, das im Lager liegt (s.dup[id] = Anzahl). Reine Regeln, kein DOM. ── */
+const STOCK=Object.freeze({cap:1000});
+const stockDup=s=>{let n=0;if(s&&s.dup&&typeof s.dup==='object')for(const k in s.dup){const v=s.dup[k];if(Number.isFinite(v)&&v>0)n+=Math.floor(v)}return n};
+const stockUsed=s=>(s&&s.owned&&typeof s.owned==='object'?Object.keys(s.owned).length:0)+stockDup(s);
+const stockFree=s=>Math.max(0,STOCK.cap-stockUsed(s));
+/* Passen n neue Einheiten noch ins Lager? (Einzel: n = 1, Zehner: n = 10; ein Zehner braucht zehn freie Plätze.) */
+const stockRoom=(s,n)=>stockFree(s)>=n;
+/* Älteren und fremden Spielständen wieder Ordnung geben: dup nur für besessene Helden, ganze Zahlen ≥ 1, Summe nie über die Kapazität
+   (zuerst werden die größten Stapel gekürzt). Gibt die Zahl entfernter Einheiten zurück. Alte Spielstände ohne dup bekommen {}. */
+function stockMigrate(s){
+  if(!s||typeof s!=='object')return 0;
+  const src=s.dup&&typeof s.dup==='object'&&!Array.isArray(s.dup)?s.dup:{},out={};let cut=0;
+  for(const k in src){const v=src[k],keep=s.owned&&s.owned[k]&&Number.isFinite(v)&&v>=1?Math.floor(v):0;if(keep)out[k]=keep;else if(Number.isFinite(v)&&v>0)cut+=Math.floor(v)}
+  s.dup=out;
+  const heroes=s.owned&&typeof s.owned==='object'?Object.keys(s.owned).length:0;
+  let over=heroes+stockDup(s)-STOCK.cap;
+  while(over>0){let big=null;for(const k in out)if(!big||out[k]>out[big])big=k;if(!big)break;const d=Math.min(over,out[big]);out[big]-=d;over-=d;cut+=d;if(!out[big])delete out[big]}
+  return cut}
+/* Prüft Bestand, Lagerplatz und Gratis-Zug (day = heutiges Datum als Text). Verändert nichts. */
 function gateCan(s,n,free,day){const c=gateCost(n,free);if(c<0||!s)return false;
+  if(!stockRoom(s,n))return false;
   if(free)return!!day&&s.free!==day;
   return Number.isFinite(s.gems)&&s.gems>=c}
 /* Der Pool des Tors: die 24 Roster-Helden, gleich wahrscheinlich; die Stufe ist die Entwicklungsstufe (gainHero). */
