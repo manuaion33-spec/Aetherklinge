@@ -31,7 +31,7 @@ ok(!/BILD-SCHLEIFE/.test(twv),'towerview.js liegt außerhalb der Bildschleife');
 
 /* ── Daten: Meilensteine und Bestleistungen (reine Funktionen) ── */
 const ctx={console,Math,Object};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','gear.js','tower.js'])vm.runInContext(src(f)+'\n',ctx,{filename:f});
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','relics.js','gear.js','tower.js'])vm.runInContext(src(f)+'\n',ctx,{filename:f});
 vm.runInContext(twv.replace('if(typeof document!==\'undefined\')TWV.init();','')+'\nthis.__V=TWV;this.__T=TOWER',ctx);
 const V=ctx.__V,T=ctx.__T;
 const st=(best,ms,tsp,runs)=>({best,ms:ms||{},tsp:tsp||0,runs:runs||0,tsp0:0});

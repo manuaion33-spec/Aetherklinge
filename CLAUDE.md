@@ -652,3 +652,12 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Spielstand:** `o.sn[knoten]` bleibt eine ganze Zahl; beim Laden bereinigt `SOUL.fix` (0..1000, unbekannte Knoten fallen weg). Keine neue Spielstand-Version.
 - **Prüfung:** `tests/seelenpfad.js` (100 ohne, weitere mit Browser: Anzeige `n/1000`, Preise, Kauf ×1 und ×10, „Max.“, Werte in `stats()`, alter Spielstand, 360×640).
 
+
+## §77 Klassen-Relikte (Kunst → Meister → Ultra)
+- **Logik (rein, ohne DOM):** `www/relics.js` (`RELIC`). Neun Relikte, je eines pro Rolle (`rl_tank` … `rl_ber`), als normale Ausrüstung (`GEAR`-Typ mit `cls`, Seltenheit ab 3, Wert `v`, Wucht 1 in `rollType`). Sie belegen einen der zwei Ausrüstungsplätze und wirken **nur beim Helden der passenden Rolle**; bei anderen Rollen sind sie wirkungslos (kein Wert in `GEAR.bonus`).
+- **Wirkungen:** `RELIC.cast(rel,kind,ladungen,resLv)` liefert nur Beschreibungen `{kind,target,v}` (shld/heal/gauge/fx/burst/curse/status/kont/cleanse). `game.js` `relicCast(h,kind)` setzt sie mit den vorhandenen Bausteinen um (`addSt`, `ABIL.addFx`, `hitFoe`, `addCurse`). Aufrufe: `doArt` (Kunst, bei Meister `ms`) und `doUlt`.
+- **Kette:** Kunst +1 Ladung, Meister nutzt die Ladungen und baut eine weitere auf, Ultra nutzt sie und setzt auf 0 (max. 3). Faktor = `(1+v/50)·(1+0,5·Ladungen)·Resonanz`, gedeckelt auf 3; harte Deckel je Wirkung (`CAP`).
+- **Resonanz:** ab 2 lebenden Helden derselben Rolle **mit** passendem Relikt: Stufe `min(2, Anzahl−1)`, +25 % je Stufe, Start-Kunstleiste +6 je Stufe. Berechnung einmal beim Kampfstart (`RELIC.resonance`), nicht im Frame-Loop.
+- **UI:** `equipPick` sortiert fremde Relikte nach unten und zeigt „wirkt nur bei <Rolle>“ bzw. „passt zu dieser Rolle“. Keine neuen Bilder.
+- **Spielstand:** keine neue Version; Relikte sind gewöhnliche `save.items`-Einträge, alte Spielstände bleiben gültig.
+- **Prüfung:** `tests/relikte.js` (62 ohne, 127 mit Browser: je Rolle echter Kampf, Kunst/Meister/Ultra-Kette, Resonanz, falsche Rolle, Auswahlhinweise, alter Spielstand).

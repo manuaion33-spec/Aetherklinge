@@ -7,7 +7,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www'),PORT=process.argv[3];
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','relics.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__S=SBOSS;this.__F=FOES;this.__L=FLORE;this.__E=ELS;this.__A=ABIL;this.__M=MODES;this.__T=TOWER;this.__V=VFXD',ctx);
 const S=ctx.__S,FO=ctx.__F,FL=ctx.__L,ELS=ctx.__E,A=ctx.__A,M=ctx.__M,TW=ctx.__T,V=ctx.__V;let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};

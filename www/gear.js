@@ -11,10 +11,11 @@ const GEAR=(()=>{
   const MUL=Object.freeze([0,1,1.25,1.5,1.75,2,2.3,2.6,2.9,3.2,3.7,4.2,4.7,5.2,5.8]);
   /* Namensvorsilben: Stamm + Endung nach Geschlecht des Teils (der → -er, das → -es, die → -e) */
   const STEM=Object.freeze(['Schlicht','Solid','Fein','Prächtig','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig']);
-  const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es'});
+  const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es',...RELIC.gens()});
   const PRE=Object.freeze(STEM.map(x=>x+'er'));
   /* Neue Teile (Bausteine). fx: welcher Kampfwert, minR: niedrigste Stufe, in der das Teil fällt, lv: Gewicht der Fundstufe */
   const NEW=Object.freeze({
+    ...RELIC.gearEntries(),   /* Klassen-Relikte (relics.js, ab 4.27): ein Teil je Rolle, wirkt im Kampf über Kunst/Meister/Ultra */
     heal:{n:'Lebenskelch',k:'Heilung',b:6,c:'#7dffb0',fx:'heal',minR:2,lv:600,d:v=>`Heilung der eigenen Künste +${v} %`},
     shld:{n:'Runenschild',k:'Schild',b:5,c:'#8fd8ff',fx:'shld',minR:2,lv:600,d:v=>`Schildkraft der eigenen Künste +${v} %`},
     dot:{n:'Dornenfessel',k:'Debuff',b:6,c:'#b8ff5a',fx:'dot',minR:2,lv:600,d:v=>`Brand, Gift und Seuche der eigenen Künste +${v} %`},
@@ -25,7 +26,7 @@ const GEAR=(()=>{
   for(const k in NEW)ITEMS[k]={n:NEW[k].n,k:NEW[k].k,b:NEW[k].b,c:NEW[k].c,g:1};
   const OLD=Object.freeze(['atk','hp','def','crit','gauge','duo']);
   /* Obergrenzen: je Teil (Wert in %) und für alle angelegten Teile zusammen */
-  const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160});
+  const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160,...RELIC.caps()});
   const TOT=Object.freeze({heal:80,shld:80,dot:80,spd:80,crd:100});
   const clampR=r=>Math.max(1,Math.min(MAXR,Number.isFinite(+r)?Math.floor(+r):1));
   const isNew=t=>!!NEW[t];
@@ -50,7 +51,7 @@ const GEAR=(()=>{
     return Object.freeze({heal:1+Math.min(TOT.heal,b.heal||0)/100,shld:1+Math.min(TOT.shld,b.shld||0)/100,dot:1+Math.min(TOT.dot,b.dot||0)/100,
       spd:Math.min(TOT.spd,b.spd||0),crd:Math.min(TOT.crd,b.crd||0)/100})}
   const desc=it=>NEW[it.t]?NEW[it.t].d(it.v,it.el):null;
-  const short=it=>it.t==='elem'?`${it.el&&ELEM[it.el]?ELEM[it.el].n:'Element'} +${it.v} %`:it.t==='spd'?`Start +${it.v} %`:`${ITEMS[it.t]?ITEMS[it.t].k:'?'} +${it.v} %`;
+  const short=it=>RELIC.isRelic(it.t)?`Relikt ${RELIC.TAB[RELIC.clsOf(it.t)].role} +${it.v} %`:it.t==='elem'?`${it.el&&ELEM[it.el]?ELEM[it.el].n:'Element'} +${it.v} %`:it.t==='spd'?`Start +${it.v} %`:`${ITEMS[it.t]?ITEMS[it.t].k:'?'} +${it.v} %`;
   const label=r=>`${stars(clampR(r))} ${rn(clampR(r))}`;
   /* Spielstand: Teile reparieren (alte Spielstände bleiben gültig) */
   function migrate(items){if(!Array.isArray(items))return[];const out=[];
@@ -61,6 +62,6 @@ const GEAR=(()=>{
   /* Ein Teil würfeln: Stufe kommt vom Aufrufer, Teil-Art aus dem Zufallsstrom rnd */
   function rollType(r,rnd){const ks=OLD.filter(k=>k!=='duo'||r>=3).concat(Object.keys(NEW).filter(k=>r>=NEW[k].minR));
     /* neue Teile etwas häufiger als ihr Anteil, damit der Turm sie wirklich liefert */
-    const w=ks.map(k=>NEW[k]?3:2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
+    const w=ks.map(k=>NEW[k]?(NEW[k].w||3):2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
     for(let i=0;i<ks.length;i++){if(x<w[i])return ks[i];x-=w[i]}return ks[ks.length-1]}
   return Object.freeze({MAXR,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,NEUTRAL,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();

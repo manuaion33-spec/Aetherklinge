@@ -290,11 +290,12 @@ $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if
 const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="button" data-a="eq" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt="">
   <span><b>${esc(it.n)}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
 function equipPick(h,slot){const o=save.owned[h.id];o.eq=o.eq||[null,null];const cur=getItem(o.eq[slot]);
-  const list=save.items.filter(it=>it.u!==o.eq[0]&&it.u!==o.eq[1]).sort((a,b)=>(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
+  const mis=it=>RELIC.isRelic(it.t)&&RELIC.clsOf(it.t)!==h.role?1:0;   /* Klassen-Relikt einer anderen Rolle: wirkt hier nicht, steht ganz unten */
+  const list=save.items.filter(it=>it.u!==o.eq[0]&&it.u!==o.eq[1]).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
   modal(`<h2>Ausrüstung</h2><p class="sub">Platz ${slot+1} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}</p>
     ${cur?'<div class="acts" style="margin:0 0 10px"><button class="btn alt" data-a="off" type="button">Ablegen</button></div>':''}
     <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
-      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}</span></button>`)}).join('')||'<p class="sub">Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.</p>'}</div>
+      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||'<p class="sub">Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.</p>'}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {off:()=>{o.eq[slot]=null;store();closeModal();renderDetail()},
      eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=save.owned[ow].eq;e[e.indexOf(u)]=null}o.eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
@@ -390,12 +391,12 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
     if(ABIL.wutOf(B)){u.wut=0;u.wutOn=1}{const l=ABIL.lsOf({...B,er:u.er});if(l)u.ls=l}   /* Berserker: Wut und Lebensraub aus den Fähigkeitsdaten */
-    u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);   /* Ausrüstungs-Bausteine (gear.js) */
+    u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);{const eo=save.owned[id];u.rl=RELIC.pick(eo&&eo.eq?eo.eq.map(getItem):null,u.role);u.rc=0;u.rres=0}   /* Klassen-Relikt (relics.js) */   /* Ausrüstungs-Bausteine (gear.js) */
     {const rk=ASC.rankOf(save.owned[id],u.er);ASC.initUnit(u,rk);if(rk){u.kl+=ASC.klBonus(rk);u.gauge=Math.max(u.gauge,ASC.startGauge(rk));u.atk*=ASC.synMul(rk,td.filter(x=>x.id!==id&&x.el===B.el).length)}}   /* Aufstieg über 14 (ascend.js) */
     ABIL.applyAura(u,B,ldr,ler,td,mult);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
     const bd=bondOf(B);if(bd&&save.team.includes(bd.p)){u.atk*=1.15;u.mhp=Math.round(u.mhp*1.15);u.bond=1}
     if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
-    u.hp=u.mhp;pimg(b);return u});if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
+    u.hp=u.mhp;pimg(b);return u});{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
@@ -580,17 +581,32 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
   else if(op==='gauge'){for(const u of ABIL.targets(s,x)){u.gauge=Math.min(u.er>=5?200:100,u.gauge+s.v);const q=heroPos(u);float(q.x,q.y-70*q.s,'+'+s.v+' Leiste','#9affd0',12)}}
   else if(op==='shield'){shield=s.n;shieldPw=ABIL.pwr(h.er,h.kl)*(h.gx?h.gx.shld:1);for(const u of alive(heroes))vfxE('shield',h,u)}
   else if(op==='tbuff'){buffT=s.n;buffA=Math.max(buffA,ABIL.buffPow(s.base,s.per,h.er,akl))}}
+/* Klassen-Relikte (relics.js, Patch 4.27): Auslösung nach Kunst, Meisterkunst und Ultra. Die Logik liefert nur Beschreibungen (RELIC.cast), hier werden sie mit den vorhandenen Kampfbausteinen angewendet. Nichts im Frame-Loop: nur bei einer Kunst. */
+function relicCast(h,kind){if(!h.rl||h.dead)return;const R=RELIC.cast(h.rl,kind,h.rc|0,h.rres|0);h.rc=R.ch;if(!R.list.length)return;
+  const hs=alive(heroes),fs=alive(foes),noheal=sd.rule&&sd.rule.k==='noheal',pw=ABIL.pwr(h.er,h.kl),q0=heroPos(h),low=l=>{let b=null,r=9;for(const u of l)if(u.hp/u.mhp<r){r=u.hp/u.mhp;b=u}return b?[b]:[]};
+  float(q0.x,q0.y-96*q0.s,RELIC.label(h.rl,kind,R.ch),RELIC.TAB[h.rl.cls].c,13);
+  for(const e of R.list){const l=e.to==='self'?[h]:e.to==='team'?hs:e.to==='low'?low(hs):e.to==='foeAll'?fs:e.to==='foeLow'?low(fs):e.to==='foeT'?(()=>{const t=pickTarget();return t&&!t.dead?[t]:[]})():[];
+    for(const u of l){if(u.dead)continue;const q=u.isHero?heroPos(u):foePos(u);
+      if(e.k==='shld'||e.k==='kont')addSt(u,e.k,e.n,pw);
+      else if(e.k==='cleanse'){for(const k in u.st)if(!GOODST[k])u.st[k]=0}
+      else if(e.k==='heal'){if(noheal)continue;const g=Math.min(u.mhp-u.hp,Math.round(u.mhp*e.v));if(g>0){u.hp+=g;float(q.x,q.y-64*q.s,'+'+fmt(g),'#8fffc0',16)}}
+      else if(e.k==='gauge'){u.gauge=Math.min(u.er>=5?200:100,u.gauge+e.v)}
+      else if(e.k==='fx'){ABIL.addFx(u,{stat:e.stat,v:e.v,n:e.n,id:'rel|'+e.stat},'Relikt');float(q.x,q.y-70*q.s,(ABIL.STATN[e.stat]||e.stat)+'↑','#ffe08a',13)}
+      else if(e.k==='burst'){hitFoe(h,u,e.v,{nofx:1});vfxE('dmg',h,u)}
+      else if(e.k==='curse')addCurse(h,u,e.n);
+      else if(e.k==='status')addSt(u,e.st,e.n,pw)}}}
 async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?'ms':'art',h.kl)*(isSig(h)?1.1:1)*(h.spa||1),T=pickTarget(),st=h.er>=5?ELST[h.el]:null,noheal=sd.rule&&sd.rule.k==='noheal';
   const sig=isSig(h),pm=sig?1.1:1,legPlay=sig&&!ms&&LEG.ok(h);ANIM.start(h,1);await doCut(h,false,ms);if(ms){flashW=.55;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ms'));vib(50);shake=Math.max(shake,10)}else if(!sig&&!legPlay&&h.art.t!=='heal'&&h.art.t!=='buff'&&h.art.t!=='guard'){const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('art'))}await arcTo(h,30*heroPos(h).s,0,170,26*heroPos(h).s);ANIM.start(h,3);h.jz=18*heroPos(h).s;if(legPlay){await LEG.run(h,T)}else if(sig){sigFx(h);SKX.main(h,T);await wait(420)}else{artFx(h,T);SKX.main(h,T)}await wait(a.t==='aoe'?260:180);
   artKind=legPlay?'leg':ms?'ms':sig?'sig':'art';await runArt(h,p,akl,T,st,noheal);artKind='art';
   if(ms){buffT=Math.max(buffT,2);buffA=Math.max(buffA,.25);critT=Math.max(critT,2);banner('Meisterkunst!','#6a1a9a',1);for(const x of alive(heroes)){const q=heroPos(x);float(q.x,q.y-76*q.s,'ANG↑ KRIT↑','#ffb0ff',13);souls(q.x,q.y-20*q.s,'#ff9af0',5)}}
+  relicCast(h,ms?'ms':'art');
   if(legPlay)LEG.after(h);await arcTo(h,0,0,200,10);h.jz=0;SKX.end();syncCards()}
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ult'));vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
   artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
-  artKind='art';critT=3;banner(ULTN[h.el],E.d,2);await tween(h,{oy:0},260);SKX.end();syncCards()}
+  artKind='art';critT=3;banner(ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
