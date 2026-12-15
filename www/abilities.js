@@ -269,10 +269,10 @@ const ABIL=(()=>{
   function leadShort(h){const bl=leadOf(h).filter(b=>b.t==='aura');if(!bl.length)return'';const p=[],t=bl.filter(b=>!b.to);
     if(t.length)p.push('Team '+t.map(b=>`${STATN[b.stat]} ${sign(b.v)} %`).join(', '));for(const b of bl)if(b.to)p.push(`${who(b.to)} ${sign(b.v)} % ${STATN[b.stat]} mehr`);return p.join(' · ')}
   function artRows(h){const sp=specOf(h),sh=sp&&sp.art,out=[];
-    {const pt=patOf(h);if(pt&&(pt.d||sp&&sp.pat)){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d||'Grundmuster der Kunstart',cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
+    {const pt=patOf(h);if(pt&&(pt.d||sp&&sp.pat)){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d||'Grundmuster der Kunstart',cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
       for(const b of pt.bonus||NONE)out.push({chip:'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''})}if(!sh)return out}
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
-    for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
+    for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
     for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});return out}
   const leadExtra=h=>((specOf(h)||{}).lead||[]).map(descAura);
   const artExtra=h=>{const sp=specOf(h),s=sp&&sp.art;return s?[...s.bonus.map(b=>descBonus(b,h.art.t)),...s.extra.map(descStep)]:[]};

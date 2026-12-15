@@ -36,7 +36,8 @@ ok(ABIL.curseOf({st:{fluch:2},cs:99})===P.cap,'curseOf hat denselben Deckel');
  ok(ABIL.curseN(hi,9,'ms')===P.cap,'curseN hält den Deckel')}
 {const x={t:{st:{fluch:2},cs:3},foes:[]};ok(ABIL.CONDS.cursedN({gte:3},x)&&!ABIL.CONDS.cursedN({gte:4},x)&&ABIL.CONDS.cursedN({gte:1},{t:null,foes:[{st:{fluch:1},cs:1}]}),'Bedingung cursedN prüft Ziel bzw. alle Gegner');
  ok(!ABIL.CONDS.cursedN({gte:1},{t:{st:{fluch:0},cs:5},foes:[]}),'abgelaufener Fluch zählt nicht')}
-ok(/Fluch-Stapel/.test(ABIL.leadText?'Fluch-Stapel':'')&&H.every(h=>ABIL.describe?true:true),'Beschreibung vorhanden');
+for(const h of HX){const rows=ABIL.artRows(h);ok(rows.some(r=>r.chip==='FLUCH'&&/Fluch-Stapel/.test(r.who)),h.name+': Fähigkeiten-Übersicht nennt die Fluch-Stapel (Zeile FLUCH)');
+  ok(rows.some(r=>r.chip==='RUNDE'&&/Fluch-Stapel/.test(r.who)),h.name+': Übersicht nennt den Passiv-Stapel jede Runde')}
 
 console.log('3) Abgrenzung zum Fluchweber und Quelltext');
 {const fl=H.filter(h=>h.role==='flu'),stepsOps=h=>[...ABIL.stepsOf(h).steps,...ABIL.stepsOf(h).extra,...ABIL.passivesOf(h)].map(t=>t.op);
@@ -44,6 +45,8 @@ console.log('3) Abgrenzung zum Fluchweber und Quelltext');
  ok(H.filter(h=>h.role!=='hex').every(h=>!stepsOps(h).includes('curse')),'nur Hexenmeister nutzen den Baustein curse')}
 {const g=rd('game.js');ok(!/Selene|Gaia|Aurelia|Morvane|Hexenmeister/.test(g),'keine Sonderfälle für Hexenmeister in game.js (alles über Bausteine)');
  ok(/ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g)&&/if\(!\(x\.st\.fluch>0\)\)x\.cs=0/.test(g),'DoT-Tick multipliziert mit den Stapeln und räumt sie beim Ablauf auf')}
+{const g=rd('game.js');ok(/const stIcons=x=>/.test(g)&&/\.sts'\)\.textContent=stIcons\(h\)/.test(g)&&/const sts=stIcons\(f\)/.test(g),'Statussymbole: Gegner und Karten nutzen stIcons (Fluch ×N)');
+  ok(/alive\(heroes\)\.some\(isHealer\)/.test(g)&&!/role==='sup'/.test(g),'Team-Regeneration hängt an der Heilkunst (isHealer), nicht mehr an der Rolle sup')}
 {const P2=gatePool();ok(P2.length===32&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 32 Helden, Hexenmeister inklusive')}
 {const s={owned:{3:{lv:30,xp:0,aw:0,at:1},700:{lv:12,xp:0,aw:0,at:2}},team:[3,700],gems:5,gold:1,dust:0,ess:0};const r=RST.migrate(s);ok(r&&Object.keys(s.owned).every(k=>+k<32),'alte Spielstände (alte Heiler → Hexenmeister) bleiben gültig')}
 
@@ -85,6 +88,12 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     const ult=async cursed=>{reset();for(const f of foes){f.st=cursed?{fluch:3}:{};f.cs=cursed?3:0}const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(22);u.gauge=u.mg=999;await doUlt(u);return{d:f0-foes.reduce((s,f)=>s+f.hp,0),cs:cs()}};
     out.ultPlain=await ult(false);out.ultCursed=await ult(true);
     out.alive=heroes.every(x=>!x.dead);
+    /* i) Anzeige: Fluch ×N am Gegner, weg bei Ablauf, Tod, Reinigung */
+    reset();const G=foes[0];G.st={fluch:3};G.cs=3;const i1=stIcons(G);G.cs=5;const i5=stIcons(G);G.st.fluch=0;const i0=stIcons(G);G.st={fluch:2,seuche:1};G.cs=2;const iM=stIcons(G);G.st={fluch:3};G.cs=0;const iF=stIcons(G);
+    reset();const K=foes[1];K.st={fluch:3};K.cs=4;killFoe(K,foePos(K),'#fff');K.st={};const iK=stIcons(K);
+    out.icons={i1,i5,i0,iM,iF,iK};
+    /* j) Einstieg: Heiler = Heilkunst; Starterteam enthält ihn, kein Hexenmeister heilt */
+    out.heal={names:HEROES.filter(isHealer).map(h=>h.name),start:starters().map(id=>HEROES[id].name),hexHeal:HEROES.filter(h=>h.role==='hex').some(isHealer),fresh:fresh().team.length};
     return out});
   ok(r.arts.every(a=>a.cs.some(v=>v>=1)&&a.fl.some(v=>v>0)),'jede Kunst legt Fluch-Stapel ('+r.arts.map(a=>a.id+': '+a.cs.join('/')).join(' | ')+')');
   ok(r.arts.every(a=>a.dots.some(d=>d.length>0)),'jede Kunst legt einen DoT ('+r.arts.map(a=>a.dots.map(d=>d.join('+')||'-').join('/')).join(' | ')+')');
@@ -96,6 +105,9 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
   ok(r.kill===0&&r.cleanse===0,'Tod und Reinigung räumen die Stapel auf');
   ok(r.ms[1]>r.ms[0],'Meisterkunst legt mehr Stapel als die Kunst ('+r.ms.join(' < ')+')');
   ok(r.ultCursed.d>r.ultPlain.d*1.2&&r.ultCursed.cs.every(v=>v>=4)&&r.ultPlain.cs.every(v=>v>=1),'Ultra trifft Verfluchte härter und legt Stapel ('+r.ultPlain.d+' → '+r.ultCursed.d+', Stapel '+r.ultCursed.cs.join('/')+')');
+  ok(/☾×3/.test(r.icons.i1)&&/☾×5/.test(r.icons.i5)&&/☾×2/.test(r.icons.iM),'Anzeige: Fluch zeigt seine Stapel ('+r.icons.i1+' | '+r.icons.i5+' | '+r.icons.iM+')');
+  ok(r.icons.i0===''&&r.icons.iK===''&&r.icons.iF==='☾','Anzeige: weg bei Ablauf und Tod; Fluch ohne Stapel (Fluchweber) zeigt nur ☾ ('+JSON.stringify(r.icons)+')');
+  ok(r.heal.names.join()==='Maris'&&r.heal.start.includes('Maris')&&!r.heal.hexHeal&&r.heal.fresh===5,'Einstieg: einziger Heiler Maris steht im Starterteam, kein Hexenmeister heilt ('+r.heal.start.join(', ')+')');
   ok(r.alive,'Team bleibt unversehrt');
   ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3).join(' | '));
   console.log(`${n} Prüfungen, ${bad} Fehler`);await b.close();process.exit(bad?1:0)})();

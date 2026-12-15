@@ -9,12 +9,14 @@ function load(root){const ctx={console,Math,JSON,Object,Array,Set,Map,String,Num
   let src=['data.js','abilities.js','story.js','rates.js','sonder.js','modes.js','roster.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;\n');
   src+='\n;this.__x={HEROES,FOES,stageData,mult,ABIL};';vm.runInContext(src,ctx);return ctx.__x}
 const {HEROES,ABIL,FOES,stageData,mult}=load(ROOT);
-const OPT=JSON.parse(process.argv[3]||'{}');const N=OPT.n||150,ER=OPT.er||8,KL=OPT.kl||5,CAP=OPT.cap==null?null:OPT.cap;
+const OPT=JSON.parse(process.argv[3]||'{}');if(OPT.curse){Object.assign(ABIL.POW.curse,OPT.curse)}   /* Vergleichsläufe: z. B. {"curse":{"per":.3}} */
+const N=OPT.n||150,ER=OPT.er||8,KL=OPT.kl||5,CAP=OPT.cap==null?null:OPT.cap;
 let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const GOOD={shld:1,reg:1,kont:1,rein:1,wall:1,buff:1};
 const dN=t=>{let n=0;for(const k in t.st)if(t.st[k]>0&&!GOOD[k])n++;return n};
 const roleHeroes=r=>HEROES.filter(h=>h.role===r);
-const core=['tank','hex','bal','spd'].map(r=>roleHeroes(r)[0]);
+const SUP='Maris';   /* Heiler des Kernteams: der einzige Held mit Heilkunst (Alchemistin Maris); seit Patch 4.7 gibt es keine Heiler-Rolle mehr */
+const core=[roleHeroes('tank')[0],HEROES.find(h=>h.name===SUP),roleHeroes('bal')[0],roleHeroes('spd')[0]];
 function growthOf(L){return 1+L*.55}
 function mkHero(h,g){const K=g*.9*(1+.12*(ER-1)),pw=ABIL.pwr(ER,KL);return{h,id:h.id,isHero:1,role:h.role,el:h.el,w:h.w,art:h.art,c:h,atk:h.atk*K,def:h.def*K*.9,mhp:Math.round(h.hp*K*3),crit:h.crit,gauge:0,ug:0,er:ER,kl:KL,gm:1,st:{},sp:{},fx:[],dead:0,dmg:0,pw}}
 function mkFoe(d,g,S,A){const B=FOES[d.t],bz=d.boss?3.2:d.elite?1.7:1;return{isHero:0,el:d.el,boss:!!d.boss,atk:B.atk*g*A*(d.boss?1.25:1),def:B.def*g*.9,mhp:Math.round(B.hp*g*S*bz),st:{},sp:{},dead:0,name:d.t}}
@@ -45,7 +47,7 @@ function runStep(h,s,x,p,T,bk){const pw=h.pw;
 const CNT={};const cn=(h,k)=>{const c=CNT[h.id]||(CNT[h.id]={art:0,ult:0,atk:0,ulthit:0,ulthitC:0,dmg:0,n:0});c[k]++;return c};
 function doArt(h,T){cn(h,'art');const set=ABIL.stepsOf(h.c),x=ctx(h,T),bk=ABIL.bonusK(set,x),p=h.art.p*ABIL.skMul('art',h.kl);for(const s of set.steps)runStep(h,s,x,p,T,bk);for(const s of set.extra)if(ABIL.ok(s,x))runStep(h,s,x,p,T,0)}
 let ubSum=0,ubN=0,ubMax=0;
-function doUlt(h){cn(h,'ult');const p=h.art.p*ABIL.skMul('ult',h.kl);for(const f of alive(foes)){let b=ABIL.ultBonus(h.c,ctx(h,f));if(CAP!=null)b=Math.min(b,CAP);if(h.role==='flu'){ubSum+=b;ubN++;ubMax=Math.max(ubMax,b)}{const c=cn(h,'ulthit');if((f.st.fluch>0||f.st.gift>0))c.ulthitC++;hit(h,f,p*(1+b))}}
+function doUlt(h){cn(h,'ult');const p=h.art.p*ABIL.skMul('ult',h.kl);for(const f of alive(foes)){let b=ABIL.ultBonus(h.c,ctx(h,f));if(CAP!=null)b=Math.min(b,CAP);if(h.role==='flu'){ubSum+=b;ubN++;ubMax=Math.max(ubMax,b)}{const c=cn(h,'ulthit');if((f.st.fluch>0||f.st.gift>0))c.ulthitC++;hit(h,f,p*(1+b));const uc=ABIL.ultCurse(h.c);if(uc){f.st.fluch=Math.max(f.st.fluch||0,ABIL.POW.curse.dur);f.cs=Math.min(ABIL.POW.curse.cap,ABIL.curseOf(f)+uc)}}}
   for(const u of alive(heroes)){u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*ABIL.ultHeal(h.pw)));u.st={}}critT=3}
 function battle(team,sd,g,S,A){heroes=team.map(h=>mkHero(h,g));for(const u of heroes)u.hp=u.mhp;chain=0;buffT=0;buffA=0;critT=0;shield=0;turn=0;let rounds=0;
   for(const wv of sd.waves){foes=wv.map(d=>mkFoe(d,g,S,A));for(const f of foes)f.hp=f.mhp;
@@ -69,9 +71,9 @@ function run(L,S,A,slotHeroes){const sd=stageData(L),g=growthOf(L);let out={w:0,
 function calib(L){const ref=['atk','mag'].flatMap(roleHeroes);const TR=OPT.tr||24;let lo=.05,hi=60;
   for(let i=0;i<14;i++){const S=Math.sqrt(lo*hi);const o=run(L,S,.02,ref.slice(0,4));if(o.rounds<TR)lo=S;else hi=S}const S=Math.sqrt(lo*hi);
   let a=.02,b=40;for(let i=0;i<14;i++){const A=Math.sqrt(a*b);const o=run(L,S,A,ref.slice(0,4));if(o.win>.5)a=A;else b=A}return{S,A:Math.sqrt(a*b)}}
-const ROLES=['atk','mag','spd','alc','flu','bal'];
+const ROLES=['atk','mag','spd','alc','flu','bal','hex'];
 const res={};for(const L of FLOORS){const c=calib(L),S=c.S,A=c.A;res[L]={S:+S.toFixed(2),A:+A.toFixed(2),roles:{}};
-  for(const r of ROLES){ubSum=0;ubN=0;ubMax=0;const o=run(L,S,A,roleHeroes(r));res[L].roles[r]={win:+(o.win*100).toFixed(0),rounds:+o.rounds.toFixed(1),left:+o.left.toFixed(2),share:+(o.share*100).toFixed(0),ub:r==='flu'?+(ubSum/Math.max(1,ubN)*100).toFixed(0):undefined,ubMax:r==='flu'?+(ubMax*100).toFixed(0):undefined}}}
+  for(const r of ROLES){ubSum=0;ubN=0;ubMax=0;const o=run(L,S,A,roleHeroes(r).filter(h=>h.name!==SUP));res[L].roles[r]={win:+(o.win*100).toFixed(0),rounds:+o.rounds.toFixed(1),left:+o.left.toFixed(2),share:+(o.share*100).toFixed(0),ub:r==='flu'?+(ubSum/Math.max(1,ubN)*100).toFixed(0):undefined,ubMax:r==='flu'?+(ubMax*100).toFixed(0):undefined}}}
 if(OPT.dbg){for(const h of HEROES.filter(h=>['flu','mag','alc'].includes(h.role)&&h.id<32)){const c=CNT[h.id];console.log(h.id,h.role,h.name,JSON.stringify(c))}}
 if(OPT.json)console.log(JSON.stringify({opt:{N,ER,KL,CAP},res}));
 else{console.log('Mischteam-Simulation: je Rolle 4 Helden × '+N+' Kämpfe, Entwicklungsstufe '+ER+', Fähigkeitsstufe '+KL+(CAP!=null?', Deckel '+CAP:'')+(OPT.smart?', Fluchweber spielen Fluch vor Ultra':''));

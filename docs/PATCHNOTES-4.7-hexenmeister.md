@@ -7,7 +7,8 @@
 - Neue Kunst-Muster: Seelenfäule, Seelenernte, Dornenfluch, Strafbrand.
 
 ## Gut zu wissen
-- Das alte Heiler-Passiv (Team +3 % HP je Runde) gibt es nicht mehr. Der Starthelden-Platz 5 (Selene) heilt das Team daher nicht.
+- **Einstieg:** Das Team-Heilen (+3 % HP je Runde) gilt jetzt für jeden Helden mit Heilkunst, heute Maris. Maris steht neu auf dem fünften Starthelden-Platz, neue Spieler starten also weiter mit einem Heiler. Selene kommt wie die anderen Hexenmeister über die Beschwörung.
+- **Anzeige:** Unter jedem Gegner steht jetzt „☾×N“ für die Fluch-Stapel. Die Anzeige verschwindet, wenn der Fluch ausläuft oder der Gegner fällt. Die Fähigkeiten-Übersicht nennt die Stapel mit der Zeile FLUCH.
 - Alte Spielstände bleiben gültig: alte Heiler werden wie bisher zu den vier Hexenmeistern umgewandelt.
 - Der Fluchweber bleibt unverändert. Sein Fluch hat keine Stapel und verstärkt keine DoTs.
 

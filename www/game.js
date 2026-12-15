@@ -7,7 +7,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const SKEY='aetherklingen-v2';
 /* ab 0.22: je ein Held aus fünf Rollen (Tank, Krieger, Schütze, Magier, Rolle hex), Start auf Stufe RST_START */
 const RST_START=3;
-function starters(){return[0,4,8,12,20].filter(id=>HEROES[id])}
+/* Heiler = Held mit Heilkunst (art.t 'heal'). Seit Patch 4.7 ist das nicht mehr eine Rolle (die Gruppe 6 wirkt Flüche), sondern eine Fähigkeit: nur Maris. Sie ersetzt den früheren Heiler auf dem Starthelden-Platz 5. */
+const isHealer=h=>!!(h&&h.art&&h.art.t==='heal');
+function starters(){const sup=HEROES.find(isHealer);return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
 const DEF=()=>({gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',bag:{},tals:[],tu:0,gate:SUMMON.GATE.k});
@@ -367,6 +369,8 @@ function foeSlot(f){const n=foes.length,b=n>1&&foes.some(x=>x.boss);if(b){if(f.b
 const GIANT_X=.16;
 function foePos(f){const q=foeSlot(f);return{x:FW*(q[0]-(f.sz-1)*GIANT_X)+f.ox+(f.kx||0),y:FH*q[1]+f.oy,s:scale()*(f.hero?HK:FK*(f.boss?1.55:f.elite?1.3:1.12))*f.sz}}
 const PIM=new Map();function pimg(h){const u=portraitURL(h,true);let im=PIM.get(u);if(!im){im=new Image();im.src=u;PIM.set(u,im)}return im}
+/* Statussymbole eines Wesens; der Fluch zeigt zusätzlich seine Stapel (Fluch-Stapel, Patch 4.7): ☾×3. Verschwindet mit dem Fluch (Ablauf), Tod und Reinigung, weil ABIL.curseOf nur bei laufendem Fluch zählt. */
+const stIcons=x=>Object.keys(x.st).filter(k=>x.st[k]>0).map(k=>STI[k][0]+(k==='fluch'&&ABIL.curseOf(x)>0?'×'+ABIL.curseOf(x):'')).join('');
 const STI={reg:['♻','Regeneration','#8fffc0'],brand:['🔥','Brand','#ff7a3a'],gift:['☠','Gift','#7ae05a'],lahm:['⚡','Lähmung','#ffe066'],fluch:['☾','Fluch','#b48cff'],stun:['💫','Betäubt','#ffb0ff'],brk:['💔','Rüstungsbruch','#ff9a6a'],shld:['🛡','Schild','#9ad8ff'],rein:['✚','Läuterung','#8fffc0'],wall:['🧱','Bollwerk','#e8c890'],kont:['⚔','Konter','#ffd08a'],frier:['❄','Eingefroren','#9ad8ff'],verz:['⏳','Zeitriss','#5ee8d0'],aeth:['✦','Aetherbruch','#ff8ae0'],seuche:['☣','Seuche','#b8e03a']};
 const GOODST={reg:1,shld:1,rein:1,wall:1,kont:1};
 const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',licht:null,frost:'frier',erde:'brk',zeit:'verz',aether:'aeth',seuche:'seuche'};
@@ -416,7 +420,7 @@ function syncCards(){for(const h of heroes){const el=$('c-'+h.i);if(!el)continue
   el.querySelector('.gg i').style.width=Math.min(100,h.gauge)+'%';const gb=el.querySelector('.gg b');if(gb)gb.style.width=Math.max(0,h.gauge-100)+'%';const u=el.querySelector('.ug i');if(u)u.style.width=Math.min(100,h.ug)+'%';
   const ult=h.er>=6&&h.ug>=100,ms=!ult&&h.er>=5&&h.gauge>=200,ab=el.querySelector('.art');ab.textContent=ult?'ULTRA':ms?'MEISTER':'KUNST';ab.classList.toggle('u',ult);ab.classList.toggle('m',ms);el.classList.toggle('master',ms&&!h.dead);el.classList.toggle('grd',!!h.guard&&!h.dead);el.classList.toggle('ovl',h.ovT>0&&!h.dead);
   el.classList.toggle('ready',(h.gauge>=100||ult)&&!h.dead);el.classList.toggle('done',h.acted&&!h.dead);el.classList.toggle('ko',h.dead);
-  el.querySelector('.sts').textContent=Object.keys(h.st).filter(k=>h.st[k]>0).map(k=>STI[k][0]).join('')+ABIL.iconsOf(h)}
+  el.querySelector('.sts').textContent=stIcons(h)+ABIL.iconsOf(h)}
 
   $('wave').textContent=sd?(sd.capN?`Runde ${Math.min(turn,sd.capN)}/${sd.capN}`:sd.bossOpen?`Runde ${turn} · ${MODES.BOSS.hint}`:`Welle ${wave+1}/${sd.waves.length}`):'';
   $('hint').textContent=phase==='player'?(turn===1&&wave===0&&sd.L<=3&&sd.kind==='main'?'Tippe deine Helden an, um anzugreifen':''):phase==='enemy'?'Gegner greifen an …':'';
@@ -605,7 +609,7 @@ async function enemyTurn(){
   for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null)))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};
   for(const f of alive(foes)){if(f.cdM&&!f.charge)f.cd=Math.max(1,f.cd-1);if(f.endPend){f.endPend=0;f.charge=1;f.endK=1}}
   for(const h of alive(heroes))if(h.soul==='regen'&&!(sd.rule&&sd.rule.k==='noheal')){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.05))}
-  if(alive(heroes).some(h=>h.role==='sup')&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
+  if(alive(heroes).some(isHealer)&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}if(h.lreg>0&&h.hp<h.mhp){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.lreg));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#a6ffcf',3,50)}}
   if(!alive(heroes).length)return defeat();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
@@ -846,7 +850,7 @@ function drawFoeHud(c,f){const p=foePos(f),named=f.boss||f.elite||f.hero;if(f.gh
   c.fillStyle=lg(c,0,by,0,by+bh,f.boss?['#ff9a8a','#d8202a']:['#ffe08a','#e8602a']);rr(c,bx,by,w*Math.max(0,f.hp/f.mhp),bh,3);c.fill();
   c.fillStyle=ELEM[f.el].c;c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();c.arc(bx-8,by+bh/2,5,0,7);c.fill();c.stroke();
   if(named){c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000c';c.strokeText(f.name,p.x,by+bh+15);c.fillStyle=f.boss?'#ffd34a':'#fff';c.fillText(f.name,p.x,by+bh+15)}
-  const sts=Object.keys(f.st).filter(k=>f.st[k]>0).map(k=>STI[k][0]).join('');if(sts){c.font='13px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(sts,p.x,by+bh+(named?31:16))}
+  const sts=stIcons(f);if(sts){c.font='13px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(sts,p.x,by+bh+(named?31:16))}
   if(phase==='player'&&f.intent&&!f.charge){const I=INTI[f.intent.k]||INTI.atk,ix=p.x+f.r*.95*p.s+6,iy=p.y-f.r*2.1*p.s-6+Math.sin(time*4+f.i)*2;
     c.fillStyle='#000000c0';c.strokeStyle=I[1];c.lineWidth=2;c.beginPath();c.arc(ix,iy,12,0,7);c.fill();c.stroke();c.font='14px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(I[0],ix,iy+5);
     if(f.intent.tg&&!f.intent.tg.dead){c.font='800 9px Nunito,sans-serif';c.lineWidth=3;c.strokeStyle='#000';const nm=f.intent.tg.name.slice(0,7);c.strokeText('→'+nm,ix,iy+24);c.fillStyle=I[1];c.fillText('→'+nm,ix,iy+24)}}

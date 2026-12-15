@@ -14,7 +14,7 @@ const a=run({}),b=run({}),c=run({cap:1});
 ok(JSON.stringify(a.res)===JSON.stringify(b.res),'gleiche Eingabe gibt gleiche Zahlen (fester Zufallsstart)');
 ok(JSON.stringify(a.res)===JSON.stringify(c.res),'Deckel +100 % ändert kein Ergebnis (größter Ultra-Bonus liegt darunter)');
 for(const L of ['60','120']){const r=a.res[L].roles;
-  ok(['atk','mag','spd','alc','flu','bal'].every(k=>r[k]&&r[k].win>=0&&r[k].win<=100&&r[k].rounds>0),'Etage '+L+': alle sechs Rollen haben sinnvolle Werte');
+  ok(['atk','mag','spd','alc','flu','bal','hex'].every(k=>r[k]&&r[k].win>=0&&r[k].win<=100&&r[k].rounds>0),'Etage '+L+': alle sieben Rollen haben sinnvolle Werte');
   ok(r.flu.ubMax<=100,'Etage '+L+': größter Ultra-Bonus des Fluchwebers '+r.flu.ubMax+' % liegt im Deckel');
   ok(a.res[L].roles.flu.rounds<80&&a.res[L].S>0&&a.res[L].A>0,'Etage '+L+': Kalibrierung ergibt endliche Gegnerwerte und Kämpfe unter 80 Runden')}
 console.log(n+' Prüfungen, '+bad+' Fehler');process.exit(bad?1:0);
