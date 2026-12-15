@@ -36,7 +36,7 @@ if(!save||typeof save!=='object'||Array.isArray(save))save=fresh();
 if(!save.owned||typeof save.owned!=='object'||Array.isArray(save.owned))save.owned={};
 for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!=='object'||Array.isArray(o)){delete save.owned[id];continue}
   o.lv=Math.max(1,Math.min(999,Number.isFinite(o.lv)?Math.floor(o.lv):1));if(!Number.isFinite(o.xp)||o.xp<0)o.xp=0;o.aw=Math.max(0,Math.min(5,Number.isFinite(o.aw)?Math.floor(o.aw):0));
-  if(o.ev!=null)o.ev=Math.max(0,Math.min(14,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
+  if(o.ev!=null)o.ev=Math.max(0,Math.min(MAXR-1,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
 if(!Array.isArray(save.team))save.team=[];
 if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
 for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
@@ -74,9 +74,10 @@ function eqBonus(id){const o=save.owned[id];if(!o||!o.eq)return GEAR.bonus([],nu
   const b=GEAR.bonus(o.eq.map(getItem),HEROES[id]?HEROES[id].el:null);
   if(typeof setBonus==='function'){const sb=setBonus(id);for(const k of['atk','hp','def','crit','gauge'])b[k]+=sb[k]}return b}
 function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.lv-1))*RST.grow(ev)*ASC.statMul(ASC.rankOf(o,Math.min(MAXR,h.r+ev))),a=1+.1*o.aw,e=eqBonus(h.id),so=soulOn(h)?soulOf(h).t:'',im=o.imp||{},sn=o.sn||{};
+  const HB=hiBonus(Math.min(MAXR,h.r+ev));   /* Stufe 15–20: Zusatz-Krit und Zusatz-Kunstleiste (data.js STAGE_HI) */
   const PB=(o.path&&typeof PATHS!=='undefined'&&PATHS[o.path]&&h.r+ev>=10)?PATHS[o.path].b:{};
   const hp=Math.round(h.hp*k*a*(1+e.hp/100)*(1+(im.hp||0)/100+SOUL.bonus('hp',sn.hp))*(1+(PB.hp||0))),atk=Math.round(h.atk*k*a*(1+e.atk/100)*(1+(im.atk||0)/100+SOUL.bonus('atk',sn.atk))*(1+(PB.atk||0))),def=Math.round(h.def*k*a*(1+e.def/100)*(so==='def'?1.25:1)*(1+(im.def||0)/100+SOUL.bonus('def',sn.def))*(1+(PB.def||0)));
-  return{lv:o.lv,aw:o.aw,xp:o.xp||0,hp,atk,def,crit:h.crit+e.crit/100+(so==='crit'?.1:0)+SOUL.bonus('crit',sn.crit)+(PB.crit||0),gm:1+e.gauge/100+SOUL.bonus('gauge',sn.gauge)+(PB.gm||0),
+  return{lv:o.lv,aw:o.aw,xp:o.xp||0,hp,atk,def,crit:h.crit+e.crit/100+(so==='crit'?.1:0)+SOUL.bonus('crit',sn.crit)+(PB.crit||0)+(HB?HB.crit:0),gm:1+e.gauge/100+SOUL.bonus('gauge',sn.gauge)+(PB.gm||0)+(HB?HB.gauge:0),
     bhp:hp-Math.round(h.hp*k),batk:atk-Math.round(h.atk*k),bdef:def-Math.round(h.def*k),
     /* Anteil von Ausrüstung + Set (ab 0.21, nur zur Anzeige: dieselben Faktoren wie oben herausgerechnet) */
     ghp:hp-Math.round(hp/(1+e.hp/100)),gatk:atk-Math.round(atk/(1+e.atk/100)),gdef:def-Math.round(def/(1+e.def/100)),gcrit:e.crit,ggm:e.gauge}}
@@ -272,9 +273,12 @@ function renderDetBands(){const h=det,er=effR(h),kl=klOf(h.id);
   if(!BD[detBand])detBand='lead';const bs=BD[detBand];
   $('dBands').innerHTML=`<div class="btabs">${Object.keys(BD).map(k=>{const b=BD[k];return`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`}).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
 }
+/* Kurzvorschau neben den Sternen: ab Stufe 15 Symbol und Menge des Turm-Materials, Etagen-Schwelle, ✓ wenn erreicht, ⚡ auf Stufe 20 (Turbo). Der volle Text steht im Tooltip und im Entwicklungsfenster. Nur Text aus data.js stagePreview, eine Zeile, damit die Leiste nicht höher wird. */
+function stageHint(er,have){const P=stagePreview(er);if(!P)return'';const st=er<=have?'erreicht':er===have+1?'nächste':'später';
+  return`<small class="fprev" title="${st}: ${P.need}× ${esc(P.matN)}, Turm ab Etage ${fmt(P.floor)}${er===TURBO.er?', Turbo':''}">${er<=have?'✓ ':''}${P.ic} ${P.need}× · Etage ${fmt(P.floor)}${er===TURBO.er?' ⚡':''}</small>`}
 function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
-  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
 }
 function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px')});}
 let detMeasureRaf=0,detWarmT=0;
@@ -453,10 +457,10 @@ function addSt(x,k,n,pw){if(!k||x.dead||(x.isHero&&(x.soul==='pure'||(x.st.rein>
 function strike(att,def,k,elem){
   const m=mult(elem||att.el,def.el),so=att.soul||'',crit=Math.random()<(att.crit||.08)+(att.isHero&&critT>0?att.crit:0)+(att.m?att.m.crit:0);
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1;
-  const dd=def.m?def.def*def.m.def:def.def,red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
+  const tb=att.isHero&&att.er>=TURBO.er,dd=(def.m?def.def*def.m.def:def.def)*(tb?1-TURBO.pen:1),red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
-  if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
-  if(att.isHero){if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
+  if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.er>=TURBO.er)d*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
+  if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
   else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7}
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m)d*=def.m.taken;
   if(def.metal)d=crit?2:1;
@@ -744,7 +748,7 @@ function grant(Rw){save.gems+=Rw.gems||0;if(Rw.akern)save.akern=(save.akern||0)+
   if(Rw.hero){Rw.heroLab=gainHero(Rw.hero,Rw.heroTier)}}
 function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="gem"></i>+${Rw.gems}</span>`);if(Rw.gold)chips.push(`<span><i class="coin"></i>+${fmt(Rw.gold)}</span>`);
   for(const e in Rw.ess)if(Rw.ess[e])chips.push(`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>+${Rw.ess[e]} ${ESSN[e]}</span>`);
-  if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k])chips.push(`<span>${BIT[k].ic} +${Rw.bag[k]} ${BIT[k].n}</span>`);if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
+  if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(it.n)}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}

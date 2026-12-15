@@ -65,7 +65,7 @@ for(const s of Object.keys(AUS)){const d=AUS[s];
   for(let r=10;r<=14;r++){const L=AURA.layers(r,'hain',0,0);ok(L[0].sz>L[1].sz&&L[0].a<L[1].a,'Zweitschicht '+r+': größer und blasser als die Hauptschicht')}}
 
 /* Prestige-Dämpfung 10–14 (tiers.js): Deckkraft und Sättigung < 1, mit der Stufe leicht steigend */
-{const tc={console,Math,Object,RAR:{}};for(let t=1;t<=14;t++)tc.RAR[t]={n:'',c:'#fff'};vm.createContext(tc);
+{const tc={console,Math,Object,RAR:{}};for(let t=1;t<=20;t++)tc.RAR[t]={n:'',c:'#fff'};vm.createContext(tc);
   try{vm.runInContext(src('tiers.js')+';this.TIER_CFG=TIER_CFG;this.TIERS=TIERS;this.softHex=softHex',tc);const C=tc.TIER_CFG;
     for(let t=10;t<=14;t++){const f=C[t].soft;ok(f&&f.a>=.6&&f.a<1&&f.sat>=.6&&f.sat<1,'Stufe '+t+': Dämpfung gesetzt');
       if(t>10)ok(f.a>=C[t-1].soft.a&&f.sat>=C[t-1].soft.sat,'Stufe '+t+': Steigerung bleibt erhalten');

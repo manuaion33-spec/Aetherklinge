@@ -24,7 +24,7 @@ RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length===4,g.n+': 4 Helde
 ok(RST.byGroup(3).every(h=>h.art.t!=='heal')&&RST.byGroup(5).every(h=>h.art.t!=='heal'&&h.role==='hex'),'Magier und Hexenmeister machen Schaden (Hexenmeister: Flüche und DoTs, keine Heiler mehr)');
 ok(ELS.every(e=>H.some(h=>h.el===e)),'alle 11 Elemente vertreten');
 ok(new Set(H.map(h=>h.name)).size===36,'Namen eindeutig');
-ok(H.every(h=>h.r===1&&maxEv(h)===13),'jeder Held kann von Stufe 1 bis 14 wachsen');
+ok(H.every(h=>h.r===1&&maxEv(h)===19),'jeder Held kann von Stufe 1 bis 20 wachsen (Beschwören bleibt bei 14)');
 ok(H.every(h=>!h.cat&&!h.ex),'keine Sonder-/Event-Helden mehr');
 ok(H.every(h=>{const b=bondOf(h);return!b||(H[b.p]&&RST.groupOf(H[b.p])===RST.groupOf(h))}),'Seelenbund-Partner existiert und ist in derselben Rolle');
 

@@ -13,7 +13,9 @@ const BOLT=(()=>{
     width:F({glow:7,mid:3.6,core:1.7}),lv:F([1,.62,.4]),alpha:F({glow:.4,mid:.9,core:1}),
     arc:F({n:F([4,3,0]),L:60,R:60,T:125,low:3,top:.06,ground:F([30,60])})   /* Entladungen um die ganze Figur: Anzahl je Grafikstufe; L/R/T = Ausdehnung links, rechts, oben vom Fußpunkt (Ersatzmaß, wenn die gemessene Box fehlt), low = Abstand über dem Bodenkreis, top = Zugabe über dem höchsten Punkt (Anteil von T) */
   });
-  const PAL=F({red:F(['#ff2a36','#ff7a80','#ffe0e2'])});
+  /* Blitzfarben: [Leuchthof, Hülle, Kern-Vorschlag]. red = Stufe 14; orange…pearl = Stufe 15–20 (tiers.js TIER_ARMOR.bp) */
+  const PAL=F({red:F(['#ff2a36','#ff7a80','#ffe0e2']),orange:F(['#ff7a1a','#ffb066','#fff0dc']),mint:F(['#1affb4','#7affd8','#e2fff6']),
+    gold:F(['#ffc61a','#ffe27a','#fffbe0']),rose:F(['#ff4ad0','#ff9ae8','#ffe6f8']),azure:F(['#4a8cff','#9ac4ff','#e6f0ff']),pearl:F(['#ffd86a','#fff0b0','#fffbe8'])});
   const NS=CFG.maxSeg,N0=1<<CFG.mainLev,NF=1<<CFG.forkLev,NU=1<<CFG.subLev,SL=CFG.slots+1;
   const SX=new Float32Array(SL*NS),SY=new Float32Array(SL*NS),EX=new Float32Array(SL*NS),EY=new Float32Array(SL*NS);
   const C0=new Uint16Array(SL),C1=new Uint16Array(SL),C2=new Uint16Array(SL),KS=new Int8Array(SL),SD=new Uint32Array(SL),PA=new Float32Array(SL*4);

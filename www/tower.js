@@ -72,8 +72,12 @@ const TOWER=(()=>{
   const seedOf=(F,dn)=>(Math.imul(okF(F),2654435761)^Math.imul((dn|0)+1,40503))|0;
   function dropSpec(F,boss,rnd,minR){const r=Math.max(minR||1,rollWeighted(tierWeights(F,boss),1,rnd)),t=GEAR.rollType(r,rnd);
     return{t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined}}
+  /* Turm-Material der Stufen 15–20 (data.js TMAT): auf jeder Boss-Etage ab der Schwelle des Materials, Erstbesteigung mehr als Wiederholung.
+     Reine Rechnung ohne Zufall; null, wenn nichts fällt. */
+  function matsAt(F,first){F=okF(F);if(typeof TMAT==='undefined'||!isBoss(F))return null;let o=null;
+    for(const t of TMAT)if(F>=t.floor){if(!o)o={};o[t.k]=first?TMAT_DROP.first:TMAT_DROP.again}return o}
   /* Sieg auf Etage F: verändert nur den übergebenen Turm-Stand, liefert die Belohnung als Daten */
-  function clear(st,F,mk){F=okF(F);const first=F>st.best,boss=isBoss(F),out={F,first,boss,gems:0,tsp:0,items:[],ms:null,cp:isCP(F),next:F+1};
+  function clear(st,F,mk){F=okF(F);const first=F>st.best,boss=isBoss(F),out={F,first,boss,gems:0,tsp:0,items:[],ms:null,mats:matsAt(F,first),cp:isCP(F),next:F+1};
     const roll=minR=>{const rnd=rng(seedOf(F,st.dn));st.dn++;return mk(dropSpec(F,true,rnd,minR))};
     if(first){out.gems=boss?CFG.gems.boss:CFG.gems.floor;st.best=F}
     if(boss){if(first){out.tsp+=CFG.tsp.boss+Math.floor(F/CFG.tsp.per);out.items.push(roll(1))}
@@ -84,4 +88,4 @@ const TOWER=(()=>{
   function claimData(st,F,mk){const rnd=rng(seedOf(F,st.dn)^0x27d4eb2d);st.dn++;const r=msTier(F),t=GEAR.rollType(r,rnd);
     return{F,tier:r,gems:20+Math.floor(F/2),tsp:CFG.tsp.ms,item:mk({t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined})}}
   function claim(st,F,mk){F=okF(F);if(F>st.best||!isCP(F)||st.ms[F])return null;st.ms[F]=1;const d=claimData(st,F,mk);st.tsp+=d.tsp;return d}
-  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,pendingMs,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
+  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,pendingMs,matsAt,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();

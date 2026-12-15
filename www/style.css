@@ -906,3 +906,6 @@ button.profc{outline:none}
 .dhud .hres{min-width:0}.dhud .hres b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dhud .hr{min-width:0;flex-wrap:wrap;row-gap:1px}
 @media(max-width:340px){.dhud .hr{font-size:9.5px}.dhud .hr b{font-size:10px;padding:0 4px;margin-right:2px}.dhud .hres b{font-size:10px}.dhud .hcrest{width:54px}}
+/* Patch 4.30: Kurzvorschau der Stufen 15–20 neben den Sternen der Formleiste (eine Zeile, die Leiste bleibt gleich hoch) */
+.dforms span b .fprev{display:inline;white-space:nowrap;margin-left:5px;font:800 9px Nunito;color:#ffe9a8}
+@media(max-width:340px){.dforms span b .fprev{font-size:8px;margin-left:3px}}

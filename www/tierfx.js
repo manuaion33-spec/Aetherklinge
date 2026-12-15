@@ -1,4 +1,4 @@
-/* tierfx.js · Prestige-Stufen 10–14: RENDERING (Zeichen-Schichten, Cache, Beschwörungs-Enthüllung, Klang, Karten-CSS).
+/* tierfx.js · Prestige-Stufen 10–20: RENDERING (Zeichen-Schichten, Cache, Beschwörungs-Enthüllung, Klang, Karten-CSS).
    Daten und Auflösung (welche Schichten gelten) stehen in tiers.js. Hier steht nur, wie gezeichnet wird.
    Schichten (hinten → vorne):
      under  Aura (dunkle, satte Kontrastfläche), Boden-Lichtbalken, Bodensiegel mit Zacken
@@ -182,7 +182,7 @@ const TFX=(()=>{
     for(let i=0;i<n;i++){
       const phi=i/n*TAU+(t%2)*.4,th=Math.min(1.25,TAU/n*.85),R=52+t*1.2+(i%3)*6,T=5+(t-10)*.9,a0=phi-th/2,a1=phi+th/2,rc=2*(R-T)-R*Math.cos(th/2);
       const P=new Path2D();P.arc(0,0,R,a0,a1);P.quadraticCurveTo(Math.cos(phi)*rc,Math.sin(phi)*rc,Math.cos(a0)*R,Math.sin(a0)*R);P.closePath();
-      let gr;if(t===14)gr=opalGrad(g,pal,-R,-R,R,R);
+      let gr;if(t>=14)gr=opalGrad(g,pal,-R,-R,R,R);
       else{gr=g.createRadialGradient(0,0,R-T-3,0,0,R+1);gr.addColorStop(0,mixc(ec,pal.deep,.4));gr.addColorStop(.55,mixc(pal.main,ec,.4));gr.addColorStop(1,pal.acc)}
       fillEdge(g,P,gr,p,1.5);
       g.strokeStyle=rgba(pal.acc,.75);g.lineWidth=1.3;g.lineCap='round';g.beginPath();g.arc(0,0,R-T*.45,a0-.55,a0-.04);g.stroke();
@@ -192,11 +192,11 @@ const TFX=(()=>{
   /* ── Boden-Lichtbalken: spitze Lichtsäulen im Fächer hinter der Figur, Höhe und Zahl steigen mit der Stufe ── */
   function streakSprite(p){
     const S=1.05,W=190,H=130,cv=tcv(Math.ceil(W*S),Math.ceil(H*S)),g=cv.getContext('2d'),pal=p.pal,ec=ecol(p.el),n=p.streak,t=p.tier;g.scale(S,S);g.translate(W/2,H-4);g.lineJoin='round';
-    const mh={11:70,12:86,13:102,14:120}[t]||80,order=[];for(let i=0;i<n;i++)order.push(i);order.sort((a,b)=>Math.abs(b-(n-1)/2)-Math.abs(a-(n-1)/2));
+    const mh={11:70,12:86,13:102,14:120}[t]||(t>14?120:80),order=[];for(let i=0;i<n;i++)order.push(i);order.sort((a,b)=>Math.abs(b-(n-1)/2)-Math.abs(a-(n-1)/2));
     for(const i of order){const f=n>1?(i/(n-1))*2-1:0,h=mh*(1-.5*Math.pow(Math.abs(f),1.3)),bw=6.5+(1-Math.abs(f))*2.5+(t-11)*.5;
       g.save();g.translate(f*78,0);g.rotate(f*.14);const P=new Path2D();P.moveTo(-bw,0);P.lineTo(-bw*.55,-h*.7);P.lineTo(0,-h);P.lineTo(bw*.55,-h*.7);P.lineTo(bw,0);P.closePath();
       const gr=g.createLinearGradient(0,0,0,-h);
-      if(t===14){gr.addColorStop(0,mixc(pal.opal[i%4],pal.deep,.35));gr.addColorStop(1,pal.opal[(i+2)%4])}
+      if(t>=14){gr.addColorStop(0,mixc(pal.opal[i%4],pal.deep,.35));gr.addColorStop(1,pal.opal[(i+2)%4])}
       else{gr.addColorStop(0,mixc(ec,pal.deep,.5));gr.addColorStop(.6,mixc(pal.main,ec,.4));gr.addColorStop(1,pal.acc)}
       fillEdge(g,P,gr,p,1.5);g.strokeStyle=rgba('#ffffff',.4);g.lineWidth=.9;g.beginPath();g.moveTo(0,-4);g.lineTo(0,-h*.82);g.stroke();g.restore()}
     return cv}
@@ -206,7 +206,7 @@ const TFX=(()=>{
     const W=32,H=100,cv=tcv(W,H),g=cv.getContext('2d'),pal=p.pal,ec=ecol(p.el);g.lineJoin='round';
     const P=new Path2D();P.moveTo(5,H-2);P.bezierCurveTo(1,H*.6,10,H*.42,16,2);P.bezierCurveTo(19,H*.4,31,H*.62,27,H-2);P.closePath();
     const gr=g.createLinearGradient(0,H,0,0);
-    if(p.tier===14){gr.addColorStop(0,pal.opal[0]);gr.addColorStop(.4,pal.opal[1]);gr.addColorStop(.75,pal.opal[2]);gr.addColorStop(1,pal.opal[3])}
+    if(p.tier>=14){gr.addColorStop(0,pal.opal[0]);gr.addColorStop(.4,pal.opal[1]);gr.addColorStop(.75,pal.opal[2]);gr.addColorStop(1,pal.opal[3])}
     else{gr.addColorStop(0,mixc(ec,pal.deep,.35));gr.addColorStop(.5,mixc(ec,pal.main,.55));gr.addColorStop(1,pal.acc)}
     fillEdge(g,P,gr,p,1.6);
     const Q=new Path2D();Q.moveTo(11,H-6);Q.bezierCurveTo(9,H*.62,14,H*.5,16,H*.24);Q.bezierCurveTo(18,H*.5,23,H*.62,21,H-6);Q.closePath();g.fillStyle=rgba(pal.main,.5);g.fill(Q);return cv}
@@ -274,7 +274,7 @@ const TFX=(()=>{
       c.save();if(tpx())c.imageSmoothingEnabled=false;
       if(L){for(let i=0;i<n;i++){const u=.16+.8*(i+.5)/n,side=i%2?1:-1,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(7.5+p.tier*.7)*(.62+.38*Math.sin(Math.PI*(.12+.88*u)))*(1+q*.14),off=Math.min(7,3+L*.05)*side;
           c.save();c.translate(P.x+dx*L*u-dy*off,P.y+dy*L*u+dx*off);c.rotate(side*.12+(p.pulse?Math.sin(t*3.2+i*1.3)*.2:0));c.globalAlpha=.95*p.sa;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}
-        if(p.tier>=12){c.globalAlpha=p.sa;const tx=P.x+dx*L,ty=P.y+dy*L,q=3.2+(p.tier-12)*.8+(p.pulse?Math.sin(t*6)*.6:0);c.beginPath();star4(c,tx,ty,q);c.fillStyle=p.tier===14?'#ffffff':p.pal.acc;c.fill();c.strokeStyle=rgba(p.pal.edge,.95);c.lineWidth=1;c.stroke()}}
+        if(p.tier>=12){c.globalAlpha=p.sa;const tx=P.x+dx*L,ty=P.y+dy*L,q=3.2+(p.tier-12)*.8+(p.pulse?Math.sin(t*6)*.6:0);c.beginPath();star4(c,tx,ty,q);c.fillStyle=p.tier>=14?'#ffffff':p.pal.acc;c.fill();c.strokeStyle=rgba(p.pal.edge,.95);c.lineWidth=1;c.stroke()}}
       else{for(let i=0;i<n;i++){const a=(n>1?i/(n-1)-.5:0)*1.7,q=p.pulse?Math.sin(t*5+i*1.9):0,sz=(8+p.tier*.7)*(1-Math.abs(a)*.25)*(1+q*.12);
           c.save();c.translate(P.x,P.y-4);c.rotate(a+(p.pulse?Math.sin(t*3+i)*.1:0));c.globalAlpha=.95*p.sa;c.drawImage(sp,-sz*.3,-sz*2.3,sz*.6,sz*2.3);c.restore()}}
       c.restore()},
@@ -285,27 +285,28 @@ const TFX=(()=>{
       if(wash>0){const gr=c.createRadialGradient(W/2,H*.5,10,W/2,H*.5,Math.max(W,H)*.7);gr.addColorStop(0,pal.glow);gr.addColorStop(.5,pal.main);gr.addColorStop(1,pal.deep);
         c.save();c.globalAlpha=wash;c.fillStyle=gr;c.fillRect(0,0,W,H);c.restore()}
       const f=Math.min(1,Math.max(0,(gt-1.3)/.9)),m=Math.min(W,H)*.06;   // Rahmen zieht sich von den Ecken aus zu
-      if(f>0){c.save();c.lineWidth=3;c.strokeStyle=gate.tier===14?opalGrad(c,pal,0,0,W,H):pal.acc;c.shadowColor=pal.glow;c.shadowBlur=12;
+      if(f>0){c.save();c.lineWidth=3;c.strokeStyle=gate.tier>=14?opalGrad(c,pal,0,0,W,H):pal.acc;c.shadowColor=pal.glow;c.shadowBlur=12;
         const w=W-2*m,hh=H-2*m,seg=[[m,m,m+w,m],[m+w,m,m+w,m+hh],[m+w,m+hh,m,m+hh],[m,m+hh,m,m]];
         c.beginPath();for(const [x0,y0,x1,y1] of seg){const u=Math.min(1,f*1.15);c.moveTo(x0,y0);c.lineTo(x0+(x1-x0)*u,y0+(y1-y0)*u)}c.stroke();
         if(f>=1){c.fillStyle=pal.acc;for(const [x,y] of[[m,m],[W-m,m],[W-m,H-m],[m,H-m]]){c.beginPath();c.moveTo(x,y-7);c.lineTo(x+5,y);c.lineTo(x,y+7);c.lineTo(x-5,y);c.closePath();c.fill()}}
         c.restore()}},
     /* Klang-Akzent je Stufe (aus tone() zusammengesetzt, keine Dateien) */
-    sound(t){if(typeof tone!=='function')return;
+    /* 15–20: Akkord der Stufe 14 mit je einem zusätzlichen höheren Ton pro Stufe (kleine Tabelle, einmal pro Beschwörungs-Enthüllung gebaut) */
+    sound(t){if(typeof tone!=='function')return;const SEQ_HI=q=>{const b=[523,784,1047,1319,1568,2093,3136],o=[];for(let i=0;i<b.length;i++)o.push([b[i]*(1+(q-14)*.02),1+i*.1,'sine',.07-i*.005,i*.1]);for(let i=0;i<q-14;i++)o.push([3136*Math.pow(1.122,i+1),1.6,'sine',.03,.8+i*.08]);return o};
       const seq={10:[[784,.5,'sine',.07,0],[1175,.7,'sine',.06,.12]],
         11:[[392,.8,'triangle',.07,0],[587,.9,'sine',.06,.14],[880,1,'sine',.05,.3]],
         12:[[523,.7,'sine',.07,0],[784,.7,'sine',.06,.12],[1047,.9,'sine',.06,.26],[1568,1.1,'sine',.04,.4]],
         13:[[659,.8,'triangle',.07,0],[988,.8,'sine',.07,.14],[1319,1,'sine',.06,.28],[1976,1.3,'sine',.05,.44],[2637,1.4,'sine',.03,.6]],
-        14:[[523,1,'sine',.07,0],[784,1,'sine',.07,.1],[1047,1,'sine',.07,.2],[1319,1,'sine',.06,.3],[1568,1.2,'sine',.06,.42],[2093,1.6,'sine',.05,.56],[3136,1.8,'sine',.03,.72]]}[t]||[];
+        14:[[523,1,'sine',.07,0],[784,1,'sine',.07,.1],[1047,1,'sine',.07,.2],[1319,1,'sine',.06,.3],[1568,1.2,'sine',.06,.42],[2093,1.6,'sine',.05,.56],[3136,1.8,'sine',.03,.72]]}[t]||(t>14?SEQ_HI(t):[]);
       for(const [f,d,ty,v,dl] of seq)tone(f,d,ty,v,f,dl)},
     /* Karten-Glanz und Rahmen: aus den Paletten erzeugt, eine einzige <style>-Zeile. Satte, dunkle Flächen statt heller Verläufe. */
-    css(){let s='';for(let t=10;t<=14;t++){const P0=TIER_CFG[t].pal,k=TIER_CFG[t].soft?TIER_CFG[t].soft.sat:1,P={};for(const q in P0)if(typeof P0[q]==='string')P[q]=softHex(P0[q],k);
-        const bg=t===14?`linear-gradient(160deg,${softHex('#4d3fb0',k)},${P.deep} 60%,${softHex('#3a1f70',k)})`:t===13?`linear-gradient(145deg,${P.main},${P.deep} 78%)`:t===12?`radial-gradient(circle at 50% 35%,${P.main},${P.deep} 82%)`:t===11?`radial-gradient(circle at 30% 25%,${P.main},${P.deep} 80%)`:`linear-gradient(150deg,${P.acc}88,${P.deep} 72%)`;
-        const bd=t===14?'border-color:transparent;background-image:'+bg+',linear-gradient(120deg,'+['#ff6fb5','#6fd8ff','#ffe36f','#a98aff'].map(c=>softHex(c,k)).join(',')+');background-origin:border-box;background-clip:padding-box,border-box':'border-color:'+P.main+';background:'+bg;
-        const st='color:'+(t===10||t===14?'#ffffff':P.acc);
+    css(){let s='';for(let t=10;t<=TIER_TOP;t++){const P0=TIER_CFG[t].pal,k=TIER_CFG[t].soft?TIER_CFG[t].soft.sat:1,P={};for(const q in P0)if(typeof P0[q]==='string')P[q]=softHex(P0[q],k);
+        const bg=t>=14?`linear-gradient(160deg,${softHex(t===14?'#4d3fb0':P0.deep,k)},${P.deep} 60%,${softHex('#3a1f70',k)})`:t===13?`linear-gradient(145deg,${P.main},${P.deep} 78%)`:t===12?`radial-gradient(circle at 50% 35%,${P.main},${P.deep} 82%)`:t===11?`radial-gradient(circle at 30% 25%,${P.main},${P.deep} 80%)`:`linear-gradient(150deg,${P.acc}88,${P.deep} 72%)`;
+        const bd=t>=14?'border-color:transparent;background-image:'+bg+',linear-gradient(120deg,'+(P0.opal).map(c=>softHex(c,k)).join(',')+');background-origin:border-box;background-clip:padding-box,border-box':'border-color:'+P.main+';background:'+bg;
+        const st='color:'+(t===10||t>=14?'#ffffff':P.acc);
         s+=`.tile.r${t}{${bd};box-shadow:inset 0 0 0 1px ${P.edge}aa,0 0 ${t>=13?10:6}px ${P.glow}55;animation:none}`+
            `.tile.r${t} .st{${st};font-weight:900;background:none;-webkit-text-fill-color:currentColor}`+
-           `.tile.r${t}::after,.pull.r${t}::after,.card.tp${t}::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,${t===14?'#ffffff77':P.glow+'66'} 50%,transparent 60%);background-size:260% 100%;background-position:130% 0;animation:tsheen ${t>=13?7:9}s ${t}s infinite}`+
+           `.tile.r${t}::after,.pull.r${t}::after,.card.tp${t}::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,${t>=14?'#ffffff77':P.glow+'66'} 50%,transparent 60%);background-size:260% 100%;background-position:130% 0;animation:tsheen ${t>=13?7:9}s ${t}s infinite}`+
            `.pull.r${t}{border-color:${P.main};box-shadow:0 0 ${t>=13?24:16}px ${P.glow};animation:pin .35s var(--d) forwards,trev .9s var(--d) 1}`+
            `.card.tp${t}{border-color:${P.main};box-shadow:0 0 6px ${P.glow}88}`}
       s+='@keyframes tsheen{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}'+

@@ -74,7 +74,7 @@ const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 function runTower(F){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(!TOWER.canStart(T,F))F=T.best+1;const fl=TOWER.floor(F);
   const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
-  sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);
+  sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
     R.lines.push(`Etage ${F} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein Etage ${F}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1)};
@@ -110,7 +110,7 @@ function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=p
   const pool=HEROES.filter(h=>!h.ex&&!h.cat),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]),tier=team.map(()=>rMin+Math.floor(R()*(rMax-rMin+1)));
   const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
   const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
-  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map((h,i)=>({id:h.id,ev:Math.min(tier[i]-h.r+ev,maxEv(h)),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
+  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map((h,i)=>({id:h.id,ev:Math.min(tier[i]-h.r+ev,SUMMON_MAX-h.r),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
 function arenaOpp(){if(!save.arena.opp){save.arena.opp=oppTeam();store()}return save.arena.opp}
 function openArena(){arenaOpp();goView('vArena')}
 function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROES[o.list[0].id].el,kind:'arena',back:'vArena',title:`Arena · ${o.n}`,n:1,waves:[o.list.map(x=>({hero:HEROES[x.id],ev:x.ev,hp:x.hp,atk:x.atk,def:x.def}))],music:'battle',xp:Math.round(20+L*4)});
@@ -140,16 +140,17 @@ function openHeroStory(h){const ch=save.hs[h.id]||0,rv=rivalOf(h);
 
 /* Evolution */
 function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoCost(er),max=maxLv(h),ready=o.lv>=max;
-  const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems,kris:(save.bag.kris||0)>=c.kris},ok=ready&&have.ess&&have.gold&&have.gems&&have.kris;
+  const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems,kris:(save.bag.kris||0)>=c.kris,tm:(save.bag[c.tk]||0)>=c.tn},ok=ready&&have.ess&&have.gold&&have.gems&&have.kris&&have.tm,TM=c.tn?tmatOf(c.tk):null;
   const gains=[`Max. Level ${RAR[nx].max}`,'Alle Werte +40 %',nx>=5&&er<5?'Seelenband freigeschaltet':'',nx===6?'Ultra-Kunst und Aetherform':'',nx===7?'Erwachte Form mit Elementkörper, Seelenpfad':'',nx===8?'Sternform: Sternbild, Sonnenrüstung, Krone':'',nx===9?'Himmelsform: Lichtflügel, Himmelsrüstung':'',nx===10?'Ewige Form: Regenbogen-Ring und Prismenaura':'',nx===11?'Kosmosform: Galaxie-Flügel, kreisende Planeten, kosmische Klinge':'',nx===12?'Transzendenz: heiliges Mandala, Kristallflügel, schwebende Kristalle':'',nx===13?'Unendliche Form: Sternenflügel, Lichtringe, Dimensionstor':'',nx===14?'Allmacht: Engelsflügel, Tierkreis-Heiligenschein, Reliktschilde':'',nx>=8?'Mehr Seelenpunkte pro Sieg':'',nx===4?'Element-Aura':''].filter(Boolean);
+  const SP=stagePreview(nx);if(SP){gains.splice(1,1);for(let i=1;i<SP.lines.length;i++)gains.push(SP.lines[i])}   /* Stufe 15–20: eigene Werte statt „+40 %“ (data.js stagePreview) */
   modal(`<h2>Evolution</h2><p class="sub">${esc(h.name)} · ${stars(er)} ${rn(er)} → <b style="color:${RAR[nx].c}">${stars(nx)} ${rn(nx)}</b><br>Form: ${EVON[nx]||''}</p>
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
     <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
-      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}</div>
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt auf jeder Boss-Etage des Endlosen Turms ab Etage ${fmt(TM.floor)} (Erstbesteigung ${TMAT_DROP.first}, Wiederholung ${TMAT_DROP.again}). Dein Turm-Rekord: Etage ${fmt(save.twr.best)}.</p>`:''}
     <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
-    {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
+    {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;if(c.tn)save.bag[c.tk]-=c.tn;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
       detForm=null;evoFx={t:0,from:ev,to:ev+1};$('detail').classList.add('evoing');SFX.evo();renderDetail();checkAch()}})}
 
 /* Aufstieg über Stufe 14 (ascend.js): Regeln dort, hier nur Fenster, Abzug und Speichern */
@@ -479,13 +480,13 @@ const sfCost=x=>x*x*800;
 function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360);
   const fresh=pool.filter(H=>!save.owned[H.id]),pick=l=>l.length?l[Math.random()*l.length|0]:null;
   return{h:pick(fresh.filter(H=>H.el===el))||pick(fresh)||pick(pool.filter(H=>H.el===el))||pick(pool),ev,r}}
-function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[id],o=save.owned[id];if(o.lv>=maxLv(H)&&effR(H)<MAXR)(byS[effR(H)]=byS[effR(H)]||[]).push(H)}
+function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[id],o=save.owned[id];if(o.lv>=maxLv(H)&&effR(H)<SUMMON_MAX)(byS[effR(H)]=byS[effR(H)]||[]).push(H)}
   const rows=Object.keys(byS).map(Number).sort((a,b)=>a-b).map(x=>`<li><span><b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> → <b style="color:${RAR[x+1].c}">${rn(x+1)}</b></span><span>${byS[x].length} bereit</span></li>`).join('');
   modal(`<h2>⭐ Sternenfusion</h2><p class="sub">Verschmilz zwei Helden mit gleich vielen Sternen, beide auf Max. Level. Daraus entsteht ein <b style="color:#fff">neuer Held mit einem Stern mehr</b>, möglichst einer, den du noch nicht hast, im Element des ersten Helden. Bis 14★ möglich.</p>
     ${rows?`<ul>${rows}</ul>`:'<p class="sub">Noch kein Held ist auf Max. Level.</p>'}<p class="sub small">Öffne einen Helden auf Max. Level und tippe auf „⭐ Sternenfusion“.</p>
     <div class="acts"><button class="btn" data-a="team" type="button">Zu den Helden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,{team:()=>goView('vTeam','#grid')})}
 function openStarFuse(h){const o=save.owned[h.id],x=effR(h),max=maxLv(h),cost=sfCost(x);
-  if(x>=MAXR)return info('Sternenfusion','Dieser Held hat bereits die höchste Stufe erreicht.');
+  if(x>=SUMMON_MAX)return info('Sternenfusion',x>=MAXR?'Dieser Held hat bereits die höchste Stufe erreicht.':'Die Sternenfusion reicht bis 14★. Weiter geht es nur über die Evolution (ab Stufe 15 mit Turm-Material).');
   const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
   const ready=o.lv>=max;
   modal(`<h2>⭐ Sternenfusion</h2><p class="sub">${esc(h.name)} <b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> + ein zweiter ${rn(x)}-Held → <b style="color:${RAR[x+1].c}">neuer ${stars(x+1)} ${rn(x+1)}-Held</b></p>
@@ -645,7 +646,13 @@ const LORE={
  high:{11:['Sternenbund','Der Kosmos öffnete sich für {N}. Zwischen Nebeln und kreisenden Welten fand {N} den Namen {P} in die Sternbilder geschrieben – ein Bund, der Zeitalter überdauert.'],
   12:['Heilige Geometrie','Heilige Muster umgeben {N} nun wie eine zweite Rüstung. In den Mandalas des Himmels liest {N} die Geschichte von {G} und versteht endlich, warum die Wächter einst fielen.'],
   13:['Jenseits der Zeit','Für {N} gibt es keinen Anfang und kein Ende mehr. Durch leuchtende Dimensionstore wandert {N} in vergangene Schlachten – und kehrt jedes Mal mit einer Antwort zurück.'],
-  14:['Krone der Schöpfung','Am Ende des Weges legte der zerbrochene Himmel {N} die Krone der Schöpfung auf. Doch {N} setzt sich nicht auf den Thron, sondern reicht {P} die Hand: „Niemand wird allein zur Legende.“']}};
+  14:['Krone der Schöpfung','Am Ende des Weges legte der zerbrochene Himmel {N} die Krone der Schöpfung auf. Doch {N} setzt sich nicht auf den Thron, sondern reicht {P} die Hand: „Niemand wird allein zur Legende.“'],
+  15:['Urgewalt','Hinter der Krone wartete keine Ruhe, sondern Kraft. {N} spürte, wie die Urgewalt der ersten Stunde durch die Adern floss, und begriff: Wer sie trägt, muss sie lenken, bevor sie ihn lenkt.'],
+  16:['Götterfunke','Die alten Götter schwiegen, doch ihr Funke fand {N}. In {G} flackerte ein Licht auf, das keine Flamme löschen kann, und {P} sah zum ersten Mal, wie {N} gelassen in den Himmel lächelte.'],
+  17:['Schöpferhand','Was {N} berührte, nahm Gestalt an. Brücken aus Licht, Wege durch Nebel, ein Stern für jeden, der sich verirrt hatte. „Schöpfen heißt schützen“, sagte {N} und baute weiter.'],
+  18:['Prismenlicht','Das Licht brach sich in {N} und zeigte alle Farben der Welt. Wo es über die Rüstung strich, glommen Regenbogen auf, und selbst die Schatten in {G} neigten sich dem Schein zu.'],
+  19:['Jenseits der Sterne','Hinter dem letzten Sternbild öffnete sich ein stilles Meer. {N} trat hinaus, ohne sich umzusehen, denn {P} hielt hinter ihm die Tür offen und würde sie niemals schließen.'],
+  20:['Das Unvergängliche','Zeitalter vergingen, Namen verblassten, nur {N} blieb. Nicht aus Stolz, sondern als Wächter: Solange jemand zum Turm aufsieht, brennt das Licht von {N}, ungebrochen und unvergänglich.']}};
 const ARCK=Object.keys(LORE.arcs);
 const gen=n=>/[sxzß]$/i.test(n)?n+'’':n+'s';
 function loreCtx(h){const id=Math.abs(h.id|0),hr=k=>((Math.sin((id+3)*91.7+k*37.3)*43758.5453)%1+1)%1;

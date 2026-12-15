@@ -13,7 +13,7 @@ function formOf(h,ev){ev=ev||0;if(!ev)return h;const er=Math.min(MAXR,h.r+ev),L=
   L.cape=true;if(er>=4&&!h.rst&&!top.includes(L.gear)&&h.id%4===0)L.gear='winghelm';if(er>=5)L.wings=true;
   if(er>=6){L.metal='aether';L.hair=mixHex(L.hair,'#fff6dc',.28)}
   if(er>=7){L.metal='astral';L.eye=ELEM[h.el].c}
-  if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][er-8];if(L.gear==='horns')L.gear=''}
+  if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][Math.min(6,er-8)];if(L.gear==='horns')L.gear=''}
   if(er>=13)L.hair=mixHex(L.hair,'#ffffff',er>=14?.55:.3);
   const pth=er>=10&&typeof save!=='undefined'&&save&&save.owned&&save.owned[h.id]?save.owned[h.id].path:undefined;
   return{...h,r:er,ev,look:L,path:pth,art:h.rst&&typeof RST!=='undefined'?{...h.art,p:RST.artP(er)}:h.art}}   /* Roster: Kunstkraft wächst mit der Stufe */
@@ -701,7 +701,7 @@ if(S<.14||V<.12)continue;if(H>8&&H<48&&S<.62&&V>.45)continue;// Haut & Linien be
   v={cv:cv2,flip:id>=0&&(ai%2===1),w:cv.width,h:cv.height};if(HVAR.size>400)HVAR.clear();HVAR.set(key,v);return v}
 function rimOf(v,col){const k='rim|'+col;if(v[k])return v[k];const pad=24,cv=document.createElement('canvas');cv.width=v.w+pad*2;cv.height=v.h+pad*2;const g=cv.getContext('2d');
   g.shadowColor=col;g.shadowBlur=12;for(let i=0;i<2;i++)g.drawImage(v.cv,pad,pad);g.shadowBlur=0;g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='destination-out';g.drawImage(v.cv,pad,pad);v[k]={cv,pad};return v[k]}
-const RIMC=r=>r>=14?'#fff6e0':r>=13?'#c8f0ff':r>=12?'#ffe08a':r>=11?'#b48cff':r>=10?'#ffffff':r>=7?'#ffd86a':'#ffe9a8';
+const RIMC=r=>r>=20?'#fff2c8':r>=19?'#9ad0ff':r>=18?'#ff9ae8':r>=17?'#ffe27a':r>=16?'#8affd8':r>=15?'#ffc89a':r>=14?'#fff6e0':r>=13?'#c8f0ff':r>=12?'#ffe08a':r>=11?'#b48cff':r>=10?'#ffffff':r>=7?'#ffd86a':'#ffe9a8';
 let SHC=null;
 function drawArt(c,h,t){const er=Math.min(MAXR,h.r||1),v=artVariant(h),H=132,W=H*v.w/v.h,lowQ=typeof GQ!=='undefined'&&GQ>=2,pl=polLv(),hid=Math.abs(h.id|0);c.save();if(v.flip)c.scale(-1,1);
   if(t>0&&!lowQ){c.translate(0,5);c.transform(1,0,Math.sin(t*1.7+hid*.9)*(pl>1?.016:.011),1,0,0);c.translate(0,-5)}
