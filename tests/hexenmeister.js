@@ -87,7 +87,8 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     reset();await doArt(U(21),false);const a1=Math.max(...cs());reset();await doArt(U(21),true);const a2=Math.max(...cs());LEG.ok=okL;out.ms=[a1,a2];
     /* h) Ultra: legt Stapel und trifft Verfluchte härter */
     const ult=async cursed=>{reset();for(const f of foes){f.st=cursed?{fluch:3}:{};f.cs=cursed?3:0}const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(22);u.gauge=u.mg=999;await doUlt(u);return{d:f0-foes.reduce((s,f)=>s+f.hp,0),cs:cs()}};
-    out.ultPlain=await ult(false);out.ultCursed=await ult(true);
+    /* Der Schaden streut stark (Krit, Zufall: gemessen 1,2- bis 2,4-fach). Für den Vergleich ist der Zufall festgestellt (Math.random = 0,5). */
+    const rnd=Math.random;Math.random=()=>.5;try{out.ultPlain=await ult(false);out.ultCursed=await ult(true)}finally{Math.random=rnd}
     out.alive=heroes.every(x=>!x.dead);
     /* i) Anzeige: Fluch ×N am Gegner, weg bei Ablauf, Tod, Reinigung */
     reset();const G=foes[0];G.st={fluch:3};G.cs=3;const i1=stIcons(G);G.cs=5;const i5=stIcons(G);G.st.fluch=0;const i0=stIcons(G);G.st={fluch:2,seuche:1};G.cs=2;const iM=stIcons(G);G.st={fluch:3};G.cs=0;const iF=stIcons(G);
