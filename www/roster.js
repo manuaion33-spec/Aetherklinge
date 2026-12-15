@@ -12,10 +12,11 @@ const RST=(()=>{
     {k:'assassine',n:'Assassine (DPS)',kurz:'Assassine',role:'spd',ws:['dolche'],d:'Dolch'},
     {k:'hexenmeister',n:'Hexenmeister (Flüche & DoTs)',kurz:'Hexenmeister',role:'hex',ws:['buch'],d:'Zauberbuch'},
     {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'},
-    {k:'fluchweber',n:'Fluchweber (Puppenspieler)',kurz:'Fluchweber',role:'flu',ws:['puppenstab'],d:'Puppenstab'}].map(Object.freeze));
+    {k:'fluchweber',n:'Fluchweber (Puppenspieler)',kurz:'Fluchweber',role:'flu',ws:['puppenstab'],d:'Puppenstab'},
+    {k:'berserker',n:'Berserker (Blutrausch)',kurz:'Berserker',role:'ber',ws:['doppelaxt'],d:'Doppeläxte'}].map(Object.freeze));
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
-  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12]};
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12],ber:[520,88,26,.12]};
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
@@ -133,14 +134,32 @@ const RST=(()=>{
     {n:'Vireth',epi:'die Zeitpuppenspielerin',el:'zeit',w:'puppenstab',f:'Puppenwacht',t:'guard',pat:'Puppenwacht',an:'Puppenwacht',
       bonus:[{if:{foeSt:'fluch'},k:.25}],extra:[{op:'gauge',v:8,to:'team'}],pas:[{op:'fx',stat:'def',v:8,n:1,to:'team'}],
       ult:{bonus:[{if:{foeSt:'fluch'},k:.4}]},
-      lead:[L('def',10),L('hp',12,{role:'flu'}),L('hp',10,{el:'zeit'})],look:['#f6d6b8','#e46aa6','long','#e8b0d0','gold','none']}];
+      lead:[L('def',10),L('hp',12,{role:'flu'}),L('hp',10,{el:'zeit'})],look:['#f6d6b8','#e46aa6','long','#e8b0d0','gold','none']},
+    /* Zeile 9: Berserker – Doppeläxte, Blutung, Wut und Lebensraub (Patch 4.6, Issue #14). Sprites hero_33–36 aus tools/berserker.py: ÜBERGANGSLÖSUNG (abgeleitet aus vorhandenen Helden-Bildern). ls = Lebensraub (Anteil des Schadens), wut = {max Stufen, Schaden je Stufe, Kunstladung je Stufe und Runde}; beides lesen ABIL.lsOf/ABIL.wutOf. */
+    {n:'Grimmar',epi:'der Blutschlächter',el:'glut',w:'doppelaxt',f:'Schlächterhieb + Blutung',t:'single',pat:'Schlächterhieb',an:'Schlächterhieb',
+      bonus:[{if:{tHpLt:.3},k:.6},{if:{foeSt:'blut'},k:.25},{if:{hpLt:.5},k:.3}],extra:[{op:'cost',v:.04},{op:'status',k:'brand',n:2,to:'foeT',if:{weak:true}}],pas:[{op:'status',k:'blut',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{tHpLt:.4},k:.5},{if:{foeSt:'blut'},k:.3}]},ls:.07,wut:{max:5,dmg:.07,tempo:3},
+      lead:[L('atk',8),L('dmg',12,{role:'ber'}),L('atk',10,{el:'glut'})],look:['#d39b6e','#e8501c','short','#7a1a10','dark','helm']},
+    {n:'Hrodgar',epi:'der Erdspalter',el:'erde',w:'doppelaxt',f:'Spaltschlag + Blutung',t:'aoe',pat:'Erdspalter',an:'Erdspalter',
+      bonus:[{if:{foesN:{gte:3}},k:.3},{if:{foeSt:'blut'},k:.3}],extra:[{op:'fx',stat:'def',v:10,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'heal',base:.02,to:'self'}],
+      ult:{bonus:[{if:{foeSt:'blut'},k:.5},{if:{foesN:{gte:3}},k:.2}]},ls:.05,wut:{max:5,dmg:.06,tempo:3},
+      lead:[L('hp',10),L('dmg',12,{role:'ber'}),L('def',10,{el:'erde'})],look:['#c08a62','#8a5a2a','wild','#3a2a1a','dark','helm']},
+    {n:'Skarn',epi:'der Sturmwirbler',el:'sturm',w:'doppelaxt',f:'Wirbelhiebe + Blutung',t:'multi',pat:'Wirbelhieb',an:'Wirbelhieb',
+      bonus:[{if:{tHpLt:.5},k:.35},{if:{foeSt:'blut'},k:.3}],extra:[{op:'fx',stat:'atk',v:10,n:2,to:'self',stack:{mode:'add',max:3}}],pas:[{op:'status',k:'blut',n:1,to:'foeLow'}],
+      ult:{bonus:[{if:{foeSt:'blut'},k:.5},{if:{tHpLt:.4},k:.3}]},ls:.06,wut:{max:6,dmg:.05,tempo:4},
+      lead:[L('crit',6),L('dmg',12,{role:'ber'}),L('crit',6,{el:'sturm'})],look:['#f3cba6','#f2c230','spike','#e8d44a','gold','helm']},
+    {n:'Valka',epi:'die Kriegsrufende',el:'schatten',w:'doppelaxt',f:'Team-Antrieb',t:'buff',pat:'Kriegsruf',an:'Kriegsruf',
+      bonus:[{if:{foeSt:'blut'},k:.25}],extra:[{op:'gauge',v:6,to:'team'}],pas:[{op:'fx',stat:'atk',v:6,n:1,to:'team'}],
+      ult:{bonus:[{if:{foeSt:'blut'},k:.4},{if:{hpLt:.5},k:.3}]},ls:.08,wut:{max:5,dmg:.06,tempo:3},
+      lead:[L('atk',12),L('dmg',12,{role:'ber'}),L('atk',10,{el:'schatten'})],look:['#d9b8c8','#a01c2c','long','#2a2238','dark','helm']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
     'Sternenband','Blitzstart','Frostblick','Falkenblick','Gezeitenpakt','Flammenkrone','Sonnenfluss','Leerenbund',
     'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur',
     'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband',
-    'Fluchbund','Fadenzug','Eisgelübde','Zeitenband'];
+    'Fluchbund','Fadenzug','Eisgelübde','Zeitenband',
+    'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
   const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
@@ -162,7 +181,7 @@ const RST=(()=>{
       hp:b[0],atk:b[1],def:b[2],crit:b[3],lead:null,leadN:LN[i],art:{t:d.t,n:d.an,p:1},
       look:{skin:lk[0],hair:lk[1],hs:lk[2],acc:lk[3],cape:true,eye:ELEM[d.el].c,metal:lk[4],gear:lk[5],wings:false}}};
   HEROES.length=0;DEF.forEach((d,i)=>HEROES.push(mk(d,i)));
-  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus),curse:d.ult.curse|0}):null}));
+  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus),curse:d.ult.curse|0}):null,ls:d.ls||0,wut:d.wut?Object.freeze(d.wut):null}));
   if(typeof ABIL!=='undefined'&&ABIL.setSpecs)ABIL.setSpecs(SPECS);
 
   /* ── Abfragen ── */

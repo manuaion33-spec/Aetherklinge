@@ -12,7 +12,7 @@ const WFX=(()=>{
     bubble:F({life:1.6,rise:17,drift:5,size:2.2,col:'l',a:.75,shape:'ring'}),
     wisp:F({life:2.2,rise:12,drift:8,size:2.6,col:'c',a:.7,shape:'dot'}),
     rune:F({life:1.8,rise:6,drift:10,size:2.4,col:'l',a:.85,shape:'dia'})});
-  /* Je Waffe (nur die 10 im Kampf sichtbaren; die übrigen 16 bekommen später einen einfachen Element-Standard, siehe DEFAULT).
+  /* Je Waffe (nur die 11 im Kampf sichtbaren; die übrigen 16 bekommen später einen einfachen Element-Standard, siehe DEFAULT).
      glow = {r: Radius, a: Deckkraft, pulse: Schwankung (0–1)}, fx = {t: Teilchen-Art, n: Anzahl je Ankerpunkt, spread: Streuung in Einheiten},
      boost = {ready: Zuschlag bei voller Leiste, act: Zuschlag während des Angriffs}, sheet = optionales Bild (null = keins; die Asset-Prüfung verlangt die Datei, sobald ein Pfad steht) */
   const W=F({
@@ -25,10 +25,11 @@ const WFX=(()=>{
     dolche:F({n:'Dolche',glow:F({r:16,a:.32,pulse:.2}),fx:F({t:'spark',n:3,spread:6}),boost:F({ready:.35,act:.9}),sheet:null}),
     buch:F({n:'Zauberbuch',glow:F({r:26,a:.34,pulse:.2}),fx:F({t:'rune',n:4,spread:10}),boost:F({ready:.4,act:.8}),sheet:null}),
     flasche:F({n:'Katalysator-Gürtel',glow:F({r:20,a:.30,pulse:.2}),fx:F({t:'bubble',n:5,spread:7}),boost:F({ready:.35,act:.8}),sheet:null}),
-    puppenstab:F({n:'Puppenstab',glow:F({r:24,a:.38,pulse:.25}),fx:F({t:'wisp',n:5,spread:8}),boost:F({ready:.4,act:.9}),sheet:null})});
+    puppenstab:F({n:'Puppenstab',glow:F({r:24,a:.38,pulse:.25}),fx:F({t:'wisp',n:5,spread:8}),boost:F({ready:.4,act:.9}),sheet:null}),
+    doppelaxt:F({n:'Doppeläxte',glow:F({r:30,a:.34,pulse:.24}),fx:F({t:'ember',n:7,spread:10}),boost:F({ready:.4,act:1}),sheet:null})});
   /* Standard für alle übrigen Waffen (kommen im Kampf heute nicht vor): nur ein dezenter Glow in der Elementfarbe, keine Teilchen. */
   const DEFAULT=F({n:'Standard',glow:F({r:22,a:.22,pulse:.12}),fx:null,boost:F({ready:.3,act:.6}),sheet:null});
-  /* Ankerpunkte im Helden-Sprite (267×198 Bildpixel, Fußpunkt ax=133, ay=193) je Held-id 0–31: 1 oder 2 Punkte an der Waffe (Klinge, Kopf, Wirkmitte).
+  /* Ankerpunkte im Helden-Sprite (267×198 Bildpixel, Fußpunkt ax=133, ay=193) je Held-id 0–35: 1 oder 2 Punkte an der Waffe (Klinge, Kopf, Wirkmitte).
      Die Punkte sind von Hand gesetzt und mit der Vorschau (tools/waffenfx-vorschau.js) geprüft. */
   const A=F([
     F([F([232,72])]),F([F([228,70])]),F([F([228,75])]),F([F([226,70])]),                       /* 0–3  Schild und Schwert */
@@ -38,7 +39,8 @@ const WFX=(()=>{
     F([F([48,138]),F([205,145])]),F([F([65,105]),F([190,115])]),F([F([62,135]),F([205,130])]),F([F([55,145]),F([220,130])]),   /* 16–19 Dolche */
     F([F([65,50])]),F([F([65,60])]),F([F([78,95])]),F([F([46,75])]),                            /* 20–23 Zauberbuch */
     F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),                        /* 24–27 Alchemist (Kolben) */
-    F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])])]);                          /* 28–31 Fluchweber (Puppe) */
+    F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])]),
+    F([F([66,61]),F([29,140])]),F([F([200,61]),F([237,140])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])])]);   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
   /* Glow-Stärke je Held (Standard 1): Sprites mit eigenem eingebackenem Leuchten (Sonnenstab, Goldschwert, Buch-Aura, Blitz-Axt …) bekommen weniger, damit die Details erhalten bleiben. */
-  const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55});
+  const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55,32:.7,33:.7,34:.7,35:.7});
   return F({TYPE,W,DEFAULT,A,G,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */

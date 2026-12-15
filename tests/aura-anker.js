@@ -7,12 +7,12 @@ const src=f=>fs.readFileSync(path.join(W,f),'utf8');
 const hsd=src('heldsprites.js'),draw=src('draw.js'),aur=src('aurafx.js'),lay=src('layout.js'),game=src('game.js');
 const HSD=vm.runInNewContext(hsd+';HSD');
 
-/* ── Daten: jeder der 32 Sprites hat gx und cy, plausibel ── */
-ok(HSD.n===32&&HSD.list.length===32,'32 Sprite-Einträge');
+/* ── Daten: jeder der 36 Sprites hat gx und cy, plausibel ── */
+ok(HSD.n===36&&HSD.list.length===36,'36 Sprite-Einträge');
 HSD.list.forEach((e,i)=>ok(typeof e.gx==='number'&&Math.abs(e.gx)<=40&&e.cy>40&&e.cy<100,'hero_'+(i+1)+': gx '+e.gx+' und cy '+e.cy+' plausibel'));
 HSD.list.forEach((e,i)=>ok(typeof e.fx==='number'&&Math.abs(e.fx)<=20,'hero_'+(i+1)+': fx '+e.fx+' (Fußmitte) plausibel'));
 ok(HSD.list.some(e=>Math.abs(e.gx)>=15)&&HSD.list.some(e=>Math.abs(e.gx)<=1),'gx streut: es gibt Helden mit Schild/Axt (|gx|≥15) und mittige (≤1), sonst wäre die Messung wertlos');
-try{const o=cp.execFileSync('python3',[path.join(__dirname,'..','tools','anker.py'),W,'--pruefen'],{encoding:'utf8'});ok(/stimmen bei allen 32/.test(o),'gx und fx stimmen mit den Bildern überein (tools/anker.py --pruefen)')}
+try{const o=cp.execFileSync('python3',[path.join(__dirname,'..','tools','anker.py'),W,'--pruefen'],{encoding:'utf8'});ok(/stimmen bei allen 36/.test(o),'gx und fx stimmen mit den Bildern überein (tools/anker.py --pruefen)')}
 catch(e){ok(false,'gx veraltet gegenüber den Bildern: '+String(e.stdout||e.message).slice(0,100))}
 
 /* ── reine Rechnung: heroAnchor (Begrenzung, Rückfall, Nachschlagen) ── */
@@ -23,12 +23,12 @@ ok(A(null)===A({}),'Rückfall ohne Sprite: immer dasselbe feste Objekt (keine Zu
 ok(A({id:0}).x===0&&A({id:0}).y===C.ty,'Rückfall: Mitte 0 und Körpermitte TY');
 ok(A({id:4,rst:1})===A({id:4,rst:1}),'Nachschlagen liefert dasselbe Objekt (kein neues pro Aufruf)');
 ok(Object.isFrozen(A({id:4,rst:1})),'Anker ist eingefroren');
-for(let i=0;i<32;i++){const a=A({id:i,rst:1});ok(Math.abs(a.x)<=C.gxMax&&a.y>=C.gyMin&&a.y<=C.gyMax,'hero_'+(i+1)+': Anker in den Grenzen ('+a.x.toFixed(1)+' / '+a.y.toFixed(1)+')')}
+for(let i=0;i<36;i++){const a=A({id:i,rst:1});ok(Math.abs(a.x)<=C.gxMax&&a.y>=C.gyMin&&a.y<=C.gyMax,'hero_'+(i+1)+': Anker in den Grenzen ('+a.x.toFixed(1)+' / '+a.y.toFixed(1)+')')}
 ok(A({id:4,rst:1}).x===-C.gxMax&&A({id:0,rst:1}).x>0,'Axt links (Held 5): auf −gxMax begrenzt; Schild links/Schwert rechts (Held 1): rechts');
 ok(Math.abs(A({id:0,rst:1}).y-HSD.list[0].cy*.6)<1e-9,'Höhe der Aura = cy · K je Sprite');
-for(let i=0;i<32;i++){const a=A({id:i,rst:1});ok(Math.abs(a.fx)<=C.fxMax&&a.fy===C.fy&&a.r>=C.rMin&&a.r<=C.rMax,'hero_'+(i+1)+': Fußmitte, Fußhöhe und Mantelgröße in den Grenzen (fx '+a.fx.toFixed(1)+', r '+a.r.toFixed(1)+')')}
+for(let i=0;i<36;i++){const a=A({id:i,rst:1});ok(Math.abs(a.fx)<=C.fxMax&&a.fy===C.fy&&a.r>=C.rMin&&a.r<=C.rMax,'hero_'+(i+1)+': Fußmitte, Fußhöhe und Mantelgröße in den Grenzen (fx '+a.fx.toFixed(1)+', r '+a.r.toFixed(1)+')')}
 ok(A({}).r===C.r&&A({}).fx===0&&A({}).fy===0,'Rückfall: Mantelgröße C.r, Füße ohne Versatz');
-{const r=[...Array(32).keys()].map(i=>A({id:i,rst:1}).r);ok(Math.max(...r)-Math.min(...r)>=3,'Mantelgröße folgt der Körperhöhe der Sprites (Spanne '+(Math.max(...r)-Math.min(...r)).toFixed(1)+')')}
+{const r=[...Array(36).keys()].map(i=>A({id:i,rst:1}).r);ok(Math.max(...r)-Math.min(...r)>=3,'Mantelgröße folgt der Körperhöhe der Sprites (Spanne '+(Math.max(...r)-Math.min(...r)).toFixed(1)+')')}
 
 /* ── Quelltext: Aura liest den Anker, Boden-Platz im Layout ── */
 const loop=aur.slice(aur.indexOf('function under'),aur.indexOf('ENDE BILD-SCHLEIFE'));
@@ -55,7 +55,7 @@ ok(!/gb:/.test(game.replace(/HLAY\.fit\(DLAY[^;]*;/,'')),'nur die Heldenseite se
 
 if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.exit(bad?1:0)}
 
-/* ── im echten Spiel: alle 32 Helden × Stufen 5, 9, 13, 14 ── */
+/* ── im echten Spiel: alle 36 Helden × Stufen 5, 9, 13, 14 ── */
 const {chromium,devices}=require('playwright');
 (async()=>{
 const b=await chromium.launch(),pg=await(await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1})).newPage();
@@ -72,16 +72,16 @@ const R=await pg.evaluate(async()=>{
     return sa?{x:sx/sa,y:(t+bt)/2,a:sa}:null};   /* x: Schwerpunkt, y: Mitte des Inhaltsbands */
   const X=300,Y=400;
   /* Auren laden bei erstem Gebrauch: einmal alle Schichten anfordern und warten, dann messen */
-  for(let id=0;id<32;id++)for(const ev of[5,9,13,14]){const h=HEROES[id];if(h)AURFX.under(c,{...formOf(h,ev-h.r),i:0},X,Y,1,0,0)}
+  for(let id=0;id<36;id++)for(const ev of[5,9,13,14]){const h=HEROES[id];if(h)AURFX.under(c,{...formOf(h,ev-h.r),i:0},X,Y,1,0,0)}
   await new Promise(r=>setTimeout(r,2500));
-  for(let id=0;id<32;id++)for(const ev of[5,9,13,14]){
+  for(let id=0;id<36;id++)for(const ev of[5,9,13,14]){
     const h=HEROES[id];if(!h)continue;const fh={...formOf(h,ev-h.r),i:0};
     /* Figur allein (ohne Aura): Massenmitte; Aura allein: Mitte der Pixel */
     const fig=cen(()=>drawHero(c,fh,X,Y,1,0));
     let au=null;for(let k=0;k<20&&!au;k++){au=cen(()=>AURFX.under(c,fh,X,Y,1,0,0));if(!au)await new Promise(r=>setTimeout(r,50))}
     out.push({id,ev,name:h.name,rst:!!fh.rst,fig:fig&&{x:fig.x-X,y:Y-fig.y},au:au&&{x:au.x-X,y:Y-au.y},an:heroAnchor(fh)})}
   return out});
-const sp=R.filter(r=>r.rst);ok(sp.length>=32*4*.9,'Sprite-Helden in der Prüfmenge ('+sp.length+')');
+const sp=R.filter(r=>r.rst);ok(sp.length>=36*4*.9,'Sprite-Helden in der Prüfmenge ('+sp.length+')');
 let worstX=0,worstY=0,nn=0;
 for(const r of R){if(!r.fig||!r.au){ok(false,r.name+' ev'+r.ev+': Aura oder Figur leer');continue}
   /* Aura-Mitte folgt dem Anker (x) und der Körperhöhe (y); Streuung der Aura-Sheets selbst ist begrenzt */
@@ -93,13 +93,13 @@ for(const r of R){if(!r.fig||!r.au){ok(false,r.name+' ev'+r.ev+': Aura oder Figu
   if(r.rst)ok(Math.abs(r.au.x-r.fig.x)<=11,r.name+' ev'+r.ev+': Aura und Figurenmasse liegen beieinander (Abstand '+(r.au.x-r.fig.x).toFixed(1)+')')}
 console.log('  Aura: größte Abweichung waagrecht '+worstX.toFixed(1)+', senkrecht '+worstY.toFixed(1)+' über '+nn+' Fälle');
 
-/* Boden-Kreis über alle 32 Helden: Stufe 14 gegen Stufe 9 mit denselben Pixeln der Figur; was dazukommt (Siegel), liegt mittig unter den Füßen */
+/* Das Siegel ist golden (Rot≈Grün); die rosa/roten Blitze der Stufe 14 (Rot weit über Grün), die bis an die Füße reichen, zählen nicht zum Ring. Boden-Kreis über alle 36 Helden: Stufe 14 gegen Stufe 9 mit denselben Pixeln der Figur; was dazukommt (Siegel), liegt mittig unter den Füßen */
 const G=await pg.evaluate(async()=>{
   const out=[],cv=document.createElement('canvas');cv.width=600;cv.height=520;const c=cv.getContext('2d',{willReadFrequently:true}),X=300,Y=400;
   const grab=(h,ev)=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,600,520);drawHero(c,{...formOf(h,ev-h.r),i:0},X,Y,1,0);return c.getImageData(0,0,600,520).data};
-  for(let id=0;id<32;id++){const h=HEROES[id];if(!h)continue;
+  for(let id=0;id<36;id++){const h=HEROES[id];if(!h)continue;
     const lo=grab(h,9),hi=grab(h,14);let x0=600,x1=-1,y0=520,y1=-1;
-    for(let y=Y-14;y<Y+26;y++)for(let x=0;x<600;x++){const i=(y*600+x)*4+3;if(hi[i]>50&&lo[i]<10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    for(let y=Y-14;y<Y+26;y++)for(let x=0;x<600;x++){const i=(y*600+x)*4+3;if(hi[i]>50&&lo[i]<10&&hi[i-3]-hi[i-2]<40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
     const a=heroAnchor({...formOf(h,9-h.r),i:0});
     out.push({id,name:h.name,rst:!!h.rst,ring:x1<0?null:{cx:(x0+x1)/2-X,cy:Y-(y0+y1)/2,w:x1-x0},fx:a.fx,fy:a.fy})}
   return out});
@@ -111,12 +111,12 @@ for(const r of G){if(!r.ring){ok(false,r.name+': kein Boden-Siegel gefunden');co
   ok(r.ring.w>=100&&r.ring.w<=130,r.name+': Siegelbreite plausibel ('+r.ring.w+')')}
 console.log('  Boden-Siegel: größte Abweichung waagrecht '+gw.toFixed(1)+', senkrecht '+gh.toFixed(1)+' über '+G.length+' Helden');
 
-/* Mantel: Aura-Höhe gegen gemalte Figur (alle 32 × Stufe 5, 9, 13) und vorderer Saum nur an den Rändern, unterhalb der Körpermitte */
+/* Mantel: Aura-Höhe gegen gemalte Figur (alle 36 × Stufe 5, 9, 13) und vorderer Saum nur an den Rändern, unterhalb der Körpermitte */
 const M=await pg.evaluate(async()=>{
   const out=[],cv=document.createElement('canvas');cv.width=600;cv.height=520;const c=cv.getContext('2d',{willReadFrequently:true}),X=300,Y=400;
   const band=(draw,rel)=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,600,520);draw();const d=c.getImageData(0,0,600,520).data;let mx=0;for(let i=3;i<d.length;i+=4)if(d[i]>mx)mx=d[i];
     const th=rel?Math.max(20,mx*.35):40;let t=520,b=-1,l=600,r=-1;for(let y=0;y<520;y++)for(let x=0;x<600;x++)if(d[(y*600+x)*4+3]>=th){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>r)r=x}return b<0?null:{t,b,l,r,h:b-t+1}};
-  for(let id=0;id<32;id++)for(const ev of[5,9,13]){const h=HEROES[id],fh={...formOf(h,ev-h.r),i:0};let au0=null;for(let k=0;k<20&&!au0;k++){au0=band(()=>AURFX.under(c,fh,X,Y,1,0,0),true);if(!au0)await new Promise(r=>setTimeout(r,50))}const fig=band(()=>drawHero(c,fh,X,Y,1,0),false),au=au0,ov=band(()=>AURFX.over(c,fh,X,Y,1,0,0),false),an=heroAnchor(fh);
+  for(let id=0;id<36;id++)for(const ev of[5,9,13]){const h=HEROES[id],fh={...formOf(h,ev-h.r),i:0};let au0=null;for(let k=0;k<20&&!au0;k++){au0=band(()=>AURFX.under(c,fh,X,Y,1,0,0),true);if(!au0)await new Promise(r=>setTimeout(r,50))}const fig=band(()=>drawHero(c,fh,X,Y,1,0),false),au=au0,ov=band(()=>AURFX.over(c,fh,X,Y,1,0,0),false),an=heroAnchor(fh);
     out.push({id,ev,name:h.name,figH:fig&&fig.h,auH:au&&au.h,ov:ov&&{l:ov.l-X,r:ov.r-X,t:Y-ov.t,b:Y-ov.b},an,auW:au&&[au.l-X,au.r-X]})}
   return out});
 let rmax=0,rmin=9;

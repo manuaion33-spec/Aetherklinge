@@ -47,7 +47,7 @@ console.log('3) Abgrenzung zum Fluchweber und Quelltext');
  ok(/ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g)&&/if\(!\(x\.st\.fluch>0\)\)x\.cs=0/.test(g),'DoT-Tick multipliziert mit den Stapeln und räumt sie beim Ablauf auf')}
 {const g=rd('game.js');ok(/const stIcons=x=>/.test(g)&&/\.sts'\)\.textContent=stIcons\(h\)/.test(g)&&/const sts=stIcons\(f\)/.test(g),'Statussymbole: Gegner und Karten nutzen stIcons (Fluch ×N)');
   ok(/alive\(heroes\)\.some\(isHealer\)/.test(g)&&!/role==='sup'/.test(g),'Team-Regeneration hängt an der Heilkunst (isHealer), nicht mehr an der Rolle sup')}
-{const P2=gatePool();ok(P2.length===32&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 32 Helden, Hexenmeister inklusive')}
+{const P2=gatePool();ok(P2.length===36&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 36 Helden, Hexenmeister inklusive')}
 {const s={owned:{3:{lv:30,xp:0,aw:0,at:1},700:{lv:12,xp:0,aw:0,at:2}},team:[3,700],gems:5,gold:1,dust:0,ess:0};const r=RST.migrate(s);ok(r&&Object.keys(s.owned).every(k=>+k<32),'alte Spielstände (alte Heiler → Hexenmeister) bleiben gültig')}
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
