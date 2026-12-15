@@ -90,7 +90,8 @@ function bump(k,n){n=n||1;save.stat[k]=(save.stat[k]||0)+n;if(typeof misBump==='
 function addXP(id,xp){const h=HEROES[id],o=save.owned[id],max=maxLv(h);let up=0;if(o.lv>=max)return 0;o.xp+=xp;
   while(o.lv<max&&o.xp>=need(h,o.lv)){o.xp-=need(h,o.lv);o.lv++;up++}if(o.lv>=max)o.xp=0;return up}
 /* tier (optional): gezogene Stufe. Über der Grundstufe des Helden kommt er gleich entwickelt (ev = Stufe − Grundstufe). */
-function gainHero(h,tier){save.dex[h.id]=1;const o=save.owned[h.id],ev=tier?Math.max(0,Math.min(maxEv(h),tier-h.r)):0;
+const tierEv=(h,tier)=>tier?Math.max(0,Math.min(maxEv(h),tier-h.r)):0;   /* Entwicklung einer gezogenen Stufe (Stufe − Grundstufe) */
+function gainHero(h,tier){save.dex[h.id]=1;const o=save.owned[h.id],ev=tierEv(h,tier);
   if(!o){save.owned[h.id]={lv:1,xp:0,aw:0,at:++save.n};if(ev)save.owned[h.id].ev=ev;if(save.team.length<5)save.team.push(h.id);return'NEU'}
   const up=ev>(o.ev||0);if(up)o.ev=ev;const pre=up?'Aufstieg · ':'';
   if(o.aw<5){o.aw++;return pre+'Erwacht +1'}if((o.kl||1)<10){o.kl=(o.kl||1)+1;return pre+'Kunst +1'}addXP(h.id,need(h,o.lv));return pre+'+EP'}
@@ -193,7 +194,7 @@ function stageInfo(L){const sd=stageData(L),first=L>save.cleared;warmStageArt(sd
 /* Team und Sammlung */
 let filt='alle',sortBy='r';
 /* Porträt sofort, wenn schon erzeugt; sonst Platzhalter und erst beim Sichtbarwerden erzeugen (lazyPortraits). */
-const tileImg=h=>{const f=fm(h);return portraitCached(f)?`<img src="${portraitURL(f)}" alt="">`:`<img src="${PXL}" data-p="${h.id}" data-e="${evOf(h.id)}" alt="">`};
+const tileImg=(h,ev)=>{const e=ev===undefined?evOf(h.id):ev,f=ev===undefined?fm(h):formOf(h,ev);return portraitCached(f)?`<img src="${portraitURL(f)}" alt="">`:`<img src="${PXL}" data-p="${h.id}" data-e="${e}" alt="">`};   /* ev: feste Form (Beschwör-Übersicht zeigt die Grundform), sonst die beste des Besitzes */
 const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),er=effR(h);
   return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}">${tileImg(h)}<span class="lv">Lv ${o.lv}</span>
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}${SND.isSonder(h)?'<span class="sb" title="'+esc(SND.archName(h))+'">S</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
@@ -303,7 +304,7 @@ const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* Rost
 let gateSig='';
 function gateInfo(){const G=RST.GROUPS;
   return`<p class="mut small c">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von ${stars(1)} bis ${stars(14)} · Doppelte stärken den Helden.</p>
-    <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
+    <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h,0)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
 function renderSummon(){const G=SUMMON.GATE,day=today();
   const sg=Object.keys(save.owned).length+'|'+gatePool().length;if(sg!==gateSig){gateSig=sg;$('bInfo').innerHTML=gateInfo();if(typeof lazyPortraits==='function')lazyPortraits($('bInfo'))}
   $('c1').textContent=G.c1;$('c10').textContent=G.c10;
@@ -323,7 +324,7 @@ function summon(n,free){if(gate)return;
     const els=[...new Set(res.map(x=>x.h.el))],grp=[...new Set(res.map(x=>RST.groupOf(x.h).kurz))];
     modal(`<h2>${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
       <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
-        <img src="${portraitURL(fm(x.h))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
+        <img src="${portraitURL(formOf(x.h,tierEv(x.h,x.tier)))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
       ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · ${grp.join(', ')}</p>`:''}
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
     SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()},best>=10?3400:best>=5?2600:1900);

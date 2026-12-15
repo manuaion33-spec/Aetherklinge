@@ -79,11 +79,12 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:412,height:860}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1500);
   const r=await pg.evaluate(async()=>{if(typeof endStory==='function')try{endStory()}catch(e){}save.tut=new Proxy({},{get:()=>1});save.opt.spd=50;
-    const W=ms=>new Promise(z=>setTimeout(z,ms)),out={};
+    const W=ms=>new Promise(z=>setTimeout(z,ms)),out={};let SEED=12345;
     for(const h of HEROES)save.owned[h.id]={lv:60,xp:0,aw:0,at:h.id,ev:9,kl:5};
     save.team=[32,33,34,35,0];
     const sd=customStage({L:20,el:'glut',kind:'test',title:'Test',n:1,waves:[[{t:'golem',el:'erde'},{t:'golem',el:'hain'},{t:'golem',el:'flut'}]],music:'battle'});startBattle(sd);await W(500);
-    const U=id=>heroes.find(h=>h.id===id),reset=()=>{for(const f of foes){f.dead=false;f.hp=f.mhp=1e7;f.st={}}for(const x of heroes){x.hp=Math.round(x.mhp*.4);x.dead=false;x.fx=[];x.wut=0}},
+    const U=id=>heroes.find(h=>h.id===id),seed=()=>{let q=SEED;Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647}},   /* gleiche Würfe in beiden Vergleichsfällen: Test ist wiederholbar */
+      reset=()=>{seed();buffT=buffA=critT=0;shield=0;chain=0;for(const f of foes){f.dead=false;f.hp=f.mhp=1e7;f.st={}}for(const x of heroes){x.hp=Math.round(x.mhp*.4);x.dead=false;x.fx=[];x.wut=0}},
       act=async u=>{reset();const f0=foes.reduce((s,f)=>s+f.hp,0),h0=u.hp;await doArt(u,false);
       return{f0,f1:foes.reduce((s,f)=>s+f.hp,0),h0,h1:u.hp,foes:foes.map(f=>Object.keys(f.st||{}).filter(k=>f.st[k]>0)),wut:u.wut|0}};
     out.gri=await act(U(32));out.hro=await act(U(33));out.ska=await act(U(34));out.val=await act(U(35));
@@ -94,10 +95,10 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     reset();const g=U(32);gainWut(g);out.wut1=g.wut|0;gainWut(g);out.wut2=g.wut|0;for(let i=0;i<20;i++)gainWut(g);out.wutMax=g.wut|0;
     /* Wut wirkt: gleiche Kunst mit viel Wut trifft härter */
     const dmgAt=async w=>{reset();const u=U(32);const f0=foes.reduce((s,f)=>s+f.hp,0);u.wut=w;await doArt(u,false);return f0-foes.reduce((s,f)=>s+f.hp,0)};
-    out.d0=await dmgAt(0);out.d4=await dmgAt(4);
+    out.win=0;out.d0=out.d4=0;for(let k=1;k<=5;k++){SEED=1000+k*77;const a0=await dmgAt(0),a4=await dmgAt(4);if(a4>a0)out.win++;out.d0+=a0;out.d4+=a4}   /* fünf gleiche Würfe je Seite: mehrheitlich stärker */
     /* Ultra: Schaden auf blutende Gegner größer als auf gesunde */
     const ult=async bl=>{reset();for(const f of foes)f.st=bl?{blut:3}:{};const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(32);u.gauge=u.mg=999;await doUlt(u);return f0-foes.reduce((s,f)=>s+f.hp,0)};
-    out.ultPlain=await ult(false);out.ultBleed=await ult(true);out.alive=heroes.every(x=>!x.dead);
+    out.ultPlain=out.ultBleed=0;out.ultWin=0;for(let k=1;k<=5;k++){SEED=2000+k*91;const p0=await ult(false),b0=await ult(true);if(b0>p0*1.1)out.ultWin++;out.ultPlain+=p0;out.ultBleed+=b0}out.alive=heroes.every(x=>!x.dead);
     return out});
   ok(r.gri.f1<r.gri.f0&&r.gri.foes.some(s=>s.includes('blut')||s.includes('brand')),'Grimmar im Kampf: wuchtiger Hieb, Gegner blutet ('+r.gri.foes.map(x=>x.join('+')).join(' | ')+')');
   ok(r.hro.f1<r.hro.f0&&r.hro.foes.filter(s=>s.includes('blut')).length>=2,'Hrodgar im Kampf: Flächenhieb lässt mehrere Gegner bluten ('+r.hro.foes.map(x=>x.join('+')).join(' | ')+')');
@@ -107,9 +108,9 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
   ok([r.gri,r.hro,r.ska].every(x=>x.h1>=x.h0),'Lebensraub heilt den Berserker, statt ihn zu schwächen');
   ok(r.wut1===1&&r.wut2===2&&r.wutMax<=8,'Wut wächst je Aktion oder Treffer um 1 und stoppt bei '+r.wutMax);
   {const G=rd('game.js');ok(/h\.acted=true;acting\+\+;if\(h\.wutOn\)gainWut\(h\)/.test(G)&&/ANIM\.start\(h,4\);if\(h\.wutOn\)gainWut\(h\)/.test(G),'Wut kommt aus eigener Aktion (heroAct) und aus erlittenen Treffern (dmgHero)')}
-  ok(r.d4>r.d0,'Wut wirkt: Kunst mit 4 Stufen trifft härter ('+r.d0+' → '+r.d4+')');
+  ok(r.win>=4&&r.d4>r.d0,'Wut wirkt: Kunst mit 4 Stufen trifft härter ('+r.d0+' → '+r.d4+', '+r.win+'/5 Würfe)');
   ok(!r.tickErr&&r.bleed>0,'Blutung tickt und nimmt Leben ('+r.bleed+')');
-  ok(r.ultBleed>r.ultPlain*1.1&&r.ultBleed<=r.ultPlain*2.2,'Ultra trifft Blutende deutlich härter, aber gedeckelt ('+r.ultPlain+' → '+r.ultBleed+')');
+  ok(r.ultWin>=4&&r.ultBleed<=r.ultPlain*2.2,'Ultra trifft Blutende deutlich härter, aber gedeckelt ('+r.ultPlain+' → '+r.ultBleed+', '+r.ultWin+'/5 Würfe)');
   ok(r.alive,'Team bleibt unversehrt');
   ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3).join(' | '));
   console.log(`${n} Prüfungen, ${bad} Fehler`);await b.close();process.exit(bad?1:0)})();

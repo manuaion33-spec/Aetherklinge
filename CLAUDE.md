@@ -483,3 +483,9 @@ Die Aura liegt eng am Körper wie ein Mantel statt weit hinter und über der Fig
 - **Waffen-Glow:** `WFX.W.doppelaxt` und `WFX.A[32..35]` (je Held zwei Axtköpfe), `WFX.G` 0,7 (§45).
 - **Speicher:** `HSPR.IMG` in `guard.js` ist für 36 Bilder angemeldet. Die Pools (Tor, Banner, Prüfungen, Inseln, Arena, Lexikon `MODES.NSTD`) zählen automatisch 36.
 - **Prüfung:** `tests/berserker.js <www> [Port]` (ohne Port: Rolle, Waffe, Muster, Wut, Lebensraub, Ultra-Bonus, Anführer, Pool, Sprites, Quelltext; mit Port: echte Kämpfe, Blutung tickt, Wut wächst und wirkt, Lebensraub heilt, Ultra härter auf Blutende). Weitere Tests zählen 36 (`roster`, `tor`, `modi`, `helden-sprites`, `waffenfx`, `alchemist`, `fluchweber`).
+
+## §54 Beschwörungs-Karten und Übersicht (Fehler Gorm)
+- Die Karte im Ergebnisfenster (`summon()` in `game.js`) zeigt die **gezogene** Stufe: Bild `portraitURL(formOf(h,tierEv(h,tier)))` (Zoom/Ausschnitt unverändert), Sterne `stars(tier)`, Name `rn(tier)`. `tierEv` ist dieselbe Formel wie in `gainHero` (Stufe − Grundstufe, begrenzt auf `maxEv`).
+- **Nie** `fm(h)` (beste Form des Besitzes nach allen Zügen) für die Karte nehmen: Sonst zeigen zwei Züge desselben Helden (z. B. Stufe 3 und 7) beide die höchste Form.
+- Die Helden-Übersicht im Beschwören (`tileImg(h,0)`) zeigt die **Grundform**, nicht die beste Form des Besitzes.
+- **Prüfung:** `tests/beschwoerung-karte.js <www>`.
