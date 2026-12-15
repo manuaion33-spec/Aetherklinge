@@ -661,3 +661,10 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **UI:** `equipPick` sortiert fremde Relikte nach unten und zeigt „wirkt nur bei <Rolle>“ bzw. „passt zu dieser Rolle“. Keine neuen Bilder.
 - **Spielstand:** keine neue Version; Relikte sind gewöhnliche `save.items`-Einträge, alte Spielstände bleiben gültig.
 - **Prüfung:** `tests/relikte.js` (62 ohne, 127 mit Browser: je Rolle echter Kampf, Kunst/Meister/Ultra-Kette, Resonanz, falsche Rolle, Auswahlhinweise, alter Spielstand).
+
+## §78 Team- & Item-Loadouts (Presets)
+- **Logik (rein, ohne DOM):** `www/loadouts.js` (`LOAD`, eingefroren). `save.loads` = genau 8 Plätze (`null` = leer). Ein Eintrag: `{n, team:[ids], eq:{id:[u0,u1]}, tal:{id:u}}`. Platz 1 des Teams ist der Anführer (wie überall, `ABIL.leaderId`). Gespeichert werden nur Zahlen (Helden-IDs, Item-/Talisman-Nummern), keine Werte; Klassen-Relikte (§77) sind gewöhnliche Items und gelten automatisch.
+- **Spielstand:** keine neue Version. `LOAD.fix(save)` läuft nach `stockMigrate`; fehlt das Feld (alter Spielstand), entstehen 8 leere Plätze. Ungültige Einträge werden zu `null`, Teams auf 5 gekürzt, Namen auf 14 Zeichen.
+- **Laden:** `LOAD.plan` (verändert nichts) und `LOAD.apply`. Nur vorhandene Helden kommen ins Team, fehlt der Anführer, rückt Platz 1 nach. Fehlende/verkaufte Items oder Talismane werden übersprungen, der Platz bleibt wie er war. Ein Item, das ein anderer Held trägt, wird übernommen (dort frei), nie doppelt vergeben. Ohne einen einzigen vorhandenen Helden ändert sich nichts. `LOAD.report` liefert den kurzen Hinweistext.
+- **UI:** `www/loadoutview.js` (`LOADV`) und der Knopf „Loadouts“ im Team-Kopf; nur Liste und Knöpfe, keine Bilder, kein Frame-Loop. Überschreiben und Löschen brauchen einen zweiten Tipp. 360×640 geprüft.
+- **Prüfung:** `tests/loadouts.js` (38 ohne, 54 mit Browser).

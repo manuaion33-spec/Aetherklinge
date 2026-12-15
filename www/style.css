@@ -887,3 +887,12 @@ button.profc{outline:none}
 .arow .sbuy{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;align-items:stretch}
 .arow .sbuy .btn.sm{min-height:40px;min-width:96px;padding:0 8px;white-space:nowrap}
 
+
+/* Loadouts (Patch 4.28) */
+.ldlist{display:grid;gap:6px;text-align:left;max-height:56vh;overflow:auto;margin:8px 0}
+.ldrow{display:flex;align-items:center;gap:6px;background:#0c0f1e;border:2px solid #2c3260;border-radius:12px;padding:6px 8px;min-height:50px}
+.ldrow.ldem{opacity:.78}.ldn{flex:none;width:22px;text-align:center;font:900 15px Nunito;color:#ffe9a8}
+.ldt{flex:1;min-width:0;display:flex;flex-direction:column}.ldt span{font:900 13px Nunito;color:#fff;white-space:nowrap}
+.ldt small{font:700 11px/1.3 Nunito;color:#b9c3e6}
+.ldh{display:inline-flex;gap:2px;vertical-align:-1px}.ldh .edot{width:9px;height:9px}
+.ldb{flex:none;min-width:0;min-height:0;height:auto;padding:6px 7px;font-size:11px;letter-spacing:0}.ldx{padding:6px 8px}.ldb.warn{border-color:#ff7a7a;color:#ffd0d0}
