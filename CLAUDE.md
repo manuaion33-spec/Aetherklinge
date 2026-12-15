@@ -669,3 +669,8 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **UI:** `www/loadoutview.js` (`LOADV`) und der Knopf „Loadouts“ im Team-Kopf; nur Liste und Knöpfe, keine Bilder, kein Frame-Loop. Überschreiben und Löschen brauchen einen zweiten Tipp. 360×640 geprüft.
 - **Umbenennen:** `LOAD.name` (Steuerzeichen und `<>` raus, Leerraum zusammengefasst, höchstens 14 Zeichen), `LOAD.label` (leer = „Loadout n“), `LOAD.rename` (nur belegte Plätze). Fenster `ren()` in `loadoutview.js`: Eingabe, 6 Kurznamen (Story, Boss, Turm, Arena, Farmen, Event), Speichern/Standard/Zurück, Enter speichert. Überschreiben eines Platzes behält den eigenen Namen. Der Name steht nur in `save.loads[i].n`, keine neue Spielstand-Version.
 - **Prüfung:** `tests/loadouts.js` (47 ohne, 74 mit Browser).
+
+## §79 Kopfleiste der Heldenansicht (Rand und Umbruch)
+- **Befund (Messung, 360×640):** Der Block `#dHud` (links Rang/Splitter/Helden, Mitte Wappen, rechts Juwelen/Gold/Sternenstaub) lag nur 4 px vom Rand; bei 320 und 280 px Breite wurden „Rang“ und „Splitter“ abgeschnitten.
+- **Regel (nur CSS, am Ende von `style.css`):** Spalten `minmax(0,1fr) auto minmax(0,1fr)`, seitlicher Innenabstand `max(8px, env(safe-area-inset-left|right))` (`viewport-fit=cover` ist gesetzt), Werte mit Auslassungspunkten statt Abschneiden, die Rang-Zeile darf umbrechen, unter 340 px kleinere Schrift und schmaleres Wappen. Keine Logik, keine Allokation, keine Animation.
+- **Prüfung:** `tests/kopfleiste.js` (6 ohne, 56 mit Browser): fünf Größen (360×640, 320×568, 412×915, 390×844, 280×520), kleine Werte (91 / 680.945 / 1.152) und sehr große (bis 999.999.999): mindestens 8 px Abstand, keine Überlappung, nichts abgeschnitten, Leiste ragt nicht in die Titelzeile.

@@ -900,3 +900,9 @@ button.profc{outline:none}
 .ldchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 10px}.ldc{min-height:0;height:auto;padding:6px 10px;font-size:12px}
 .ldrow{flex-wrap:wrap}.ldrow .ldt{flex:1 1 0;min-width:120px}.ldbs{display:flex;gap:5px;align-items:center;margin-left:auto}.ldrow:not(.ldem) .ldbs{flex:1 1 100%;justify-content:flex-end}
 .ldx{min-height:0;height:auto;padding:6px 9px}
+/* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
+.dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.dhud .hp1{min-width:0}
+.dhud .hres{min-width:0}.dhud .hres b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhud .hr{min-width:0;flex-wrap:wrap;row-gap:1px}
+@media(max-width:340px){.dhud .hr{font-size:9.5px}.dhud .hr b{font-size:10px;padding:0 4px;margin-right:2px}.dhud .hres b{font-size:10px}.dhud .hcrest{width:54px}}
