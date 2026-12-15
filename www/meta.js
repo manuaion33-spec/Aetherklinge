@@ -21,11 +21,6 @@ const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
 const wbInfo=()=>MODES.wbBoss(save.wb.lv);
 const wbPeek=k=>k==='normal'?save.wb:(save.wbs&&save.wbs[k])||{lv:1,hp:0,mhp:0};
 const wbState=k=>{if(k==='normal')return save.wb;const W=save.wbs||(save.wbs={});return W[k]||(W[k]={lv:1,hp:0,mhp:0})};
-function wbHTML(){const left=MODES.WB.tries-dayCount('wb');
-  return MODES.WB_DIFF.map(d=>{const S=wbPeek(d.k),w=MODES.wbBoss(S.lv),open=MODES.wbOpen(d,save.cleared),pct=S.mhp?Math.round((S.hp||S.mhp)/S.mhp*100):100;
-    return`<div class="wbrow${open?'':' lock'}"><span><b>${d.n}</b><small><i class="edot" style="--ec:${ELEM[w.el].c}"></i>${esc(w.n)} · Lv ${S.lv}${open?` · Belohnung ×${String(d.rw).replace('.',',')}`:` · 🔒 ab Stufe ${d.need}`}</small><div class="wbbar"><i style="width:${pct}%"></i></div></span>
-      <button class="btn sm${d.k==='normal'?'':' alt'}" data-g="wb" data-wd="${d.k}" type="button" ${!open||left<=0?'disabled':''}>Angreifen</button></div>`}).join('')+
-    `<p class="small mut" style="margin:6px 0 0">Heute noch ${Math.max(0,left)}/${MODES.WB.tries} Versuche, für alle Schwierigkeitsgrade zusammen</p>`}
 function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=HEROES[(w*5+3)%HEROES.length];   /* ab 0.22: Wochenheld aus dem Roster */
   const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
@@ -41,13 +36,12 @@ function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.
   const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
   $('advList').innerHTML=
     card('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',`<button class="btn sm" data-g="mis" type="button">Missionen</button><button class="btn sm alt" data-g="ach" type="button">Erfolge</button><button class="btn sm alt" data-g="login" type="button">Login-Bonus</button>`)+
-    card('aWB','#ff5a4a','Weltbosse',`HP bleiben zwischen den Versuchen erhalten · ${MODES.BOSS.hint}: Kampf bis zum Sieg, zur Niederlage oder zum Rückzug · jeder Schwierigkeitsgrad hat eigenen Fortschritt`,wbHTML())+
     card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${MODES.NSTD}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
     card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
   updBadges()}
 $('advList').addEventListener('click',e=>{
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),tower:openTower,wb:()=>runWB(b.dataset.wd),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),tower:openTower,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons (Anzeige und Bedienung: dungeonview.js, Bildschirm #vDungeon) */
 function setDunEl(e){if(ELS.includes(e)&&WDAY[new Date().getDay()]==='alle'){save.dunEl=e;store()}}
@@ -85,12 +79,12 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const S=wbState(d.k),w=MODES.wbBoss(S.lv),L=MODES.wbL(save.cleared,S.lv,d);
   if(!S.hp||!S.mhp){S.mhp=MODES.wbMHP(teamPower(),S.lv,d);S.hp=S.mhp}
   useDay('wb');store();const tag=d.k==='normal'?'':` (${d.n})`;
-  const sd=customStage({L,el:w.el,kind:'wb',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});
+  const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
   sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};grant(Rw);store();updGems();Music.want('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
-      <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vAdv')}})};
+      <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
   sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
     if(K.tal)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
@@ -867,7 +861,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){html=`<h2>${ico('⚔','h')} Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`)+subTile('hunt','🏹','Jagd',`Bestie ${Math.max(0,3-dayCount('hunt'))}/3 · Riese ${Math.max(0,MODES.GIANT.tries-dayCount('giant'))}/${MODES.GIANT.tries}`)+`</div>`;
-    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt')}}
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt')}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
       subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}

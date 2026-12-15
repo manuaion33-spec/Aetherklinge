@@ -13,7 +13,7 @@ const root=path.resolve(W,'..');
 ok(/<section class="view dungeon" id="vDungeon"/.test(html)&&/id="dgBot"/.test(html)&&/data-dgv="back"/.test(html),'Ansicht #vDungeon mit Zurück-Knopf und Feld ist vorhanden');
 ok(/dungeonview\.js/.test(html)&&html.indexOf('dungeonview.js')>html.indexOf('vortexview.js'),'dungeonview.js ist eingebunden (nach den anderen Ansichten)');
 ok(!/card\('aDaily'/.test(meta)&&!/card\('aGlim'/.test(meta)&&!/card\('aGold'/.test(meta)&&!/\[data-de\]/.test(meta),'die alten Karten (Tages-Dungeon, Glimmerling-Höhle, Schatzkammer) und ihr Klick-Zweig stehen nicht mehr im Abenteuer-Menü');
-ok(/l\.querySelector\('#aWB'\)/.test(w3)&&!/#aDaily/.test(w3),'das Wochenfest hängt nicht mehr an der entfernten Karte');
+ok(/l\.querySelector\('#a(WB|Dex)'\)/.test(w3)&&!/#aDaily/.test(w3),'das Wochenfest hängt nicht mehr an der entfernten Karte');
 ok(/subTile\('dun'/.test(meta)&&/dun:\(\)=>goView\('vDungeon'\)/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Dungeons“ und öffnet die Map');
 ok(/\|\|v==='vDungeon'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vDungeon „Abenteuer“ hervor');
 ok(/v==='vDungeon'&&typeof DGV!=='undefined'\)DGV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
@@ -64,7 +64,7 @@ if(!PORT){console.log(`Tages-Dungeon-Map (ohne Browser): ${n-bad}/${n} Prüfunge
   /* Abenteuer-Menü: keine Karten mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('aDaily')&&!document.getElementById('aGlim')&&!document.getElementById('aGold')&&!document.querySelector('#vAdv [data-g="ess"],#vAdv [data-g="glim"],#vAdv [data-g="gold"]')),'Abenteuer-Liste zeigt keine Dungeon-Karten und keine Dungeon-Knöpfe mehr');
-  ok(await pg.evaluate(()=>!!document.getElementById('aFest')&&!!document.getElementById('aWB')),'Wochenfest und Weltbosse bleiben in der Abenteuer-Liste');
+  ok(await pg.evaluate(()=>!!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest und Lexikon bleiben in der Abenteuer-Liste');
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);
   const tile=await pg.evaluate(()=>{const t=document.querySelector('#sheet [data-a="dun"]');return t?t.innerText:null});
   ok(tile&&/Dungeons/.test(tile)&&/\d+\/11/.test(tile),'Untermenü „Abenteuer“ zeigt „Dungeons“ mit Rest-Versuchen ('+(tile||'').replace(/\n/g,' ')+')');

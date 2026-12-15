@@ -14,9 +14,9 @@ ok(/<section class="view trial" id="vTrial"/.test(html)&&/id="trBot"/.test(html)
 ok(/trialview\.js/.test(html)&&html.indexOf('trialview.js')>html.indexOf('dungeonview.js'),'trialview.js ist eingebunden (nach den anderen Ansichten)');
 ok(!/card\('aTrial'/.test(meta)&&!/function trialHTML/.test(meta)&&!/trial:\(\)=>openTrial\(\+b\.dataset\.t\)/.test(meta),'die alte Karte „Wächterprüfungen“, ihr Aufbau (trialHTML) und ihr Klick-Zweig stehen nicht mehr im Abenteuer-Menü');
 ok(/subTile\('trial'/.test(meta)&&/trial:\(\)=>goView\('vTrial'\)/.test(meta)&&!/#aTrial/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Wächterprüfungen“ und öffnet die Map');
-ok(/\|\|v==='vTrial'\?'vAdv'/.test(game),'die Navigation hebt bei vTrial „Abenteuer“ hervor');
+ok(/\|\|v==='vTrial'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vTrial „Abenteuer“ hervor');
 ok(/v==='vTrial'&&typeof TRV!=='undefined'\)TRV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vTrial'\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vTrial'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
 ok(/\.view\.trial\{[^}]*img\/trial_map\.webp/.test(css)&&/\.view\.trial\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/trial_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.trial/.test(css),'Regeln für kleine Bildschirme sind da');
 
@@ -63,7 +63,7 @@ if(!PORT){console.log(`Wächterprüfungen-Map (ohne Browser): ${n-bad}/${n} Prü
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('aTrial')&&!document.querySelector('#vAdv [data-g="trial"]')),'Abenteuer-Liste zeigt keine Wächterprüfungen-Karte und keine Antreten-Knöpfe mehr');
-  ok(await pg.evaluate(()=>!!document.getElementById('aWB')&&!!document.getElementById('aDex')),'Weltbosse und Lexikon bleiben in der Abenteuer-Liste');
+  ok(await pg.evaluate(()=>!!document.getElementById('aFest')&&!!document.getElementById('aDex')),'Wochenfest und Lexikon bleiben in der Abenteuer-Liste');
   await pg.evaluate(()=>{openSub('adv')});await pg.waitForTimeout(250);
   const tile=await pg.evaluate(()=>{const t=document.querySelector('#sheet [data-a="trial"]');return t?t.innerText:null});
   ok(tile&&/Wächterprüfungen/.test(tile)&&/\d+\/11 bestanden/.test(tile),'Untermenü „Abenteuer“ zeigt „Wächterprüfungen“ mit Stand ('+(tile||'').replace(/\n/g,' ')+')');

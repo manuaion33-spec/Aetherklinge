@@ -113,7 +113,7 @@ renderAdv=function(){
   const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
   const html=card('aFest',E.c,`Wochenfest: ${E.n}woche`,`Noch ${days} Tag${days>1?'e':''} · Belohnungen der Tore mit ${E.n} ×1,25`,
       `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`);
-  const anchor=l.querySelector('#aWB');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
+  const anchor=l.querySelector('#aDex');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
   const dex=l.querySelector('#aDex .ab');if(dex&&!dex.querySelector('[data-wheel]'))dex.insertAdjacentHTML('beforeend','<button class="btn sm alt" data-wheel="1" type="button">Elementrad</button>')};
 document.getElementById('advList').addEventListener('click',e=>{
   {const f=e.target.closest('[data-fest]');if(f){SFX.tap();return runFestBoss(+f.dataset.fest)}}

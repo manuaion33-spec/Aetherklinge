@@ -834,3 +834,15 @@ button.pill{cursor:pointer}
 .trbot .tri .btn{min-height:44px;min-width:92px}
 @media (max-height:700px){.view.trial{gap:6px}.trbot{gap:5px;padding:8px;max-height:72%}.trbot .trl{gap:4px}.trbot .tri{padding:3px 8px}.trsum{padding:5px 8px}.trsum small{display:none}}
 
+/* Weltboss-Map (Patch 4.23): Bildschirm #vWBoss, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Oedland unter verfinstertem Mond mit Koloss) */
+.view.wboss{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0c0614a0 0,#0c061400 14%,#0c061400 30%,#0c0614f2 58%),url(img/worldboss_map.webp) 50% 0/auto 56% no-repeat #0c0614}
+.view.wboss[hidden]{display:none!important}
+.wbbot{gap:7px;max-height:66%;min-height:0;overflow:hidden}
+.wbbot .wbl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wbsum{flex:none;padding:7px 10px;border-radius:12px;background:#140c20ee;border:2px solid #ff5a4a}
+.wbsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.wbsum small{display:block;font:700 11px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.wbbot .wbrow{padding:6px 2px}
+.wbbot .wbrow .btn{min-height:44px;min-width:92px;flex:none}
+@media (max-height:700px){.view.wboss{gap:6px}.wbbot{gap:5px;padding:8px;max-height:72%}.wbsum small{display:none}.wbsum{padding:5px 8px}.wbbot .wbrow{padding:3px 2px}}
+
