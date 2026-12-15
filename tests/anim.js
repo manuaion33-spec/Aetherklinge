@@ -21,7 +21,7 @@ ok(/ANIM\.start\(h,1\);await doCut\(h,false,ms\)/.test(G)&&/ANIM\.start\(h,3\);h
 ok(/h\.hp-=r\.d;ANIM\.start\(h,4\)/.test(G),'Treffer auf Helden löst Rückstoß aus');
 ok(/ANIM\.step\(h,bdt\)/.test(G)&&/ANIM\.frame\(c,bdt\)/.test(G),'Zustände und Pool laufen in Kampfzeit (stehen bei Hit-Stop still)');
 ok(/ANIM\.apply\(c,h,time,p\.s(,dq)?\)/.test(G)&&/ANIM\.flt\(h\)/.test(G),'Heldenfigur nutzt Pose und Treffer-Blinken');
-ok(/ANIM\.hit\(kd,r\.crit\)/.test(G)&&/ANIM\.shake\(kd,r\.crit\)/.test(G)&&/ANIM\.spark\(now-lastHit\)/.test(G),'Hit-Stop, Wackeln und Gleichklang-Fenster aus animfx.js');
+ok(/ANIM\.hit\(SKX\.kind\(\),r\.crit\)/.test(G)&&/ANIM\.shake\(SKX\.kind\(\),r\.crit\)/.test(G)&&/ANIM\.spark\(now-lastHit\)/.test(G),'Hit-Stop, Wackeln und Gleichklang-Fenster aus animfx.js');
 ok(/ANIM\.foeFlash\(SKX\.kind\(\),r\.crit\)/.test(G)&&/ANIM\.kick\(SKX\.kind\(\),r\.crit\)/.test(G),'Gegner: Blinken und Rückstoß je Stufe aus animfx.js');
 ok(/ANIM\.cam\('sig'\)/.test(G)&&/ANIM\.cam\('ms'\)/.test(G)&&/ANIM\.cam\('ult'\)/.test(G)&&/ANIM\.cam\('art'\)/.test(G),'Kamera-Zoom je Stufe aus animfx.js');
 ok(!/camPunch\(fc\.x,fc\.y-40\*fc\.s,1\.1[258]/.test(G),'keine festen Zoom-Zahlen mehr für Kunst/Meister/Ultra/Signatur');

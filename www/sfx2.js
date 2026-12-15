@@ -40,6 +40,9 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
       else if(k==='stun'){tone(1200,.12,'triangle',.04,400);tone(800,.12,'triangle',.04,300,.1)}
       else if(k==='brk'){noise(.12,.1,'bandpass',1200,400);tone(260,.12,'square',.04,90)}
       else tone(500,.1,'triangle',.03,700)},
+    /* Kampf-Rückmeldung (Issue #10): Ausweichen = Luftzug, Konter = scharfer Gegenschlag */
+    dodge(){noise(.16,.05,'highpass',2500,7000,0,.8);tone(700,.12,'sine',.025,1500)},
+    counter(){tone(330,.12,'square',.05,660);noise(.12,.06,'bandpass',2800,900);tone(990,.1,'triangle',.03,500,.05)},
     /* waffenabhängige Treffer */
     hitW(w,crit){const t=now();if(t-lastHit<35)return;lastHit=t;const v=crit?1.5:1;
       if(w==='schwert'||w==='grossschwert'||w==='katana'||w==='sense'||w==='dolche'){noise(.14,.07*v,'bandpass',w==='dolche'?4200:2600,900,0,1.2);tone(w==='grossschwert'?150:200,.1,'square',.035*v,80)}
