@@ -17,7 +17,7 @@ ok(!/id="aTower"|card\('aTower'/.test(meta)&&!/aTower/.test(html),'die Karte aTo
 ok(/function openTower\(\)\{goView\('vTower'\)\}/.test(meta),'openTower() öffnet die Ansicht statt eines Fensters');
 ok(!/twstart|Turm-Übersicht"?>/.test(meta.replace(/Turm-Übersicht/g,'')),'kein altes Turm-Fenster mehr in meta.js');
 ok(/tower:openTower/.test(meta),'der Einstieg über die Abenteuer-Kachel (tower) führt in die Ansicht');
-ok(/v==='vMap'\|\|v==='vTower'\?'vAdv'/.test(game),'die Navigation hebt bei vTower „Abenteuer“ hervor');
+ok(/v==='vMap'\|\|v==='vTower'(\|\|v==='vEvent')?\?'vAdv'/.test(game),'die Navigation hebt bei vTower „Abenteuer“ hervor');
 ok(/v==='vTower'&&typeof TWV!=='undefined'\)TWV\.render\(\)/.test(game),'show() zeichnet die Turm-Map beim Öffnen');
 
 /* ── Logik bleibt unangetastet: nur die Anzeige ruft sie auf ── */

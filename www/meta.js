@@ -51,15 +51,12 @@ function renderAdv(){const el=WDAY[new Date().getDay()],dEl=el==='alle'?(save.du
     card('aHunt','#7cf3ff','Bestienjagd','Wöchentliche Punktejagd mit Bestenliste',huntHTML())+
     card('aGiant','#ffb84a','Großjagd','Ein Riese pro Woche · größer und zäher als jeder Boss · Beute wächst mit den Punkten',giantHTML())+
     card('aArena',ar[2],`Arena · Rang ${ar[1]}`,`${save.arena.pts} Punkte · ${save.arena.win} Siege · Belohnung heute noch ${Math.max(0,5-dayCount('arena'))}/5`,`<button class="btn sm" data-g="arena" type="button">Gegner suchen</button>`)+
-    card('aEvent',ELEM[ev.h.el].c,`Event-Insel: ${esc(ev.h.epi)}`,`Noch ${ev.left} Tag${ev.left>1?'e':''} · ${ev.c}/10 Stufen · Belohnung: ${esc(ev.h.name)} (5★, nur hier)`,
-      `<img class="evh" src="${portraitURL(fm(ev.h))}" alt=""><button class="btn sm" data-g="event" type="button">${ev.c>=10?'Erneut (Erwachen)':'Stufe '+(ev.c+1)}</button>`)+
-    card('aIsl','#4ae0c8','Event-Inseln','Zwei Inseln pro Woche · Event-Helden, auf späteren Etappen direkt in höheren Entwicklungsstufen',islHTML())+
     card('aDex','#7cf3ff','Lexikon',`Helden ${seen}/${MODES.NSTD}${seenS?` · Sonder ${seenS}/${SND.list().length}`:''} · Gegner ${Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length}/${Object.keys(FOES).length}`,`<button class="btn sm" data-g="dex" type="button">Helden</button><button class="btn sm alt" data-g="fdex" type="button">Gegner</button>`)+
     card('aSave','#9aa3c4','Spielstand','Sichere deinen Fortschritt als Code, um ihn auf ein anderes Handy mitzunehmen',`<button class="btn sm alt" data-g="code" type="button">Spielstand-Code</button>`);
   updBadges()}
 $('advList').addEventListener('click',e=>{const de=e.target.closest('[data-de]');if(de){save.dunEl=de.dataset.de;store();return renderAdv()}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;SFX.tap();const g=b.dataset.g;
-  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,hpick:()=>{huntInfo();save.hunt.sel=b.dataset.hp||null;store();renderAdv()},glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),giant:runGiant,arena:openArena,event:runEvent,isl:()=>runIsland(b.dataset.i),dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
+  ({mis:openMissions,ach:openAch,login:()=>showLogin(false),ess:()=>runEss(+b.dataset.d),trial:()=>openTrial(+b.dataset.t),hunt:runHunt,hlist:openHuntList,hpick:()=>{huntInfo();save.hunt.sel=b.dataset.hp||null;store();renderAdv()},glim:runGlim,gold:runGold,tower:openTower,wb:()=>runWB(b.dataset.wd),giant:runGiant,arena:openArena,dex:openDex,fdex:openFDex,code:openSaveCode})[g]()});
 
 /* Dungeons */
 function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
@@ -123,7 +120,7 @@ function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROE
   sd.win=R=>{save.arena.pts+=25;save.arena.win++;bump('arena');if(dayCount('arena')<5){useDay('arena');R.gems+=2}R.gold+=800;save.arena.opp=null;R.lines.push(`+25 Arena-Punkte · Rang ${rankOf(save.arena.pts)[1]}`);R.next=openArena};
   sd.lose=()=>{save.arena.pts=Math.max(0,save.arena.pts-10);save.arena.opp=null;store()};sd.noRetry=true;startBattle(sd)}
 function runEvent(){const ev=evInfo(),i=Math.min(9,ev.c),h=ev.h,L=Math.max(12,save.cleared*.75)+i*6,last=i===9;
-  const sd=customStage({L,el:h.el,kind:'event',title:`Event-Insel · ${i+1}/10`,boss:last||i===4,nm:last?h.name+'s Prüfung':undefined,bossT:last?'drache':undefined,music:last?'boss':'dungeon'});
+  const sd=customStage({L,el:h.el,kind:'event',back:'vEvent',title:`Event-Insel · ${i+1}/10`,boss:last||i===4,nm:last?h.name+'s Prüfung':undefined,bossT:last?'drache':undefined,music:last?'boss':'dungeon'});
   sd.win=R=>{if(save.evc.c<10){save.evc.c=Math.max(save.evc.c,i+1);R.gems+=2}if(last){R.hero=h;R.heroTier=5;R.lines.push(`${h.name} schließt sich dir an!`)}if(save.evc.c<10)R.next=runEvent};
   sd.again=runEvent;startBattle(sd)}
 
@@ -702,16 +699,11 @@ function runTrial(i){const T=TRIALS[i],L=MODES.trialL(T),boss={t:T.t,el:T.el,bos
 
 /* Event-Inseln (Daten und Regeln: MODES in modes.js). Fortschritt je Insel in save.isl, bleibt über die Wochen erhalten. */
 const islState=()=>save.isl||(save.isl={});
-function islHTML(){const st=islState(),lim=MODES.ISL.perDay-dayCount('isl'),N=MODES.ISL.stages;
-  return MODES.islOpen(weekNo()).map(I=>{const h=HEROES[I.hero],p=st[I.k]||0,done=p>=N,can=done||MODES.islCanRun(p,save.cleared),E=ELEM[I.el],lk=!can&&MODES.islMilestone(p+1);
-    const ms=MODES.ISL.ms.map(m=>`<span class="${p>=m.at?'on':''}">${m.at}<small>${m.tier?(m.tier>h.r?m.tier+'★':'Held'):'+'+m.gems+'💎'}</small></span>`).join('');
-    return`<div class="islrow" style="--ec:${E.c}"><img class="evh" src="${portraitURL(fm(h))}" alt=""><div><b>${esc(I.n)}</b><small><i class="edot" style="--ec:${E.c}"></i>${esc(h.name)} · ${E.n} · ${p}/${N}${lk?` · 🔒 ab Stufe ${lk.need}`:''}</small>
-      <div class="hms">${ms}</div><button class="btn sm" data-g="isl" data-i="${I.k}" type="button" ${lim<=0||!can?'disabled':''}>${done?'Wiederholen':'Etappe '+(p+1)}</button></div></div>`}).join('')+
-    `<p class="small mut" style="margin:6px 0 0">Heute noch ${Math.max(0,lim)}/${MODES.ISL.perDay} Inselkämpfe · die Inseln wechseln wöchentlich, der Fortschritt bleibt</p>`}
+/* Anzeige der Event-Inseln: Bildschirm vEvent (eventview.js, Patch 4.15); die Regeln stehen in modes.js, der Start in runIsland. */
 function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;if(!I||!MODES.islOpen(weekNo()).includes(I)||dayCount('isl')>=MODES.ISL.perDay)return;
   const st=islState(),p=st[k]||0,done=p>=N,i=done?N-1:p;if(!done&&!MODES.islCanRun(i,save.cleared))return;
   const h=HEROES[I.hero],boss=MODES.islBoss(i);useDay('isl');store();
-  const sd=customStage({L:MODES.islL(i,save.cleared),el:I.el,kind:'event',title:`${I.n} · ${done?'Wiederholung':(i+1)+'/'+N}`,boss,nm:boss?h.name+'s Prüfung':undefined,bossT:boss?'drache':undefined,music:boss?'boss':'dungeon'});
+  const sd=customStage({L:MODES.islL(i,save.cleared),el:I.el,kind:'event',back:'vEvent',title:`${I.n} · ${done?'Wiederholung':(i+1)+'/'+N}`,boss,nm:boss?h.name+'s Prüfung':undefined,bossT:boss?'drache':undefined,music:boss?'boss':'dungeon'});
   sd.win=R=>{const st=islState();
     if(!done&&(st[k]||0)===i){st[k]=i+1;const m=MODES.islMilestone(i+1);if(m){if(m.gems)R.gems+=m.gems;if(m.tier){R.hero=h;R.heroTier=m.tier;R.lines.push(m.tier>h.r?`${h.name} steigt direkt auf ${m.tier}★!`:`${h.name} schließt sich dir an!`)}}}
     else R.gems+=MODES.islRepeat(i).gems;
@@ -901,7 +893,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){html=`<h2>${ico('⚔','h')} Abenteuer</h2><div class="subg">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons','Essenzen, Erfahrung, Gold')+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/6 bestanden`)+subTile('hunt','🏹','Bestienjagd',`noch ${Math.max(0,3-dayCount('hunt'))}/3 heute`)+`</div>`;
-    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:openTower,wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vAdv','#aEvent'),trial:()=>goView('vAdv','#aTrial'),hunt:()=>goView('vAdv','#aHunt')}}
+    A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vAdv','#aDaily'),tower:openTower,wb:()=>goView('vAdv','#aWB'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vAdv','#aTrial'),hunt:()=>goView('vAdv','#aHunt')}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
       subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}

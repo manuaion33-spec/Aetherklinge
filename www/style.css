@@ -731,3 +731,18 @@ button.pill{cursor:pointer}
 /* kleine Bildschirme: Titel in einer Zeile, weniger Einstiegsknöpfe, dichtere Abstände */
 @media (max-width:380px){.twtop h2{font-size:15px;letter-spacing:1.5px;padding-right:36px}}
 @media (max-height:700px){.view.tower{gap:6px}.twlv b{font-size:32px}.twbot{gap:6px;padding:8px}.twgo{min-height:52px}.twbot .twstart .btn:nth-last-child(n+4){display:none}}
+/* Event-Insel-Map (Patch 4.15): Bildschirm #vEvent, Hintergrund ein statisches WebP (Querformat, Ausschnitt auf die große Insel) */
+.view.event{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0b22b0 0,#0e0b2200 14%,#0e0b2200 34%,#0e0b22f0 64%),url(img/event_map.webp) 57% 0/auto 62% no-repeat #0e0b22}
+.view.event[hidden]{display:none!important}
+.evbot{gap:8px}
+.evwk{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:8px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.evwk b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.evwk small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.evwk .twgo{grid-column:1/-1;min-height:50px;font-size:15px}
+.evbot .islrow{padding:8px;border:1.5px solid var(--ec,#2c3260);border-radius:12px;background:#0f1428ee}.evbot .islrow:last-of-type{border-bottom:1.5px solid var(--ec,#2c3260)}
+.evbot .islrow>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.evbot .islrow b,.evbot .islrow small{grid-column:1/-1}.evbot .islrow small{margin:0 0 2px}
+.evbot .islrow .hms{margin:0;gap:3px}.evbot .islrow .hms span{padding:2px 5px}.evbot .islrow .hms small{display:inline;margin:0 0 0 3px;grid-column:auto}
+.evbot .islrow .btn{min-height:44px;padding-left:14px;padding-right:14px}
+.evft{margin:2px 0 0!important;text-align:center}
+@media (max-height:700px){.view.event{gap:6px}.evbot{gap:6px;padding:8px}.evwk .twgo{min-height:44px}.evbot .islrow .btn{min-height:40px}.evwk{padding:6px 8px}}
