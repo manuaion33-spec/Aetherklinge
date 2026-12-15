@@ -658,7 +658,7 @@ const EVO={wings:1,grade:1,rim:1,shine:1};
 /* Die Illustrationen (12 Bilder, rund 5,5 MB entpackt) werden nur geladen, wenn die Heldengrafik „Illustration“ aktiv ist. */
 let ART_LOADING=false;
 function loadArt(){if(ART_LOADING)return;ART_LOADING=true;
-  ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.png';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.png';HIMG[el]=i});}
+  ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.webp';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.webp';HIMG[el]=i});}
 
 const ARTBASE={frost:'schatten',erde:'hain',zeit:'hain',aether:'schatten',seuche:'hain'},ARTTINT={zeit:(H,S,V)=>H>=70&&H<=175?[170+(H-70)*.1,S*.95,Math.min(1,V*1.08)]:[H,S,V],aether:(H,S,V)=>H>=225&&H<=335?[300+(H-280)*.35,S*.95,Math.min(1,V*1.08)]:[H,S,V],seuche:(H,S,V)=>H>=70&&H<=175?[62+(H-70)*.2,S*.9,V*.85]:[H,S,V],frost:(H,S,V)=>H>=225&&H<=335?[205+(H-280)*.22,S*.78,Math.min(1,V*1.12)]:[H,S,V],erde:(H,S,V)=>H>=70&&H<=175?[24+(H-70)*.14,S*.95,V*.88]:[H,S,V]},artEl=el=>ARTBASE[el]||el;
 let ARTOFF=false;const hgMode=()=>{try{return save.opt.hg==null?0:save.opt.hg|0}catch(e){return 0}};const artOn=()=>!ARTOFF&&HIMG_OK===6&&hgMode()===1;

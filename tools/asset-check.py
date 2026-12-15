@@ -44,7 +44,7 @@ CFG = {
     'typos': {'furnance': 'furnace', 'recieve': 'receive', 'goblim': 'goblin', 'skelton': 'skeleton',
               'gargoyal': 'gargoyle', 'dragan': 'dragon', 'wizzard': 'wizard', 'armour': 'armor'},
     'opaque_name': (r'^_?[0-9a-f]{8}(-[0-9a-f]{4}){0,3}', r'^\d{8}_\d{6}', r'^\d{9,}'),   # UUID, Zeitstempel, Zahlenfolge
-    'legacy_png': ('bg_*.png', 'h_*.png'),         # Altbestand, der PNG bleiben darf
+    'legacy_png': ('bg_*.png',),                   # Altbestand, der PNG bleiben darf (h_* ist seit Patch 4.20 WebP)
     'bg_size': (128, 128),                         # Maße der Hintergründe www/img/bg_*.png
     'sprite_dirs': ('hero', 'tb', 'au'),           # Unterordner von www/img mit freigestellten Sprites
     'sprite_prefix': ('boss_', 'vil_'),            # Einzeldateien in www/img mit freigestellten Sprites
@@ -361,7 +361,7 @@ def check_images(c, reg):
             continue
         short = rel[len(www) + 1:]
         if ext != '.webp' and not any(fnmatch.fnmatch(os.path.basename(f), p) for p in CFG['legacy_png']):
-            c.add('format', 'fehler', rel, 'Spiel-Bild %s ist %s. Im Spiel-Bündel nur WebP (PNG nur für Altbestand bg_*/h_*).' % (rel, ext[1:].upper()), [rel])
+            c.add('format', 'fehler', rel, 'Spiel-Bild %s ist %s. Im Spiel-Bündel nur WebP (PNG nur für Altbestand bg_*).' % (rel, ext[1:].upper()), [rel])
         if size_kb > CFG['max_file_kb']:
             c.add('groesse', 'fehler', rel, 'Datei %s ist %.0f KB, erlaubt sind %d KB je Bild (CLAUDE.md §3, Speicher).' % (rel, size_kb, CFG['max_file_kb']), [rel])
         try:
