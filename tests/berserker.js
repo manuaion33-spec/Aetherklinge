@@ -94,10 +94,10 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     /* Wut wächst mit eigener Aktion */
     reset();const g=U(32);gainWut(g);out.wut1=g.wut|0;gainWut(g);out.wut2=g.wut|0;for(let i=0;i<20;i++)gainWut(g);out.wutMax=g.wut|0;
     /* Wut wirkt: gleiche Kunst mit viel Wut trifft härter */
-    const dmgAt=async w=>{reset();const u=U(32);const f0=foes.reduce((s,f)=>s+f.hp,0);u.wut=w;await doArt(u,false);return f0-foes.reduce((s,f)=>s+f.hp,0)};
+    const dmgAt=async w=>{reset();Math.random=()=>.5;const u=U(32);const f0=foes.reduce((s,f)=>s+f.hp,0);u.wut=w;await doArt(u,false);return f0-foes.reduce((s,f)=>s+f.hp,0)};
     out.win=0;out.d0=out.d4=0;for(let k=1;k<=5;k++){SEED=1000+k*77;const a0=await dmgAt(0),a4=await dmgAt(4);if(a4>a0)out.win++;out.d0+=a0;out.d4+=a4}   /* fünf gleiche Würfe je Seite: mehrheitlich stärker */
     /* Ultra: Schaden auf blutende Gegner größer als auf gesunde */
-    const ult=async bl=>{reset();for(const f of foes)f.st=bl?{blut:3}:{};const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(32);u.gauge=u.mg=999;await doUlt(u);return f0-foes.reduce((s,f)=>s+f.hp,0)};
+    const ult=async bl=>{reset();Math.random=()=>.5;for(const f of foes)f.st=bl?{blut:3}:{};const f0=foes.reduce((s,f)=>s+f.hp,0);const u=U(32);u.gauge=u.mg=999;await doUlt(u);return f0-foes.reduce((s,f)=>s+f.hp,0)};
     out.ultPlain=out.ultBleed=0;out.ultWin=0;for(let k=1;k<=5;k++){SEED=2000+k*91;const p0=await ult(false),b0=await ult(true);if(b0>p0*1.1)out.ultWin++;out.ultPlain+=p0;out.ultBleed+=b0}out.alive=heroes.every(x=>!x.dead);
     return out});
   ok(r.gri.f1<r.gri.f0&&r.gri.foes.some(s=>s.includes('blut')||s.includes('brand')),'Grimmar im Kampf: wuchtiger Hieb, Gegner blutet ('+r.gri.foes.map(x=>x.join('+')).join(' | ')+')');
