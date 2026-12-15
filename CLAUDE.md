@@ -541,3 +541,12 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Alte Spielstände:** `repairSave` ruft `stockMigrate`: kein `dup` wird zu `{}`, ungültige Werte und unbekannte Helden fallen weg, die Summe wird auf das Limit gekappt (größter Stapel zuerst). Helden werden nie gelöscht.
 - **Anzeige:** Team-Menü `Lager n / 1000`, Beschwörung nennt den Stand und bei Platzmangel den Grund.
 - **Test:** `tests/sammlungslimit.js` (999/1000/1001, 10er-Grenze, Migration, Browser).
+
+## 61. Stufen-Bonus an das Level gekoppelt (ab Patch 4.11, Balance Hexenmeister / Karte 65)
+- **Anlass:** Ein Hexenmeister auf Level 2 schaffte Storykarte 65. Gemessen im echten Spiel (Auto-Kampf, Karte 65, Level 2, vier gleiche Helden plus Tank): bis Stufe 5 (ev 4) verloren alle Rollen außer dem Berserker, **ab Stufe 6 (ev 5) gewann jede Rolle**. Der Hexenmeister liegt dabei im Mittelfeld (Leben verloren bei ev 6: Hexenmeister 31 bis 44 %, Alchemist 0 %, Schütze 8 %, Berserker 18 %, Magier 75 %), sein DoT liefert nur etwa 1 % des Schadens. Ursache ist nicht die Klasse, sondern `RST.grow(ev)` (Stufe 6 = ×3,5) gegen nur +6 % je Level.
+- **Regel (`RST.GATE`, `RST.gate`, `RST.growAt` in `roster.js`):** Der Bonus aus der Stufe wirkt zu 20 % auf Level 1 und wächst linear auf 100 % ab Level 40. `growAt(ev, lv) = 1 + (grow(ev) - 1) * gate(lv)`. Stufe 1 und alle Helden ab Level 40 sind unverändert.
+- **Anbindung:** nur `stats()` in `game.js` (`RST.growAt(ev, o.lv)`). Wer den Wert braucht, ruft `growAt`, nie `grow` direkt (der Test prüft, dass `RST.grow(` nicht mehr in `game.js` steht).
+- **Wirkung (gleiche Messung, Level 2, Karte 65):** Stufe 6 bis 8 verlieren jetzt für Hexenmeister und Berserker. Erst Stufe 9 und höher gewinnt noch, ihr Anteil beträgt 1,90 % der Züge (vorher ab Stufe 6: 8,91 %). Level 10 mit Stufe 9 oder 14 gewinnt, Level 60 mit Stufe 1 und 4 gewinnt wie vorher.
+- **Bekannt und bewusst offen:** Die Ultra (ab Stufe 6) und die Kunstkraft hängen weiter an der Stufe, nicht am Level. Sie sind der Grund, dass Stufe 9 und höher auf Level 2 noch gewinnt. Der DoT tickt mit Prozent des Ziel-Lebens (`tickSt`, §55) und bleibt unabhängig vom Helden-Level, ist aber gedeckelt (schlimmster Tick Gegner 19,3 %, Boss 7,7 %).
+- **Alte Spielstände:** Level-1-bis-39-Helden mit hoher Stufe werden schwächer, bis sie leveln. Es geht nichts verloren, es werden keine Werte gespeichert.
+- **Prüfung:** `tests/stufenkopplung.js <www> [Port]` (25 Prüfungen mit Port).

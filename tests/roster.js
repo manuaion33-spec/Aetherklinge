@@ -79,7 +79,7 @@ console.log('6) Quelltext');
 const G=rd('game.js'),D=rd('draw.js'),I=rd('index.html'),M=rd('meta.js'),W3=rd('world3.js'),P3=rd('portal3.js');
 const ord=['modes.js','roster.js','tbosses.js','game.js'].map(f=>I.indexOf('src="'+f+'"'));ok(ord.every((v,i)=>v>0&&(i===0||v>ord[i-1])),'Ladereihenfolge modes → roster → … → game');
 ok(/RST\.migrate\(save\)/.test(G)&&G.indexOf('RST.migrate(save)')<G.indexOf('if(!HEROES[id]||!o'),'Umwandlung läuft vor dem Aussortieren unbekannter ids');
-ok(/RST\.grow\(ev\)/.test(G),'Werte wachsen über RST.grow');
+ok(/RST\.growAt\(ev,o\.lv\)/.test(G),'Werte wachsen über RST.grow');
 ok(/BYR=\[null,1,2,3,4,5\]\.map\(r=>r&&HEROES\.filter\(h=>!h\.ex&&!h\.cat\)\)/.test(G),'jeder Held in jedem Beschwörungs-Pool');
 ok(/RST\.artP\(er\)/.test(D),'Kunstkraft mit der Stufe (formOf)');
 ok(!/EVH\[/.test(M)&&!/h\.r>=rMin&&h\.r<=rMax/.test(M),'keine alten Pools in meta.js');

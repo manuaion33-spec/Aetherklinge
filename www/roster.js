@@ -163,6 +163,11 @@ const RST=(()=>{
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
   const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
+  /* Stufen-Bonus an das Level koppeln (Patch 4.11): Ein frisch gezogener Held mit hoher Stufe soll nicht sofort Karten schaffen, die auf Level 50 und mehr ausgelegt sind.
+     Der Bonus aus grow(ev) wirkt zu GATE.min auf Level 1 und wächst linear bis zu 100 % ab GATE.lv. Die Rechnung ist rein (kein DOM, kein Zufall) und wird nur in stats() gebraucht. */
+  const GATE=Object.freeze({min:.2,lv:40});
+  const gate=lv=>{const L=Math.max(1,lv|0);return L>=GATE.lv?1:GATE.min+(1-GATE.min)*(L-1)/(GATE.lv-1)};
+  const growAt=(ev,lv)=>1+(grow(ev)-1)*gate(lv);
   /* Kunstkraft über die Stufe (wie früher die Grundstufe: +18 % je Stern bis 5★) */
   const artP=er=>1+.18*(Math.max(1,Math.min(5,er|0))-1);
 
@@ -208,5 +213,5 @@ const RST=(()=>{
     if(!team.length){const k=Object.keys(owned)[0];if(k!=null)team.push(+k)}s.team=team.slice(0,5);
     if(s.arena)s.arena.opp=null;s.rst=VER;return sum}
 
-  return{GROUPS,ROLE_OF,BASE,DEF,N,SC,grow,artP,pool,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
+  return{GROUPS,ROLE_OF,BASE,DEF,N,SC,grow,GATE,gate,growAt,artP,pool,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
 if(typeof module!=='undefined')module.exports={RST};
