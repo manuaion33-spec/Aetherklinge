@@ -140,7 +140,7 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 function bgm(){if(story)return;let m='theme';
-  if(view==='vBattle'&&sd)m=sd.music&&sd.music!=='dungeon'?sd.music:sd.kind==='arena'?'arena':sd.kind==='tower'?'tower':sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vMap'||view==='vAdv'||view==='vEvent'||view==='vHunt'||view==='vArena')m='map';else if(view==='vTower')m='tower';else if(view==='vVil'||view==='vGear')m='village';else if(view==='vHome')m='home';
+  if(view==='vBattle'&&sd)m=sd.music&&sd.music!=='dungeon'?sd.music:sd.kind==='arena'?'arena':sd.kind==='tower'?'tower':sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vMap'||view==='vAdv'||view==='vEvent'||view==='vHunt'||view==='vArena'||view==='vVortex')m='map';else if(view==='vTower')m='tower';else if(view==='vVil'||view==='vGear')m='village';else if(view==='vHome')m='home';
   Music.want(m)}
 
 /* Dialog */
@@ -153,8 +153,8 @@ const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="act
 /* Ansichten */
 let view='vHome',stageBack='vMap';
 function show(v){const chg=view!==v;view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
-  const nv=v==='vGear'?'vVil':v==='vMap'||v==='vTower'||v==='vEvent'||v==='vHunt'||v==='vArena'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
-  if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vTower'&&typeof TWV!=='undefined')TWV.render();if(v==='vEvent'&&typeof EVV!=='undefined')EVV.render();if(v==='vHunt'&&typeof HTV!=='undefined')HTV.render();if(v==='vArena'&&typeof ARV!=='undefined')ARV.render();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
+  const nv=v==='vGear'?'vVil':v==='vMap'||v==='vTower'||v==='vEvent'||v==='vHunt'||v==='vArena'||v==='vVortex'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
+  if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vTower'&&typeof TWV!=='undefined')TWV.render();if(v==='vEvent'&&typeof EVV!=='undefined')EVV.render();if(v==='vHunt'&&typeof HTV!=='undefined')HTV.render();if(v==='vArena'&&typeof ARV!=='undefined')ARV.render();if(v==='vVortex'&&typeof VXV!=='undefined')VXV.render();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
   bgm();updGems();if(v!=='vBattle'&&typeof warmTeam==='function')warmTeam()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sub&&typeof openSub==='function'){SFX.tap();openSub(b.dataset.sub)}else show(b.dataset.v)});
 

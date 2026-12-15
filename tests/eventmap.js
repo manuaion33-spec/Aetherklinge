@@ -16,9 +16,9 @@ ok(!/aEvent|aIsl/.test(meta)&&!/aEvent|aIsl/.test(html),'die Karten aEvent und a
 ok(!/function islHTML/.test(meta)&&!/islHTML\(/.test(meta),'die alte Listen-Anzeige islHTML ist entfernt');
 ok(!/data-g="event"|data-g="isl"/.test(meta)&&!/\bevent:runEvent\b|\bisl:\(\)=>runIsland/.test(meta),'keine Knöpfe und Einträge der alten Karten mehr');
 ok(/event:\(\)=>goView\('vEvent'\)/.test(meta),'die Kachel „Event-Insel“ im Untermenü führt direkt in die Map');
-ok(/v==='vMap'\|\|v==='vTower'\|\|v==='vEvent'(\|\|v==='vHunt'(\|\|v==='vArena')?)?\?'vAdv'/.test(game),'die Navigation hebt bei vEvent „Abenteuer“ hervor');
+ok(/v==='vMap'\|\|v==='vTower'\|\|v==='vEvent'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vEvent „Abenteuer“ hervor');
 ok(/v==='vEvent'&&typeof EVV!=='undefined'\)EVV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/view==='vEvent'(\|\|view==='vHunt'(\|\|view==='vArena')?)?\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/view==='vEvent'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
 
 /* ── Logik bleibt: Start, Fortschritt und Belohnung stehen weiter in meta.js ── */
 for(const f of['runEvent','runIsland','evInfo','islState'])ok(new RegExp('(function '+f+'\\(|const '+f+'=)').test(meta),f+' steht weiter in meta.js');

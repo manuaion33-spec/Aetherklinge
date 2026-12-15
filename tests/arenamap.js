@@ -16,9 +16,9 @@ ok(!/aArena/.test(meta)&&!/aArena/.test(html),'die Karte aArena im Abenteuer-Men
 ok(!/data-g="arena"/.test(meta)&&!/\barena:openArena\b/.test(meta),'kein Knopf und kein Eintrag der alten Karte mehr');
 ok(/function openArena\(\)\{arenaOpp\(\);goView\('vArena'\)\}/.test(meta)&&!/modal\(`<h2>Arena<\/h2>/.test(meta),'openArena öffnet direkt die Map (das alte Fenster ist entfernt)');
 ok(/arena:\(\)=>\{closeModal\(\);openArena\(\)\}/.test(meta),'die Kachel „Arena“ im Untermenü führt weiter in die Arena');
-ok(/\|\|v==='vArena'\?'vAdv'/.test(game),'die Navigation hebt bei vArena „Abenteuer“ hervor');
+ok(/\|\|v==='vArena'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vArena „Abenteuer“ hervor');
 ok(/v==='vArena'&&typeof ARV!=='undefined'\)ARV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vArena'\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vArena'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
 
 /* ── Logik bleibt: Gegner, Kampf, Punkte und Belohnung stehen weiter in meta.js ── */
 for(const f of['oppTeam','runArena','arenaOpp','rankOf'])ok(new RegExp('(function '+f+'\\(|const '+f+'=)').test(meta),f+' steht weiter in meta.js');

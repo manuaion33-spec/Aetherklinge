@@ -785,3 +785,19 @@ button.pill{cursor:pointer}
 .anrow .ancount{min-width:96px;text-align:center;color:#ffe9a8}
 .anrow small{flex-basis:100%;text-align:center;color:#ffe9a8;font-weight:700}
 .anrow .btn{min-height:44px;padding:6px 16px;font-size:14px}
+/* Wirbel-Tor-Map (Patch 4.19): Bildschirm #vVortex, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Ausschnitt auf den Wirbel über den Bergen) */
+.view.vortex{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b0820a0 0,#0b082000 14%,#0b082000 30%,#0b0820f2 56%),url(img/wirbel_map.webp) 50% 0/auto 56% no-repeat #0b0820}
+.view.vortex[hidden]{display:none!important}
+.vxbot{gap:7px}
+.vxfest{padding:7px 10px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.vxfest b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.vxfest small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.vxgate{padding:7px 10px 8px;border-radius:12px;background:#120e30ee;border:2px solid #2f2860;border-left:5px solid var(--ec,#b07cff)}
+.vxgate.bon{border-color:#ffd34a77;border-left-color:var(--ec,#ffd34a)}
+.vxh{display:flex;align-items:center;gap:8px}
+.vxh b{font:800 14px Nunito,sans-serif;color:#fff;flex:1 1 auto;min-width:0}
+.vxh span{font:700 11px Nunito,sans-serif;color:#cfd6ff;white-space:nowrap}.vxh em{font:800 12px Nunito,sans-serif;color:#ffe9a8;font-style:normal}
+.vxd{display:block;font:600 11px Nunito,sans-serif;color:#aab4d8;margin:1px 0 5px}
+.vxbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vxbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
+@media (max-height:700px){.view.vortex{gap:6px}.vxbot{gap:5px;padding:8px}.vxd,.vxfest small{display:none}.vxgate{padding:6px 8px}.vxfest{padding:5px 8px}}

@@ -71,6 +71,7 @@ function openWheel(){
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 
 /* ───────── Wirbel-Tore & Wochenfest ───────── */
+/* Die Anzeige der Wirbel-Tore ist der Bildschirm vVortex (vortexview.js, Patch 4.19); hier bleiben nur die Regeln (vxToday, runVortex) und das Wochenfest. */
 const VXT=[
   {k:'ess',n:'Essenz-Wirbel',c:'#7cf3ff',d:'Essenzen zweier Elemente für Evolutionen'},
   {k:'gold',n:'Gold-Wirbel',c:'#ffd34a',d:'Viel Gold für Aufwertungen'},
@@ -85,7 +86,7 @@ const vxToday=()=>{const d=dayNo3();return[0,1,2].map(k=>({...VXT[(d*3+k)%VXT.le
 const VXDIFF=['Leicht','Mittel','Schwer'];
 function runVortex(k,diff){
   const g=vxToday()[k],fe=festEl(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],m=[1,1.7,2.6][diff]*(g.el===fe||g.el2===fe?1.25:1);
-  const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`});
+  const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'});
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
     else if(g.k==='gold')R.gold+=Math.round((2600+L*60)*m);
@@ -110,15 +111,11 @@ renderAdv=function(){
   _renderAdv3();const l=document.getElementById('advList');if(!l)return;
   const fe=festEl(),E=ELEM[fe],w=wkNo3(),done=save.fest&&save.fest.w===w&&save.fest.done,days=7-((dayNo3()+3)%7);
   const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
-  const vx=vxToday();
   const html=card('aFest',E.c,`Wochenfest: ${E.n}woche`,`Noch ${days} Tag${days>1?'e':''} · Belohnungen der Tore mit ${E.n} ×1,25`,
-      `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`)+
-    card('aVx','#b07cff','Wirbel-Tore',`Heute drei Tore, wechseln täglich · jedes Tor 3× am Tag`,
-      vx.map(g=>`<div class="vxrow" style="--ec:${g.c}"><span><b>${g.n}</b><small>${g.d} · <i class="edot" style="--ec:${ELEM[g.el].c}"></i>${ELEM[g.el].n}${g.el===fe||g.el2===fe?' · Festbonus':''}</small></span>${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-vx="${g.id}" data-vd="${i}" type="button" ${dayCount('vx'+g.id)>=3?'disabled':''}>${n}</button>`).join('')}</div>`).join(''));
+      `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`);
   const anchor=l.querySelector('#aDaily');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
   const dex=l.querySelector('#aDex .ab');if(dex&&!dex.querySelector('[data-wheel]'))dex.insertAdjacentHTML('beforeend','<button class="btn sm alt" data-wheel="1" type="button">Elementrad</button>')};
 document.getElementById('advList').addEventListener('click',e=>{
-  const v=e.target.closest('[data-vx]');if(v&&!v.disabled){SFX.tap();return runVortex(+v.dataset.vx,+v.dataset.vd)}
   {const f=e.target.closest('[data-fest]');if(f){SFX.tap();return runFestBoss(+f.dataset.fest)}}
   if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
 initSearch();
