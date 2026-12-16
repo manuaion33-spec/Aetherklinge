@@ -106,7 +106,7 @@ ok(/u\.gx=GEAR\.fxOf\(eqBonus\(id\)\)/.test(GA),'makeHeroes übernimmt die Ausr�
 ok(/akl\*\(h\.gx\?h\.gx\.heal:1\)/.test(GA),'Heilung nutzt den Heilungs-Baustein');ok(/shieldPw=ABIL\.pwr\(h\.er,h\.kl\)\*\(h\.gx\?h\.gx\.shld:1\)/.test(GA),'Schild nutzt den Schild-Baustein');
 ok(/pw\*h\.gx\.dot/.test(GA),'Debuffs nutzen den Debuff-Baustein');ok(/att\.gx\?att\.gx\.crd:0/.test(GA),'Krit-Schaden nutzt den Baustein');
 ok(/TOWER\.migrate\(save\.twr,save\.tower\)/.test(GA)&&/GEAR\.migrate\(save\.items/.test(GA),'Spielstand wird beim Laden repariert');
-ok(/function runTower\(F\)[^]*?TOWER\.clear\(T,F,twMk\)/.test(ME)&&/openTowerCP/.test(ME)&&/goView\('vTeam'\)/.test(ME)&&/goView\('vGear'/.test(ME),'Turm: Start, Belohnung über TOWER.clear, Checkpoint-Pause mit Team und Ausrüstung');
+ok(/function runTower\(F(,cont)?\)[^]*?TOWER\.clear\(T,F,twMk\)/.test(ME)&&/openTowerCP/.test(ME)&&/goView\('vTeam'\)/.test(ME)&&/goView\('vGear'/.test(ME),'Turm: Start, Belohnung über TOWER.clear, Checkpoint-Pause mit Team und Ausrüstung');
 ok(!/save\.tower\+1/.test(ME)&&!/F>100/.test(ME),'kein Ende bei Etage 100 mehr');
 {const o=['modes.js','gear.js','tower.js','vfxdata.js','draw.js','game.js','meta.js'].map(f=>IX.indexOf('src="'+f+'"'));ok(o.every((x,i)=>x>0&&(!i||x>o[i-1])),'Ladereihenfolge modes → gear → tower → vfxdata → draw → game → meta')}
 ok(/\['Ausrüstung',\(\)=>ICACHE/.test(GU),'Ausrüstungsbilder bleiben in guard.js begrenzt');
