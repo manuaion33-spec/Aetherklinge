@@ -53,23 +53,23 @@ if(!PORT){console.log(`\nBoss-Fähigkeiten (Quelltext): ${n-bad}/${n} Prüfungen
   console.log('3) Echter Boss-Kampf');
   await pg.evaluate(()=>{const T=__ae.save.twr;T.best=9;closeModal();runTower(10)});await pg.waitForTimeout(1800);
   await pg.evaluate(()=>{wave=sd.waves.length-1;spawnWave()});await pg.waitForTimeout(900);
-  const prep=()=>pg.evaluate(()=>{window.BF=foes.find(f=>f.boss)||foes[0];BF.type='vaelgor';BF.skN=0;BF.ph=0;BF.phQ=0;BF.charge=0;BF.stun=0;BF.st.stun=0;BF.hp=BF.mhp;
+  const prep=()=>pg.evaluate(()=>{window.DET=async f=>{const r=Math.random;Math.random=()=>.01;try{return await f()}finally{Math.random=r}};window.BF=foes.find(f=>f.boss)||foes[0];BF.type='vaelgor';BF.skN=0;BF.ph=0;BF.phQ=0;BF.charge=0;BF.stun=0;BF.st.stun=0;BF.hp=BF.mhp;
     heroes.forEach((h,i)=>{h.dead=false;h.mhp=1e7;h.hp=1e7;h.eva=0;h.st.shld=0;h.guard=0;h.gauge=100});if(heroes[1])heroes[1].hp=2e6;return{boss:!!BF.boss,n:heroes.length}});
   const r0=await prep();ok(r0.boss&&r0.n>=3,'Turm-Etage 10 hat einen Boss und ein Team ('+JSON.stringify(r0)+')');
   /* Kreuzhieb: zwei Ziele */
-  {const r=await pg.evaluate(async()=>{const hp0=heroes.map(h=>h.hp);BF.skN=0;await bossSkill(BF);return{hit:heroes.map((h,i)=>h.hp<hp0[i]).filter(Boolean).length,skN:BF.skN}});
+  {const r=await pg.evaluate(async()=>{const hp0=heroes.map(h=>h.hp);BF.skN=0;await DET(()=>bossSkill(BF));return{hit:heroes.map((h,i)=>h.hp<hp0[i]).filter(Boolean).length,skN:BF.skN}});
    ok(r.hit===2,'Kreuzhieb trifft genau 2 Helden ('+r.hit+')');ok(r.skN===1,'Zähler läuft weiter (Reihum)')}
   /* Schädelspalter: der schwächste */
   await prep();
-  {const r=await pg.evaluate(async()=>{const hp0=heroes.map(h=>h.hp);BF.skN=1;await bossSkill(BF);return{hit:heroes.map((h,i)=>h.hp<hp0[i]?i:-1).filter(i=>i>=0)}});
+  {const r=await pg.evaluate(async()=>{const hp0=heroes.map(h=>h.hp);BF.skN=1;await DET(()=>bossSkill(BF));return{hit:heroes.map((h,i)=>h.hp<hp0[i]?i:-1).filter(i=>i>=0)}});
    ok(r.hit.length===1&&r.hit[0]===1,'Schädelspalter trifft nur den schwächsten Helden (Platz 1): '+JSON.stringify(r.hit))}
   /* Ätherentzug: alle, Kunstleiste sinkt */
   await prep();
-  {const r=await pg.evaluate(async()=>{BF.type='nyxara';BF.skN=0;await bossSkill(BF);return{g:heroes.map(h=>h.gauge),hit:heroes.filter(h=>h.hp<(h===heroes[1]?2e6:1e7)).length}});
+  {const r=await pg.evaluate(async()=>{BF.type='nyxara';BF.skN=0;await DET(()=>bossSkill(BF));return{g:heroes.map(h=>h.gauge),hit:heroes.filter(h=>h.hp<(h===heroes[1]?2e6:1e7)).length}});
    ok(r.g.every(x=>x<100)&&r.g.every(x=>x>=0),'Ätherentzug senkt die Kunstleiste aller Helden ('+r.g+')');ok(r.hit===heroes0(r),'Ätherentzug trifft alle');function heroes0(){return r.g.length}}
   /* Phasen-Angriff: einmal je Schwelle */
   await prep();
-  {const r=await pg.evaluate(async()=>{BF.hp=Math.round(BF.mhp*.7);planIntents();BF.intent={k:'atk',tg:null};const hp0=heroes.map(h=>h.hp);await enemyTurn();
+  {const r=await pg.evaluate(async()=>{BF.hp=Math.round(BF.mhp*.7);planIntents();BF.intent={k:'atk',tg:null};const hp0=heroes.map(h=>h.hp);await DET(()=>enemyTurn());
      const a={ph:BF.ph,phQ:BF.phQ,hit:heroes.filter((h,i)=>h.hp<hp0[i]).length,g:heroes.map(h=>h.gauge)};
      return a});
    ok(r.ph===1&&r.phQ===0,'Phase 1 bei 70 % Leben ausgelöst und verbraucht (ph='+r.ph+')');ok(r.hit>=heroes0b(),'Phasen-Angriff trifft alle Helden ('+r.hit+')');ok(r.g.every(x=>x<100),'Phasen-Angriff nimmt Kunstleiste (Start 100, danach '+r.g+')');function heroes0b(){return 3}
@@ -85,7 +85,7 @@ if(!PORT){console.log(`\nBoss-Fähigkeiten (Quelltext): ${n-bad}/${n} Prüfungen
    ok(t.c<t.a,'Fähigkeit bei 2× dauert insgesamt weniger als bei 1× ('+Math.round(t.c)+' < '+Math.round(t.a)+' ms)');
    ok(t.c>=260,'bei 2× bleibt die Lesezeit (≥ 260 ms, '+Math.round(t.c)+' ms)')}
   /* Normale Bosse ohne eigenen Typ nutzen den Rückfall */
-  {await prep();const r=await pg.evaluate(async()=>{BF.type='unbekannt_typ';BF.skN=0;const hp0=heroes.map(h=>h.hp);await bossSkill(BF);return heroes.filter((h,i)=>h.hp<hp0[i]).length});
+  {await prep();const r=await pg.evaluate(async()=>{BF.type='unbekannt_typ';BF.skN=0;const hp0=heroes.map(h=>h.hp);await DET(()=>bossSkill(BF));return heroes.filter((h,i)=>h.hp<hp0[i]).length});
    ok(r===2,'unbekannter Boss-Typ: Rückfall-Reihe beginnt mit Kreuzhieb ('+r+' Treffer)')}
   /* Plan: Boss wählt Fähigkeit bei passender Zahl */
   {const r=await pg.evaluate(()=>{BF.type='vaelgor';BF.cd=9;BF.cdM=4;BF.charge=0;BF.sb=0;const real=Math.random;let k2=0;Math.random=()=>.05;planIntents();k2=BF.intent.k;Math.random=real;return k2});
