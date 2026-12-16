@@ -152,7 +152,12 @@ const ITEMS={atk:{n:'Ring der Kraft',k:'ANG',b:6,c:'#ff7a4a'},hp:{n:'Amulett des
   crit:{n:'Falkenfeder',k:'KRIT',b:3,c:'#ffe066'},gauge:{n:'Aetherkristall',k:'Kunst',b:8,c:'#c58cff'},duo:{n:'Zwillingsstein',k:'ANG+HP',b:4,c:'#ff8fd0'}};
 const IPRE=['Schlichter','Solider','Feiner','Prächtiger','Legendärer'];
 function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>!ITEMS[k].g&&(k!=='duo'||r>=3)),t=ks[Math.floor(Math.random()*ks.length)],I=ITEMS[t];
-  const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:`${IPRE[r-1]} ${I.n}`}}
+  const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:itemName0(t,r)}}
+/* Name eines alten Teils: bis Stufe 5 wie immer (IPRE); ab Stufe 6 (Wochenfest Extrem/Ultra liefern 6 und 7) aus der Stufen-Tabelle in gear.js. Früher stand hier IPRE[r-1] = undefined → „undefined Panzerplatte“. */
+function itemName0(t,r){const I=ITEMS[t];return r>=1&&r<=IPRE.length?`${IPRE[r-1]} ${I.n}`:typeof GEAR!=='undefined'?GEAR.nameOf(t,r):`Seltene${I.n[0]==='R'?'r':'s'} ${I.n}`}
+const BADTXT=/\b(undefined|null|NaN)\b/;
+/* Anzeigename eines Teils: nie leer und nie „undefined“, auch wenn ein alter Spielstand einen kaputten Namen trägt */
+function itemName(it){const n=it&&it.n;if(typeof n==='string'&&n.trim()&&!BADTXT.test(n))return n;return it&&ITEMS[it.t]?itemName0(it.t,it.r|0):'Ausrüstung'}
 function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
 const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');

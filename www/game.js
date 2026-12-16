@@ -247,10 +247,11 @@ function renderDetail(){
     tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
   /* Alle fünf Ausrüstungsplätze im selben Kartenschema (Bild, Titel, Kurzzeile); der Apex-Platz hat goldenen Rahmen und das Kürzel APEX */
-  const eqp=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem),col=it?RAR[it.r].c:sl.apex?'#e8c46a':'#3a3f6a';
-    return`<button class="pill${sl.apex?' apx':''}" type="button" data-eq="${i}" style="--ec:${col}">${it?`<img src="${itemURL(it)}" alt="">`:`<i class="empty">${sl.apex?'◆':''}</i>`}<span><b>${it?esc(it.n):sl.n}</b><small>${it?itemDesc(it):sl.apex?`Nur Stufe ${GEAR.APEX_R}`:'Leer'}</small></span>${sl.apex?'<em class="apxt">APEX</em>':''}</button>`};
-  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+eqp(2)+eqp(3)+eqp(4)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
-    `<div class="pill" style="--ec:#c58cff"><i>${s.aw}</i><span><b>Erwachen</b><small>${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</small></span></div>`;
+  const eqp=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem);
+    return pillHTML({attrs:`data-eq="${i}"`,cls:sl.apex?'apx':'',col:it?(RAR[it.r]?RAR[it.r].c:'#9ab0ff'):sl.apex?'#e8c46a':'#3a3f6a',img:it?itemURL(it):null,empty:!it,ic:!it&&sl.apex?'◆':'',
+      title:it?itemName(it):sl.n,sub:it?itemDesc(it):sl.apex?`Nur Stufe ${GEAR.APEX_R}`:'Leer',badge:sl.apex?'<em class="apxt">APEX</em>':''})};
+  $('dSide').innerHTML=pillHTML({tag:'div',col:E.c,ic:WK[h.w].n[0],title:wth+WK[h.w].n,sub:'⏱ '+TEMPN(h.w)})+eqp(0)+eqp(1)+eqp(2)+eqp(3)+eqp(4)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
+    pillHTML({tag:'div',col:'#c58cff',ic:s.aw,title:'Erwachen',sub:'◆'.repeat(s.aw)+'◇'.repeat(5-s.aw)});
   let act='';
   if(detPick){act+=`<div class="slotpick">${save.team.map((id,i)=>`<button type="button" data-slot="${i}" aria-label="Platz ${i+1} ersetzen"><img src="${portraitURL(fm(HEROES[id]))}" alt="">Platz ${i+1}</button>`).join('')}
     ${save.team.length<5?'<button type="button" data-slot="add" style="height:72px;font-size:22px">+</button>':''}</div><button class="go" type="button" data-d="cancel">Abbrechen</button>`}
@@ -303,13 +304,18 @@ function toggleAct(){actFold=!actFold;const a=$('dAct'),t=a.querySelector('.dtog
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
 $('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
 $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
-$('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)equipPick(det,+b.dataset.eq)});
+$('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)return equipPick(det,+b.dataset.eq);const st=e.target.closest('[data-set]');if(st&&det)openSetInfo(det)});
+/* Einheitliche Karte der linken Spalte im Heldenmenü (ab 4.31): Waffe, Ausrüstungsplätze, Apex, Set, Talisman und Erwachen laufen alle hier durch.
+   Bild oder Badge links, Titel, Kurzzeile; fehlt ein Text oder steht „undefined“ darin, kommt der Ersatztext. Kein Zugriff auf den Spielstand. */
+const txt=(v,fb)=>{const s=v==null?'':String(v);return s.trim()&&!BADTXT.test(s)?s:fb};
+function pillHTML(p){const tg=p.tag||'button';
+  return`<${tg} class="pill${p.cls?' '+p.cls:''}"${tg==='button'?' type="button"':''}${p.attrs?' '+p.attrs:''} style="--ec:${p.col||'#3a3f6a'}">${p.img?`<img src="${p.img}" alt="">`:`<i${p.empty?' class="empty"':''}>${p.ic==null?'':p.ic}</i>`}<span><b>${esc(txt(p.title,'–'))}</b><small>${esc(txt(p.sub,''))}</small></span>${p.badge||''}</${tg}>`}
 const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="button" data-a="eq" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt="">
-  <span><b>${esc(it.n)}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
+  <span><b>${esc(itemName(it))}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
 function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slot],cur=GEAR.at(eq,slot,getItem);   /* eq nur zum Lesen beim Aufbau; Ändern immer über eqOf(o), siehe Handler */
   const mis=it=>RELIC.isRelic(it.t)&&RELIC.clsOf(it.t)!==h.role?1:0;   /* Klassen-Relikt einer anderen Rolle: wirkt hier nicht, steht ganz unten */
   const list=GEAR.pickable(slot,save.items.filter(it=>eq.indexOf(it.u)<0)).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
-  modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile der Höchststufe (${GEAR.label(GEAR.APEX_R)}). Wertet Teile in der Schmiede auf.`:''}</p>
+  modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(itemName(cur))}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile der Höchststufe (${GEAR.label(GEAR.APEX_R)}). Wertet Teile in der Schmiede auf.`:''}</p>
     ${cur?'<div class="acts" style="margin:0 0 10px"><button class="btn alt" data-a="off" type="button">Ablegen</button></div>':''}
     <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
       return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||`<p class="sub">${sl.apex?'Noch kein Teil der Höchststufe frei. Werte Ausrüstung in der Schmiede bis Stufe '+GEAR.APEX_R+' auf.':'Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.'}</p>`}</div>
@@ -766,7 +772,7 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
-    (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(it.n)}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
+    (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
 function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
   if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
@@ -1072,7 +1078,7 @@ function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${sav
   $('bromP').src=portraitURL(CAST.brom.h);$('fLv').textContent=save.vil.forge;
   $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt'],['leg','Legendär+'],['pr','Prestige 10–14']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
   const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='leg'?it.r>=5:gfilt==='pr'?it.r>=10:(gfilt==='frei')===(itemOwner(it.u)==null))).sort((a,b)=>b.r-a.r||b.v-a.v);
-  $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}" type="button" data-u="${it.u}" title="${esc(it.n)} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
+  $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}" type="button" data-u="${it.u}" title="${esc(itemName(it))} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
     <span class="tn">${GEAR.short(it)}</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Ausrüstung. Besiege Gegner oder lass Brom etwas schmieden.</p>';
   if(typeof renderTalGear==='function')renderTalGear()}
 $('gchips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){gfilt=b.dataset.g;renderGear()}});
@@ -1081,12 +1087,12 @@ function forge(gem){const L=Math.max(1,save.cleared),fb=(save.vil.forge-1)*3;let
   if(save.items.length>=300)return info('Inventar voll','Zerlege zuerst etwas Ausrüstung.');
   if(gem){if(save.gems<15)return;save.gems-=15;r=Math.max(3,rollItemR(L,20+fb))}else{if(save.dust<60)return;save.dust-=60;r=Math.max(2,rollItemR(L,8+fb))}
   const it=makeItem(L+save.vil.forge*5,r,++save.iu);save.items.push(it);store();updGems();renderGear();tone(500,.15,'square',.04,900);tone(900,.3,'triangle',.04,1400,.12);
-  modal(`<h2>${r>=4?'Meisterwerk!':'Geschmiedet!'}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[r].c};font-weight:900;margin:8px 0 2px">${stars(r)} ${esc(it.n)}</p><p class="sub">${itemDesc(it)}</p>
+  modal(`<h2>${r>=4?'Meisterwerk!':'Geschmiedet!'}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[r].c};font-weight:900;margin:8px 0 2px">${stars(r)} ${esc(itemName(it))}</p><p class="sub">${itemDesc(it)}</p>
     <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
 $('f1').addEventListener('click',()=>forge(false));$('f2').addEventListener('click',()=>forge(true));
 $('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=it.r*it.r*3;
   const up=GEAR.upgraded(it),uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&save.twr.tsp>=uc&&save.dust>=ud;
-  modal(`<h2 style="font-size:24px">${esc(it.n)}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
+  modal(`<h2 style="font-size:24px">${esc(itemName(it))}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
     <p class="sub">${itemDesc(it)}<br>Gefunden auf Stufe ${it.L}${ow!=null?` · angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
     ${up?`<p class="upline">Aufwerten auf <b style="color:${RAR[up.r].c}">${GEAR.label(up.r)}</b>: ${GEAR.short(it)} → <b>${GEAR.short(up)}</b><br><small>Kosten: ◆ ${uc} Turm-Splitter (du hast ${save.twr.tsp}) · ${ud} Aetherstaub</small></p>`:'<p class="upline"><small>Höchste Stufe erreicht.</small></p>'}
     <div class="acts">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,

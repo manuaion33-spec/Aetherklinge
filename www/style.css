@@ -641,6 +641,14 @@ button.pill{cursor:pointer}
 .vxrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-left:3px solid var(--ec);padding:5px 8px;margin:5px 0;background:#ffffff08;border-radius:8px;width:100%}
 .vxrow>span{flex:1 1 100%;display:flex;flex-direction:column}.vxrow small{color:#aab2d6;font-weight:700;font-size:11.5px}
 .pill.setp small{color:#ffe9a8}
+/* Set-Fenster (4.31): aktueller Zustand, Teile auf Platz 1 und 2, alle Sets */
+.setnow{margin:6px 0;padding:8px 10px;border-radius:10px;border:2px solid #e8c46a;background:#1a140ce6;color:#fff;font:800 13px/1.35 Nunito;text-align:left}
+.setslots{list-style:none;margin:6px 0;padding:0;text-align:left;font:800 12px/1.5 Nunito}
+.setslots li{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid #ffffff14}.setslots li span{color:#9aa4c8}.setslots li i{font-style:normal;font-weight:900}
+.setlist{display:flex;flex-direction:column;gap:4px;margin:8px 0;text-align:left}
+.setrow{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;border:2px solid var(--sc,#3a3f6a);background:#120e24e6;font:800 12px/1.3 Nunito}
+.setrule{text-align:left;font-size:11.5px;line-height:1.35}
+.setrow b{color:var(--sc,#fff)}.setrow span{color:#ffe9a8;text-align:right}.setrow.on{background:linear-gradient(#2a2250e6,#120e24e6);box-shadow:0 0 6px var(--sc,#fff)}
 .opt .vp{margin-left:6px;color:#ffe9a8;font:800 12px Nunito,sans-serif}
 
 /* Stufen 10–14: Rahmen, Verläufe und Glanz kommen aus tierfx.js (aus den Paletten in tiers.js erzeugt) */

@@ -22,12 +22,32 @@ function setBonus(id){
   if(!its[0]||!its[1]||setOf(its[0])!==setOf(its[1]))return z;
   const S=SETS[setOf(its[0])],res=!!getTal(o.tal),m=res?1.5:1;
   for(const k in S.b)z[k]=S.b[k]*m;z.on=true;z.s=setOf(its[0]);z.res=res;return z}
+/* Bonus-Text eines Sets; mit Resonanz (Talisman) sind die Zahlen ×1,5 */
+function setTxt(S,res){return S.d.replace(/\d+(,\d+)?/g,m=>String(Math.round(parseFloat(m.replace(',','.'))*(res?1.5:1)*10)/10).replace('.',','))}
+/* Reine Auskunft für die Set-Karte und das Set-Fenster (kein DOM): Teile auf Platz 1 und 2, deren Sets, aktiver Bonus */
+function setInfo(id){const o=save.owned[id],sb=setBonus(id),eq=o?o.eq:null,slots=[];
+  for(let i=0;i<GEAR.BASE;i++){const it=GEAR.at(eq,i,getItem);slots.push({slot:i,item:it,set:it?setOf(it):-1})}
+  const extra=[];for(let i=GEAR.BASE;i<GEAR.SLOTN;i++)if(GEAR.at(eq,i,getItem))extra.push(i);
+  return{on:sb.on,s:sb.s,res:sb.res,slots,extra,have:slots.filter(x=>x.item).length}}
+/* Set-Karte der linken Spalte: immer vorhanden und klickbar (data-set), drei Zustände */
 function setPill(h){
-  const o=save.owned[h.id];if(!o)return'';const sb=setBonus(h.id);
-  if(sb.on){const S=SETS[sb.s];return`<div class="pill setp" style="--ec:${S.c}"><i>✦</i><span><b>Set: ${S.n}</b><small>${S.d.replace(/\d+(,\d+)?/g,m=>String(Math.round(parseFloat(m.replace(',','.'))*(sb.res?1.5:1)*10)/10).replace('.',','))}${sb.res?' · Resonanz':''}</small></span></div>`}
-  const its=[GEAR.at(o.eq,0,getItem),GEAR.at(o.eq,1,getItem)].filter(Boolean);
-  if(its.length===2)return`<div class="pill setp" style="--ec:#3a3f6a"><i>✦</i><span><b>Kein Set</b><small>${SETS[setOf(its[0])].n} + ${SETS[setOf(its[1])].n}</small></span></div>`;
-  return''}
+  const o=save.owned[h.id];if(!o)return'';const I=setInfo(h.id);
+  if(I.on){const S=SETS[I.s];return pillHTML({cls:'setp',attrs:'data-set="1"',col:S.c,ic:'✦',title:'Set: '+S.n,sub:setTxt(S,I.res)+(I.res?' · Resonanz':'')})}
+  if(I.have===2)return pillHTML({cls:'setp',attrs:'data-set="1"',col:'#3a3f6a',ic:'✦',title:'Kein Set',sub:`${SETS[I.slots[0].set].n} + ${SETS[I.slots[1].set].n}`});
+  return pillHTML({cls:'setp',attrs:'data-set="1"',col:'#3a3f6a',ic:'✦',empty:true,title:'Set',sub:'Platz 1 + 2 füllen'})}
+/* Set-Fenster: aktueller Zustand, Regel und alle Sets mit ihren Boni (nur Anzeige, die Zahlen kommen aus SETS/setBonus) */
+function openSetInfo(h){const I=setInfo(h.id),o=save.owned[h.id],act=I.on?SETS[I.s]:null,sn=i=>i<0?'':SETS[i].n;
+  const state=act?`<b style="color:${act.c}">Aktiv: ${act.n}</b><br>${setTxt(act,I.res)}${I.res?' <em>(Resonanz ×1,5 durch den Talisman)</em>':''}`
+    :I.have===2?`<b>Kein Set aktiv</b><br>Die Teile gehören zu verschiedenen Sets (${sn(I.slots[0].set)} und ${sn(I.slots[1].set)}).`:`<b>Kein Set aktiv</b><br>Lege auf Ausrüstung 1 und 2 je ein Teil an.`;
+  const rows=I.slots.map(x=>`<li><span>${GEAR.SLOTS[x.slot].n}</span><b>${x.item?esc(itemName(x.item)):'leer'}</b><i style="color:${x.item?SETS[x.set].c:'#9aa4c8'}">${x.item?sn(x.set):'–'}</i></li>`).join('');
+  const list=SETS.map((S,i)=>{const mine=I.slots.some(x=>x.set===i),a=I.on&&I.s===i;
+    return`<div class="setrow${a?' on':''}" style="--sc:${S.c}"><b>${S.n}</b><span>${setTxt(S,a&&I.res)}${a?' · aktiv':mine?' · 1 Teil':''}</span></div>`}).join('');
+  modal(`<h2>Set-Boni</h2><p class="sub">${esc(h.name)}</p>
+    <div class="setnow">${state}</div>
+    <ul class="setslots">${rows}</ul>
+    <div class="setlist">${list}</div>
+    <p class="sub setrule">Gehören die Teile auf <b>Ausrüstung 1</b> und <b>2</b> zum selben Set, gilt der Bonus. Mit Talisman wirkt er ×1,5 (Resonanz). Ausrüstung 3, 4 und der Apex-Platz zählen nur für die Werte, nicht für das Set.${I.extra.length?` Bei ${esc(h.name)} liegen dort ${I.extra.length} Teil${I.extra.length===1?'':'e'}.`:''}${o&&getTal(o.tal)?'':' Kein Talisman angelegt.'}</p>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 function setLine(it){return it?`Set: ${SETS[setOf(it)].n}`:''}
 
 /* ───────── Sammlungs-Suche ───────── */

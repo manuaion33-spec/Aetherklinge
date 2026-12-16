@@ -85,7 +85,9 @@ const GEAR=(()=>{
   function migrate(items){if(!Array.isArray(items))return[];const out=[];
     for(const it of items){if(!it||typeof it!=='object'||!ITEMS[it.t])continue;
       it.r=clampR(it.r);it.L=Math.max(1,Number.isFinite(+it.L)?Math.floor(+it.L):1);if(!Number.isFinite(+it.v))it.v=value(it.t,it.r,it.L);
-      if(it.t==='elem'&&!(it.el&&ELEM[it.el]))it.el='glut';if(typeof it.n!=='string')it.n=nameOf(it.t,it.r,it.el);out.push(it)}
+      if(it.t==='elem'&&!(it.el&&ELEM[it.el]))it.el='glut';
+      /* Name reparieren: fehlt er, ist er leer oder enthält er „undefined“ (Fehler bis 4.31: Teile der Stufe 6/7 aus dem Wochenfest), kommt der Name aus der Stufen-Tabelle */
+      if(typeof it.n!=='string'||!it.n.trim()||/\b(undefined|null|NaN)\b/.test(it.n))it.n=nameOf(it.t,it.r,it.el);out.push(it)}
     return out}
   /* Ein Teil würfeln: Stufe kommt vom Aufrufer, Teil-Art aus dem Zufallsstrom rnd */
   function rollType(r,rnd){const ks=OLD.filter(k=>k!=='duo'||r>=3).concat(Object.keys(NEW).filter(k=>r>=NEW[k].minR));
