@@ -126,10 +126,13 @@ ok(/GEAR\.at\(o\.eq,0,getItem\)/.test(w3)&&/GEAR\.at\(o\.eq,1,getItem\)/.test(w3
 ok(/GEAR\.SLOTN/.test(lo)&&/GEAR\.fits\(/.test(lo),'Loadouts: Plätze und Apex-Regel aus GEAR');
 ok(!/document|window|localStorage|innerHTML|getElementById/.test(gear)&&!/document|innerHTML|getElementById/.test(lo),'gear.js und loadouts.js bleiben ohne DOM');
 ok(!/Math\.random|Date\.now|performance\.now/.test(gear.slice(gear.indexOf('Ausrüstungsplätze'),gear.indexOf('Spielstand: Teile reparieren')+10)),'Platz-Regeln ohne Zufall und ohne Uhr');
-ok(/\.eqrow\{/.test(css)&&/\.eqc\.apx\{/.test(css)&&/\.eqc\{[^}]*height:28px/.test(css),'CSS: Platz-Zeile, Apex-Rahmen, 28 px hohe Felder');
-ok(/\.dside\{gap:2px\}/.test(css)&&/\.dside \.pill\{min-height:28px/.test(css),'CSS: kompakte Spalte (sieben Zeilen passen bis zur Band-Leiste)');
+ok(/\.pill\.apx\{[^}]*border-color:#e8c46a/.test(css)&&/\.pill \.apxt\{/.test(css),'CSS: Apex-Karte mit goldenem Rahmen und Kürzel APEX');
+ok(/\.dside\.d2 \.pill\{min-height:28px/.test(css)&&/\.dside\.d1 \.pill\{min-height:22px/.test(css)&&/\.dside\.d1 \.pill small\{display:none\}/.test(css),'CSS: linke Spalte in drei Größen (normal, d2 28 px, d1 22 px einzeilig)');
+ok(!/\.eqrow|\.eqc/.test(css)&&!/eqc\(|eqrow/.test(game),'die Platz-Zeile mit runden Feldern gibt es nicht mehr (alle Plätze sind Karten)');
+ok(/function fitSide\(\)/.test(game)&&/\['','d2','d1'\]/.test(game)&&/fitSide\(\)\}\);\}/.test(game),'fitSide: drei Größen der Reihe nach, aufgerufen aus dem gebündelten detMeasure (nie im Frame-Loop)');
+ok(/eqp\(0\)\+eqp\(1\)\+eqp\(2\)\+eqp\(3\)\+eqp\(4\)/.test(game)&&/GEAR\.SLOTS\[i\]/.test(game),'alle fünf Plätze laufen durch dieselbe Kartenfunktion eqp');
 ok(/data-d="tog"/.test(game)&&/function toggleAct\(\)/.test(game)&&/if\(d==='tog'\)return toggleAct\(\)/.test(game),'Ein-/Ausklappen: Schalter im Anführer-Balken, eigene Funktion, früh im Klick-Handler');
-ok(/\.dact\.fold \.dbtns\{display:none\}/.test(css)&&/\.dtog\{[^}]*min-width:40px;min-height:36px/.test(css),'CSS: eingeklappt blendet die Knöpfe aus, Schalter mindestens 40×36 px');
+ok(/\.dact\.fold \.dbtns\{display:none\}/.test(css)&&/\.dtog\{[^}]*min-width:30px;min-height:26px/.test(css),'CSS: eingeklappt blendet die Knöpfe aus, Schalter kompakt (30×26 px)');
 ok(!/localStorage|save\.[a-z]+=[^=]*actFold/.test(game.slice(game.indexOf('let actFold'),game.indexOf('const setClean')+20)),'Klappzustand ist reine Anzeige und wird nicht gespeichert');
 ok(html.indexOf('gear.js')>0&&html.indexOf('gear.js')<html.indexOf('loadouts.js')&&html.indexOf('loadouts.js')<html.indexOf('world3.js'),'Skriptreihenfolge: gear.js vor loadouts.js vor world3.js');
 /* Frame-Loop: keine Platz-Rechnung im Zeichnen */
@@ -172,22 +175,34 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   await pg.evaluate(T=>{const S=__ae.save,o=S.owned[T.ids[3]];const mk=(t,r)=>{const x=GEAR.make(t,r,60,++S.iu);S.items.push(x);return x.u};
     window.__eq3=[mk('atk',5),mk('hp',6),mk('def',7),mk('crit',8),mk('gauge',14)];o.eq=window.__eq3.slice();window.__heroId=T.ids[3];closeModal();openDetail(HEROES[T.ids[3]])},T);
   await pg.waitForTimeout(900);
-  const lay=await pg.evaluate(()=>{const kids=[...document.querySelectorAll('#dSide>*')].map(e=>{const r=e.getBoundingClientRect();return{c:e.className,t:r.top,b:r.bottom,l:r.left,r:r.right}});
-    const bands=document.querySelector('.dbands'),bt=bands?bands.getBoundingClientRect().top:9999,row=document.querySelector('#dSide .eqrow');
-    const chips=[...document.querySelectorAll('#dSide .eqc')].map(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,apx:e.classList.contains('apx'),slot:e.dataset.eq,lab:e.getAttribute('aria-label')}});
-    return{kids,bt,chips,rowOk:!!row,count:kids.length}});
-  ok(lay.rowOk&&lay.chips.length===3&&lay.chips.map(c=>c.slot).join()==='2,3,4','Heldenseite: Zeile mit drei Feldern für Platz 3, 4 und Apex');
-  ok(lay.chips.filter(c=>c.apx).length===1&&lay.chips[2].apx&&/Apex/.test(lay.chips[2].lab),'Apex-Feld ist klar gekennzeichnet (Rahmen und Name im Label)');
-  ok(lay.chips.every(c=>c.w>=30&&c.h>=26),'Felder tippbar groß genug (mindestens 30×26 px): '+lay.chips.map(c=>Math.round(c.w)+'×'+Math.round(c.h)).join(' '));
-  const lastB=Math.max(...lay.kids.map(k=>k.b));ok(lastB<=lay.bt+1,`die ganze Spalte endet über der Band-Leiste (${Math.round(lastB)} ≤ ${Math.round(lay.bt)})`);
-  ok(lay.kids.every(k=>k.l>=0&&k.r<=360),'nichts ragt seitlich aus dem Bild (360 breit)');
-  ok(lay.kids.every((k,i)=>i===0||k.t>=lay.kids[i-1].b-0.5),'Zeilen überlappen sich nicht');
+  const LAY=()=>pg.evaluate(()=>{const kids=[...document.querySelectorAll('#dSide>*')].map(e=>{const r=e.getBoundingClientRect();return{c:e.className,t:r.top,b:r.bottom,l:r.left,r:r.right}});
+    const bands=document.getElementById('dBands'),bt=bands.getBoundingClientRect().top,sd=document.getElementById('dSide');
+    const cards=[...document.querySelectorAll('#dSide [data-eq]')].map(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,apx:e.classList.contains('apx'),slot:e.dataset.eq,t:e.querySelector('b')?e.querySelector('b').textContent:'',sm:e.querySelector('small')?e.querySelector('small').textContent:'',ic:!!e.querySelector(':scope>img,:scope>i'),tag:e.querySelector('.apxt')?e.querySelector('.apxt').textContent:'',small:e.querySelector('small')&&getComputedStyle(e.querySelector('small')).display!=='none'}});
+    return{kids,bt,cards,cls:sd.className,count:kids.length,vw:innerWidth,vh:innerHeight}});
+  let lay=await LAY();
+  ok(lay.cards.length===5&&lay.cards.map(c=>c.slot).join()==='0,1,2,3,4','Heldenseite: fünf Ausrüstungskarten in der Reihenfolge Platz 1, 2, 3, 4, Apex');
+  ok(lay.cards.every(c=>c.ic&&c.t.length>0),'jede Karte hat Bild/Badge links und einen Titel (Teilname oder Platzname)');
+  ok(lay.cards.filter(c=>c.apx).length===1&&lay.cards[4].apx&&lay.cards[4].tag==='APEX','Apex-Karte klar gekennzeichnet: goldener Rahmen und Kürzel APEX');
+  ok(lay.cards.slice(0,4).every(c=>!c.apx&&c.tag===''),'die vier regulären Karten tragen kein Apex-Kennzeichen');
+  ok(lay.cards.every(c=>c.h>=21&&c.w>=100),'Karten tippbar groß genug (mindestens 21 px hoch, 100 px breit): '+lay.cards.map(c=>Math.round(c.w)+'×'+Math.round(c.h)).join(' '));
+  ok(lay.vh===640&&/\bd1\b/.test(lay.cls),'360×640: Spalte in der einzeiligen Größe d1 ('+lay.cls+')');
+  /* Größenstufen: je höher der Bildschirm, desto größer die Karten; immer bis zur Band-Leiste */
+  const sizes={};
+  for(const [w,h] of [[360,640],[360,700],[360,740],[360,800],[412,915]]){await pg.setViewportSize({width:w,height:h});await pg.evaluate(()=>{closeModal();openDetail(HEROES[__heroId])});await pg.waitForTimeout(700);
+    const L=await LAY();const lb=Math.max(...L.kids.map(k=>k.b));sizes[w+'x'+h]=L.cls.replace('dside','').trim()||'normal';
+    ok(lb<=L.bt+1&&L.kids.every(k=>k.l>=0&&k.r<=w)&&L.kids.every((k,i)=>i===0||k.t>=L.kids[i-1].b-0.5),`${w}×${h}: Spalte endet über der Band-Leiste (${Math.round(lb)} ≤ ${Math.round(L.bt)}), nichts seitlich draußen, keine Überlappung`);
+    ok(h>=800?(!/\bd1\b|\bd2\b/.test(L.cls)):true,`${w}×${h}: bei viel Platz volle Kartengröße (${sizes[w+'x'+h]})`)}
+  ok(sizes['360x640']==='d1'&&sizes['412x915']==='normal','Stufen: 640 hoch einzeilig (d1), 915 hoch normal ('+JSON.stringify(sizes)+')');
+  const rank=c=>c==='d1'?0:c==='d2'?1:2,seq=[...Object.keys(sizes)].map(k=>rank(sizes[k]));
+  ok(seq.every((v,i)=>i===0||v>=seq[i-1]),'mit mehr Höhe wird die Größe nie kleiner ('+seq.join('')+')');
+  await pg.setViewportSize({width:360,height:640});await pg.evaluate(()=>{closeModal();openDetail(HEROES[__heroId])});await pg.waitForTimeout(700);lay=await LAY();
+  ok(lay.cards.every(c=>!c.small)&&(await pg.evaluate(()=>[...document.querySelectorAll('#dSide>*')].every(e=>e.title&&e.title.length>2))),'d1: Kurzzeile ausgeblendet, dafür trägt jede Karte die volle Zeile als Tooltip');
   /* Tippen: Platz 3 öffnet die Auswahl mit Platzname */
-  await pg.click('#dSide .eqc[data-eq="2"]');await pg.waitForTimeout(250);
+  await pg.click('#dSide [data-eq="2"]');await pg.waitForTimeout(250);
   const m3=await pg.evaluate(()=>{const m=document.getElementById('modal');return{vis:!m.hidden,txt:m.textContent}});
   ok(m3.vis&&/Ausrüstung 3/.test(m3.txt),'Tippen auf Feld 3: Auswahl „Ausrüstung 3“ öffnet sich');
   await pg.evaluate(()=>closeModal());
-  await pg.click('#dSide .eqc[data-eq="4"]');await pg.waitForTimeout(250);
+  await pg.click('#dSide [data-eq="4"]');await pg.waitForTimeout(250);
   const m5=await pg.evaluate(()=>{const m=document.getElementById('modal');return{txt:m.textContent,rows:[...m.querySelectorAll('.irow')].map(r=>r.textContent)}});
   ok(/Apex-Platz/.test(m5.txt)&&/Höchststufe/.test(m5.txt),'Auswahl des Apex-Platzes nennt die Regel (Höchststufe)');
   ok(m5.rows.every(r=>!/Mythisch|Schlicht/.test(r)),'Apex-Liste zeigt keine schwachen Teile');
@@ -202,7 +217,7 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   const f1=await fold();
   ok(f1.tag==='Anführer'||f1.tag==='Aktionen','Kopfzeile zeigt „Anführer“ (Held an Platz 1) oder „Aktionen“ (sonst): '+f1.tag);
   ok(!f1.fold&&f1.exp==='true'&&f1.vis===f1.n&&f1.n>=3,`ausgeklappt: alle ${f1.n} Knöpfe sichtbar, Schalter meldet aria-expanded=true`);
-  ok(f1.tw>=38&&f1.th>=34,`Schalter gut tippbar (${Math.round(f1.tw)}×${Math.round(f1.th)} px)`);
+  ok(f1.tw>=28&&f1.th>=24&&f1.tw<=34&&f1.th<=30,`Schalter kompakt, aber tippbar (${Math.round(f1.tw)}×${Math.round(f1.th)} px, vorher 40×36)`);
   ok(f1.minL>f1.sR+4,`rechte Spalte überlappt die linke nicht (links endet bei ${Math.round(f1.sR)}, rechts beginnt bei ${Math.round(f1.minL)})`);
   ok(f1.aBot<=f1.bt+1&&f1.aTop>=0,'Aktions-Spalte liegt zwischen Bildoberkante und Band-Leiste (kein Abschneiden)');
   await pg.click('#dAct .dtog');await pg.waitForTimeout(150);
@@ -226,8 +241,8 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   /* Apex-Liste: nur Stufe 14; Platz-3-Liste: alles außer den eigenen angelegten */
   const lists=await pg.evaluate(()=>{const S=__ae.save,h=HEROES[__heroId];const low=GEAR.make('atk',2,10,++S.iu),top=GEAR.make('atk',14,10,++S.iu);S.items.push(low,top);
     window.__low=low.u;window.__top=top.u;const r={};
-    openDetail(h);document.querySelector('#dSide .eqc[data-eq="4"]').click();r.apex=[...document.querySelectorAll('#modal .irow')].map(x=>+x.dataset.u);closeModal();
-    document.querySelector('#dSide .eqc[data-eq="2"]').click();r.reg=[...document.querySelectorAll('#modal .irow')].map(x=>+x.dataset.u);closeModal();return r});
+    openDetail(h);document.querySelector('#dSide [data-eq="4"]').click();r.apex=[...document.querySelectorAll('#modal .irow')].map(x=>+x.dataset.u);closeModal();
+    document.querySelector('#dSide [data-eq="2"]').click();r.reg=[...document.querySelectorAll('#modal .irow')].map(x=>+x.dataset.u);closeModal();return r});
   ok(lists.apex.includes(await pg.evaluate(()=>__top))&&!lists.apex.includes(await pg.evaluate(()=>__low)),'Apex-Liste: Stufe-14-Teil ja, Stufe-2-Teil nein');
   ok(lists.reg.includes(await pg.evaluate(()=>__low))&&lists.reg.includes(await pg.evaluate(()=>__top)),'Platz-3-Liste: beide');
   ok(await pg.evaluate(()=>window.__eq3.every(u=>!document.querySelector('#modal:not([hidden]) .irow[data-u="'+u+'"]'))),'schon getragene Teile stehen nicht in der Liste');

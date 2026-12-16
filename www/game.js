@@ -245,11 +245,10 @@ function renderDetail(){
   $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
     tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
-  const eqp=i=>{const it=GEAR.at(save.owned[h.id].eq,i,getItem);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):GEAR.SLOTS[i].n}</small></span></button>`};
-  /* Plätze 3, 4 und Apex: eine Zeile mit drei Feldern (nur Bild und Kürzel), damit die Spalte auf 360×640 nicht länger wird. Name und Wirkung stehen im Tooltip und in der Auswahl. */
-  const eqc=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem);
-    return`<button class="eqc${sl.apex?' apx':''}" type="button" data-eq="${i}" title="${it?esc(it.n)+' · '+esc(itemDesc(it)):sl.n}" aria-label="${sl.n}: ${it?esc(it.n):'leer'}" style="--ec:${it?RAR[it.r].c:sl.apex?'#e8c46a':'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<small>${sl.s}</small></button>`};
-  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+`<div class="eqrow">${eqc(2)+eqc(3)+eqc(4)}</div>`+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
+  /* Alle fünf Ausrüstungsplätze im selben Kartenschema (Bild, Titel, Kurzzeile); der Apex-Platz hat goldenen Rahmen und das Kürzel APEX */
+  const eqp=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem),col=it?RAR[it.r].c:sl.apex?'#e8c46a':'#3a3f6a';
+    return`<button class="pill${sl.apex?' apx':''}" type="button" data-eq="${i}" style="--ec:${col}">${it?`<img src="${itemURL(it)}" alt="">`:`<i class="empty">${sl.apex?'◆':''}</i>`}<span><b>${it?esc(it.n):sl.n}</b><small>${it?itemDesc(it):sl.apex?`Nur Stufe ${GEAR.APEX_R}`:'Leer'}</small></span>${sl.apex?'<em class="apxt">APEX</em>':''}</button>`};
+  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+eqp(2)+eqp(3)+eqp(4)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
     `<div class="pill" style="--ec:#c58cff"><i>${s.aw}</i><span><b>Erwachen</b><small>${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</small></span></div>`;
   let act='';
   if(detPick){act+=`<div class="slotpick">${save.team.map((id,i)=>`<button type="button" data-slot="${i}" aria-label="Platz ${i+1} ersetzen"><img src="${portraitURL(fm(HEROES[id]))}" alt="">Platz ${i+1}</button>`).join('')}
@@ -286,7 +285,11 @@ function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
   $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
 }
-function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px')});}
+function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px');fitSide()});}
+/* Linke Spalte (ab 4.31): neun Karten passen nicht überall. Reihenfolge der Größen: normal → d2 (28 px, zwei Zeilen) → d1 (22 px, eine Zeile); die erste, die bis zur Band-Leiste reicht, gilt. Nur beim Aufbau, nie im Frame-Loop. */
+function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
+  for(const c of['','d2','d1']){sd.classList.remove('d2','d1');if(c)sd.classList.add(c);if(sd.getBoundingClientRect().height<=room)break}
+  if(sd.classList.contains('d1'))for(const e of sd.children)e.title=e.textContent.replace(/\s+/g,' ').trim()}
 let detMeasureRaf=0,detWarmT=0;
 /* Zeichnet die Heldenseite im nächsten Bild sofort neu (sie läuft sonst mit 30 Bildern/s) */
 function detKick(){if(typeof detStep==='function')detStep(-1)}
