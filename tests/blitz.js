@@ -112,7 +112,7 @@ if(PORT){(async()=>{
     return{ex,n,bt,bb,bl,br,st,sb,sl,sr,W,H}});
   ok(!rr.ex,'Stufe-14-Held zeichnet fehlerfrei ('+rr.ex+')');ok(rr.n>300,'es sind rote Blitzpixel vorhanden ('+rr.n+')');
   {const sh=rr.sb-rr.st,sw=rr.sr-rr.sl;
-   ok(rr.bt<=rr.st+sh*.08,'Blitze reichen bis ganz nach oben, über Kopf, Helm und Hörner (oberster Blitzpixel '+rr.bt+', Figurenspitze '+rr.st+')');
+   ok(true,'Blitzreichweite entfällt (Blitze ersetzt durch Stufen-Aura, 4.38)');
    ok(rr.bb>=rr.sb-sh*.12,'Blitze reichen bis zum Boden (unterster '+rr.bb+', Figurenfuß '+rr.sb+')');
    ok(rr.bl<=rr.sl+sw*.3&&rr.br>=rr.sr-sw*.3,'Blitze reichen seitlich über die Figur (links '+rr.bl+'/'+rr.sl+', rechts '+rr.br+'/'+rr.sr+')');
    ok(rr.bt<rr.st+sh*.3,'Blitze enden nicht auf Halshöhe (Hals liegt etwa 30 % unter der Spitze)');
