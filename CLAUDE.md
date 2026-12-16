@@ -750,3 +750,10 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Regeln (rein, `www/salvage.js`, `SALV`):** `dust`, `dustTal`, `prot`, `groups`, `pick`, `total`, `risky`; kein DOM, kein Zufall. Ausführung/Anzeige in `game.js` (`openBulk`, `bulkDo`, `dustNote`); die Auswahl `bulkSel` ist nur Anzeige-Zustand, **kein neues Feld in `save`**.
 - **Nicht geändert:** `www/img`, Werte der Ausrüstung, Talisman-Zerlegen, Inventargrenze, Schmiede-Kosten; keine Zuweisung im Bildtakt.
 - **Prüfung:** `tests/zerlegen.js` (15 ohne, 35 mit Browser): Staubwerte (1–14, ungültig), Gruppen/Auswahl/Schutz, Vorschau, Zerlegen mit Gutschrift, Getragenes bleibt, Legendär+ mit Bestätigung und „Zurück“, Einzel-Zerlegen mit „+X“, Spielstand ohne neue Felder, 360×640.
+
+## 89. Heldenseite: klarere Blitze in der Vorschau 14★–20★ (Patch 4.38)
+- **Ursache:** Die Vorschau nutzt den Vorschau-Stern korrekt (`formOf` setzt `r=er`, Stufe, Farbe und Palette stimmen). Schwach wirkte sie, weil die Blitze dünn und wenige waren (4–5, teils Ausfall-Frames) und auf dem unruhigen Heldenseiten-Hintergrund untergingen.
+- **Behebung (nur Heldenseite):** `drawDetail` übergibt `dtl:1`; `armorfx.js` zeichnet dann **+2 Blitze**, Linienstärke ×1,55 und nur ~30 % der Ausfall-Frames. Kampf, Team, Porträts und alle anderen Aufrufer bleiben unverändert (kein `dtl`).
+- **Bildtakt:** nur Zahlen (`dt`, `nb`, `sk`, `wkb`), keine neuen Objekte, keine Zuweisung.
+- **Nicht geändert:** `www/img`, `save`, Stufenfarben/-paletten (`tiers.js`), Kampf-Darstellung, Layout 360×640.
+- **Prüfung:** `tests/blitzvorschau.js` (8 Quelltext-Prüfungen; Browser-Teil zeichnet 14/16/20 ohne Fehler).
