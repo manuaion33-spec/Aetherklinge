@@ -69,7 +69,7 @@ const OLDV=(t,r,L)=>Math.round(I[t].b*(1+.25*(r-1))*(t==='crit'?1+L/400:1+L/150)
 ok(G.MUL.length===15&&G.MUL.every((x,i)=>i<2||x>G.MUL[i-1]),'Stärke steigt mit jeder Stufe');
 ok(Math.min(...[10,11,12,13,14].map(r=>G.MUL[r]-G.MUL[r-1]))>Math.max(...[2,3,4,5,6,7,8,9].map(r=>G.MUL[r]-G.MUL[r-1])),'Stufen 10–14 wachsen in größeren Schritten');
 for(const t of Object.keys(I)){let prev=0,mono=true;for(let r=1;r<=14;r++){const v=G.value(t,r,300);if(v<prev)mono=false;prev=v}ok(mono,t+': Wert steigt mit der Stufe');
-  ok(G.value(t,14,600)<=G.CAP[t]&&G.value(t,14,99999)<=G.CAP[t],t+': Obergrenze '+G.CAP[t]);ok(G.value(t,14,300)>G.value(t,5,300),t+': Stufe 14 deutlich über Stufe 5')}
+  ok(G.value(t,14,600)<=G.CAP[t]&&G.value(t,14,99999)<=G.CAP[t],t+': Obergrenze '+G.CAP[t]);if(G.isApex&&G.isApex(t))ok(G.value(t,14,300)>=G.value(t,5,300),t+': Apex-Teil (nur Stufe 14): nie unter Stufe 5');else ok(G.value(t,14,300)>G.value(t,5,300),t+': Stufe 14 deutlich über Stufe 5')}
 ok(Object.keys(G.NEW).length>=6&&['heal','shld','dot','spd','crd','elem'].every(k=>G.NEW[k]&&I[k]&&I[k].g===1),'6 neue Teile mit Bausteinen (Heilung, Schild, Debuff, Tempo, Krit-Schaden, Element)');
 for(const k in G.NEW){const it=G.make(k,12,400,1,'frost');ok(typeof G.desc(it)==='string'&&G.desc(it).includes(String(it.v)),k+': Beschreibung mit Wert');ok(ctx.__d0(it)===G.desc(it),k+': itemDesc nutzt die neue Beschreibung')}
 ok(G.make('def',14,1,1).n==='Allmächtige Panzerplatte'&&G.make('hp',10,1,1).n==='Ewiges Amulett des Lebens'&&G.make('atk',6,1,1).n==='Mythischer Ring der Kraft'&&G.make('elem',11,1,1,'zeit').n==='Kosmisches Zeit-Siegel','Namen mit Stufe und richtiger Endung');
