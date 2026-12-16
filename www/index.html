@@ -124,14 +124,14 @@
       <div class="forge">
         <img id="bromP" alt="Brom, der Schmied">
         <div><h2 class="vh">Broms Schmiede</h2><p class="mut small">„Gib mir Aetherstaub oder Juwelen, und ich schmiede dir was Ordentliches.“</p>
-          <p class="dustline">Aetherstaub: <b id="dust">0</b> · Schmiede Stufe <b id="fLv">1</b></p></div>
+          <p class="dustline">Aetherstaub: <b id="dust">0</b><small id="dustGain" class="dgain" hidden></small> · Schmiede Stufe <b id="fLv">1</b></p></div>
       </div>
       <div class="sbtns">
         <button class="btn" id="f1" type="button">Schmieden <span class="cost">60 Staub · ab 2★</span></button>
         <button class="btn" id="f2" type="button">Meisterstück <span class="cost"><i class="gem"></i>15 · ab 3★</span></button>
       </div>
       <p class="mut small">Ausrüstung legst du auf der Detailseite eines Helden an, zwei Plätze pro Held. Nicht benötigte Teile zerlegst du hier zu Aetherstaub.</p>
-      <div class="colhead"><h2 class="vh">Inventar <small id="gN"></small></h2></div>
+      <div class="colhead"><h2 class="vh">Inventar <small id="gN"></small></h2><button class="stockbtn" id="gBulk" type="button">Massen-Zerlegen</button></div>
       <div class="chips" id="gchips"></div>
       <div class="grid" id="igrid"></div>
       <div class="colhead"><h2 class="vh">Talismane <small id="tN"></small></h2></div>
@@ -199,6 +199,7 @@
 <script src="bskill.js"></script>
 <script src="relics.js"></script><script src="gear.js"></script>
 <script src="tower.js"></script>
+<script src="salvage.js"></script>
 <script src="tso.js"></script>
 <script src="tsofx.js"></script>
 <script src="ascend.js"></script>

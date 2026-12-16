@@ -949,6 +949,10 @@ button.profc{outline:none}
 
 /* Dorf-Leiste (Patch 4.36): Alles einsammeln in eigener Zeile */
 .vilbar .vcol{flex:1 0 100%;min-height:40px;padding:6px 10px;font:900 14px Nunito}
+/* Zerlegen (Patch 4.37): Massen-Fenster und Staub-Rückmeldung */
+.bulk{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:42vh;overflow-y:auto;overscroll-behavior:contain}.brow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border:2px solid var(--rc,#888);border-radius:10px;background:#1a1536;color:#fff;font:800 14px Nunito;text-align:left;cursor:pointer}
+.brow.on{background:#2a2147;box-shadow:0 0 0 2px var(--rc,#e8c46a) inset}.brow.prot b{color:#ffd88a}.brow span{font-weight:700;font-size:13px;color:#cfd3e8;text-align:right;white-space:nowrap}
+.bsum{margin:6px 0;font:700 14px Nunito}.bsum .warn{color:#ffb070}.dustline .dgain{color:#8fffc0;font-weight:900}
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .dhud .hp1{min-width:0}
