@@ -160,6 +160,7 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
   const have={ess:save.ess[h.el]>=c.ess,gold:save.gold>=c.gold,gems:save.gems>=c.gems,kris:(save.bag.kris||0)>=c.kris,tm:(save.bag[c.tk]||0)>=c.tn},ok=ready&&have.ess&&have.gold&&have.gems&&have.kris&&have.tm,TM=c.tn?tmatOf(c.tk):null;
   const gains=[`Max. Level ${RAR[nx].max}`,'Alle Werte +40 %',nx>=5&&er<5?'Seelenband freigeschaltet':'',nx===6?'Ultra-Kunst und Aetherform':'',nx===7?'Erwachte Form mit Elementkörper, Seelenpfad':'',nx===8?'Sternform: Sternbild, Sonnenrüstung, Krone':'',nx===9?'Himmelsform: Lichtflügel, Himmelsrüstung':'',nx===10?'Ewige Form: Regenbogen-Ring und Prismenaura':'',nx===11?'Kosmosform: Galaxie-Flügel, kreisende Planeten, kosmische Klinge':'',nx===12?'Transzendenz: heiliges Mandala, Kristallflügel, schwebende Kristalle':'',nx===13?'Unendliche Form: Sternenflügel, Lichtringe, Dimensionstor':'',nx===14?'Allmacht: Engelsflügel, Tierkreis-Heiligenschein, Reliktschilde':'',nx>=8?'Mehr Seelenpunkte pro Sieg':'',nx===4?'Element-Aura':''].filter(Boolean);
   const SP=stagePreview(nx);if(SP){gains.splice(1,1);for(let i=1;i<SP.lines.length;i++)gains.push(SP.lines[i])}   /* Stufe 15–20: eigene Werte statt „+40 %“ (data.js stagePreview) */
+  if(nx>=14&&typeof SGLZ!=='undefined')gains.push(SGLZ.neuText(nx,h));   /* Stufen-Glanz 14–20: was die Zielstufe optisch neu zeigt (stufenglanz.js, §93) */
   modal(`<h2>Evolution</h2><p class="sub">${esc(h.name)} · ${stars(er)} ${rn(er)} → <b style="color:${RAR[nx].c}">${stars(nx)} ${rn(nx)}</b><br>Form: ${EVON[nx]||''}</p>
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
@@ -215,7 +216,7 @@ function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*ef
        SFX.heal();tone(400,.6,'triangle',.04,1600);info('Fusion gelungen',`${esc(h.name)} erhält ${fmt(xp)} EP${up?` und steigt um ${up} Level auf`:''}.`)}});
   const grid=$('sheet').querySelector('.fgrid');
   if(!c.length)grid.innerHTML='<p class="mut">Keine freien Helden zum Verschmelzen.</p>';
-  else fillChunked(grid,c.map(f=>`<button class="tile" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}">${tileImg(f)}<span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`),{viewport:1,after:mark});
+  else fillChunked(grid,c.map(f=>`<button class="tile" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}">${gzTag(effR(f),f)}${tileImg(f)}<span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`),{viewport:1,after:mark});
   upd()}
 function useBook(h){const o=save.owned[h.id];if(save.books<1||(o.kl||1)>=10)return;save.books--;o.kl=(o.kl||1)+1;store();SFX.art();renderDetail()}
 

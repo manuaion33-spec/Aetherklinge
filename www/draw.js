@@ -875,10 +875,14 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
   if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K,im=dd?heroSharp(h.id,dw*s*dd)||SP:SP;
+    let ix=dx,iy=dy,iw=dw,ih=dh;   /* wohin das Bild wirklich gezeichnet wird (Stufen-Glanz liegt pixelgenau darauf) */
     if(im!==SP){const q=1/(s*dd),wd=dw*s*dd,u=Math.abs(wd-im.width)<=HSCFG.step/2+.01?im.width:wd;   /* im Ruhezustand 1:1 auf ganzen Geräte-Pixeln; in der Pose leicht skaliert statt neu berechnet */
-      c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,u*q,u*im.height/im.width*q)}
-    else c.drawImage(im,dx,dy,dw,dh);
+      ix=Math.round(dx/q)*q;iy=Math.round(dy/q)*q;iw=u*q;ih=u*im.height/im.width*q}
+    const GZ=t>0&&h.r>=14&&typeof SGLFX!=='undefined';   /* Stufen-Glanz 14–20 (stufenglanzfx.js, §93): Leuchtrand hinter, Glanz und Funkeln vor dem Bild */
+    if(GZ)SGLFX.back(c,h,im,ix,iy,iw,ih,t);
+    c.drawImage(im,ix,iy,iw,ih);
     if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,HSD.list[h.id].neck);
+    if(GZ)SGLFX.front(c,h,im,ix,iy,iw,ih,t);
     if(t>0&&typeof WFXR!=='undefined')WFXR.draw(c,h,t,dx,dy,K)}   /* Waffen-Glow und Teilchen (CLAUDE.md §45) */
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}

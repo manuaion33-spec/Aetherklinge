@@ -208,8 +208,10 @@ function stageInfo(L){const sd=stageData(L),first=L>save.cleared;warmStageArt(sd
 let filt='alle',sortBy='r';
 /* Porträt sofort, wenn schon erzeugt; sonst Platzhalter und erst beim Sichtbarwerden erzeugen (lazyPortraits). */
 const tileImg=(h,ev)=>{const e=ev===undefined?evOf(h.id):ev,f=ev===undefined?fm(h):formOf(h,ev);return portraitCached(f)?`<img src="${portraitURL(f)}" alt="">`:`<img src="${PXL}" data-p="${h.id}" data-e="${e}" alt="">`};   /* ev: feste Form (Beschwör-Übersicht zeigt die Grundform), sonst die beste des Besitzes */
+/* Kartenrahmen Stufe 14–20 mit Klassen-Handschrift (stufenglanzfx.js, §93); immer erstes Kind der Karte */
+const gzTag=(er,h)=>typeof SGLFX!=='undefined'?SGLFX.tag(er,h):'';
 const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),er=effR(h);
-  return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}">${tileImg(h)}<span class="lv">Lv ${o.lv}</span>
+  return`<button class="tile${er>=7?' r7':''}${er>=8?' r'+er:''}" type="button" data-h="${h.id}" style="--rc:${RAR[er].c}">${gzTag(er,h)}${tileImg(h)}<span class="lv">Lv ${o.lv}</span>
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}${SND.isSonder(h)?'<span class="sb" title="'+esc(SND.archName(h))+'">S</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
   renderFormation();
@@ -228,7 +230,7 @@ $('stockBtn').addEventListener('click',()=>{const n=stockSpend();store();renderT
 for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
-let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0;
+let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0,detFreeL=0,detFreeR=0;   /* detFreeL/R: freie Spalte zwischen linker Leiste und Aktionen (CSS-px, nur beim Messen gelesen) */
 function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;detBand='lead';reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 /* Anzeige der Fähigkeits-Bausteine: eine Zeile je Baustein (Chip · Wert · Ziel · Bedingung) */
 function abRows(rows,head){if(!rows.length)return'';return `<div class="abh">${head}</div>`+rows.map(r=>`<div class="abr${r.extra?' ex':''}${r.grp?' g-'+r.grp:''}"><i class="abc c-${r.cls}">${r.chip}</i>${r.val?`<b>${r.val}</b>`:''}<span>${r.who}</span>${r.cond?`<em>${r.cond}</em>`:''}${r.sc?`<small>${r.sc}</small>`:''}</div>`).join('')}
@@ -293,12 +295,13 @@ function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFram
 /* Linke Spalte (ab 4.31): neun Karten passen nicht überall. Reihenfolge der Größen: normal → d2 (28 px, zwei Zeilen) → d1 (22 px, eine Zeile); die erste, die bis zur Band-Leiste reicht, gilt. Nur beim Aufbau, nie im Frame-Loop. */
 function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
   for(const c of['','d2','d1']){sd.classList.remove('d2','d1');if(c)sd.classList.add(c);if(sd.getBoundingClientRect().height<=room)break}
-  if(sd.classList.contains('d1'))for(const e of sd.children)e.title=e.textContent.replace(/\s+/g,' ').trim()}
+  if(sd.classList.contains('d1'))for(const e of sd.children)e.title=e.textContent.replace(/\s+/g,' ').trim();
+  const L0=$('detail').getBoundingClientRect().left;detFreeL=sd.getBoundingClientRect().right-L0;detFreeR=$('dAct').getBoundingClientRect().left-L0}   /* freie Spalte für die Klassen-Aura (§93), nur beim Aufbau gemessen */
 let detMeasureRaf=0,detWarmT=0;
 /* Zeichnet die Heldenseite im nächsten Bild sofort neu (sie läuft sonst mit 30 Bildern/s) */
 function detKick(){if(typeof detStep==='function')detStep(-1)}
 /* Maße der Nachbarformen im Leerlauf holen, damit der nächste Formwechsel nichts mehr messen muss (höchstens 2, LRU in HLAY) */
-function detWarmNear(){clearTimeout(detWarmT);const h=det;if(!h||typeof HLAY==='undefined')return;detWarmT=setTimeout(()=>{if(det!==h)return;const c=detForm??evOf(h.id),mx=maxEv(h);for(const e of[c+1,c-1]){if(e<0||e>mx)continue;try{HLAY.box(formOf(h,e))}catch(x){}}},180)}
+function detWarmNear(){clearTimeout(detWarmT);const h=det;if(!h||typeof HLAY==='undefined')return;detWarmT=setTimeout(()=>{if(det!==h)return;const c=detForm??evOf(h.id),mx=maxEv(h);for(const e of[c+1,c-1]){if(e<0||e>mx)continue;try{HLAY.box(formOf(h,e))}catch(x){}}if(typeof SGLFX!=='undefined'&&heroSprite(h))for(const e of[c,c+1,c-1]){if(e>=0&&e<=mx)SGLFX.warm(formOf(h,e),heroSprite(h))}},180)}   /* Stufen-Glanz der Nachbarformen vorwärmen (§93) */
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));renderDetForms();detKick();detWarmNear();SFX.tap()});
 /* Aktionen ein-/ausklappen (ab 4.31): nur Anzeige-Zustand, wird nicht gespeichert; gilt für alle Helden, bis die App neu startet */
 let actFold=false;
@@ -361,7 +364,7 @@ function summon(n,free){if(gate)return;
   setTimeout(()=>{gate=null;altarFlash=1;
     const els=[...new Set(res.map(x=>x.h.el))],grp=[...new Set(res.map(x=>RST.groupOf(x.h).kurz))];
     modal(`<h2>${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
-      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">
+      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">${gzTag(x.tier,x.h)}
         <img src="${portraitURL(formOf(x.h,tierEv(x.h,x.tier)))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
       ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · ${grp.join(', ')}</p>`:''}
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
@@ -380,7 +383,7 @@ let RS=1,FXSLOT=0;
 const FITR={W:0,H:0,d:1};   /* wiederverwendetes Ergebnis von fit(): Aufrufer entpacken es sofort, nie aufbewahren */
 const fitD=()=>Math.min([1.75,1.35,1][save.opt.q|0]*RS,window.devicePixelRatio||1);
 /* scharfe Heldenbilder für die Kampfgrößen vor dem ersten Bild erzeugen (CLAUDE.md §38) */
-function sharpWarm(){if(typeof heroSharp!=='function'||typeof HSD==='undefined')return;const d=fitD();for(const h of heroes)if(heroSprite(h))heroSharp(h.id,HSD.w*HSPR.K*heroPos(h).s*d)}
+function sharpWarm(){if(typeof heroSharp!=='function'||typeof HSD==='undefined')return;const d=fitD();for(const h of heroes)if(heroSprite(h)){const im=heroSharp(h.id,HSD.w*HSPR.K*heroPos(h).s*d)||heroSprite(h);if(typeof SGLFX!=='undefined')SGLFX.warm(h,im)}}   /* Stufen-Glanz vorwärmen (§93) */
 function fit(c){const r=c.getBoundingClientRect();const d=fitD();const w=Math.round(r.width*d),h=Math.round(r.height*d);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}c._d=d;FITR.W=r.width;FITR.H=r.height;FITR.d=d;return FITR}
 let sd=null,wave=0,heroes=[],foes=[],target=null,phase='idle',acting=0,chain=0,shield=0,shieldPw=0,buffT=0,buffA=0,critT=0,turn=1,fx=[],parts=[],tw=[],orbs=[],shake=0,time=0;
@@ -444,7 +447,7 @@ function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alp
   const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
 function buildParty(){
   const lid=ABIL.leaderId(save.team);   /* derselbe Anführer wie in makeHeroes: erster belegter Platz im Team */
-  $('party').innerHTML=heroes.map(h=>{const isL=lid!=null&&save.team[h.i]===lid;return`<div class="card${h.er>=10?' tp'+h.er:''}${isL?' isl':''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)}${isL?' (Anführer)':''} angreifen">
+  $('party').innerHTML=heroes.map(h=>{const isL=lid!=null&&save.team[h.i]===lid;return`<div class="card${h.er>=10?' tp'+h.er:''}${isL?' isl':''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)}${isL?' (Anführer)':''} angreifen">${gzTag(h.er,h)}
     <img src="${portraitURL(h)}" alt=""><span class="lv">Lv ${h.lv}</span>${isL?'<span class="ldr" title="Anführer">★</span>':''}<span class="sts"></span><span class="nm">${esc(h.name)}</span>${h.asc?`<span class="ascb" title="${ASC.label(h.asc)}">${'◆'.repeat(h.asc)}</span>`:''}
     <div class="bars"><div class="hp"><i></i></div><div class="gg"><i></i>${h.er>=5?'<b></b>':''}</div>${h.er>=6?'<div class="ug"><i></i></div>':''}</div><button class="art" type="button">KUNST</button></div>`}).join('');
   heroes.forEach(h=>{const el=$('c-'+h.i);
@@ -916,6 +919,7 @@ function drawHeroUnit(c,h,dt){const p=heroPos(h),dq=c.canvas._d||0;   /* Fußpun
   if(!h.dead&&h.hp<h.mhp*.25){c.save();c.globalAlpha=.25+.2*Math.sin(time*6);c.strokeStyle='#ff3b3b';c.lineWidth=2.5;c.beginPath();c.ellipse(p.x,p.y,22*p.s,6*p.s,0,0,7);c.stroke();c.restore()}
   if(!h.dead&&typeof AURFX!=='undefined')AURFX.under(c,h,p.x,p.y,p.s,time);   /* Entwicklungs-Aura (hinter dem Helden) */
   if(!h.dead&&typeof STAURFX!=='undefined')STAURFX.under(c,h,p.x,p.y,p.s,time);   /* Stufen-Aura 14–20 (stufenaurafx.js) */
+  if(!h.dead&&typeof SGLFX!=='undefined')SGLFX.under(c,h,p.x,p.y,p.s,time);   /* Klassen-Aura 14–20 (stufenglanzfx.js, §93) */
   if(h.asc&&typeof ASCFX!=='undefined'&&!h.dead){ASCFX.under(c,h,p.x,p.y,p.s,time);if(h.ovT>0&&GQ<1){c.save();c.globalAlpha=.2;c.globalCompositeOperation='lighter';drawHero(c,h,p.x-(7+3*Math.sin(time*9))*p.s,p.y,p.s,time-.1);c.restore()}}   /* Aufstieg: Siegel, Nachbild in Überladung */
   c.save();c.translate(dq?Math.round(p.x*dq)/dq:p.x,dq?Math.round(p.y*dq)/dq:p.y);
   if(h.koA>.01){c.rotate(-h.koA*1.45);c.translate(-h.koA*4*p.s,0);c.globalAlpha=1-.3*h.koA;if(GQ<2)c.filter=`grayscale(${h.koA.toFixed(2)}) brightness(${(1-.35*h.koA).toFixed(2)})`}
@@ -1094,6 +1098,7 @@ function drawDetail(dt){const {W,H,d}=fit(dcv),c=dctx,h=det,E=ELEM[h.el];c.setTr
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
   if(typeof AURFX!=='undefined')AURFX.under(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
   if(typeof STAURFX!=='undefined')STAURFX.under(c,fh,x,y,s,time);   /* Stufen-Aura 14–20, in der Vorschau mit dem Vorschau-Stern */
+  if(typeof SGLFX!=='undefined')SGLFX.under(c,fh,x,y,s,time,cln||!detFreeR?0:Math.max(16,Math.min(x-detFreeL,(actFold?W:detFreeR)-x))/s);   /* Klassen-Aura 14–20 (§93), in die freie Spalte eingepasst */
   if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;DASC.id=h.id;DASC.rst=fh.rst;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
   drawHero(c,{...fh,i:0},x,y,s,time);
   if(typeof AURFX!=='undefined'&&!evoFx)AURFX.over(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* vorderer Mantelsaum (§52) */
@@ -1210,4 +1215,4 @@ function loop(now){SBN=0;const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now
   requestAnimationFrame(loop)}
 
 /* Effekt-Stil gewechselt: vorgezeichnete Effekte neu erzeugen (Caches leeren, Kampf-Siegel neu vorwärmen) */
-function fxFlush(){if(typeof TSPR!=='undefined')TSPR.clear();if(typeof WINGFX!=='undefined')WINGFX.flush();if(typeof ARMFX!=='undefined')ARMFX.flush();if(typeof AURFX!=='undefined')AURFX.flush();if(typeof ASCFX!=='undefined'){ASCFX.SEAL.clear();if(typeof heroes!=='undefined'&&heroes&&heroes.length)ASCFX.warm(heroes)}if(typeof PCACHE!=='undefined')PCACHE.clear()}
+function fxFlush(){if(typeof TSPR!=='undefined')TSPR.clear();if(typeof SGLFX!=='undefined')SGLFX.flush();if(typeof WINGFX!=='undefined')WINGFX.flush();if(typeof ARMFX!=='undefined')ARMFX.flush();if(typeof AURFX!=='undefined')AURFX.flush();if(typeof ASCFX!=='undefined'){ASCFX.SEAL.clear();if(typeof heroes!=='undefined'&&heroes&&heroes.length)ASCFX.warm(heroes)}if(typeof PCACHE!=='undefined')PCACHE.clear()}
