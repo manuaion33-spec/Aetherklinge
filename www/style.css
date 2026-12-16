@@ -947,6 +947,8 @@ button.profc{outline:none}
 .twbuf li em{font:900 11px Cinzel,serif;font-style:normal;font-variant-numeric:tabular-nums;color:var(--c)}
 .twmid.b2 .twhs span:nth-child(2){display:none}   /* ab zwei aktiven Buffs sitzen die Chips neben dem Highscore: Splitter steht in der Rangliste */
 
+/* Dorf-Leiste (Patch 4.36): Alles einsammeln in eigener Zeile */
+.vilbar .vcol{flex:1 0 100%;min-height:40px;padding:6px 10px;font:900 14px Nunito}
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .dhud .hp1{min-width:0}

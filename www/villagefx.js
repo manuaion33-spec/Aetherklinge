@@ -5,7 +5,7 @@ const VILFX=(()=>{
   const IMG=new Map(),LOADING=new Map(),FAILED=new Set();   /* fertige Gebäudebilder (in guard.js angemeldet) */
   const VBG=new Map();                                     /* 'bg' → Leinwand des ruhenden Hintergrunds, 'glow' → Laternenlicht */
   const L=VIL.newLayout(),NS=VIL.SLOTS.length;
-  const LAB=new Array(NS).fill(''),LABLV=new Array(NS).fill(-1),RDY=new Array(NS).fill(false);
+  const LAB=new Array(NS).fill(''),LABLV=new Array(NS).fill(-1),RDY=new Array(NS).fill(false),RDYN=new Array(NS).fill(0),RLAB=new Array(NS).fill('');   /* RDYN/RLAB: bereite Menge je Gebäude und fertiger Text „bereit: X“ (nur bei Änderung neu gebaut) */
   const st={draws:0,bg:0,loads:0,fallback:0,readyChecks:0};
   let bgSig='',vig=null,vigSig='',rdyT=-1,mfont='',mfS=-1;
   const RDY_EVERY=.5;                                      /* Bereitschaft (Gold, Juwelen …) höchstens 2× pro Sekunde prüfen */
@@ -55,7 +55,7 @@ const VILFX=(()=>{
 
   function labels(){for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k,lv=save.vil[k]|0;if(LABLV[i]!==lv){LABLV[i]=lv;const B=BUILD.find(b=>b.k===k);LAB[i]=`${B?B.n:k} · Lv ${lv}`}}}
   function readiness(t){if(rdyT>=0&&t-rdyT<RDY_EVERY&&t>=rdyT)return;rdyT=t;st.readyChecks++;
-    for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k;RDY[i]=typeof vilAmt==='function'&&vilAmt(k)>=1}}
+    for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k,v=typeof vilAmt==='function'?vilAmt(k):0,q=Math.floor(v);RDY[i]=v>=1;if(RDYN[i]!==q){RDYN[i]=q;RLAB[i]=q>=1?'bereit: '+(typeof fmt==='function'?fmt(q):q):''}}}
 
   function draw(cv,c){const f=fit(cv),W=f.W,H=f.H,d=f.d;VIL.layout(W,H,L);c.setTransform(d,0,0,d,0,0);const t=time,s=L.s;st.draws++;
     const sig=W+'|'+H+'|'+d+'|'+(ready()?1:0);if(sig!==bgSig||!VBG.get('bg')){buildBg(W,H,d);bgSig=sig}
@@ -73,6 +73,7 @@ const VILFX=(()=>{
     /* Beschriftungen über allem */
     c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000a';c.fillStyle='#fff';
     for(let i=0;i<NS;i++){const o=L.r[i];c.strokeText(LAB[i],o.lx,o.ly);c.fillText(LAB[i],o.lx,o.ly)}
+    c.fillStyle='#ffd04a';for(let i=0;i<NS;i++)if(RLAB[i]){const o=L.r[i];c.strokeText(RLAB[i],o.lx,o.ly+14);c.fillText(RLAB[i],o.lx,o.ly+14)}
     /* Laternen, Glühwürmchen, Nebel */
     const g=VBG.get('glow'),P=VILP;c.save();c.globalCompositeOperation='lighter';
     for(let i=0;i<VIL.LAMPS.length;i++){const p=VIL.LAMPS[i];VIL.toScreen(L,p[0],p[1]-25,P);c.globalAlpha=.75+.25*Math.sin(t*9+i*2.3);c.drawImage(g,P[0]-22*s,P[1]-22*s,44*s,44*s)}
