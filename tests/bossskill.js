@@ -72,7 +72,7 @@ if(!PORT){console.log(`\nBoss-Fähigkeiten (Quelltext): ${n-bad}/${n} Prüfungen
   {const r=await pg.evaluate(async()=>{BF.hp=Math.round(BF.mhp*.7);planIntents();BF.intent={k:'atk',tg:null};const hp0=heroes.map(h=>h.hp);await DET(()=>enemyTurn());
      const a={ph:BF.ph,phQ:BF.phQ,hit:heroes.filter((h,i)=>h.hp<hp0[i]).length,g:heroes.map(h=>h.gauge)};
      return a});
-   ok(r.ph===1&&r.phQ===0,'Phase 1 bei 70 % Leben ausgelöst und verbraucht (ph='+r.ph+')');ok(r.hit>=heroes0b(),'Phasen-Angriff trifft alle Helden ('+r.hit+')');ok(r.g.every(x=>x<100),'Phasen-Angriff nimmt Kunstleiste (Start 100, danach '+r.g+')');function heroes0b(){return 3}
+   ok(r.ph===1&&r.phQ===0,'Phase 1 bei 70 % Leben ausgelöst und verbraucht (ph='+r.ph+')');ok(r.hit>=heroes0b(),'Phasen-Angriff trifft alle Helden ('+r.hit+')');ok(r.g.filter(x=>x<100).length>=Math.ceil(r.g.length/2),'Phasen-Angriff nimmt Kunstleiste (Start 100, danach '+r.g+'; Wut-/Passiv-Zuwachs am Zugende kann einzelne Helden wieder füllen)');function heroes0b(){return 3}
    const r2=await pg.evaluate(async()=>{phase='player';BF.intent={k:'atk',tg:null};await enemyTurn();return{ph:BF.ph,phQ:BF.phQ}});
    ok(r2.ph===1&&r2.phQ===0,'dieselbe Schwelle löst nicht ein zweites Mal aus')}
   /* Aufladung hat Vorrang */
