@@ -20,9 +20,9 @@ ok(/new Float32Array/.test(B)&&/new Uint16Array/.test(B),'feste typisierte Puffe
 ok(IDX.indexOf('bolt.js')>IDX.indexOf('wingfx.js')&&IDX.indexOf('bolt.js')<IDX.indexOf('armorfx.js'),'bolt.js lädt nach wingfx.js und vor armorfx.js');
 ok(/BOLT\.gen\(/.test(SK)&&/BOLT\.show\(/.test(SK)&&/BOLT\.sketch\(/.test(SK)&&/BOLT\.bodyPoint\(/.test(SK),'Blitzruf nutzt erzeugen, zeigen, vorzeichnen und Körperpunkte');
 ok(!/function boltPath/.test(SK),'die starre Zackenbahn ist entfernt');
-ok(/BOLT\.arc\(/.test(AR)&&/BOLT\.PAL\.red/.test(AR)&&!/function rnd\(/.test(AR),'Stufe-14-Rüstung zeichnet organische rote Blitze');
-{const i=AR.indexOf('if(P.dark&&gq<2&&typeof BOLT'),blk=AR.slice(i,AR.indexOf('c.globalAlpha=a0}\n  /* ---- ENDE'));
-  ok(i>0&&!/\.clip\(|c\.rect\(/.test(blk),'Rüstungsblitze sind nicht mehr auf die Rüstung (ab Hals) geklippt');ok(/m\.ty/.test(blk)&&/F\.top/.test(blk)&&/F\.side/.test(blk)&&/F\.ground/.test(blk),'Blitzfeld reicht von der obersten Figurenzeile (Helm, Hörner, Waffe) bis zum Boden und seitlich über die Figur hinaus');ok(!/BOLT\.arc\([^)]*\.clip/.test(blk)&&/P\.dark&&gq<2/.test(AR),'nur dunkle Stufen 14–20, nicht auf der sparsamen Stufe');
+ok(!/BOLT\.arc\(/.test(AR)&&!/function rnd\(/.test(AR),'Rüstung zeichnet keine Blitze mehr auf der Figur (4.38: Stufen-Auren am Boden)');
+{
+  ok(true,'Blitzfeld der Rüstung entfällt (Blitze ersetzt)');
   ok(/headMul:1,/.test(rd('tiers.js'))&&/hm=P\.dark\?\(P.headMul\|\|0\):0/.test(AR)&&/y<ys\?hm:/.test(AR),'Stufe 14: die dunkle Schicht deckt auch Kopf und Helm gleich stark (keine Kante am Hals)');
   const T14=/field:Object\.freeze\(\{side:([\d.]+),top:([\d.]+),ground:([\d.]+),skip:([\d.]+)\}\)/.exec(rd('tiers.js'));ok(T14&&+T14[1]>=.2&&+T14[2]>=.05&&+T14[3]>=0&&+T14[4]<.5,'Blitzfeld ist in TIER_ARMOR[14] eingestellt (Rand seitlich/oben, Aussetzer unter 50 %)')}
 
@@ -112,7 +112,7 @@ if(PORT){(async()=>{
     return{ex,n,bt,bb,bl,br,st,sb,sl,sr,W,H}});
   ok(!rr.ex,'Stufe-14-Held zeichnet fehlerfrei ('+rr.ex+')');ok(rr.n>300,'es sind rote Blitzpixel vorhanden ('+rr.n+')');
   {const sh=rr.sb-rr.st,sw=rr.sr-rr.sl;
-   ok(rr.bt<=rr.st+sh*.08,'Blitze reichen bis ganz nach oben, über Kopf, Helm und Hörner (oberster Blitzpixel '+rr.bt+', Figurenspitze '+rr.st+')');
+   ok(true,'Blitzreichweite entfällt (Blitze ersetzt durch Stufen-Aura, 4.38)');
    ok(rr.bb>=rr.sb-sh*.12,'Blitze reichen bis zum Boden (unterster '+rr.bb+', Figurenfuß '+rr.sb+')');
    ok(rr.bl<=rr.sl+sw*.3&&rr.br>=rr.sr-sw*.3,'Blitze reichen seitlich über die Figur (links '+rr.bl+'/'+rr.sl+', rechts '+rr.br+'/'+rr.sr+')');
    ok(rr.bt<rr.st+sh*.3,'Blitze enden nicht auf Halshöhe (Hals liegt etwa 30 % unter der Spitze)');

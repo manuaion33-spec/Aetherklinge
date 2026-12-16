@@ -63,15 +63,7 @@ const ARMFX=(()=>{
         c.save();c.beginPath();c.moveTo(bx,top);c.lineTo(bx+bw,top);c.lineTo(bx+bw-hh*.3,top+hh);c.lineTo(bx-hh*.3,top+hh);c.closePath();c.clip();
         c.globalCompositeOperation='screen';c.globalAlpha=a0*R.a*Math.sin(u*Math.PI);c.drawImage(m.rb,dx,dy,dw,dh);c.restore()}}
     c.globalCompositeOperation=op;
-    /* Stufe 14–20: Blitze (14 rot, 15–20 je Stufenfarbe) über der ganzen Figur, vom Boden bis über Kopf, Helm und Waffe, seitlich bis über Flügel und Aura.
-       Kein Clip auf die Rüstung (der schnitt früher auf Halshöhe ab): nur der Kasten um die Figur (mit Rand) begrenzt die Punkte.
-       Form wechselt P.fps-mal je Sekunde (fester Keim aus Zeit und Held, kein Zufall). */
-    if(P.dark&&gq<2&&typeof BOLT!=='undefined'){const fr=Math.floor(t*P.fps),F=P.field,fx=dx+m.bx*sx,fw=m.bw*sx,ft=dy+m.ty*sy,fb=dy+(m.by+m.bh)*sy,fh=fb-ft,
-        bx0=fx-fw*F.side,bx1=fx+fw*(1+F.side),by0=ft-fh*F.top,by1=fb+fh*F.ground,pal=BOLT.PAL[P.bp||'red']||BOLT.PAL.red;
-      for(let b=0;b<P.bolts;b++){const sd=((Math.imul(fr,2654435761)^Math.imul(h.id|0,97)^Math.imul(b+1,40503))>>>0)||1;if(BOLT.rand(sd,7)<F.skip)continue;
-        const ux=BOLT.rand(sd,1),vx=BOLT.rand(sd,2),up=b&1;   /* jeder zweite Blitz läuft von unten nach oben */
-        const xa=fx+fw*(.1+.8*ux),xb=fx+fw*(.1+.8*vx),ya=up?fb+fh*F.ground*.5:by0+fh*F.top*.4*BOLT.rand(sd,3),yb=up?by0+fh*F.top*.4*BOLT.rand(sd,4):fb+fh*F.ground*.5;
-        BOLT.arc(c,xa,ya,xb,yb,sd,pal[0],pal[1],P.core,P.ba||1,.62*sx*(P.bwk||1),0,bx0,by0,bx1,by1)}}
+    /* Stufe 14–20: keine Blitze mehr auf der Figur (4.38). Die Stufen-Auren liegen am Boden und im äußeren Bereich: stufenaura.js / stufenaurafx.js */
     c.globalAlpha=a0}
   /* ---- ENDE BILD-SCHLEIFE ---- */
   const stats=()=>({cache:ARMC.size,lim:CFG.lim});
