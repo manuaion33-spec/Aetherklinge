@@ -41,15 +41,31 @@ const SGLZ=(()=>{
       rim:F({w:1.8,glow:6.5,lines:3,gap:1,run:2,prism:1,spike:28,sl:9.5,a:1,beat:.28,gp:0}),sheen:F({n:3,w:.24,a:.5,per:2.6,prism:0,cross:1}),
       spark:F({n:14,z:3.8,pts:8,x:1,prism:1,mote:8,flare:1}),motif:F({lv:7,a:1}),card:F({bw:4,glow:16,ring:3,gems:4,halo:2,pulse:1,crest:1})})});
   /* Klassen-Handschrift. motif: Form der Klassen-Aura, n: Zahl der Formen je Ausbaustufe 1–7 (höchstens 6 kreisende Begleiter, §7; Flammen stehen am Boden),
-     tint: Klassenfarbe (wird zu mix Anteilen in Rand-Kern, Glanz und Aura gemischt), spark: Funkenform, sheen: Glanzbewegung (h waagrecht, slash steil, throb Puls-Ring, d schräg),
-     shear: Neigung des Glanzbandes, sp: Tempo-Faktor, beat: Herzschlag-Puls (Rand und Aura), card: Kartenrahmen-Motiv, n2: Name der Handschrift. */
+     tint: Klassenfarbe (wird zu mix Anteilen in Rand-Kern, Glanz und Aura gemischt), acc: Klassen-Akzent, spark: Funkenform,
+     sa: Deckkraft-Faktor des Glanzes (Block 2 leiser, damit Gesicht, Robe und Konturen lesbar bleiben)
+     sheen: Glanzbewegung (h waagrecht, slash steil, throb Puls-Ring nach außen, d schräg, rise steigt waagrecht auf, sink Ring zieht sich zusammen, wave wogt und verwebt),
+     shear: Neigung des Glanzbandes, sp: Tempo-Faktor, beat: Herzschlag-Puls (Rand und Aura), card: Kartenrahmen-Motiv, n2: Name der Handschrift,
+     pm: Prisma-Farben (18+) zur Klassenfarbe gezogen (0 = reines Prisma; Hexenmeister und Fluchweber gedämpft, damit nichts bunt überladen wirkt),
+     rim: Rand-Charakteristik beim Vorzeichnen (m: '' keine, notch helle Runen-Kerben auf der äußeren Linie, shadow dunkler Schattensaum vor dem Lichthof
+          und schmale lange Zacken, wave wogender Lichthof und genähte äußere Linie; n Zahl der Kerben/Stiche/Wellen rundum, a Anteil), drift: seitliches Schweben der Funken (px).
+     Block 1: Tank, Krieger, Berserker. Block 2: Magier (arkan, klar, kristallin), Hexenmeister (dunkel, dämonisch-arkan, scharf), Fluchweber (fließend, verwebend, schwebend). */
+  const R0=F({m:'',n:0,a:0});
   const CLS=F({
-    tank:F({k:'tank',n2:'Bollwerk',motif:'shield',n:F([2,3,4,4,5,6,6]),tint:'#8fb6ff',acc:'#ffd27a',mix:.3,spark:'rivet',sheen:'h',shear:.22,sp:.8,beat:0,card:'wall'}),
-    atk:F({k:'atk',n2:'Klinge',motif:'blade',n:F([2,3,4,4,5,6,6]),tint:'#e6f0ff',acc:'#ff9a4a',mix:.25,spark:'glint',sheen:'slash',shear:.95,sp:1.35,beat:0,card:'slash'}),
-    ber:F({k:'ber',n2:'Blutrausch',motif:'flame',n:F([3,4,5,6,7,8,9]),tint:'#ff2a3a',acc:'#ffb03a',mix:.35,spark:'ember',sheen:'throb',shear:0,sp:1,beat:1,card:'rage'}),
+    tank:F({k:'tank',n2:'Bollwerk',motif:'shield',n:F([2,3,4,4,5,6,6]),tint:'#8fb6ff',acc:'#ffd27a',mix:.3,spark:'rivet',sheen:'h',shear:.22,sp:.8,beat:0,card:'wall',pm:0,rim:R0,drift:0,sa:1}),
+    atk:F({k:'atk',n2:'Klinge',motif:'blade',n:F([2,3,4,4,5,6,6]),tint:'#e6f0ff',acc:'#ff9a4a',mix:.25,spark:'glint',sheen:'slash',shear:.95,sp:1.35,beat:0,card:'slash',pm:0,rim:R0,drift:0,sa:1}),
+    ber:F({k:'ber',n2:'Blutrausch',motif:'flame',n:F([3,4,5,6,7,8,9]),tint:'#ff2a3a',acc:'#ffb03a',mix:.35,spark:'ember',sheen:'throb',shear:0,sp:1,beat:1,card:'rage',pm:0,rim:R0,drift:0,sa:1}),
+    /* Magier: Kristalle schweben seitlich (2 → 6), Arkan-Kreis am Boden mit Runen-Kerben, Orbit-Funken, Runensäulen, Hexagramm, Lichtfäden. Klar und kühl. */
+    mag:F({k:'mag',n2:'Arkanum',motif:'arcane',n:F([2,2,4,4,4,6,6]),tint:'#bfe6ff',acc:'#d9c8ff',mix:.32,spark:'crystal',sheen:'rise',shear:.3,sp:1.1,beat:0,card:'rune',pm:.22,
+      rim:F({m:'notch',n:36,a:.16}),drift:0,sa:.7}),
+    /* Hexenmeister: Schattenlache und Höllensiegel am Boden, Dornen steigen seitlich (2 → 6), Siegelrunen, Schattenranken, Dornenkranz. Dunkel mit giftgrünem Akzent. */
+    hex:F({k:'hex',n2:'Höllensiegel',motif:'sigil',n:F([2,2,4,4,6,6,6]),tint:'#8a2cff',acc:'#86ff5c',mix:.4,spark:'thorn',sheen:'sink',shear:0,sp:1.5,beat:0,card:'sigil',pm:.5,
+      rim:F({m:'shadow',n:0,a:.6}),drift:0,sa:.5}),
+    /* Fluchweber: Fluchfäden wogen seitlich (2 → 6), genähter Bodenring, Zopf, Geisterflämmchen, Puppenkreuze mit Fäden, Fluchnetz. Magenta und Geistertürkis. */
+    flu:F({k:'flu',n2:'Fluchgespinst',motif:'threads',n:F([2,2,3,4,4,5,6]),tint:'#e05cff',acc:'#7cf0ff',mix:.34,spark:'wisp',sheen:'wave',shear:.55,sp:.9,beat:0,card:'thread',pm:.42,
+      rim:F({m:'wave',n:6,a:.2}),drift:5,sa:.6}),
     /* Standard für alle übrigen Klassen, bis ihr Block eine eigene Handschrift einträgt: Stufen-Leiter ohne Klassen-Aura */
-    base:F({k:'base',n2:'Glanz',motif:null,n:F([0,0,0,0,0,0,0]),tint:'#ffffff',acc:'#ffe9a0',mix:0,spark:'star',sheen:'d',shear:.45,sp:1,beat:0,card:'base'})});
-  const ROLE=F({tank:'tank',atk:'atk',ber:'ber'});
+    base:F({k:'base',n2:'Glanz',motif:null,n:F([0,0,0,0,0,0,0]),tint:'#ffffff',acc:'#ffe9a0',mix:0,spark:'star',sheen:'d',shear:.45,sp:1,beat:0,card:'base',pm:0,rim:R0,drift:0,sa:1})});
+  const ROLE=F({tank:'tank',atk:'atk',ber:'ber',mag:'mag',hex:'hex',flu:'flu'});
   /* Gruppe aus der Rolle (Kampf-Einheit, Held, Form) oder aus der Roster-Zeile (id>>2) */
   const kindOf=h=>{if(!h)return'base';const r=h.role;if(r&&ROLE[r])return ROLE[r];if(r)return'base';
     if(h.rst&&typeof RST!=='undefined'){const g=RST.groupOf(h);if(g&&ROLE[g.role])return ROLE[g.role]}return'base'};
@@ -59,14 +75,15 @@ const SGLZ=(()=>{
   const stageCol=r=>(typeof STAUR!=='undefined'&&STAUR.COL[r])?STAUR.COL[r]:F(['#ffd27a','#fff6d8','#ffb04a']);
   const PRISM=()=>typeof STAUR!=='undefined'?STAUR.PRISM:F(['#ff6f8e','#ffa96f','#ffe36f','#8effa3','#6fe6ff','#8e9cff','#d28eff','#ff8ee6']);
   const EDGE='#0b0716';   /* dunkle Kontur (§7: normal überblenden, dunkle Kante, satte Farben) */
-  /* Plan je (Stufe, Klasse, Grafikstufe): alle Zahlen und fertigen Farben, eingefroren, einmal gebaut (feste Tabelle, 7 × 4 × 3 = 84 Einträge). Im Bild nur Nachschlagen. */
+  /* Plan je (Stufe, Klasse, Grafikstufe): alle Zahlen und fertigen Farben, eingefroren, einmal gebaut (feste Tabelle, 7 × 7 × 3 = 147 Einträge). Im Bild nur Nachschlagen. */
   const PL={};let nPl=0;
   function build(r,k,gq){const L=LADDER[r],C=CLS[k],S=stageCol(r),q=gq|0,lo=q>=1,off=q>=2;
-    const col=F({main:S[0],light:S[1],acc:S[2],core:mix(S[1],C.tint,C.mix),edge:EDGE,motif:mix(S[0],C.tint,C.mix*.35),motif2:mix(S[2],C.acc,.4),gloss:mix(S[1],C.tint,C.mix*.6)});
+    const col=F({main:S[0],light:S[1],acc:S[2],core:mix(S[1],C.tint,C.mix),edge:EDGE,motif:mix(S[0],C.tint,C.mix*.35),motif2:mix(S[2],C.acc,.4),gloss:mix(S[1],C.tint,C.mix*.6),
+      ca:mix(C.acc,S[1],.25),deep:mix(EDGE,C.tint,.38)});   /* ca: Klassen-Akzent mit etwas Stufenlicht, deep: dunkle Klassenfarbe (Schatten, Rauch) */
     const rim=L.rim,sh=L.sheen,sp=L.spark,mo=L.motif;
-    return F({r,k,gq:q,name:L.n,neu:L.neu,cls:C,col,prism:PRISM(),
+    return F({r,k,gq:q,name:L.n,neu:L.neu,cls:C,col,prism:C.pm?F(PRISM().map(v=>mix(v,C.tint,C.pm))):PRISM(),
       rim:F({w:rim.w,glow:off?0:rim.glow,lines:rim.lines,gap:rim.gap,run:off?0:rim.run,prism:rim.prism,gp:rim.gp,spike:off?0:rim.spike,sl:rim.sl,a:rim.a,beat:off?0:rim.beat}),
-      sheen:F({n:off?0:lo?Math.min(1,sh.n):sh.n,w:sh.w,a:sh.a,per:sh.per/C.sp,prism:sh.prism,cross:lo?0:sh.cross,shear:C.shear,mode:C.sheen}),
+      sheen:F({n:off?0:lo?Math.min(1,sh.n):sh.n,w:sh.w,a:sh.a*C.sa,per:sh.per/C.sp,prism:sh.prism,cross:lo?0:sh.cross,shear:C.shear,mode:C.sheen}),
       spark:F({n:off?0:lo?(sp.n+1)>>1:sp.n,z:sp.z,pts:sp.pts,x:sp.x,prism:sp.prism,mote:lo?0:sp.mote,flare:off?0:sp.flare,shape:C.spark}),
       motif:F({kind:C.motif,lv:mo.lv,n:C.n[mo.lv-1]|0,a:mo.a,ext:off?0:lo?Math.min(mo.lv,3):mo.lv,anim:off?0:1,beat:C.beat}),
       card:L.card})}
