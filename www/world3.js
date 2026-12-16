@@ -13,18 +13,19 @@ const SETS=[
   {n:'Aetherstrom',c:'#c58cff',b:{gauge:12},d:'Kunstleiste +12 %'},
   {n:'Zwillingsbund',c:'#ff8fd0',b:{atk:5,hp:5},d:'ANG +5 % und HP +5 %'}];
 const setOf=it=>it?(it.s!=null?it.s:(it.u||0)%SETS.length):-1;
-/* Aktiver Set-Bonus eines Helden: beide Ausrüstungsteile aus demselben Set.
+/* Aktiver Set-Bonus eines Helden: die Teile auf Platz 1 und 2 aus demselben Set (ab 4.31 gilt das ausdrücklich nur für diese zwei Plätze,
+   damit bestehende Stände unverändert bleiben; Platz 3, 4 und Apex zählen für das Set nicht).
    Mit Talisman ×1,5 („Resonanz“). */
 function setBonus(id){
   const o=save.owned[id],z={atk:0,hp:0,def:0,crit:0,gauge:0,on:false,s:-1,res:false};
-  if(!o||!o.eq)return z;const its=o.eq.map(getItem).filter(Boolean);
-  if(its.length<2||setOf(its[0])!==setOf(its[1]))return z;
+  if(!o||!o.eq)return z;const its=[GEAR.at(o.eq,0,getItem),GEAR.at(o.eq,1,getItem)];
+  if(!its[0]||!its[1]||setOf(its[0])!==setOf(its[1]))return z;
   const S=SETS[setOf(its[0])],res=!!getTal(o.tal),m=res?1.5:1;
   for(const k in S.b)z[k]=S.b[k]*m;z.on=true;z.s=setOf(its[0]);z.res=res;return z}
 function setPill(h){
   const o=save.owned[h.id];if(!o)return'';const sb=setBonus(h.id);
   if(sb.on){const S=SETS[sb.s];return`<div class="pill setp" style="--ec:${S.c}"><i>✦</i><span><b>Set: ${S.n}</b><small>${S.d.replace(/\d+(,\d+)?/g,m=>String(Math.round(parseFloat(m.replace(',','.'))*(sb.res?1.5:1)*10)/10).replace('.',','))}${sb.res?' · Resonanz':''}</small></span></div>`}
-  const its=(o.eq||[]).map(getItem).filter(Boolean);
+  const its=[GEAR.at(o.eq,0,getItem),GEAR.at(o.eq,1,getItem)].filter(Boolean);
   if(its.length===2)return`<div class="pill setp" style="--ec:#3a3f6a"><i>✦</i><span><b>Kein Set</b><small>${SETS[setOf(its[0])].n} + ${SETS[setOf(its[1])].n}</small></span></div>`;
   return''}
 function setLine(it){return it?`Set: ${SETS[setOf(it)].n}`:''}

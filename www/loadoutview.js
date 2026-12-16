@@ -3,7 +3,7 @@
 const LOADV=(()=>{
   let armed=null;   /* Zweiter Tipp nötig für Überschreiben/Löschen: z. B. 's3' oder 'd3' */
   const dot=h=>`<i class="edot" style="--ec:${ELEM[h.el].c}"></i>`;
-  function sum(e){const hs=e.team.map(id=>HEROES[id]).filter(Boolean),n=Object.values(e.eq).reduce((a,p)=>a+(p[0]!=null)+(p[1]!=null),0)+Object.keys(e.tal).length;
+  function sum(e){const hs=e.team.map(id=>HEROES[id]).filter(Boolean),n=Object.values(e.eq).reduce((a,p)=>a+p.filter(x=>x!=null).length,0)+Object.keys(e.tal).length;
     return`<span class="ldh">${hs.map(dot).join('')}</span> ${hs.length?`Anf. ${esc(hs[0].name)} · ${hs.length} ${hs.length===1?'Held':'Helden'}`:'Helden fehlen'} · ${n} ${n===1?'Teil':'Teile'}`}
   function row(i,e){const a=k=>armed===k+i;
     return`<div class="ldrow${e?'':' ldem'}"><b class="ldn">${i+1}</b><div class="ldt"><span>${e?esc(LOAD.label(e,i)):'Leer'}</span><small>${e?sum(e):'Noch nichts gespeichert'}</small></div>

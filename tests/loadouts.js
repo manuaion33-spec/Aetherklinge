@@ -6,7 +6,9 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const W=process.argv[2]||'www',PORT=process.argv[3];
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const raw=f=>fs.readFileSync(path.join(W,f),'utf8'),src=f=>raw(f).replace(/\/\*[\s\S]*?\*\//g,'');
-const ctx={};vm.createContext(ctx);vm.runInContext(raw('loadouts.js')+'\nthis.LOAD=LOAD',ctx,{filename:'loadouts.js'});
+const ctx={};vm.createContext(ctx);
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','relics.js','gear.js'])vm.runInContext(raw(f)+'\n',ctx,{filename:f});   /* loadouts.js nutzt GEAR (Plätze, Apex-Regel) */
+vm.runInContext(raw('loadouts.js')+'\nthis.LOAD=LOAD',ctx,{filename:'loadouts.js'});
 const L=ctx.LOAD,J=o=>JSON.parse(JSON.stringify(o));
 const mk=()=>({team:[1,2,3],owned:{1:{eq:[10,11],tal:20},2:{eq:[12,null],tal:null},3:{eq:[null,null]},4:{eq:[13,null]},5:{eq:[null,null],tal:21},6:{}},
   items:[10,11,12,13,14].map(u=>({u})),tals:[{u:20},{u:21}]});

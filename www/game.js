@@ -42,7 +42,7 @@ if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Arr
 for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
 save.cleared=Math.min(save.cleared,MAXST);
 /* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
-save.twr=TOWER.migrate(save.twr,save.tower);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);ASC.migrate(save);
+save.twr=TOWER.migrate(save.twr,save.tower);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);for(const id in save.owned){const o=save.owned[id];if(o.eq!=null)o.eq=GEAR.fixEq(o.eq,save.items)}ASC.migrate(save);   /* ab 4.31: o.eq hat fünf Plätze, alte Stände mit zwei werden aufgefüllt */
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
 stockMigrate(save);LOAD.fix(save);for(const id in save.owned){const o=save.owned[id];if(o&&o.sn)SOUL.fix(o.sn)}   /* Seelenpfad (4.26): Stufen auf ganze Zahlen 0..1000, unbekannte Knoten fallen weg */   /* Lager (Issue #31): alte Spielstände ohne dup bekommen {}, ungültige Einträge und alles über STOCK.cap fallen weg */
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
@@ -69,9 +69,11 @@ const klOf=id=>(save.owned[id]||{}).kl||1;
 const soulOn=h=>effR(h)>=5;
 const fmt=n=>Math.round(n).toLocaleString('de-DE');
 const getItem=u=>u==null?null:save.items.find(x=>x.u===u)||null;
-function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e&&(e[0]===u||e[1]===u))return +id}return null}
+function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e&&u!=null&&e.indexOf(u)>=0)return +id}return null}
+/* Ausrüstungsfeld eines Helden mit allen Plätzen (legt es bei Bedarf an oder füllt ein altes Feld auf) */
+function eqOf(o){if(!Array.isArray(o.eq)||o.eq.length<GEAR.SLOTN)o.eq=GEAR.fixEq(o.eq);return o.eq}
 function eqBonus(id){const o=save.owned[id];if(!o||!o.eq)return GEAR.bonus([],null);
-  const b=GEAR.bonus(o.eq.map(getItem),HEROES[id]?HEROES[id].el:null);
+  const b=GEAR.bonus(GEAR.worn(o.eq,getItem),HEROES[id]?HEROES[id].el:null);
   if(typeof setBonus==='function'){const sb=setBonus(id);for(const k of['atk','hp','def','crit','gauge'])b[k]+=sb[k]}return b}
 function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.lv-1))*RST.grow(ev)*ASC.statMul(ASC.rankOf(o,Math.min(MAXR,h.r+ev))),a=1+.1*o.aw,e=eqBonus(h.id),so=soulOn(h)?soulOf(h).t:'',im=o.imp||{},sn=o.sn||{};
   const HB=hiBonus(Math.min(MAXR,h.r+ev));   /* Stufe 15–20: Zusatz-Krit und Zusatz-Kunstleiste (data.js STAGE_HI) */
@@ -85,7 +87,7 @@ function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.l
 function gearInfo(h){const s=stats(h),o=save.owned[h.id]||{},t=typeof getTal==='function'&&o.tal!=null?getTal(o.tal):null,b=eqBonus(h.id);
   return{hp:s.ghp,atk:s.gatk,def:s.gdef,crit:s.gcrit,gauge:s.ggm,heal:b.heal,shld:b.shld,dot:b.dot,spd:b.spd,crd:b.crd,tal:t?{e:t.e,v:t.v}:null}}
 /* Vorschau beim Wechsel: Werte mit Teil u im Platz slot, danach unverändert zurück */
-function eqPreview(h,slot,u){const o=save.owned[h.id];o.eq=o.eq||[null,null];const keep=o.eq.slice(),a=stats(h);
+function eqPreview(h,slot,u){const o=save.owned[h.id];eqOf(o);const keep=o.eq.slice(),a=stats(h);
   for(let i=0;i<o.eq.length;i++)if(o.eq[i]===u)o.eq[i]=null;o.eq[slot]=u;const b=stats(h);o.eq=keep;return{hp:b.hp-a.hp,atk:b.atk-a.atk,def:b.def-a.def,crit:Math.round((b.crit-a.crit)*100)}}
 const power=h=>{const s=stats(h);return Math.round(s.atk+s.def+s.hp/6)};
 const teamPower=()=>save.team.reduce((s,id)=>s+power(HEROES[id]),0);
@@ -243,21 +245,25 @@ function renderDetail(){
   $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):ROLEN[h.role],0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
     tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
-  const eqp=i=>{const it=getItem((save.owned[h.id].eq||[])[i]);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):'Ausrüstung '+(i+1)}</small></span></button>`};
-  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
+  const eqp=i=>{const it=GEAR.at(save.owned[h.id].eq,i,getItem);return`<button class="pill" type="button" data-eq="${i}" style="--ec:${it?RAR[it.r].c:'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<span><b>${it?esc(it.n):'Leer'}</b><small>${it?itemDesc(it):GEAR.SLOTS[i].n}</small></span></button>`};
+  /* Plätze 3, 4 und Apex: eine Zeile mit drei Feldern (nur Bild und Kürzel), damit die Spalte auf 360×640 nicht länger wird. Name und Wirkung stehen im Tooltip und in der Auswahl. */
+  const eqc=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem);
+    return`<button class="eqc${sl.apex?' apx':''}" type="button" data-eq="${i}" title="${it?esc(it.n)+' · '+esc(itemDesc(it)):sl.n}" aria-label="${sl.n}: ${it?esc(it.n):'leer'}" style="--ec:${it?RAR[it.r].c:sl.apex?'#e8c46a':'#3a3f6a'}">${it?`<img src="${itemURL(it)}" alt="">`:'<i class="empty"></i>'}<small>${sl.s}</small></button>`};
+  $('dSide').innerHTML=`<div class="pill" style="--ec:${E.c}"><i>${WK[h.w].n[0]}</i><span><b>${wth}${WK[h.w].n}</b><small>⏱ ${TEMPN(h.w)}</small></span></div>`+eqp(0)+eqp(1)+`<div class="eqrow">${eqc(2)+eqc(3)+eqc(4)}</div>`+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
     `<div class="pill" style="--ec:#c58cff"><i>${s.aw}</i><span><b>Erwachen</b><small>${'◆'.repeat(s.aw)}${'◇'.repeat(5-s.aw)}</small></span></div>`;
   let act='';
   if(detPick){act+=`<div class="slotpick">${save.team.map((id,i)=>`<button type="button" data-slot="${i}" aria-label="Platz ${i+1} ersetzen"><img src="${portraitURL(fm(HEROES[id]))}" alt="">Platz ${i+1}</button>`).join('')}
     ${save.team.length<5?'<button type="button" data-slot="add" style="height:72px;font-size:22px">+</button>':''}</div><button class="go" type="button" data-d="cancel">Abbrechen</button>`}
-  else{if(ti<0)act+=`<button class="go" type="button" data-d="pick">Ins Team</button>`;
-    else{act+=ti>0?`<button class="go" type="button" data-d="lead">Zum Anführer</button>`:`<span class="tag">Anführer</span>`;
+  else{act+=`<div class="dacth"><span class="tag">${ti===0?'Anführer':'Aktionen'}</span><button class="dtog" type="button" data-d="tog" aria-expanded="${!actFold}" aria-label="Aktionen ${actFold?'aufklappen':'zuklappen'}"><i></i></button></div><div class="dbtns">`;
+    if(ti<0)act+=`<button class="go" type="button" data-d="pick">Ins Team</button>`;
+    else{if(ti>0)act+=`<button class="go" type="button" data-d="lead">Zum Anführer</button>`;
       if(save.team.length>1)act+=`<button class="go" type="button" data-d="rm">Aus dem Team</button>`}
     if(ev<mx)act+=`<button class="go evo${s.lv>=max?' rdy':''}" type="button" data-d="evo">Evolution</button>`;
     if(er>=ASC.NEED_ER){const ar=ASC.rankOf(save.owned[h.id],er);act+=`<button class="go asc${ar<ASC.MAX&&s.lv>=max?' rdy':''}" type="button" data-d="asc">${ar>=ASC.MAX?'◆ Apex':'◆ Aufstieg'}</button>`}
     act+=`<button class="go" type="button" data-d="fuse">Fusion</button>`;if(save.books>0&&kl<10)act+=`<button class="go" type="button" data-d="book">📖 Kunst +1 (${save.books})</button>`;
     if(h.r>=5)act+=`<button class="go" type="button" data-d="hs">Geschichte ${(save.hs[h.id]||0)}/3</button>`}
-  if(!detPick)act+=detExtra(h);
-  $('dAct').innerHTML=act;
+  if(!detPick)act+=detExtra(h)+'</div>';
+  $('dAct').classList.toggle('fold',actFold&&!detPick);$('dAct').innerHTML=act;
   renderDetBands();renderDetForms();detMeasure();detKick();detWarmNear()
 }
 /* Reaktionszeit (Patch 3.1, CLAUDE.md §37): Reiter und Formleiste ändern nur ihren eigenen Teil, nicht das ganze Menü. */
@@ -287,23 +293,27 @@ function detKick(){if(typeof detStep==='function')detStep(-1)}
 /* Maße der Nachbarformen im Leerlauf holen, damit der nächste Formwechsel nichts mehr messen muss (höchstens 2, LRU in HLAY) */
 function detWarmNear(){clearTimeout(detWarmT);const h=det;if(!h||typeof HLAY==='undefined')return;detWarmT=setTimeout(()=>{if(det!==h)return;const c=detForm??evOf(h.id),mx=maxEv(h);for(const e of[c+1,c-1]){if(e<0||e>mx)continue;try{HLAY.box(formOf(h,e))}catch(x){}}},180)}
 $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!det)return;detForm=Math.max(0,Math.min(maxEv(det),(detForm??evOf(det.id))+ +b.dataset.f));renderDetForms();detKick();detWarmNear();SFX.tap()});
+/* Aktionen ein-/ausklappen (ab 4.31): nur Anzeige-Zustand, wird nicht gespeichert; gilt für alle Helden, bis die App neu startet */
+let actFold=false;
+function toggleAct(){actFold=!actFold;const a=$('dAct'),t=a.querySelector('.dtog');a.classList.toggle('fold',actFold);if(t){t.setAttribute('aria-expanded',String(!actFold));t.setAttribute('aria-label','Aktionen '+(actFold?'aufklappen':'zuklappen'))}}
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
 $('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
 $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
 $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)equipPick(det,+b.dataset.eq)});
 const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="button" data-a="eq" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt="">
   <span><b>${esc(it.n)}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
-function equipPick(h,slot){const o=save.owned[h.id];o.eq=o.eq||[null,null];const cur=getItem(o.eq[slot]);
+function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slot],cur=GEAR.at(eq,slot,getItem);
   const mis=it=>RELIC.isRelic(it.t)&&RELIC.clsOf(it.t)!==h.role?1:0;   /* Klassen-Relikt einer anderen Rolle: wirkt hier nicht, steht ganz unten */
-  const list=save.items.filter(it=>it.u!==o.eq[0]&&it.u!==o.eq[1]).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
-  modal(`<h2>Ausrüstung</h2><p class="sub">Platz ${slot+1} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}</p>
+  const list=GEAR.pickable(slot,save.items.filter(it=>eq.indexOf(it.u)<0)).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
+  modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile der Höchststufe (${GEAR.label(GEAR.APEX_R)}). Wertet Teile in der Schmiede auf.`:''}</p>
     ${cur?'<div class="acts" style="margin:0 0 10px"><button class="btn alt" data-a="off" type="button">Ablegen</button></div>':''}
     <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
-      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||'<p class="sub">Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.</p>'}</div>
+      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||`<p class="sub">${sl.apex?'Noch kein Teil der Höchststufe frei. Werte Ausrüstung in der Schmiede bis Stufe '+GEAR.APEX_R+' auf.':'Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.'}</p>`}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {off:()=>{o.eq[slot]=null;store();closeModal();renderDetail()},
-     eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=save.owned[ow].eq;e[e.indexOf(u)]=null}o.eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
+    {off:()=>{eq[slot]=null;store();closeModal();renderDetail()},
+     eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=eqOf(save.owned[ow]);e[e.indexOf(u)]=null}eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!det)return;const id=det.id,d=b.dataset.d;
+  if(d==='tog')return toggleAct();
   if(d==='book'||d==='sp'||d==='imp'||d==='kris'||d==='sf'||d==='path'||d==='lore')return;if(d==='evo')return openEvo(det);if(d==='asc')return openAscend(det);if(d==='fuse')return openFusion(det);if(d==='hs')return openHeroStory(det);
   if(d==='pick'){if(save.team.length<5){save.team.push(id)}else detPick=true}
   else if(d==='cancel')detPick=false;
@@ -395,7 +405,7 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
     if(ABIL.wutOf(B)){u.wut=0;u.wutOn=1}{const l=ABIL.lsOf({...B,er:u.er});if(l)u.ls=l}   /* Berserker: Wut und Lebensraub aus den Fähigkeitsdaten */
-    u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);{const eo=save.owned[id];u.rl=RELIC.pick(eo&&eo.eq?eo.eq.map(getItem):null,u.role);u.rc=0;u.rres=0}   /* Klassen-Relikt (relics.js) */   /* Ausrüstungs-Bausteine (gear.js) */
+    u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);{const eo=save.owned[id];u.rl=RELIC.pick(eo&&eo.eq?GEAR.worn(eo.eq,getItem):null,u.role);u.rc=0;u.rres=0}   /* Klassen-Relikt (relics.js) */   /* Ausrüstungs-Bausteine (gear.js) */
     {const rk=ASC.rankOf(save.owned[id],u.er);ASC.initUnit(u,rk);if(rk){u.kl+=ASC.klBonus(rk);u.gauge=Math.max(u.gauge,ASC.startGauge(rk));u.atk*=ASC.synMul(rk,td.filter(x=>x.id!==id&&x.el===B.el).length)}}   /* Aufstieg über 14 (ascend.js) */
     ABIL.applyAura(u,B,ldr,ler,td,mult);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
     const bd=bondOf(B);if(bd&&save.team.includes(bd.p)){u.atk*=1.15;u.mhp=Math.round(u.mhp*1.15);u.bond=1}

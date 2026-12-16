@@ -7,6 +7,15 @@
      und sind dort weiter durch deren Obergrenzen begrenzt.                                  */
 const GEAR=(()=>{
   const MAXR=14;
+  /* Ausrüstungsplätze (ab 4.31, CLAUDE.md §81). Eine Tabelle für alle Regeln rund um die Plätze:
+     0–1 wie immer, 2–3 neue reguläre Plätze, 4 = Apex-Platz (nimmt nur Teile ab APEX_R, also Höchststufe).
+     Reihenfolge = Reihenfolge in o.eq. Alte Spielstände (2 Einträge) werden mit fixEq aufgefüllt. */
+  const APEX_R=14;
+  const SLOTS=Object.freeze([
+    Object.freeze({n:'Ausrüstung 1',s:'1'}),Object.freeze({n:'Ausrüstung 2',s:'2'}),
+    Object.freeze({n:'Ausrüstung 3',s:'3'}),Object.freeze({n:'Ausrüstung 4',s:'4'}),
+    Object.freeze({n:'Apex-Platz',s:'Apex',apex:true,minR:APEX_R})]);
+  const SLOTN=SLOTS.length,BASE=2,APEX_SLOT=4;
   /* Stärke je Stufe (Index = Stufe). 1–5 = 1+0,25·(r−1) wie bisher, 10–14 mit größeren Schritten */
   const MUL=Object.freeze([0,1,1.25,1.5,1.75,2,2.3,2.6,2.9,3.2,3.7,4.2,4.7,5.2,5.8]);
   /* Namensvorsilben: Stamm + Endung nach Geschlecht des Teils (der → -er, das → -es, die → -e) */
@@ -28,6 +37,9 @@ const GEAR=(()=>{
   /* Obergrenzen: je Teil (Wert in %) und für alle angelegten Teile zusammen */
   const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160,...RELIC.caps()});
   const TOT=Object.freeze({heal:80,shld:80,dot:80,spd:80,crd:100});
+  /* Summen-Deckel der Grundwerte über alle fünf Plätze (ab 4.31). Mit zwei Plätzen waren höchstens 2×CAP möglich
+     (ANG 320, LP/VER 360, Tempo 300, Krit 50): diese Deckel liegen darüber, ein bisheriger Stand ändert sich also nie. */
+  const TOTB=Object.freeze({atk:480,hp:540,def:540,gauge:450,crit:60});
   const clampR=r=>Math.max(1,Math.min(MAXR,Number.isFinite(+r)?Math.floor(+r):1));
   const isNew=t=>!!NEW[t];
   const lvF=(t,L)=>t==='crit'?1+L/400:NEW[t]?1+L/NEW[t].lv:1+L/150;
@@ -44,6 +56,7 @@ const GEAR=(()=>{
       if(it.t==='duo'){b.atk+=v;b.hp+=v}
       else if(it.t==='elem'){if(it.el===heroEl){b.atk+=v;b.hp+=Math.round(v/2)}else b.atk+=Math.round(v/4)}
       else if(it.t in b)b[it.t]+=v}
+    for(const k in TOTB)if(b[k]>TOTB[k])b[k]=TOTB[k];
     return b}
   /* Kampf-Faktoren aus dem Bonus: gemeinsames neutrales Objekt, wenn keine neuen Teile angelegt sind */
   const NEUTRAL=Object.freeze({heal:1,shld:1,dot:1,spd:0,crd:0});
@@ -53,6 +66,21 @@ const GEAR=(()=>{
   const desc=it=>NEW[it.t]?NEW[it.t].d(it.v,it.el):null;
   const short=it=>RELIC.isRelic(it.t)?`Relikt ${RELIC.TAB[RELIC.clsOf(it.t)].role} +${it.v} %`:it.t==='elem'?`${it.el&&ELEM[it.el]?ELEM[it.el].n:'Element'} +${it.v} %`:it.t==='spd'?`Start +${it.v} %`:`${ITEMS[it.t]?ITEMS[it.t].k:'?'} +${it.v} %`;
   const label=r=>`${stars(clampR(r))} ${rn(clampR(r))}`;
+  /* ── Plätze: reine Regeln ── */
+  const slotOk=s=>Number.isInteger(s)&&s>=0&&s<SLOTN;
+  const fits=(s,it)=>!!it&&slotOk(s)&&(!SLOTS[s].apex||(it.r|0)>=APEX_R);
+  /* Spielstand: o.eq auf genau SLOTN Einträge (Zahl oder null) bringen. Doppelte Nummern fallen weg (die erste bleibt);
+     mit items (Teileliste) wird zusätzlich geprüft, dass im Apex-Platz nur ein passendes Teil liegt. Gibt immer ein neues Feld zurück. */
+  function fixEq(eq,items){const a=Array.isArray(eq)?eq:[],o=new Array(SLOTN).fill(null);
+    for(let i=0;i<SLOTN;i++){const v=a[i];if(!Number.isInteger(v)||v<0||o.indexOf(v)>=0)continue;
+      if(items&&SLOTS[i].apex){const it=items.find(x=>x&&x.u===v);if(!fits(i,it))continue}o[i]=v}
+    return o}
+  /* Angelegte Teile eines Helden (ohne Lücken zu schließen: Platz = Index). Ein Teil, das den Platz nicht erfüllt, zählt nicht. */
+  function worn(eq,get){const o=[];if(Array.isArray(eq))for(let i=0;i<SLOTN&&i<eq.length;i++){const it=eq[i]==null?null:get(eq[i]);if(it&&fits(i,it))o.push(it)}return o}
+  /* Das Teil in Platz i (oder null, wenn leer oder wenn es den Platz nicht erfüllt) */
+  const at=(eq,i,get)=>{const u=Array.isArray(eq)?eq[i]:null,it=u==null?null:get(u);return it&&fits(i,it)?it:null};
+  /* Welche Teile dürfen in diesen Platz (für die Auswahlliste)? */
+  const pickable=(s,list)=>list.filter(it=>fits(s,it));
   /* Spielstand: Teile reparieren (alte Spielstände bleiben gültig) */
   function migrate(items){if(!Array.isArray(items))return[];const out=[];
     for(const it of items){if(!it||typeof it!=='object'||!ITEMS[it.t])continue;
@@ -64,4 +92,4 @@ const GEAR=(()=>{
     /* neue Teile etwas häufiger als ihr Anteil, damit der Turm sie wirklich liefert */
     const w=ks.map(k=>NEW[k]?(NEW[k].w||3):2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
     for(let i=0;i<ks.length;i++){if(x<w[i])return ks[i];x-=w[i]}return ks[ks.length-1]}
-  return Object.freeze({MAXR,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,NEUTRAL,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();
+  return Object.freeze({MAXR,APEX_R,SLOTS,SLOTN,BASE,APEX_SLOT,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,TOTB,NEUTRAL,slotOk,fits,fixEq,worn,at,pickable,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();
