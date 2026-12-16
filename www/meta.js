@@ -74,7 +74,13 @@ const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 function runTower(F){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(!TOWER.canStart(T,F))F=T.best+1;const fl=TOWER.floor(F);
   const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
+  /* Sonder-Monster (tso.js): nur reguläre Etagen; ersetzt den letzten Gegner der zweiten Welle, damit die Plätze gleich bleiben */
+  {TSO.migrate(T,Date.now());const sp=T.sp,tk=TSO.roll(sp,F,fl.boss||!!fl.ward,rng(TSO.seedOf(F,sp.t)));
+    if(tk){const wv=sd.waves[Math.min(1,sd.waves.length-1)];wv[wv.length-1]={t:fl.pool[(F+sp.n)%fl.pool.length],el:fl.el,elite:1,sp:tk};sd.tsoK=tk}
+    store()}
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
+    if(sd.tsoK){const a=TSO.award(T,sd.tsoK,F,fl.L,Date.now()),t=TSO.T[a.k];if(a.gold)R.gold+=a.gold;
+      R.lines.push(`<b style="color:${t.col}">${t.n} besiegt: +${a.p} % ${t.txt} · +${TSO.fmtT(a.added)} (Rest ${TSO.fmtT(a.rest)})${a.gold?` · +${fmt(a.gold)} Gold`:''}</b>`);TSOFX.pulse(a.k,a.added)}
     R.lines.push(`Etage ${F} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein Etage ${F}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1)};

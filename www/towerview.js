@@ -27,8 +27,9 @@ const TWV=(()=>{
   const F_=n=>typeof fmt==='function'?fmt(n):String(n);
   function render(){const mid=$('twMid'),bot=$('twBot');if(!mid||!bot)return;
     const T=save.twr,I=info(T),pm=I.pending.length;
-    mid.innerHTML=`<div class="twlv"><small>AKTUELLE EBENE</small><b>${F_(I.next)}</b></div>
+    mid.innerHTML=`<ul class="twbuf" id="twBuf"></ul><div class="twlv"><small>AKTUELLE EBENE</small><b>${F_(I.next)}</b></div>
       <div class="twhs"><span>Highscore: Etage <b>${F_(I.best)}</b></span><span>◆ ${F_(I.tsp)} Turm-Splitter</span></div>`;
+    if(typeof TSOFX!=='undefined')TSOFX.refresh();
     const chips=I.starts.filter(f=>f!==I.next).slice(-CFG.chips);
     bot.innerHTML=`${typeof towerPreview==='function'?towerPreview(I.next):''}
       <button class="btn twgo" data-tv="start" type="button">HERAUSFORDERUNG STARTEN<small>Etage ${F_(I.next)}</small></button>

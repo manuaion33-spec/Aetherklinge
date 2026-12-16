@@ -928,6 +928,25 @@ button.profc{outline:none}
 .ldchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 10px}.ldc{min-height:0;height:auto;padding:6px 10px;font-size:12px}
 .ldrow{flex-wrap:wrap}.ldrow .ldt{flex:1 1 0;min-width:120px}.ldbs{display:flex;gap:5px;align-items:center;margin-left:auto}.ldrow:not(.ldem) .ldbs{flex:1 1 100%;justify-content:flex-end}
 .ldx{min-height:0;height:auto;padding:6px 9px}
+/* Sonder-Monster im Endlosen Turm (Patch 4.33, §84): Buff-Leiste im Kampf und Buff-Zeilen im Turm */
+.tso.gold{--c:#ffd23d}.tso.aether{--c:#a58bff}.tso.glimmer{--c:#3fe0a0}.tso.wut{--c:#ff6a4a}
+.tsohud{position:absolute;left:8px;top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none;z-index:2;max-width:calc(100% - 16px)}
+.tsohud[hidden]{display:none}
+.tsohud .tso{position:relative;display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 6px;border-radius:10px;background:#0c0f1ecc;border:1px solid var(--c);font:800 11px/1.2 Nunito,sans-serif;color:#fff;white-space:nowrap}
+.tsohud .tso i{font-style:normal;color:var(--c);text-shadow:0 0 6px var(--c)}
+.tsohud .tso em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--c)}
+.tsohud .tso.pl::after{content:attr(data-pl);position:absolute;left:100%;top:50%;margin-left:6px;font:900 13px Cinzel,serif;color:var(--c);text-shadow:0 0 8px var(--c),0 1px 0 #000;animation:tsopl 1.8s ease-out forwards}
+@keyframes tsopl{0%{opacity:0;transform:translate(-6px,-50%) scale(.8)}15%{opacity:1;transform:translate(0,-50%) scale(1.15)}100%{opacity:0;transform:translate(10px,-90%) scale(1)}}
+.twmid{position:relative}
+.twbuf{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr 188px 1fr;grid-template-rows:auto auto;gap:4px 0;pointer-events:none}
+.twbuf li{display:flex;flex-direction:column;align-items:center;justify-self:start;min-width:58px;padding:2px 6px;border-radius:9px;background:#0c0f1ecc;border:1px solid var(--c);font:800 11px/1.15 Nunito,sans-serif;color:#fff}
+.twbuf li:nth-child(1){grid-column:1;grid-row:1}.twbuf li:nth-child(2){grid-column:1;grid-row:2}
+.twbuf li:nth-child(3){grid-column:3;grid-row:1;justify-self:end}.twbuf li:nth-child(4){grid-column:3;grid-row:2;justify-self:end}
+.twbuf li i{font-style:normal;font-size:12px;color:var(--c);margin-right:3px}
+.twbuf li b{font-weight:800}
+.twbuf li em{font:900 11px Cinzel,serif;font-style:normal;font-variant-numeric:tabular-nums;color:var(--c)}
+.twmid.b2 .twhs span:nth-child(2){display:none}   /* ab zwei aktiven Buffs sitzen die Chips neben dem Highscore: Splitter steht in der Rangliste */
+
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .dhud .hp1{min-width:0}
