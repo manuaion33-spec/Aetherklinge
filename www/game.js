@@ -281,8 +281,10 @@ function renderDetBands(){const h=det,er=effR(h),kl=klOf(h.id);
   $('dBands').innerHTML=`<div class="btabs">${Object.keys(BD).map(k=>{const b=BD[k];return`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`}).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
 }
 /* Kurzvorschau neben den Sternen: ab Stufe 15 Symbol und Menge des Turm-Materials, Etagen-Schwelle, ✓ wenn erreicht, ⚡ auf Stufe 20 (Turbo). Der volle Text steht im Tooltip und im Entwicklungsfenster. Nur Text aus data.js stagePreview, eine Zeile, damit die Leiste nicht höher wird. */
+/* Anzeigename einer Turm-Etage: ab 6000 „Äther-Tor“ bzw. „Äther Ebene k · n/10“ (aether.js), sonst „Etage N“ (f = Zahlenformat). nur=1: ohne Fortschritt. Nur Anzeige, die Nummer bleibt intern. */
+function floorName(F,f,nur){const a=typeof AETH!=='undefined'?(nur?AETH.ebene(F):AETH.label(F)):null;return a||('Etage '+(f?f(F):F))}
 function stageHint(er,have){const P=stagePreview(er);if(!P)return'';const st=er<=have?'erreicht':er===have+1?'nächste':'später';
-  return`<small class="fprev" title="${st}: ${P.need}× ${esc(P.matN)}, Turm ab Etage ${fmt(P.floor)}${er===TURBO.er?', Turbo':''}">${er<=have?'✓ ':''}${P.ic} ${P.need}× · Etage ${fmt(P.floor)}${er===TURBO.er?' ⚡':''}</small>`}
+  return`<small class="fprev" title="${st}: ${P.need}× ${esc(P.matN)}, Turm ab ${floorName(P.floor,fmt,1)}${er===TURBO.er?', Turbo':''}">${er<=have?'✓ ':''}${P.ic} ${P.need}× · ${floorName(P.floor,fmt,1)}${er===TURBO.er?' ⚡':''}</small>`}
 function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
   $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';

@@ -6,6 +6,7 @@
    Etagen, Themen, Belohnungen und Checkpoints bleiben die des Turms (tower.js). Auf Etagen ab 6000 ersetzt nur der Boss der Boss-Etage
    den Themen-Boss; Etagenwächter (x5) und reguläre Gegner bleiben. Phasen-Angriffe laufen über bossPhase (game.js): die Phasenwacht
    (u.pw, höchstens 25 %) dämpft sie wie bei jedem Boss, das Ätherturm-Siegel (höchstens +10 %) gilt weiter, weil der Äther Turm bleibt.
+   Anzeige-Namen: ab 6000 heißen die Etagen „Äther-Tor“ (6000) und „Äther Ebene k“ (je 10 Etagen, z. B. 6010 = Ebene 1 · Boss); lab/label/ebene/short, nur Anzeige.
    Zeichnen: aetherfx.js (AEFX). Einbindung: meta.js (runTower), game.js (mkFoe, bossPhase, Kampfbeginn), towerview.js (Anzeige).
    Stand: save.twr.ae = {gate, k} (gate 1 = Tor schon gesehen, k = Siege je Äther-Boss). migrate() repariert alte Stände. */
 const AETH=(()=>{
@@ -62,8 +63,19 @@ const AETH=(()=>{
   /* Boss der Etage (null, wenn keine Äther-Boss-Etage): reihum, ohne Zufall */
   const idxOf=F=>Math.floor((fl(F)-CFG.from)/CFG.every)%ROSTER.length;
   const bossOf=F=>isBossF(F)?ROSTER[idxOf(F)]:null;
+  /* ---- Anzeige-Namen (nur Anzeige: Etagennummer, Skalierung, Spielstand und Tests bleiben bei der inneren Zählung) ----
+     6000 = „Äther-Tor“ (Boss und Checkpoint). Danach bilden je 10 Etagen eine „Äther Ebene“: 6001–6010 = Ebene 1 (6010 ist ihr Boss),
+     6011–6020 = Ebene 2 … Eine Ebene hat 10 Etagen, ein Kreis (ring) 6 Ebenen. Unter 6000 gibt es keinen Äther-Namen (null). */
+  function lab(F){F=fl(F);if(F<CFG.from)return null;
+    if(F===CFG.from)return{tor:true,k:0,n:CFG.every,boss:true,name:'Äther-Tor',pos:'Boss'};
+    const d=F-CFG.from-1,k=Math.floor(d/CFG.every)+1,n=d%CFG.every+1,boss=n===CFG.every;
+    return{tor:false,k,n,boss,name:'Äther Ebene '+k,pos:boss?'Boss':n+'/'+CFG.every}}
+  const label=F=>{const a=lab(F);return a?a.name+' · '+a.pos:null};     /* „Äther Ebene 1 · 3/10“, „Äther Ebene 1 · Boss“, „Äther-Tor · Boss“ */
+  const ebene=F=>{const a=lab(F);return a?a.name:null};                  /* „Äther Ebene 1“, „Äther-Tor“ */
+  const short=F=>{const a=lab(F);return a?(a.tor||a.n===1?a.name:a.name+' · '+a.pos):null};   /* am Anfang einer Ebene nur der Name */
   /* nächste Äther-Boss-Etage ab F (für die Vorschau) */
   const nextBossF=F=>{let x=Math.max(CFG.from,fl(F));return Math.ceil(x/CFG.every)*CFG.every};
+  const upBossF=F=>nextBossF(fl(F)+1);   /* der Boss NACH dieser Etage (nie die Etage selbst, auch wenn sie ein Boss ist) */
   /* Tor: beim Betreten des Äthers. from = Etage, von der man kommt (0 = neuer Einstieg aus der Turm-Ansicht) */
   const gateFor=(F,from)=>isAe(F)&&!(fl(from)>=CFG.from);
   /* ---- Stärke je Kreis (nur der Äther-Boss, nie die Helden; kein globaler Deckel wird berührt) ---- */
@@ -90,18 +102,18 @@ const AETH=(()=>{
   function seen(a){if(!a)return false;const first=a.gate!==1;a.gate=1;return first}
   function win(a,k){if(!a||!BY[k])return 0;if(!a.k||typeof a.k!=='object')a.k={};a.k[k]=(a.k[k]|0)+1;return a.k[k]}
   /* ---- Anzeige-Daten (reine Rechnung): Turm-Ansicht, Tor-Text ---- */
-  function info(F,a){F=Math.max(1,fl(F));const on=isAe(F),nb=nextBossF(F),b=ROSTER[idxOf(nb)],r=rank(Math.max(F,CFG.from));
+  function info(F,a){F=Math.max(1,fl(F));const on=isAe(F),nb=nextBossF(F),b=ROSTER[idxOf(nb)],ub=upBossF(F),u=ROSTER[idxOf(ub)],r=rank(Math.max(F,CFG.from));
     let done=0;const k=a&&a.k||{};for(const x of ROSTER)if(k[x.k]>0)done++;
     return{on,near:!on&&F>CFG.from-CFG.near-1,left:on?0:CFG.from-F,rank:r,rom:rom(r),ring:'Kreis '+rom(r),
-      boss:{F:nb,k:b.k,n:b.n,tt:b.tt,el:b.el,rom:rom(rank(nb))},done,all:ROSTER.length,first:!(a&&a.gate===1)}}
-  function gateText(F,first){F=fl(F);return{title:'ÄTHER',sub:first?'Der Äther öffnet sich':'Kreis '+rom(rank(F))+' · Ebene '+F}}
+      boss:{F:nb,k:b.k,n:b.n,tt:b.tt,el:b.el,rom:rom(rank(nb))},next:{F:ub,k:u.k,n:u.n,tt:u.tt,el:u.el,eb:ebene(ub)},done,all:ROSTER.length,first:!(a&&a.gate===1)}}
+  function gateText(F,first){F=fl(F);return{title:'ÄTHER',sub:first?'Der Äther öffnet sich':'Kreis '+rom(rank(F))+' · '+(ebene(F)||'Etage '+F)}}
   /* Gegner-Daten und Lexikon (einmal beim Laden): Körperwerte vom Vorbild, Bosse werden in mkFoe ohnehin auf Boss-Maß gebracht */
   function install(FO,FL){for(const b of ROSTER){const base=FO[b.dr]||{hp:900,atk:96,def:CFG.def,r:40};
       if(!FO[b.k])FO[b.k]={n:b.n,nf:b.n,hp:base.hp,atk:base.atk,def:Math.max(base.def,CFG.def),r:base.r};
       if(FL&&!FL[b.k])FL[b.k]=b.tt.charAt(0).toUpperCase()+b.tt.slice(1)+'. '+b.lore}}
   const has=t=>typeof t==='string'&&BY[t]!==undefined;
   const get=t=>has(t)?BY[t]:null;
-  return FZ({CFG,ROSTER,BY,ROM,isAe,ringOf,rank,rom,isBossF,bossOf,nextBossF,gateFor,hpMul,atkMul,phMul,shape,phaseFx,phName,
+  return FZ({CFG,ROSTER,BY,ROM,isAe,ringOf,rank,rom,isBossF,bossOf,nextBossF,upBossF,lab,label,ebene,short,gateFor,hpMul,atkMul,phMul,shape,phaseFx,phName,
     fresh,migrate,seen,win,info,gateText,install,has,get});
 })();
 if(typeof FOES!=='undefined')AETH.install(FOES,typeof FLORE!=='undefined'?FLORE:null);

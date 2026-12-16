@@ -57,3 +57,9 @@ Ab Etage 6000 führt der Endlose Turm in den **Äther**. Etagen, Themen, Belohnu
   - Speicher des Risses.
   - Kein Tor bei „Nochmal“ und „Weiter“, alle sechs Bosse im Kampf, Layout bei 360×640, alte Spielstände.
 - Angepasst: `tests/turm.js` und `tests/turm-weiter.js` akzeptieren den dritten, optionalen Parameter von `runTower(F,cont,from)`.
+
+## Anzeige „Äther Ebene“ und Boss-Vorschau
+- Ab Etage 6000 zeigt das Spiel „Äther Ebene k“ statt der Etagennummer (10 Etagen = 1 Ebene; 6000 = „Äther-Tor“, 6010 = „Äther Ebene 1 · Boss“). Betroffen: Turm-Ansicht, Einstiegsknöpfe, Belohnungen, Rangliste, Kampf-Titel und Banner, Siegfenster, Checkpoint, Abenteuer-Kachel. Etagennummern, Skalierung und Spielstand bleiben unverändert.
+- „Nächster Äther-Boss“ zeigt jetzt immer den Boss nach der aktuellen Etage, nicht die aktuelle Ebene selbst.
+- Die unteren Knöpfe („Team anpassen“, „Ausrüstung“) bleiben auch bei Ebene 635 und 609401 auf 360×640 über der Navigation: die Äther-Vorschau ist auf drei einzeilige Zeilen begrenzt, die Highscore-Zeile bricht nicht um.
+- Tests: `tests/aether.js` (191 Prüfungen), `tests/stufen20.js` angepasst.

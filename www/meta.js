@@ -74,11 +74,11 @@ const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 /* twLast: Etage des letzten Turmkampfs (für das Äther-Tor: es öffnet sich nur beim Betreten, nicht bei „Nochmal“ oder innerhalb des Äthers) */
 let twLast=0;
 function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.best+1);if(!(cont&&TOWER.canGo(T,F))&&!TOWER.canStart(T,F))F=T.best+1;const fl=TOWER.floor(F);
-  const fromF=cont?twLast:(from|0),AE=typeof AETH!=='undefined'&&AETH.isAe(F),ab=AE?AETH.bossOf(F):null;twLast=F;
-  const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:AE?fl.title.replace('Turm','Äther'):fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
+  const fromF=cont?twLast:(from|0),AE=typeof AETH!=='undefined'&&AETH.isAe(F),ab=AE?AETH.bossOf(F):null,al=AE?AETH.lab(F):null;twLast=F;
+  const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:AE?AETH.label(F)+(fl.ward?' · Wächter':''):fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
   /* Äther ab Etage 6000 (aether.js): Kennzeichnung, Boss der Riege statt des Themen-Bosses, Tor beim Betreten */
-  if(AE){AETH.migrate(T);sd.ae=1;if(ab){const wv=sd.waves[sd.waves.length-1];wv[0].t=ab.k;wv[0].el=ab.el;wv[0].ae=ab.k;sd.aeK=ab.k}
+  if(AE){AETH.migrate(T);sd.ae=1;sd.bannerT=al.name+' · '+(fl.ward?'Wächter':al.pos);if(ab){const wv=sd.waves[sd.waves.length-1];wv[0].t=ab.k;wv[0].el=ab.el;wv[0].ae=ab.k;sd.aeK=ab.k}
     if(AETH.gateFor(F,fromF)){const first=AETH.seen(T.ae);sd.aeGate=Object.assign({seed:F},AETH.gateText(F,first))}}
   /* Sonder-Monster (tso.js): nur reguläre Etagen; ersetzt den letzten Gegner der zweiten Welle, damit die Plätze gleich bleiben */
   {TSO.migrate(T,Date.now());const sp=T.sp,tk=TSO.roll(sp,F,fl.boss||!!fl.ward,rng(TSO.seedOf(F,sp.t)));
@@ -87,25 +87,25 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
     if(sd.tsoK){const a=TSO.award(T,sd.tsoK,F,fl.L,Date.now()),t=TSO.T[a.k];if(a.gold)R.gold+=a.gold;
       R.lines.push(`<b style="color:${t.col}">${t.n} besiegt: +${a.p} % ${t.txt} · +${TSO.fmtT(a.added)} (Rest ${TSO.fmtT(a.rest)})${a.gold?` · +${fmt(a.gold)} Gold`:''}</b>`);TSOFX.pulse(a.k,a.added)}
-    R.lines.push(`Etage ${F} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
+    R.lines.push(`${floorName(F)} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
     if(sd.aeK){const n=AETH.win(T.ae,sd.aeK),b=AETH.get(sd.aeK);R.lines.push(`<b style="color:#b48cff">✦ Äther-Boss ${esc(b.n)}, ${esc(b.tt)} bezwungen · Kreis ${AETH.rom(AETH.rank(F))}${n>1?` · ${fmt(n)}×`:''}</b>`)}
     else if(typeof AETH!=='undefined'&&F===AETH.CFG.from-1)R.lines.push('<b style="color:#7cf3ff">✦ Nächste Etage: Der Äther öffnet sich</b>');
-    if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein Etage ${F}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
+    if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein ${floorName(F)}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1,true)};
   sd.again=()=>runTower(F,true);startBattle(sd)}
 function towerPreview(F){const fl=TOWER.floor(F),E=ELEM[fl.el];
   if(typeof AETH!=='undefined'&&AETH.isAe(F)){const A=AETH.info(F,save.twr&&save.twr.ae),b=AETH.bossOf(F);   /* Äther ab Etage 6000: Boss der Riege, Kreis, nächster Boss */
-    return`<div class="twprev ae" style="--ec:#7cf3ff"><b>Etage ${F}${b?' · Äther-Boss':fl.ward?' · Wächter':''}<i>✦ ${esc(A.ring)}</i></b><span>${b?`${esc(b.n)}, ${esc(b.tt)}`:`${esc(fl.theme)} · Gegnerstufe ${fmt(fl.L)}`}</span><small>${b?`Gegnerstufe ${fmt(fl.L)} · Kein Rundenlimit · ${A.done}/${A.all} der Riege bezwungen`:`Nächster Äther-Boss: ${esc(A.boss.n)} auf Etage ${A.boss.F} · ${esc(fl.rule.n)}`}</small></div>`}
+    return`<div class="twprev ae" style="--ec:#7cf3ff"><b>${esc(AETH.label(F))}<i>✦ ${esc(A.ring)}</i></b><span>${b?`${esc(b.n)}, ${esc(b.tt)}`:`${fl.ward?'Wächter · ':''}${esc(fl.theme)} · Stufe ${fmt(fl.L)}`}</span><small title="${esc(fl.rule.n)}">Nächster Äther-Boss: ${esc(A.next.n)} · ${esc(A.next.eb.replace(/^Äther /,''))}</small></div>`}
   return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span>${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
 /* Turm-Übersicht = Bildschirm vTower (towerview.js, Patch 4.14); das frühere Modal und die Karte im Abenteuer-Bildschirm entfallen */
 function openTower(){goView('vTower')}
 function openTowerCP(F){const fl=TOWER.floor(F+1);
-  modal(`<h2>🏁 Checkpoint Etage ${F}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab Etage ${F+1} wieder einsteigen.</p>${towerPreview(F+1)}
+  modal(`<h2>🏁 Checkpoint ${floorName(F,0,1)}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab ${floorName(F+1,0,1)} wieder einsteigen.</p>${towerPreview(F+1)}
     <p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
-    <div class="acts"><button class="btn" data-a="go" type="button">Weiter: Etage ${F+1}</button><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="tw" type="button">Turm-Übersicht</button></div>`,
+    <div class="acts"><button class="btn" data-a="go" type="button">Weiter: ${floorName(F+1,0,1)}</button><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="tw" type="button">Turm-Übersicht</button></div>`,
     {go:()=>{closeModal();runTower(F+1,false,F)},team:()=>goView('vTeam'),gear:()=>goView('vGear','#igrid'),tw:()=>{closeModal();openTower()}})}
 function claimTowerMs(){const T=save.twr,R={gems:0,gold:0,items:[],ess:{},lines:[]};
-  for(const f of TOWER.pendingMs(T)){const d=TOWER.claim(T,f,twMk);if(!d)continue;R.gems+=d.gems;R.items.push(d.item);R.lines.push(`Etage ${f}: ${GEAR.label(d.tier)} · ◆ +${d.tsp}`)}
+  for(const f of TOWER.pendingMs(T)){const d=TOWER.claim(T,f,twMk);if(!d)continue;R.gems+=d.gems;R.items.push(d.item);R.lines.push(`${floorName(f)}: ${GEAR.label(d.tier)} · ◆ +${d.tsp}`)}
   grant(R);store();updGems();modal(`<h2>Meilensteine</h2>${rewardHTML(R)}<ul>${R.lines.map(l=>`<li>${l}</li>`).join('')}</ul><div class="acts"><button class="btn" data-a="tw" type="button">Zum Turm</button></div>`,{tw:()=>{closeModal();openTower()}})}
 function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES.WB.tries||!MODES.wbOpen(d,save.cleared))return;
   const S=wbState(d.k),w=MODES.wbBoss(S.lv),L=MODES.wbL(save.cleared,S.lv,d);
@@ -164,7 +164,7 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
     <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
-      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt auf jeder Boss-Etage des Endlosen Turms ab Etage ${fmt(TM.floor)} (Erstbesteigung ${TMAT_DROP.first}, Wiederholung ${TMAT_DROP.again}). Dein Turm-Rekord: Etage ${fmt(save.twr.best)}.</p>`:''}
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt auf jeder Boss-Etage des Endlosen Turms ab ${floorName(TM.floor,fmt,1)} (Erstbesteigung ${TMAT_DROP.first}, Wiederholung ${TMAT_DROP.again}). Dein Turm-Rekord: ${floorName(save.twr.best,fmt)}.</p>`:''}
     <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;if(c.tn)save.bag[c.tk]-=c.tn;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
@@ -903,7 +903,7 @@ function goView(v,sel,tx){closeModal();show(v);if(sel)requestAnimationFrame(()=>
 function subTile(k,ic,t,sm,bad){return`<button class="stile${bad?' hot':''}" data-a="${k}" type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`}
 function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
-  if(k==='adv'){html=`<button class="profc" data-a="res" type="button" aria-label="Details zum Schlachtenmeister">${profHTML()}<small class="tap">Tippen für Details</small></button><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',`Etage ${save.twr.best+1}`)+
+  if(k==='adv'){html=`<button class="profc" data-a="res" type="button" aria-label="Details zum Schlachtenmeister">${profHTML()}<small class="tap">Tippen für Details</small></button><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold'))}/11 Versuche`)+subTile('vortex','🌀','Wirbel-Tore',`Heute ${3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0)}/9 Versuche`)+subTile('tower','🗼','Endloser Turm',floorName(save.twr.best+1,0,1))+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`)+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`)+subTile('hunt','🏹','Jagd',`Bestie ${Math.max(0,3-dayCount('hunt'))}/3 · Riese ${Math.max(0,MODES.GIANT.tries-dayCount('giant'))}/${MODES.GIANT.tries}`)+subTile('fest','🌟','Wochenfest',festSub(),festHot())+`</div>`;
     A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt'),fest:()=>openFest(),res:()=>openRes('all',true)}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+

@@ -42,6 +42,8 @@ ok(/phaseMul\*\(1-\(h\.pw\|\|0\)\)/.test(G)&&/\(f\.aeP\|\|1\)\*BSKL\.CFG\.phaseM
 ok(/addEventListener\('pointerdown',e=>\{if\(sd&&sd\.aeG&&typeof AEFX!=='undefined'&&!e\.target\.closest\('\.bbar'\)\)AEFX\.gateSkip\(\)\},true\)/.test(G),'Antippen kürzt den Riss ab, die Kopfleiste (Flucht, Auto, Tempo) bleibt bedienbar');
 ok(/AETH\.gateFor\(F,fromF\)/.test(M)&&/const fromF=cont\?twLast:\(from\|0\)/.test(M)&&/runTower\(F\+1,false,F\)/.test(M),'Tor nur beim Betreten: Herkunft aus „Nochmal“/„Weiter“ (twLast) oder dem Checkpoint');
 ok(/wv\[0\]\.t=ab\.k;wv\[0\]\.el=ab\.el;wv\[0\]\.ae=ab\.k/.test(M)&&/AETH\.win\(T\.ae,sd\.aeK\)/.test(M),'runTower: Boss der Riege ersetzt den Themen-Boss der Boss-Etage, Sieg wird gezählt');
+ok(/title:AE\?AETH\.label\(F\)\+\(fl\.ward\?' · Wächter':''\):fl\.title/.test(M)&&/sd\.bannerT=al\.name\+' · '\+\(fl\.ward\?'Wächter':al\.pos\)/.test(M)&&/extra:\{twF:F\}/.test(M),'Anzeige: Titel und Banner heißen „Äther Ebene …“, die innere Etage (twF) bleibt');
+ok(/function floorName\(F,f,nur\)/.test(G)&&/floorName\(F\)\} bezwungen/.test(M)&&/Weiter: \$\{floorName\(F\+1,0,1\)\}/.test(M)&&/floorName\(P\.floor,fmt,1\)/.test(G)&&/Ab \$\{E\(FSTART\(f\)\)\}/.test(TV),'Anzeige: Siegzeilen, Checkpoint-Fenster, Entwicklungs-Hinweis und Einstiegs-Knöpfe nutzen die Äther-Namen');
 ok(/bossT:fl\.ward\|\|fl\.bossT/.test(M)&&!/AETH/.test(rd('tower.js')),'tower.js bleibt unverändert (Etagen, Themen, Belohnungen, Checkpoints des Turms)');
 ok(/u\.row\.classList\.toggle\('ae',!!s\.f\.ae\)/.test(BB)&&/u\.row\.classList\.remove\('on','p2','ae'\)/.test(BB),'Boss-Leiste: Äther-Zeile nur beim Boss-Wechsel umgefärbt, beim Kampfende zurückgesetzt');
 ok(/\.view\.tower\.ae\b/.test(CSS)&&/\.bb\.ae\b/.test(CSS)&&/#vBattle\.ae\b/.test(CSS)&&/\.bossbar\.on~\.tsohud\{top:64px\}/.test(CSS),'CSS: Äther-Kennzeichnung in Turm-Ansicht, Kampfleiste und Boss-Leiste; Sonder-Buffs rücken unter die Boss-Leiste');
@@ -85,10 +87,24 @@ ok(GR.apexTower(6000,10)===10&&GR.apexTower(6540,10)===10&&GR.apexTower(1e9,10)=
 ok(GR.CAP&&GR.CAP.ap_wacht===25&&GR.apexFx([{t:'ap_wacht',v:999}]).pw===.25,'Phasenwacht bleibt bei höchstens 25 %');
 ok(AE.ROSTER.every(b=>FOES[b.k]&&FOES[b.k].nf===b.n&&FOES[b.k].def>=38&&FOES[b.k].hp===FOES[b.dr].hp&&FOES[b.k].r===FOES[b.dr].r),'Gegner-Daten für Kampf und Bestiarium (Werte vom Vorbild-Körper)');
 ok(AE.ROSTER.every(b=>typeof FLORE[b.k]==='string'&&FLORE[b.k].startsWith(b.tt.charAt(0).toUpperCase()+b.tt.slice(1)+'. ')),'Lexikon-Text je Boss (Titel und Geschichte)');
+/* Anzeige-Namen (nur Anzeige; die Etagennummer bleibt die innere Zählung) */
+{const T=[[5999,null],[6000,'Äther-Tor · Boss'],[6001,'Äther Ebene 1 · 1/10'],[6003,'Äther Ebene 1 · 3/10'],[6009,'Äther Ebene 1 · 9/10'],[6010,'Äther Ebene 1 · Boss'],[6011,'Äther Ebene 2 · 1/10'],[6020,'Äther Ebene 2 · Boss'],[6021,'Äther Ebene 3 · 1/10'],[6060,'Äther Ebene 6 · Boss'],[6061,'Äther Ebene 7 · 1/10'],[7234,'Äther Ebene 124 · 4/10']];
+ ok(T.every(([F,t])=>AE.label(F)===t),'Namen: 6000 „Äther-Tor · Boss“, 6001 „Äther Ebene 1 · 1/10“, 6010 „… 1 · Boss“, 6011 „… 2 · 1/10“, 6020 „… 2 · Boss“ ('+T.filter(([F,t])=>AE.label(F)!==t).map(x=>x[0]+':'+AE.label(x[0])).join(',')+')');
+ ok(AE.ebene(6000)==='Äther-Tor'&&AE.ebene(6010)==='Äther Ebene 1'&&AE.ebene(6011)==='Äther Ebene 2'&&AE.ebene(5999)===null,'Name ohne Fortschritt: „Äther-Tor“, „Äther Ebene 1“, unter 6000 keiner');
+ ok(AE.short(6000)==='Äther-Tor'&&AE.short(6001)==='Äther Ebene 1'&&AE.short(6011)==='Äther Ebene 2'&&AE.short(6015)==='Äther Ebene 2 · 5/10'&&AE.short(6020)==='Äther Ebene 2 · Boss'&&AE.short(100)===null,'Einstiegsname: am Anfang einer Ebene nur der Name');
+ ok(AE.lab(6000.9).tor===true&&AE.label('6010')==='Äther Ebene 1 · Boss'&&AE.label(NaN)===null&&AE.label(undefined)===null&&AE.label(-5)===null&&AE.label('x')===null,'ungültige und gebrochene Eingaben bleiben harmlos');
+ let seq=true,per={};for(let F=6001;F<=6600;F++){const a=AE.lab(F);if(a.k!==Math.ceil((F-6000)/10)||a.n!==(F-6001)%10+1||a.boss!==(F%10===0))seq=false;per[a.k]=(per[a.k]||0)+1}
+ ok(seq&&Object.keys(per).length===60&&Object.values(per).every(v=>v===10),'jede Ebene hat genau 10 Etagen, 60 Ebenen bis 6600, der Boss ist stets die zehnte (Etage durch 10 teilbar)');
+ ok(AE.isBossF(6000)&&AE.lab(6000).boss&&[6010,6020,6030].every(F=>AE.isBossF(F)&&AE.lab(F).boss&&AE.lab(F).pos==='Boss'),'Boss-Etagen des Äthers sind in der Anzeige „Boss“ (Tor, Ebenen-Ende)');
+ ok(AE.gateText(6011,false).sub==='Kreis I · Äther Ebene 2'&&AE.gateText(6000,false).sub==='Kreis I · Äther-Tor'&&AE.gateText(6000,true).sub==='Der Äther öffnet sich'&&AE.gateText(6061,false).sub==='Kreis II · Äther Ebene 7','Tor-Untertitel: Kreis und Ebene statt Etagennummer');
+ ok(AE.rank(6010)===1&&AE.rank(6060)===2&&AE.ringOf(6059)===0&&AE.bossOf(6010)&&AE.bossOf(6010).k==='ae_kosmarr'&&AE.hpMul(AE.rank(6600))>1,'innere Zählung und Skalierung unverändert (Kreise, Boss, Stärke hängen weiter an der Etagennummer)')}
 {const info=AE.info(5990,undefined),i2=AE.info(5989,{}),i3=AE.info(6000,{gate:1,k:{ae_ilvarys:2,ae_kosmarr:1}}),i4=AE.info(6001,{});
  ok(info.near&&info.left===10&&!info.on&&!i2.near,'Ankündigung zehn Etagen vorher (5990–5999)');
  ok(i3.on&&i3.rank===1&&i3.boss.k==='ae_ilvarys'&&i3.boss.F===6000&&i3.done===2&&i3.all===6&&!i3.first,'Ansicht: Kreis, Boss der Etage, Fortschritt der Riege');
- ok(i4.boss.F===6010&&i4.boss.k==='ae_kosmarr'&&i4.first,'Zwischenetage: nächster Äther-Boss')}
+ ok(i4.boss.F===6010&&i4.boss.k==='ae_kosmarr'&&i4.first,'Zwischenetage: nächster Äther-Boss')
+ {const n=F=>AE.info(F,{}).next;
+  ok(n(5999).F===6000&&n(6000).F===6010&&n(6001).F===6010&&n(6009).F===6010&&n(6010).F===6020&&n(6013).F===6020&&n(6599).F===6600,'„Nächster Äther-Boss“ ist stets der Boss NACH dieser Etage, nie die Etage selbst (auch nicht auf Boss-Etagen)');
+  ok(n(6010).k==='ae_umbrael'&&n(6010).eb==='Äther Ebene 2'&&n(6000).eb==='Äther Ebene 1'&&n(5999).eb==='Äther-Tor'&&AE.info(7000,{}).next.F>7000,'nächster Boss: Name und Ebene aus derselben Quelle')}}
 
 console.log('3) Spielstand');
 {const tw={best:6123,ms:{6010:1},tsp:5,dn:3,runs:2};const before=JSON.stringify(tw);AE.migrate(tw);
@@ -234,7 +250,7 @@ async function browser(){const {chromium}=require('playwright');const b=await ch
    ok(r.phW===1&&r.ph===0&&r.txt.length===1&&r.txt[0]==='⚠ Fadenbruch','Ankündigung beim Überschreiten von 75 %, bevor der Boss am Zug ist („'+r.txt+'“)');ok(r.n2<=1,'Ankündigung nur einmal je Schwelle')}
   console.log('10) Layout bei 360×640');
   await pg.evaluate(()=>{startBattle=window.__sb;closeModal()});
-  for(const [best,buf] of [[5995,{}],[5999,{}],[6003,{gold:100,aether:35,glimmer:75,wut:25}],[6059,{}]]){
+  for(const [best,buf] of [[5995,{}],[5999,{}],[6003,{gold:100,aether:35,glimmer:75,wut:25}],[6059,{}],[6000,{}],[6009,{}],[6014,{}],[6123,{}],[12344,{}],[6099999,{}]]){
     const r=await pg.evaluate(([best,buf])=>{const n0=Date.now(),B={};for(const k in buf)B[k]={p:buf[k],u:n0+600000};const T=__ae.save.twr;T.best=best;T.buf=B;goView('vAdv');openTower();
       const v=document.getElementById('vTower'),nav=document.getElementById('nav').getBoundingClientRect(),bad=[];
       for(const e of v.querySelectorAll('button')){const q=e.getBoundingClientRect();if(!q.width)continue;const h=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);
@@ -243,6 +259,23 @@ async function browser(){const {chromium}=require('playwright');const b=await ch
       const clip=[...v.querySelectorAll('.twprev b,.twprev span,.twprev small,.twlv,.twae')].filter(e=>e.scrollWidth>e.clientWidth+1).length;
       return{bad,ov,clip,sw:document.documentElement.scrollWidth}},[best,buf]);
     ok(!r.bad.length&&!r.ov&&!r.clip&&r.sw<=360,'Turm-Ansicht (Bestwert '+best+', '+Object.keys(buf).length+' Buffs): alle Knöpfe frei über der Navigation, nichts überlappt oder abgeschnitten'+(r.bad.length?' ['+r.bad.join('|')+']':''))}
+  console.log('10b) Anzeige „Äther Ebene“ statt Etagennummer (360×640)');
+  for(const [best,hs,nxt,boss] of [[5999,/^Highscore: Etage 5\.999/,/Äther-Tor · Boss/,/Nächster Äther-Boss: Kosmarr · Ebene 1$/],[6000,/Highscore: Äther-Tor · Boss/,/Äther Ebene 1 · 1\/10/,/Nächster Äther-Boss: Kosmarr · Ebene 1$/],
+      [6009,/Highscore: Äther Ebene 1 · 9\/10/,/Äther Ebene 1 · Boss/,/Nächster Äther-Boss: Umbrael · Ebene 2$/],[6010,/Highscore: Äther Ebene 1 · Boss/,/Äther Ebene 2 · 1\/10/,/Nächster Äther-Boss: Umbrael · Ebene 2$/],
+      [6014,/Highscore: Äther Ebene 2 · 4\/10/,/Äther Ebene 2 · 5\/10[\s\S]*Wächter/,/Nächster Äther-Boss: Umbrael · Ebene 2$/],[12344,/Highscore: Äther Ebene 635\s/,/Äther Ebene 635 · 5\/10/,/Nächster Äther-Boss: Solvarion · Ebene 635$/]]){
+    const r=await pg.evaluate(b=>{const T=__ae.save.twr;T.best=b;T.buf={};goView('vAdv');openTower();const v=document.getElementById('vTower'),q=s=>(v.querySelector(s)||{innerText:''}).innerText.replace(/\s*\n\s*/g,' ');
+      const clip=[...v.querySelectorAll('.twprev b,.twprev span,.twprev small,.twhs span,.twlv,.twae,.twstart .btn')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim().slice(0,30));
+      return{hs:q('.twhs'),pv:v.querySelector('.twprev').innerText.replace(/\s*\n\s*/g,' | '),pvB:q('.twprev small'),all:v.innerText,go:q('.twgo'),clip}},best);
+    ok(hs.test(r.hs)&&nxt.test(r.pv)&&boss.test(r.pvB),'Bestwert '+best+': Highscore „'+r.hs.split(' ◆')[0]+'“, Vorschau „'+r.pv.split(' | ')[0]+'“, „'+r.pvB+'“');
+    ok(best<6000?true:!/\b[6-9]\d{3}\b|\b\d{5,}\b/.test(r.all.replace(/\d+\.\d{3}/g,'')),'Bestwert '+best+': keine Etagennummer ab 6000 in der Turm-Ansicht ('+r.go+')');
+    ok(!r.clip.length,'Bestwert '+best+': kein Text abgeschnitten'+(r.clip.length?' ['+r.clip.join('|')+']':''))}
+  {const r=await pg.evaluate(()=>{const T=__ae.save.twr;T.best=6014;T.cp=6010;T.ms={};for(let F=10;F<=6000;F+=10)T.ms[F]=1;goView('vAdv');openTower();const v=document.getElementById('vTower');
+     const a=v.querySelector('[data-tv="ms"]').textContent;v.querySelector('[data-tv="ms"]').click();const m=document.getElementById('sheet').innerText;closeModal();
+     v.querySelector('[data-tv="rank"]').click();const k=document.getElementById('sheet').innerText;closeModal();
+     const chips=[...v.querySelectorAll('.twstart .btn')].map(e=>e.textContent.trim());return{a,m,k,chips}});
+   ok(/Äther Ebene 1\s+14★[\s\S]*abholbar/.test(r.m)&&/Äther Ebene 2\s/.test(r.m)&&/Äther-Tor\s/.test(r.m)&&!/\b60[0-9]0\b/.test(r.m.replace(/\d+\.\d{3}/g,'')),'Belohnungen: Meilensteine als „Äther Ebene k“ statt Etage 6010 … ('+r.a.replace(/\s+/g,' ')+')');
+   ok(/Höchste Etage[\s\S]*Äther Ebene 2 · 4\/10/.test(r.k)&&/Letzter Checkpoint[\s\S]*Äther Ebene 1 · Boss/.test(r.k),'Rangliste: Höchste Etage und Checkpoint als Ebene');
+   ok(r.chips.length>0&&r.chips.every(c=>!/\b[6-9]\d{3}\b/.test(c)),'Einstiegsknöpfe ohne Etagennummer ('+r.chips.join(' | ')+')')}
   {await pg.evaluate(()=>{const n0=Date.now();__ae.save.twr.buf={gold:{p:100,u:n0+600000},aether:{p:35,u:n0+600000},glimmer:{p:75,u:n0+600000},wut:{p:25,u:n0+600000}};
      window.__sb=startBattle;startBattle=d=>{d.waves=[d.waves[d.waves.length-1]];window.__sb(d)};runTower(6050,true);AEFX.gateSkip();AEFX.gateSkip();TSOFX.refresh()});await pg.waitForTimeout(500);
    const r=await pg.evaluate(()=>{const rows=[...document.querySelectorAll('#bossBar .bb.on')].map(x=>x.getBoundingClientRect()),rb=Math.max(...rows.map(q=>q.bottom)),th=document.getElementById('tsoHud'),t=th.getBoundingClientRect(),w=document.getElementById('wave'),fl=document.getElementById('flee');
@@ -250,9 +283,9 @@ async function browser(){const {chromium}=require('playwright');const b=await ch
    ok(r.rows===1&&!r.hid&&r.tt>=r.rb,'Boss-Leiste und Sonder-Buffs überlappen nicht (Leiste bis '+Math.round(r.rb)+' px, Buffs ab '+Math.round(r.tt)+' px)');
    ok(r.wv&&r.fl,'Kampfleiste: „'+r.wvTxt+'“ und „Flucht“ passen in ihre Felder');
    const m=await pg.evaluate(async()=>{startBattle=window.__sb;closeModal();runTower(10,true);await new Promise(z=>setTimeout(z,300));const out=[];
-     for(let n=2;n<=3;n++){foes.forEach((f,i)=>{f.boss=i<n?1:0});TSOFX.refresh();await new Promise(z=>setTimeout(z,450));
-       const rows=[...document.querySelectorAll('#bossBar .bb.on')].map(x=>x.getBoundingClientRect().bottom),t=document.getElementById('tsoHud').getBoundingClientRect().top;out.push([rows.length,Math.round(Math.max(...rows)),Math.round(t)])}return out});
-   ok(m.every(([n,rb,tt],i)=>n===i+2&&tt>=rb),'Sonder-Buffs rücken auch unter zwei und drei Boss-Zeilen ('+m.map(x=>x[0]+' Zeilen bis '+x[1]+' px, Buffs ab '+x[2]+' px').join('; ')+')');
+     for(let n=2;n<=3;n++){while(foes.length<n)foes.push(Object.assign({},foes[0]));foes.forEach((f,i)=>{f.boss=i<n?1:0});TSOFX.refresh();await new Promise(z=>setTimeout(z,450));
+       const rows=[...document.querySelectorAll('#bossBar .bb.on')].map(x=>x.getBoundingClientRect().bottom),t=document.getElementById('tsoHud').getBoundingClientRect().top;out.push([rows.length,Math.round(Math.max(...rows)),Math.round(t),foes.length,sd.twF])}return out});
+   ok(m.every(([n,rb,tt],i)=>n===i+2&&tt>=rb),'Sonder-Buffs rücken auch unter zwei und drei Boss-Zeilen (F'+m[0][4]+' foes '+m[0][3]+': '+m.map(x=>x[0]+' Zeilen bis '+x[1]+' px, Buffs ab '+x[2]+' px').join('; ')+')');
    await pg.evaluate(()=>{__ae.save.twr.buf={};closeModal()})}
   {/* Riss überdeckt keine Knöpfe: Kopfleiste und Heldenkarten liegen außerhalb der Zeichenfläche */
    await pg.evaluate(()=>{closeModal();runTower(6011)});await pg.waitForTimeout(500);

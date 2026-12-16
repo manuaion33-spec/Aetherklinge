@@ -991,3 +991,7 @@ button.profc{outline:none}
 .bb.ae.p2 .bbf{background:linear-gradient(#fff1c2,#c9a6ff 50%,#6d4cff)}
 /* Sonder-Monster-Anzeige (tso) rückt unter eine sichtbare Boss-Leiste, statt von ihr verdeckt zu werden */
 .bossbar.on~.tsohud{top:64px}.bossbar.on:has(.bb.on~.bb.on)~.tsohud{top:120px}.bossbar.on:has(.bb.on~.bb.on~.bb.on)~.tsohud{top:176px}   /* Sonder-Buffs unter der Boss-Leiste (1–3 Zeilen) */
+
+/* Äther-Vorschau (4.40): jede Zeile genau eine Zeile hoch, damit „Team anpassen“ und „Ausrüstung“ auf 360×640 über der Navigation bleiben */
+.twprev.ae span,.twprev.ae small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.view.tower .twhs{flex-wrap:nowrap;white-space:nowrap}.view.tower .twhs span{min-width:0;overflow:hidden;text-overflow:ellipsis}
