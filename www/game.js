@@ -778,7 +778,7 @@ async function victory(){
   if(sd.kind==='main'){const first=sd.L>save.cleared;Rw.gems=(first?sd.gems:0)+(Math.random()<.15?1:0);
     const nd=sd.named?2:sd.boss?1:Math.random()<.45?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,sd.named?25:sd.boss?12:0),0));
     if(Math.random()<.3||sd.boss)Rw.ess[sd.el]=sd.boss?3:1;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
-    if(sd.named&&first){Rw.lines.push(`<b style="color:#fff">${sd.ri>=25?'Epilog '+(sd.ri-24)+'/2':'Splitter '+(sd.ri+1)+'/25'}</b>`);store();await wait(500);await playStory(`r${sd.ri}.win`,sd.ri)}
+    if(sd.named&&first){Rw.lines.push(`<b style="color:#fff">${sd.ri>=25?'Epilog '+(sd.ri-24)+'/'+(REGIONS.length-25):'Splitter '+(sd.ri+1)+'/25'}</b>`);store();await wait(500);await playStory(`r${sd.ri}.win`,sd.ri)}
     const L=sd.L;if(L<MAXST)Rw.next=()=>startStage(L+1);Rw.again=()=>startStage(L)}
   else if(sd.win)sd.win(Rw);
   TSO.boost(Rw,save.twr.buf,Date.now());if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`);
