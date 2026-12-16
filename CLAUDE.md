@@ -750,3 +750,12 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Regeln (rein, `www/salvage.js`, `SALV`):** `dust`, `dustTal`, `prot`, `groups`, `pick`, `total`, `risky`; kein DOM, kein Zufall. Ausführung/Anzeige in `game.js` (`openBulk`, `bulkDo`, `dustNote`); die Auswahl `bulkSel` ist nur Anzeige-Zustand, **kein neues Feld in `save`**.
 - **Nicht geändert:** `www/img`, Werte der Ausrüstung, Talisman-Zerlegen, Inventargrenze, Schmiede-Kosten; keine Zuweisung im Bildtakt.
 - **Prüfung:** `tests/zerlegen.js` (15 ohne, 35 mit Browser): Staubwerte (1–14, ungültig), Gruppen/Auswahl/Schutz, Vorschau, Zerlegen mit Gutschrift, Getragenes bleibt, Legendär+ mit Bestätigung und „Zurück“, Einzel-Zerlegen mit „+X“, Spielstand ohne neue Felder, 360×640.
+
+## 89. Stufen-Auren 14★–20★ statt Blitzaura (Patch 4.38)
+- **Ersetzt** die Blitze auf der Figur (`armorfx.js` zeichnet dort keine `BOLT`-Bögen mehr; die dunkle Rüstung/Kante bleibt). Grund: Blitze lagen über Gesicht und Oberkörper.
+- **Daten und Regeln (rein, `www/stufenaura.js`, `STAUR`):** je Stufe eine feste Schichtenliste (`ring`, `seg`, `spark`, `orb`, `arc`, `glow`), Farben (`COL`, Prisma-Farbfolge `PRISM`), feste Zahlenfolge `rnd`/`phase` (kein Zufall). **Zeichnung (`www/stufenaurafx.js`, `STAURFX.under`)**: nur Canvas-Befehle, keine Bilder, keine neuen Objekte im Bildlauf.
+- **Stufen:** 14 ruhiger Doppelring + feine Funken · 15 kräftiger Bodenpuls + kompakte Funken · 16 rotierende Licht-/Runen-Segmente + Randschein · 17 Orbit-Sterne + feine Kreisbögen · 18 prismatische Akzente · 19 Äther-Schimmer mit ruhigen Teilchen · **20 Apex-Aura**: mehrschichtiger Ring, aufsteigende Funken, Außenschein, Orbit-Sterne.
+- **Lage:** alles hinter dem Helden (`AURFX.under` davor), am Boden oder im äußeren Bereich; Funken nur seitlich (`|cos| ≥ 0,79`), Bögen und Bahnen laufen außen um den Körper (`RK` 0,85 der Breite). Gesicht und Oberkörper bleiben frei (Test prüft den Mittelstreifen).
+- **Einbindung:** Kampf (`game.js` neben `AURFX.under`) und Heldenseite/Vorschau (Vorschau-Stern `fh.r`). Sparsam (GQ ≥ 2): nur Ringe und Schein.
+- **Nicht geändert:** `www/img`, `save`, Werte; die Element-Aura-Atlanten (`AURFX`) bleiben.
+- **Prüfung:** `tests/stufenaura.js` (45 ohne, 66 mit Browser); `tests/blitz.js` angepasst (Rüstung zeichnet keine Blitze mehr).
