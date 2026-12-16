@@ -126,11 +126,13 @@ const ABIL=(()=>{
   /* Anführer-Aura auf einen Helden anwenden (einmal pro Kampf und Held, Marke u.la). B = Heldendaten, ldr = Anführer-Heldendaten, er = Stufe des Anführers, team = Heldendaten des Teams.
      Regel: je Wert werden alle passenden Bausteine (Team-Basis + Förderungen, jeweils mit Stufen-Skalierung) ADDIERT, auf LEAD.cap begrenzt und genau einmal eingerechnet.
      Die Aura hängt nicht an den HP des Anführers: wird er K.O., bleibt sie bis Kampfende. */
-  function applyAura(u,B,ldr,er,team,mult){if(!ldr||u.la)return;u.la=1;const bl=leadOf(ldr);if(!bl.length)return;const x={c:u,t:null,heroes:team,foes:NONE,turn:0,chain:0,mult};
+  function applyAura(u,B,ldr,er,team,mult,am,ac){if(!ldr||u.la)return;u.la=1;const bl=leadOf(ldr);if(!bl.length)return;const x={c:u,t:null,heroes:team,foes:NONE,turn:0,chain:0,mult};
     LSUM.fill(0);let any=false;
     for(const b of bl){if(b.t!=='aura'||(b.to&&!match(B,b.to))||!ok(b,x))continue;const i=LI[b.stat];if(i==null)continue;LSUM[i]+=b.v/100*scaleOf(b,er);any=true}
     if(!any)return;
-    for(let i=0;i<LSUM.length;i++){let v=LSUM[i];if(!v)continue;const k=LEAD.keys[i],c=LEAD.cap[k];v=c<0?Math.max(c,v):Math.min(c,v);bake(u,k,v)}
+    for(let i=0;i<LSUM.length;i++){let v=LSUM[i];if(!v)continue;const k=LEAD.keys[i],c=LEAD.cap[k];
+      if(am>1)v+=Math.min(ac||0,Math.abs(v)*(am-1))*(v<0?-1:1);   /* Feldherren-Krone (Apex, gear.js): ×am, Zusatz höchstens ac, danach wie immer unter dem Deckel */
+      v=c<0?Math.max(c,v):Math.min(c,v);bake(u,k,v)}
     if(u.m0)refresh(u)}
 
   /* ── Aktive Fähigkeiten: Vorlage der Kunstart + zusätzliche Bausteine ("Twists") des Helden ── */
