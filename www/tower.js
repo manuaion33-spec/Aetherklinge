@@ -59,6 +59,8 @@ const TOWER=(()=>{
   const cpOf=best=>Math.floor(Math.max(0,best|0)/CFG.every)*CFG.every;
   function starts(st){const c=cpOf(st.best),L=[];for(let f=0;f<=c;f+=CFG.every)L.push(f+1);if(st.best+1>c+1)L.push(st.best+1);return L}
   const canStart=(st,F)=>starts(st).includes(okF(F));
+  /* Weiterlaufen im Lauf (Patch 4.35): nach einem Sieg auf Etage F geht es auf F+1, auch wenn F+1 kein Einstieg ist; nie über die nächste unerreichte Etage hinaus */
+  const canGo=(st,F)=>{F=okF(F);return F>=1&&F<=st.best+1};
   const pendingMs=st=>{const L=[];for(let f=CFG.every;f<=st.best;f+=CFG.every)if(!st.ms[f])L.push(f);return L};
   /* Ausrüstungsstufen je Etage */
   function maxTier(F){F=okF(F);let m=1;for(const [f,t] of CFG.maxTierFrom)if(F>=f)m=t;return Math.min(GEAR.MAXR,m)}
@@ -88,4 +90,4 @@ const TOWER=(()=>{
   function claimData(st,F,mk){const rnd=rng(seedOf(F,st.dn)^0x27d4eb2d);st.dn++;const r=msTier(F),t=GEAR.rollType(r,rnd);
     return{F,tier:r,gems:20+Math.floor(F/2),tsp:CFG.tsp.ms,item:mk({t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined})}}
   function claim(st,F,mk){F=okF(F);if(F>st.best||!isCP(F)||st.ms[F])return null;st.ms[F]=1;const d=claimData(st,F,mk);st.tsp+=d.tsp;return d}
-  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,pendingMs,matsAt,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
+  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,canGo,pendingMs,matsAt,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
