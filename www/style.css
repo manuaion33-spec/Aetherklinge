@@ -962,3 +962,32 @@ button.profc{outline:none}
 /* Patch 4.30: Kurzvorschau der Stufen 15–20 neben den Sternen der Formleiste (eine Zeile, die Leiste bleibt gleich hoch) */
 .dforms span b .fprev{display:inline;white-space:nowrap;margin-left:5px;font:800 9px Nunito;color:#ffe9a8}
 @media(max-width:340px){.dforms span b .fprev{font-size:8px;margin-left:3px}}
+/* ── Äther ab Etage 6000 (Patch 4.40, CLAUDE.md §91): Kennzeichnung in der Turm-Ansicht und im Kampf. Nur Farben und Abstände, kein neues Bild ── */
+.view.tower.ae{background:linear-gradient(180deg,#120a30e0 0,#120a3022 24%,#120a3022 40%,#0b0624f2 100%),url(img/tower_map.webp) center top/cover no-repeat #0b0624}
+.view.tower.ae .twtop h2{color:#e6dcff;text-shadow:0 2px 0 #1a0d3e,0 0 14px #7cf3ff88}
+.view.tower.ae .twlv{border-color:#7cf3ff;background:#120a30d0;box-shadow:0 0 18px #6d4cff66,inset 0 0 12px #46f4ff22}
+.view.tower.ae .twlv b{color:#f1ecff;text-shadow:0 0 16px #b48cffaa}
+.view.tower.aen .twlv{border-color:#8f7be0}
+.twae{display:block;margin-top:1px;font:900 11px/1.25 Nunito,sans-serif;font-style:normal;letter-spacing:1.5px;color:#7cf3ff;text-shadow:0 0 8px #46f4ff88,0 1px 0 #000;white-space:nowrap}
+.view.tower.ae .twbot{border-color:#7cf3ff55;background:#0b0624dc}
+.twprev.ae{background:linear-gradient(135deg,#1a0d44,#0b0624);box-shadow:inset 0 0 0 1px #6d4cff55}
+.twprev.ae b{display:flex;align-items:center;gap:6px}
+.twprev.ae b i{margin-left:auto;font:900 10px/1 Nunito,sans-serif;font-style:normal;letter-spacing:1px;color:#0b0624;background:#7cf3ff;border-radius:6px;padding:3px 6px;white-space:nowrap}
+.twprev.ae span{color:#e6dcff;font-weight:800}
+/* Einstiegsknöpfe bleiben in einer Zeile: bei langen Etagennummern (ab 3 Stellen) werden sie schmaler und brechen im Knopf um, statt die Leiste unter die Navigation zu schieben */
+.twbot .twstart{flex-wrap:nowrap}.twbot .twstart .btn{flex:0 1 auto;min-width:0;padding-left:8px;padding-right:8px;line-height:1.1}
+@media (max-height:700px){.view.tower.ae .twgo,.view.tower.aen .twgo{min-height:48px}.view.tower.ae .twlv,.view.tower.aen .twlv{padding:3px 18px}.view.tower.ae .twlv b,.view.tower.aen .twlv b{font-size:30px}.view.tower.ae .twprev{padding:6px 10px}}
+#vBattle.ae .bbar{background:linear-gradient(#1c0f45,#0d0726);border-bottom-color:#46f4ff}
+#vBattle.ae .bbar b{color:#e6dcff}
+#vBattle.ae #wave::before{content:'✦ ';color:#7cf3ff}
+/* Langer Rundentext (Bosskampf: „Runde N · Kein Rundenlimit“) bricht bei schmalen Bildschirmen in zwei Zeilen um, statt unter den Auto-Knopf zu laufen */
+.bbar #wave{white-space:normal;line-height:1.05;text-align:center}.bbar .ib{flex:none}   /* Knöpfe behalten ihre Breite („Flucht“ lief sonst über den Rand) */
+.bb.ae{background:rgba(16,8,44,.86);border-color:#7cf3ff59}
+.bb.ae .bbn{color:#e6dcff;font-size:12px}
+.bb.ae .bbe{border-radius:2px;transform:rotate(45deg);box-shadow:0 0 6px #7cf3ff}   /* Äther-Kennzeichen als Raute statt Textzeichen: lange Namen mit Titel passen auch neben „PHASE 2“ */
+.bb.ae .bbt{border-color:#7cf3ffb0}
+.bb.ae .bbf{background:linear-gradient(#d9c2ff,#7a52ff 55%,#3b1c9e)}
+.bb.ae.p2 .bbt{border-color:#ffd36a}
+.bb.ae.p2 .bbf{background:linear-gradient(#fff1c2,#c9a6ff 50%,#6d4cff)}
+/* Sonder-Monster-Anzeige (tso) rückt unter eine sichtbare Boss-Leiste, statt von ihr verdeckt zu werden */
+.bossbar.on~.tsohud{top:64px}.bossbar.on:has(.bb.on~.bb.on)~.tsohud{top:120px}.bossbar.on:has(.bb.on~.bb.on~.bb.on)~.tsohud{top:176px}   /* Sonder-Buffs unter der Boss-Leiste (1–3 Zeilen) */

@@ -898,6 +898,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
    nur kopiert (statt Verläufe, Schatten und Pfade jedes Bild neu). Die Aura bleibt live. */
 const FOEQ=[0,.25,.5];
 function drawFoe(c,f,x,y,s,t){
+  if(f.__aeb)f=f.__aeb;else if(typeof AETH!=='undefined'&&AETH.has(f.type)&&typeof AEFX!=='undefined')f=AEFX.body(f);   /* Äther-Riege: vorhandener Körper, Äther-Farben (einmal je Gegner angelegt) */
   if(typeof SBR!=='undefined'&&SBR.has(f.type)){if(SBR.draw(c,f,x,y,s,t))return;SBR.warm(f.type);return drawFoeLive(c,SBR.fallback(f),x,y,s,t)}
   if(!(c.canvas&&c.canvas.id==='cv')||f.hp==null||save.opt.fsp===0)return drawFoeLive(c,f,x,y,s,t);
   const tr=c.getTransform(),px=Math.hypot(tr.a,tr.b)*s,q=Math.pow(2,Math.round(Math.log2(Math.max(.3,px))*4)/4),fl=f.flash>0?1:0,HW=110,HU=150,HD=22;
@@ -910,7 +911,7 @@ function drawFoe(c,f,x,y,s,t){
   if(f.named&&f.alpha>.5)drawAura(c,f.el,t,1.5);
   c.drawImage(S.cv,-HW,-HU,HW*2,HU+HD);c.restore()}
 function drawFoeLive(c,f,x,y,s,t,noAura){
-  const E=ELEM[f.el];c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=f.alpha;c.lineJoin='round';
+  const E=f.pal||ELEM[f.el];c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=f.alpha;c.lineJoin='round';
   c.fillStyle='rgba(0,0,0,.35)';ell(c,0,4,f.r*.9,6);
   if(!noAura&&f.named&&f.alpha>.5){drawAura(c,f.el,t,1.5)}
   const fl=f.flash>0,body=fl?'#fff':lg(c,0,-f.r*2,0,0,[E.l,E.c,E.d]),eyeY={slime:-22,falke:-30,golem:-53,wisp:-28,drache:-59,pilz:-14,kaefer:-20,ritter:-50,titan:-74,hydra:null}[f.type];

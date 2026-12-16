@@ -13,7 +13,7 @@ ok(W.canGo(st(45),12)&&W.canGo(st(45),13)&&W.canGo(st(45),46)&&W.canGo(st(45),1)
 ok(!W.canGo(st(45),47)&&!W.canGo(st(45),200),'nie über die nächste unerreichte Etage hinaus (kein Überspringen)');
 ok(W.canGo(st(0),1)&&!W.canGo(st(0),2),'neuer Spielstand: nur Etage 1');
 ok(W.canGo(st(45),0)&&W.canGo(st(45),NaN),'ungültige Zahl wird zu Etage 1');
-ok(/function runTower\(F,cont\)/.test(M)&&/cont&&TOWER\.canGo\(T,F\)/.test(M),'runTower nimmt den Lauf-Schalter und prüft canGo');
+ok(/function runTower\(F,cont(,from)?\)/.test(M)&&/cont&&TOWER\.canGo\(T,F\)/.test(M),'runTower nimmt den Lauf-Schalter und prüft canGo');
 ok(/R\.next=\(\)=>runTower\(F\+1,true\)/.test(M)&&/sd\.again=\(\)=>runTower\(F,true\)/.test(M),'„Nächste Etage“ und „Nochmal“ laufen im Lauf');
 ok(/runTower\(\+b\.dataset\.f\)/.test(rd('towerview.js')),'Einstieg „Ab Stufe X“ bleibt an die Einstiegsliste gebunden (ohne Lauf-Schalter)');
 if(!PORT){console.log(`\nTurm-Weiterlaufen (Quelltext): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}

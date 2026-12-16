@@ -17,7 +17,14 @@ const BSKL=(()=>{
   const SK=F({
     cleave:F({n:'Kreuzhieb',mul:1.25,tg:'two',fx:'blades',st:'blut',stT:2,big:1.5}),
     sunder:F({n:'Schädelspalter',mul:1.9,tg:'weak',fx:'blades',big:2}),
-    drain:F({n:'Ätherentzug',mul:.7,tg:'all',fx:'tide',drain:.25})
+    drain:F({n:'Ätherentzug',mul:.7,tg:'all',fx:'tide',drain:.25}),
+    /* Äther-Riege ab Etage 6000 (Patch 4.40, aether.js): je Boss eine Kennfähigkeit, nur Bild-Wirkungen ohne eigene Nebenwirkung */
+    ae_weave:F({n:'Rissfaden',mul:1.2,tg:'two',fx:'blades',st:'brk',stT:2,big:1.5}),
+    ae_forge:F({n:'Sternenschmiede',mul:.85,tg:'all',fx:'meteor',st:'brand',stT:1}),
+    ae_void:F({n:'Leerensog',mul:.75,tg:'all',fx:'tide',drain:.15}),
+    ae_time:F({n:'Zeitenschnitt',mul:1.35,tg:'two',fx:'blades',big:1.6}),
+    ae_storm:F({n:'Himmelsspalt',mul:.9,tg:'all',fx:'breath',st:'blut',stT:1}),
+    ae_edict:F({n:'Ätherdekret',mul:1,tg:'all',fx:'quake',st:'brk',stT:1})
   });
   /* 'sig' = die bisherige Kennfähigkeit des Typs (BSK in game.js). Reihum, ohne Zufall. */
   const GEN=F(['cleave','sunder','drain']);
@@ -26,7 +33,10 @@ const BSKL=(()=>{
     ritter:F(['sig','cleave']),daemon:F(['sig','drain']),kraken:F(['sig','cleave']),
     /* die sechs Namens-Bosse: bereit zum Eintragen, sobald sie ins Spiel kommen */
     vaelgor:F(['cleave','sunder']),nyxara:F(['drain','cleave']),korvak:F(['sunder','cleave']),
-    thalor:F(['drain','sunder']),malakor:F(['cleave','drain']),azraelon:F(['sunder','drain'])
+    thalor:F(['drain','sunder']),malakor:F(['cleave','drain']),azraelon:F(['sunder','drain']),
+    /* Äther-Riege (aether.js): Kennfähigkeit zuerst, dann eine allgemeine; der Kaiser hat drei */
+    ae_ilvarys:F(['ae_weave','drain']),ae_kosmarr:F(['ae_forge','sunder']),ae_umbrael:F(['ae_void','cleave']),
+    ae_chronyx:F(['ae_time','sunder']),ae_zephiraal:F(['ae_storm','cleave']),ae_solvarion:F(['ae_edict','drain','sunder'])
   });
   const PHN=F(['Zorn','Raserei','Letzter Atem']);
   const pool=t=>BYTYPE[t]||GEN;

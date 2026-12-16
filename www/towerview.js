@@ -25,9 +25,12 @@ const TWV=(()=>{
   /* ---- Anzeige ---- */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   const F_=n=>typeof fmt==='function'?fmt(n):String(n);
+  /* Äther ab Etage 6000 (aether.js, Patch 4.40): Kennzeichnung der Ansicht, Kreis unter der Ebene, Vorschau auf den Äther-Boss */
+  function aeInfo(T,F){return typeof AETH!=='undefined'?AETH.info(F,T.ae):null}
   function render(){const mid=$('twMid'),bot=$('twBot');if(!mid||!bot)return;
-    const T=save.twr,I=info(T),pm=I.pending.length;
-    mid.innerHTML=`<ul class="twbuf" id="twBuf"></ul><div class="twlv"><small>AKTUELLE EBENE</small><b>${F_(I.next)}</b></div>
+    const T=save.twr,I=info(T),pm=I.pending.length,A=aeInfo(T,I.next),v=$('vTower');
+    if(v){v.classList.toggle('ae',!!(A&&A.on));v.classList.toggle('aen',!!(A&&A.near))}
+    mid.innerHTML=`<ul class="twbuf" id="twBuf"></ul><div class="twlv"><small>AKTUELLE EBENE</small><b>${F_(I.next)}</b>${A&&A.on?`<em class="twae">✦ ÄTHER · ${E(A.ring.toUpperCase())}</em>`:A&&A.near?`<em class="twae">✦ Äther in ${A.left} ${A.left===1?'Etage':'Etagen'}</em>`:''}</div>
       <div class="twhs"><span>Highscore: Etage <b>${F_(I.best)}</b></span><span>◆ ${F_(I.tsp)} Turm-Splitter</span></div>`;
     if(typeof TSOFX!=='undefined')TSOFX.refresh();
     const chips=I.starts.filter(f=>f!==I.next).slice(-CFG.chips);
