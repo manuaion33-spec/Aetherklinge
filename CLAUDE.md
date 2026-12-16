@@ -750,3 +750,12 @@ Treffer, Schwäche, Krit, Resistent, Block, Konter, Ausweichen und erlittener Sc
 - **Regeln (rein, `www/salvage.js`, `SALV`):** `dust`, `dustTal`, `prot`, `groups`, `pick`, `total`, `risky`; kein DOM, kein Zufall. Ausführung/Anzeige in `game.js` (`openBulk`, `bulkDo`, `dustNote`); die Auswahl `bulkSel` ist nur Anzeige-Zustand, **kein neues Feld in `save`**.
 - **Nicht geändert:** `www/img`, Werte der Ausrüstung, Talisman-Zerlegen, Inventargrenze, Schmiede-Kosten; keine Zuweisung im Bildtakt.
 - **Prüfung:** `tests/zerlegen.js` (15 ohne, 35 mit Browser): Staubwerte (1–14, ungültig), Gruppen/Auswahl/Schutz, Vorschau, Zerlegen mit Gutschrift, Getragenes bleibt, Legendär+ mit Bestätigung und „Zurück“, Einzel-Zerlegen mit „+X“, Spielstand ohne neue Felder, 360×640.
+
+## 90. Apex-Teile: Phasenwacht, Ätherturm-Siegel, Feldherren-Krone (Patch 4.39)
+- **Platz:** Die drei Teile (`ap_wacht`, `ap_turm`, `ap_krone`, `gear.js` `NEW`, Kennzeichen `apex`) passen **nur in den Apex-Platz** (Index 4, Stufe ≥ 14). `GEAR.fits` lehnt sie in den Plätzen 0–3 ab; `worn()` zählt sie dort nicht. Sie fallen nur auf Stufe 14 (`minR:14`, Gewicht 1). Normale Teile und die Platzregeln bleiben unverändert.
+- **Phasenwacht** (Deckel 25): Phasen-Angriffe der Bosse (`bossPhase`) treffen den Träger um `v` % schwächer (`u.pw`, Faktor `1−pw`). Wirkt nur auf die Phasen-Angriffe, nicht auf Boss-Skills oder normale Angriffe.
+- **Ätherturm-Siegel** (fest 10): im Endlos-Turm (`sd.kind==='tower'`, Etage `sd.twF`) +1 % ANG und LP je 500 Ebenen, höchstens +10 % (voll ab Ebene 5000, also auch bei 6000). Nur beim Träger, außerhalb des Turms keine Wirkung. `GEAR.apexTower`.
+- **Feldherren-Krone** (fest 15): nur wenn der **Anführer** sie trägt. Der Anführer-Bonus für das Team wird ×1,1 gerechnet (`GEAR.APX.crown`), der Zusatz ist höchstens +15 % je Wert, danach gilt weiter der bestehende Anführer-Deckel (`LEAD.cap`). `ABIL.applyAura(…, am, ac)`.
+- **Rechenregeln (rein):** `GEAR.apexFx(items)` (neutrales gemeinsames Objekt `APX0` ohne Apex-Teil), `GEAR.apexTower(F,tw)`. Eigene Deckel in `CAP`; die globalen Summen-Deckel (`TOTB`, `TOT`) bleiben unberührt.
+- **Nicht geändert:** `www/img` (Symbol wird in `draw.js` gezeichnet), `save`-Aufbau (alte Stände bleiben gültig, `migrate` kennt die Typen), Kampfablauf, Frame-Loop (nur Zahlen, keine Zuteilung).
+- **Prüfung:** `tests/apex.js` (44 ohne, 66 mit Browser): Platzregel, Deckel, Turm-Staffel 499/500/2500/6000, Schaden mit/ohne Wacht (≈ 75 %), Krone nur beim Anführer, Deckel bleibt erhalten.

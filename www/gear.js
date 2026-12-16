@@ -20,9 +20,10 @@ const GEAR=(()=>{
   const MUL=Object.freeze([0,1,1.25,1.5,1.75,2,2.3,2.6,2.9,3.2,3.7,4.2,4.7,5.2,5.8]);
   /* Namensvorsilben: Stamm + Endung nach Geschlecht des Teils (der → -er, das → -es, die → -e) */
   const STEM=Object.freeze(['Schlicht','Solid','Fein','Prächtig','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig']);
-  const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es',...RELIC.gens()});
+  const GEN=Object.freeze({atk:'er',hp:'es',def:'e',crit:'e',gauge:'er',duo:'er',heal:'er',shld:'es',dot:'e',spd:'e',crd:'e',elem:'es',ap_wacht:'e',ap_turm:'es',ap_krone:'e',...RELIC.gens()});
   const PRE=Object.freeze(STEM.map(x=>x+'er'));
   /* Neue Teile (Bausteine). fx: welcher Kampfwert, minR: niedrigste Stufe, in der das Teil fällt, lv: Gewicht der Fundstufe */
+  const APX=Object.freeze({per:500,crown:1.1});   /* Apex-Regeln: Turm-Stufe je 500 Ebenen, Kronen-Faktor */
   const NEW=Object.freeze({
     ...RELIC.gearEntries(),   /* Klassen-Relikte (relics.js, ab 4.27): ein Teil je Rolle, wirkt im Kampf über Kunst/Meister/Ultra */
     heal:{n:'Lebenskelch',k:'Heilung',b:6,c:'#7dffb0',fx:'heal',minR:2,lv:600,d:v=>`Heilung der eigenen Künste +${v} %`},
@@ -30,12 +31,16 @@ const GEAR=(()=>{
     dot:{n:'Dornenfessel',k:'Debuff',b:6,c:'#b8ff5a',fx:'dot',minR:2,lv:600,d:v=>`Brand, Gift und Seuche der eigenen Künste +${v} %`},
     spd:{n:'Windschwinge',k:'Tempo',b:6,c:'#d6f5ff',fx:'spd',minR:1,lv:600,d:v=>`Kunstleiste startet mit ${v} %`},
     crd:{n:'Henkersklinge',k:'Krit-Schaden',b:8,c:'#ff5a7a',fx:'crd',minR:3,lv:600,d:v=>`Kritische Treffer +${v} % Schaden`},
+    /* Apex-Teile (4.38, CLAUDE.md §89): nur im Apex-Platz (Index 4, Stufe 14), je ein eigener Deckel (CAP), Wirkung über apexFx() */
+    ap_wacht:{n:'Phasenwacht',k:'Apex',b:2,c:'#ffd36a',fx:'apex',minR:14,lv:300,w:1,apex:1,d:v=>`Apex: Phasen-Angriffe von Bossen treffen dich um ${v} % schwächer`},
+    ap_turm:{n:'Ätherturm-Siegel',k:'Apex',b:10,c:'#9fe8ff',fx:'apex',minR:14,lv:1e9,w:1,apex:1,d:v=>`Apex: im Endlos-Turm +1 % ANG und LP je ${APX.per} Ebenen, höchstens +${v} % (ab Ebene ${APX.per*v} voll)`},
+    ap_krone:{n:'Feldherren-Krone',k:'Apex',b:10,c:'#ffb84a',fx:'apex',minR:14,lv:1e9,w:1,apex:1,d:v=>`Apex, nur beim Anführer: Anführer-Bonus für das Team ×${APX.crown}, Zusatz höchstens +${v} %`},
     elem:{n:'Elementsiegel',k:'Element',b:7,c:'#ffd36a',fx:'elem',minR:3,lv:150,d:(v,el)=>`${el&&ELEM[el]?ELEM[el].n:'Element'}-Helden: ANG +${v} % und HP +${Math.round(v/2)} %, alle anderen ANG +${Math.round(v/4)} %`}});
   /* in die gemeinsame Teile-Tabelle einhängen (g:1 = neues Teil; makeItem würfelt nur alte Teile) */
   for(const k in NEW)ITEMS[k]={n:NEW[k].n,k:NEW[k].k,b:NEW[k].b,c:NEW[k].c,g:1};
   const OLD=Object.freeze(['atk','hp','def','crit','gauge','duo']);
   /* Obergrenzen: je Teil (Wert in %) und für alle angelegten Teile zusammen */
-  const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160,...RELIC.caps()});
+  const CAP=Object.freeze({atk:160,hp:180,def:180,crit:25,gauge:150,duo:100,heal:60,shld:60,dot:60,spd:60,crd:80,elem:160,ap_wacht:25,ap_turm:10,ap_krone:15,...RELIC.caps()});
   const TOT=Object.freeze({heal:80,shld:80,dot:80,spd:80,crd:100});
   /* Summen-Deckel der Grundwerte über alle fünf Plätze (ab 4.31). Mit zwei Plätzen waren höchstens 2×CAP möglich
      (ANG 320, LP/VER 360, Tempo 300, Krit 50): diese Deckel liegen darüber, ein bisheriger Stand ändert sich also nie. */
@@ -63,12 +68,23 @@ const GEAR=(()=>{
   function fxOf(b){if(!b||!(b.heal||b.shld||b.dot||b.spd||b.crd))return NEUTRAL;
     return Object.freeze({heal:1+Math.min(TOT.heal,b.heal||0)/100,shld:1+Math.min(TOT.shld,b.shld||0)/100,dot:1+Math.min(TOT.dot,b.dot||0)/100,
       spd:Math.min(TOT.spd,b.spd||0),crd:Math.min(TOT.crd,b.crd||0)/100})}
+  /* Apex-Wirkung aus den angelegten Teilen (worn() liefert nur Teile, die ihren Platz erfüllen): pw = Schutz vor Boss-Phasen (0..0,25),
+     tw = Turm-Deckel in % (0..10), cr = Kronen-Zusatz höchstens (0..0,15). Ohne Apex-Teil das gemeinsame Objekt APX0 (keine Zuteilung). */
+  const APX0=Object.freeze({pw:0,tw:0,cr:0});
+  function apexFx(items){let pw=0,tw=0,cr=0;
+    if(items)for(const it of items){if(!it)continue;const v=Math.max(0,it.v|0);
+      if(it.t==='ap_wacht')pw=Math.max(pw,Math.min(CAP.ap_wacht,v));else if(it.t==='ap_turm')tw=Math.max(tw,Math.min(CAP.ap_turm,v));else if(it.t==='ap_krone')cr=Math.max(cr,Math.min(CAP.ap_krone,v))}
+    return pw||tw||cr?Object.freeze({pw:pw/100,tw,cr:cr/100}):APX0}
+  /* Turm-Apex: +1 % je 500 erreichter Ebenen, höchstens tw % */
+  const apexTower=(F,tw)=>tw>0?Math.min(tw,Math.floor(Math.max(0,+F||0)/APX.per)):0;
   const desc=it=>NEW[it.t]?NEW[it.t].d(it.v,it.el):null;
   const short=it=>RELIC.isRelic(it.t)?`Relikt ${RELIC.TAB[RELIC.clsOf(it.t)].role} +${it.v} %`:it.t==='elem'?`${it.el&&ELEM[it.el]?ELEM[it.el].n:'Element'} +${it.v} %`:it.t==='spd'?`Start +${it.v} %`:`${ITEMS[it.t]?ITEMS[it.t].k:'?'} +${it.v} %`;
   const label=r=>`${stars(clampR(r))} ${rn(clampR(r))}`;
   /* ── Plätze: reine Regeln ── */
   const slotOk=s=>Number.isInteger(s)&&s>=0&&s<SLOTN;
-  const fits=(s,it)=>!!it&&slotOk(s)&&(!SLOTS[s].apex||(it.r|0)>=APEX_R);
+  const isApex=t=>!!(NEW[t]&&NEW[t].apex);
+  /* Apex-Teile passen nur in den Apex-Platz; dort gilt für alle Teile r ≥ APEX_R */
+  const fits=(s,it)=>!!it&&slotOk(s)&&(SLOTS[s].apex?(it.r|0)>=APEX_R:!isApex(it.t));
   /* Spielstand: o.eq auf genau SLOTN Einträge (Zahl oder null) bringen. Doppelte Nummern fallen weg (die erste bleibt);
      mit items (Teileliste) wird zusätzlich geprüft, dass im Apex-Platz nur ein passendes Teil liegt. Gibt immer ein neues Feld zurück. */
   function fixEq(eq,items){const a=Array.isArray(eq)?eq:[],o=new Array(SLOTN).fill(null);
@@ -94,4 +110,4 @@ const GEAR=(()=>{
     /* neue Teile etwas häufiger als ihr Anteil, damit der Turm sie wirklich liefert */
     const w=ks.map(k=>NEW[k]?(NEW[k].w||3):2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
     for(let i=0;i<ks.length;i++){if(x<w[i])return ks[i];x-=w[i]}return ks[ks.length-1]}
-  return Object.freeze({MAXR,APEX_R,SLOTS,SLOTN,BASE,APEX_SLOT,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,TOTB,NEUTRAL,slotOk,fits,fixEq,worn,at,pickable,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();
+  return Object.freeze({APX,APX0,isApex,apexFx,apexTower,MAXR,APEX_R,SLOTS,SLOTN,BASE,APEX_SLOT,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,TOTB,NEUTRAL,slotOk,fits,fixEq,worn,at,pickable,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();
