@@ -646,13 +646,15 @@ async function enemyTurn(){
     if(seq!==bseq)return;if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
     if(f.metal){if(--f.flee<=0){f.fled=true;float(fp.x,fp.y-70*fp.s,'Flieht!','#fff',16);f.dead=true;tween(f,{alpha:0,ox:FW},600);continue}}
     const it=f.intent||{k:'atk'};
+    if(f.boss){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}
     if(f.st.stun>0){float(fp.x,fp.y-90*fp.s,'Betäubt','#ffb0ff',15);await wait(180);continue}
     if((f.st.lahm||f.st.frier||f.st.verz)&&Math.random()<.6){float(fp.x,fp.y-90*fp.s,f.st.frier?'Eingefroren':f.st.verz?'Zeitriss':'Gelähmt',f.st.frier?'#9ad8ff':f.st.verz?'#5ee8d0':'#ffe066',14);await wait(150);continue}
+    if(f.boss&&f.phQ>0&&!f.charge){const pi=f.phQ-1;f.phQ=0;await bossPhase(f,pi);syncCards();await wait(120);continue}
     if(f.sb&&!f.charge&&f.sbMv){await sbossTurn(f,it);syncCards();await wait(120);continue}
     if(it.k==='guard'&&!f.charge){float(fp.x,fp.y-90*fp.s,'Abwehr','#c8d0e0',14);await wait(120);continue}
     if(f.charge){const ek=f.endK;f.charge=0;f.endK=0;if(f.cdM)f.cd=f.cdM+1;banner(ek?'Endschlag':'Verheerung',ek?'#3a0010':'#6a1020');if(ek){flashW=.8;camPunch(FW*.3,FH*.7,1.12,.6)}await tween(f,{oy:-20},250);await wait(200);
       for(const h of alive(heroes)){foeAttack(f,h,ek?3:1.45);if(f.trial)addSt(h,ELST[f.el]||'fluch',2)}shake=ek?22:14;vib(ek?120:60);await tween(f,{oy:0},250)}
-    else if(f.boss&&it.k==='skill'&&BSK[f.type]){await bossSkill(f)}
+    else if(f.boss&&it.k==='skill'&&BSKL.has(f.type)){await bossSkill(f)}
     else if(f.boss&&it.k==='charge'){f.charge=1;float(fp.x,fp.y-120*fp.s,'⚠ lädt auf!','#ff6b6b',17);tone(140,.5,'sawtooth',.04,300);await wait(380)}
     else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
     else if(RANGEDF[f.type]){const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong';if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);
@@ -701,23 +703,30 @@ function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=h
   for(const f of alive(foes)){const r=Math.random();let k='atk';
     if(f.st.stun>0)k='stun';else if(f.charge)k='blast';else if(f.metal)k='flee';
     else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0}
-    else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<(f.rage?.4:.3)&&BSK[f.type])?'skill':r<.58?'strong':'atk'}
+    else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<BSKL.chance(f.rage,spd())&&BSKL.has(f.type))?'skill':r<.58?'strong':'atk'}
     else if(!f.hero)k=r<.13?'guard':r<.3?'strong':'atk';
     let tg=null;if(k==='atk'||k==='strong')tg=tanks.length&&Math.random()<.5?tanks[Math.random()*tanks.length|0]:hs[Math.random()*hs.length|0];
     f.intent={k,tg}}}
 const BSK={golem:['Erdbeben','quake'],titan:['Meteorschauer','meteor'],drache:['Feueratem','breath'],hydra:['Giftregen','acid'],ritter:['Klingensturm','blades'],daemon:['Höllenfeuer','hellfire'],kraken:['Flutwelle','tide']};
-async function bossSkill(f){const [n,k]=BSK[f.type],fp=foePos(f),col=ELEM[f.el].c,seq=bseq;banner(n,ELEM[f.el].d);tone(110,.6,'sawtooth',.05,180);
-  await tween(f,{oy:-18*fp.s,ox:8*fp.s},260);await wait(160);if(seq!==bseq)return;const al=alive(heroes),ps=al.map(heroPos),gy=Math.max(...ps.map(p=>p.y));camPunch(FW*.3,FH*.7,1.08,.5);
+async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?BSK[f.type]:null,def=sg?null:BSKL.SK[key],n=sg?sg[0]:def.n,k=sg?sg[1]:def.fx,fp=foePos(f),col=ELEM[f.el].c,seq=bseq;f.skN=(f.skN|0)+1;banner(n,ELEM[f.el].d,1);tone(110,.6,'sawtooth',.05,180);
+  float(fp.x,fp.y-120*fp.s,n,'#ffd27a',17);
+  await tween(f,{oy:-18*fp.s,ox:8*fp.s},260);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;const al=alive(heroes),ps=al.map(heroPos),gy=Math.max(...ps.map(p=>p.y)),ti=def?BSKL.targets(def.tg,al,Math.random()):null;camPunch(FW*.3,FH*.7,1.08,.5);
   if(k==='quake'){fx.push({k:'quake',col,t:0,d:.9,big:1.2,y:gy+6,x0:0,span:.45});shake=18}
   else if(k==='meteor'){for(let i=0;i<al.length;i++)fx.push({k:'meteor',x:ps[i].x,y:ps[i].y-20*ps[i].s,col,t:-i*.09,d:.6})}
   else if(k==='breath'){fx.push({k:'breath',x0:fp.x-40*fp.s,y0:fp.y-60*fp.s,col,t:0,d:.9})}
   else if(k==='acid'){fx.push({k:'acid',xs:ps.map(p=>p.x),ys:ps.map(p=>p.y),col:'#9be35a',t:0,d:.9})}
-  else if(k==='blades'){for(let i=0;i<al.length;i++)fx.push({k:'x',x:ps[i].x,y:ps[i].y-34*ps[i].s,col,t:-i*.07,d:.4,big:1.4})}
+  else if(k==='blades'){const nb=ti?ti.length:al.length;for(let i=0;i<nb;i++){const q=ps[ti?ti[i]:i];fx.push({k:'x',x:q.x,y:q.y-34*q.s,col,t:-i*.07,d:.4,big:def&&def.big||1.4})}}
   else if(k==='hellfire'){for(let i=0;i<al.length;i++)fx.push({k:'pillar',x:ps[i].x,y:ps[i].y,col:'#ff4a2a',t:-i*.06,d:.6});flashW=.5}
   else if(k==='tide'){fx.push({k:'tide',col,t:0,d:1})}
   await wait(380);if(seq!==bseq)return;vib(40);
-  for(const h of al){if(h.dead)continue;foeAttack(f,h,.8);if(k==='acid')addSt(h,'gift',3);if(k==='hellfire'&&Math.random()<.5)addSt(h,'brand',2)}
-  shake=Math.max(shake,14);await tween(f,{oy:0,ox:0},260)}
+  for(let i=0;i<al.length;i++){const h=al[i];if(h.dead||(ti&&ti.indexOf(i)<0&&!(def&&def.drain)))continue;foeAttack(f,h,def?def.mul:.8);if(k==='acid')addSt(h,'gift',3);if(k==='hellfire'&&Math.random()<.5)addSt(h,'brand',2);
+    if(def){if(def.st&&!h.dead)addSt(h,def.st,def.stT);if(def.drain&&!h.dead){h.gauge=BSKL.drain(h.gauge,def.drain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}}}
+  shake=Math.max(shake,def&&def.big>1.8?18:14);await tween(f,{oy:0,ox:0},260)}
+/* Phasen-Angriff (Patch 4.34): beim Unterschreiten von 75/50/25 % einmal je Boss, trifft alle Helden und nimmt Kunstleiste (Regeln: bskill.js) */
+async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes);banner(BSKL.PHN[pi]||'Phase',ELEM[f.el].d,2);tone(90,.7,'sawtooth',.06,160);float(fp.x,fp.y-120*fp.s,BSKL.PHN[pi]||'Phase','#ff9a5a',18);flashW=.45;camPunch(FW*.3,FH*.7,1.1,.55);
+  await tween(f,{oy:-22*fp.s},240);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;
+  for(const h of al){if(h.dead)continue;foeAttack(f,h,BSKL.CFG.phaseMul);if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}}
+  shake=Math.max(shake,18);vib(70);await tween(f,{oy:0},240)}
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
   for(const k of['brand','gift','seuche','blut']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])*(k==='blut'?1:ABIL.curseMul(ABIL.curseOf(x)))));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
     if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
