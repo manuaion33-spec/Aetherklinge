@@ -89,6 +89,7 @@ if(PORT){try{
   ok(A.sumUsed<=1000&&A.sumUsed>=999&&A.sumGems===5&&A.sumStar===1,'summon(1) bei 999: der Zug läuft (5 Juwelen), das Lager bleibt bei höchstens 1000 ('+A.sumUsed+')');
   ok(A.blockedGems===0&&A.blockedUsed===1000&&A.blockedStar===0,'summon(1) bei 1000: nichts passiert, keine Juwelen abgezogen, kein Sternenstaub');
   ok(/1000 \/ 1000/.test(A.colN)&&/Lager/.test(A.colN),'Team-Menü zeigt „Lager 1000 / 1000“ ('+A.colN+')');
+  ok(/^\d+\/1000( |$)/.test(A.colN)&&!/\/36\b/.test(A.colN),'Sammlungsanzeige zeigt „n/1000“ statt „n/36“ ('+A.colN+')');
   ok(A.btnVis&&/Lager räumen \(\d/.test(A.btnTxt),'Knopf „Lager räumen (n)“ sichtbar, solange Duplikate liegen');
   ok(A.after<1000&&A.dupAfter===0&&A.btnHidden&&A.gotEp,'Lager räumen: Duplikate werden zu EP, Plätze werden frei, Knopf verschwindet');
   ok(A.one===3&&A.oneLeft===0&&A.none===0,'Räumen eines einzelnen Helden, unbekannter Held räumt nichts');

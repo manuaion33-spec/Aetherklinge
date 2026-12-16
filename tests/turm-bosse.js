@@ -64,7 +64,7 @@ fs.rmSync(tmp,{recursive:true,force:true});
 /* 2) Spiel-Daten mit echter Registry */
 const ctx={console,Math};vm.createContext(ctx);
 const ELST=(src('game.js').match(/const ELST=(\{[^}]*\})/)||[])[1];ok(!!ELST,'ELST in game.js gefunden');
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','tbosses.js','sboss.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(src(f)+'\n',ctx,{filename:f});
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','tbosses.js','sboss.js','relics.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(src(f)+'\n',ctx,{filename:f});
 vm.runInContext('const ELST='+ELST+';this.__S=SBOSS;this.__F=FOES;this.__L=FLORE;this.__E=ELS;this.__M=MODES;this.__T=TOWER;this.__B=TBM;this.__V=VFXD',ctx);
 const S=ctx.__S,FO=ctx.__F,FL=ctx.__L,ELS=ctx.__E,M=ctx.__M,TW=ctx.__T,TB=ctx.__B,V=ctx.__V;
 const STATUS=['brand','gift','lahm','fluch','brk','frier','verz','aeth','seuche'];

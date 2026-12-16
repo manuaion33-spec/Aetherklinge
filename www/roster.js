@@ -161,8 +161,8 @@ const RST=(()=>{
     'Fluchbund','Fadenzug','Eisgelübde','Zeitenband',
     'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf'];
 
-  /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5 ── */
-  const grow=ev=>{const s=Math.max(1,Math.min(14,(ev|0)+1));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
+  /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5, 15–20 aus STAGE_HI (data.js) ── */
+  const grow=ev=>{const s=Math.max(1,Math.min(20,(ev|0)+1));if(s>14)return typeof STAGE_HI!=='undefined'&&STAGE_HI[s]?STAGE_HI[s].grow:2.5*(1+.4*(14-5));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
   /* Kunstkraft über die Stufe (wie früher die Grundstufe: +18 % je Stern bis 5★) */
   const artP=er=>1+.18*(Math.max(1,Math.min(5,er|0))-1);
 

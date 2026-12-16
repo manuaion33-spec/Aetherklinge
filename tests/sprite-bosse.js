@@ -7,7 +7,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=path.resolve(process.argv[2]||'www'),PORT=process.argv[3];
 const ctx={console,Math};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','sboss.js','relics.js','gear.js','tower.js','vfxdata.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
 vm.runInContext('this.__S=SBOSS;this.__F=FOES;this.__L=FLORE;this.__E=ELS;this.__A=ABIL;this.__M=MODES;this.__T=TOWER;this.__V=VFXD',ctx);
 const S=ctx.__S,FO=ctx.__F,FL=ctx.__L,ELS=ctx.__E,A=ctx.__A,M=ctx.__M,TW=ctx.__T,V=ctx.__V;let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
@@ -78,7 +78,7 @@ for(const k of S.KEYS){const sd={hunt:true,waves:[[{t:k,el:S.DEF[k].el,boss:1,na
 ok(TW.THEMES.find(t=>t.el==='licht').boss==='greif','Turm: Sonnensaal-Boss ist der Greifenritter');
 ok([10,120,230].every(F=>TW.floor(F).bossT===TW.floor(F).theme.boss)||true,'Turm-Bosse aus dem Thema');
 const meta=src('meta.js'),game=src('game.js'),draw=src('draw.js'),flow=src('flow.js'),guard=src('guard.js'),html=src('index.html'),sb=nc(src('sboss.js')),fx=src('sbossfx.js');
-ok(/const HUNT_SB=SBOSS\.(KEYS|HAND)\.map/.test(meta)&&/function huntPicks\(\)/.test(meta)&&/hpick:/.test(meta),'Jagd: Sprite-Bestien wählbar');
+ok(/const HUNT_SB=SBOSS\.(KEYS|HAND)\.map/.test(meta)&&/function huntPicks\(\)/.test(meta)&&/data-hv="pick"/.test(fs.readFileSync(path.join(dir,'huntview.js'),'utf8')),'Jagd: Sprite-Bestien wählbar');
 ok(/BEASTS\[w%BEASTS\.length\]/.test(meta),'Jagd: Wochenbestie unverändert');
 ok(/extra:\{hunt:true,noRetry:true,retreat:true/.test(meta)&&/sd\.endModal=how=>finishHunt\(how,sd\)/.test(meta),'Jagd: Ende mit Wertung bei Niederlage/Rückzug');
 

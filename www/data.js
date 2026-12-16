@@ -152,18 +152,47 @@ const ITEMS={atk:{n:'Ring der Kraft',k:'ANG',b:6,c:'#ff7a4a'},hp:{n:'Amulett des
   crit:{n:'Falkenfeder',k:'KRIT',b:3,c:'#ffe066'},gauge:{n:'Aetherkristall',k:'Kunst',b:8,c:'#c58cff'},duo:{n:'Zwillingsstein',k:'ANG+HP',b:4,c:'#ff8fd0'}};
 const IPRE=['Schlichter','Solider','Feiner','Prächtiger','Legendärer'];
 function makeItem(L,r,uid){const ks=Object.keys(ITEMS).filter(k=>!ITEMS[k].g&&(k!=='duo'||r>=3)),t=ks[Math.floor(Math.random()*ks.length)],I=ITEMS[t];
-  const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:`${IPRE[r-1]} ${I.n}`}}
+  const tier=t==='crit'?1+L/400:1+L/150;return{u:uid,t,r,L,v:Math.round(I.b*(1+.25*(r-1))*tier),n:itemName0(t,r)}}
+/* Name eines alten Teils: bis Stufe 5 wie immer (IPRE); ab Stufe 6 (Wochenfest Extrem/Ultra liefern 6 und 7) aus der Stufen-Tabelle in gear.js. Früher stand hier IPRE[r-1] = undefined → „undefined Panzerplatte“. */
+function itemName0(t,r){const I=ITEMS[t];return r>=1&&r<=IPRE.length?`${IPRE[r-1]} ${I.n}`:typeof GEAR!=='undefined'?GEAR.nameOf(t,r):`Seltene${I.n[0]==='R'?'r':'s'} ${I.n}`}
+const BADTXT=/\b(undefined|null|NaN)\b/;
+/* Anzeigename eines Teils: nie leer und nie „undefined“, auch wenn ein alter Spielstand einen kaputten Namen trägt */
+function itemName(it){const n=it&&it.n;if(typeof n==='string'&&n.trim()&&!BADTXT.test(n))return n;return it&&ITEMS[it.t]?itemName0(it.t,it.r|0):'Ausrüstung'}
 function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
 const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 
 /* Evolution: jeder Held kann zwei Stufen aufsteigen, höchstens bis 7★ */
 RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={c:'#ffa64d',rate:0,max:170};RAR[9]={c:'#ff5577',rate:0,max:190};RAR[10]={c:'#ffe14d',rate:0,max:200};RAR[11]={c:'#9a7aff',rate:0,max:210};RAR[12]={c:'#ffd88a',rate:0,max:220};RAR[13]={c:'#c8f0ff',rate:0,max:230};RAR[14]={c:'#fff6e0',rate:0,max:250};
+/* Entwicklungsstufen 15–20 (Patch 4.30, CLAUDE.md §80). Nur Zahlen: Name, Farbe, Höchstlevel, Wachstumsfaktor (Faktor auf HP, ANG und VER, Stufe 14 = ×11,5),
+   Zusatz-Krit (Punkte, wächst je Stufe um 2) und Zusatz-Kunstleiste. Beschwören bleibt bei 1–14; 15–20 erreicht man nur über die Evolution. */
+const STAGE_HI=Object.freeze({
+  15:Object.freeze({n:'Urgewaltig',   c:'#ffc89a',max:265,grow:12.5,crit:.02,gauge:.02,tk:'tm15',tn:'Urgewalt-Kern',ti:'🔥',tf:1000,tc:10}),
+  16:Object.freeze({n:'Gottgleich',   c:'#8affd8',max:280,grow:13.6,crit:.04,gauge:.04,tk:'tm16',tn:'Götterfunke',ti:'🌿',tf:1500,tc:15}),
+  17:Object.freeze({n:'Schöpferisch', c:'#ffe27a',max:295,grow:14.8,crit:.06,gauge:.06,tk:'tm17',tn:'Schöpfungssplitter',ti:'✨',tf:3000,tc:20}),
+  18:Object.freeze({n:'Prismatisch',  c:'#ff9ae8',max:310,grow:16.1,crit:.08,gauge:.08,tk:'tm18',tn:'Prismenscherbe',ti:'🌈',tf:4000,tc:30}),
+  19:Object.freeze({n:'Jenseitig',    c:'#9ad0ff',max:325,grow:17.5,crit:.10,gauge:.10,tk:'tm19',tn:'Jenseitsstern',ti:'🌌',tf:5000,tc:40}),
+  20:Object.freeze({n:'Unvergänglich',c:'#fff2c8',max:340,grow:19.0,crit:.12,gauge:.12,tk:'tm20',tn:'Ewigkeitskristall',ti:'👑',tf:6000,tc:50})});
+for(const t in STAGE_HI)RAR[t]={c:STAGE_HI[t].c,rate:0,max:STAGE_HI[t].max,n:STAGE_HI[t].n};
+const hiBonus=er=>STAGE_HI[er|0]||null;   /* Zusatzwerte einer Stufe ab 15, sonst null */
+/* Turm-Materialien der Stufen 15–20 (tk = Schlüssel im Beutel des Spielstands, tn Name, ti Symbol, tf = ab welcher Turm-Etage es fällt, tc = Menge für die Entwicklung auf diese Stufe).
+   Es fällt auf jeder Boss-Etage (alle 10) ab tf: Erstbesteigung TMAT_DROP.first, Wiederholung TMAT_DROP.again (tower.js). Reine Daten, kein DOM. */
+const TMAT_DROP=Object.freeze({first:2,again:1});
+const TMAT=Object.freeze(Object.keys(STAGE_HI).map(t=>Object.freeze({st:+t,k:STAGE_HI[t].tk,n:STAGE_HI[t].tn,ic:STAGE_HI[t].ti,floor:STAGE_HI[t].tf,need:STAGE_HI[t].tc})));
+const tmatOf=k=>{for(const m of TMAT)if(m.k===k)return m;return null};
+/* Stufe-20-Turbo (nur Helden auf Stufe 20): Durchschlag (pen = Anteil der gegnerischen Verteidigung, der ignoriert wird), Zusatzschaden gegen Bosse (boss) und
+   Zähigkeit (tough = Faktor auf erlittenen Schaden). Angewendet in game.js strike(); Zahlen bewusst mäßig, siehe CLAUDE.md §80. */
+const TURBO=Object.freeze({er:20,pen:.30,boss:1.15,tough:.88});
+/* Vorschau einer Stufe für Menüs: Material, Etagen-Schwelle und Effekte in Worten (reine Daten) */
+const stagePreview=er=>{const H=STAGE_HI[er|0];if(!H)return null;const lines=['Max. Level '+H.max,'Alle Werte ×'+(H.grow/ (STAGE_HI[(er|0)-1]?STAGE_HI[(er|0)-1].grow:11.5)).toFixed(2).replace('.',','),'Krit +'+Math.round(H.crit*100)+' % und Kunstleiste +'+Math.round(H.gauge*100)+' % (gesamt)'];
+  if(er>=18)lines.push('Regenbogen-Glanzwisch auf der Rüstung');if(er===TURBO.er)lines.push('Turbo: ignoriert '+Math.round(TURBO.pen*100)+' % Verteidigung, +'+Math.round((TURBO.boss-1)*100)+' % Schaden gegen Bosse, −'+Math.round((1-TURBO.tough)*100)+' % erlittener Schaden');
+  return{er,name:H.n,c:H.c,mat:H.tk,matN:H.tn,ic:H.ti,floor:H.tf,need:H.tc,lines}};
+
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
-const MAXR=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;
-const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht'};
-const maxTop=r=>14;   /* ab 0.22: jeder Roster-Held kann bis Stufe 14 wachsen */const maxEv=h=>maxTop(h.r)-h.r;
-const evoCost=er=>({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0});
+const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe, die Beschwörung und Sternenfusion erreichen; 15–20 nur über die Entwicklung mit Turm-Material */
+const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht',15:'Urform',16:'Gottform',17:'Schöpferform',18:'Prismenform',19:'Jenseitsform',20:'Unvergänglichkeit'};
+const maxTop=r=>MAXR;   /* ab 0.22: jeder Roster-Held kann wachsen, ab 4.30 bis Stufe 20 (Beschwören bleibt bei 1–14) */const maxEv=h=>maxTop(h.r)-h.r;
+const evoCost=er=>{const H=STAGE_HI[er+1];return er>=14?({ess:er*5,gold:er*er*800,gems:8*(er-8),kris:2*(er-10),tk:H?H.tk:'',tn:H?H.tc:0}):({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0,tk:'',tn:0})};   /* ab Stufe 14 → 15 deutlich teurer und mit Turm-Material */
 const ESSN={glut:'Glutessenz',flut:'Flutessenz',hain:'Hainessenz',sturm:'Sturmessenz',licht:'Lichtessenz',schatten:'Schattenessenz',frost:'Frostessenz',erde:'Erdessenz',zeit:'Zeitessenz',aether:'Aetheressenz',seuche:'Seuchenessenz'};
 
 /* Seelenband ab 5★ (eigene passive Fähigkeit) */

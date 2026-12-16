@@ -20,7 +20,7 @@ ok(RST.GROUPS.every(g=>RST.BASE[g.role]&&Object.keys(RST.BASE[g.role]).length>0)
 {const els=new Set(P.map(h=>h.el));ok(P.every(h=>ELS.includes(h.el)),'alle Helden haben eines der 11 Elemente');
  ok(els.size===11,'alle 11 Elemente kommen im Pool vor ('+els.size+')');
  const per={};for(const h of P)per[h.el]=(per[h.el]||0)+1;ok(Math.max(...Object.values(per))<=5&&Math.min(...Object.values(per))>=1,'kein Element fehlt oder dominiert: '+Object.entries(per).map(e=>e[0]+' '+e[1]).join(', '))}
-ok(P.every(h=>h.r===1&&h.r+maxEv(h)===MAXR&&MAXR===14),'jeder Pool-Held startet bei Stufe 1 und kann bis Stufe 14 wachsen');
+ok(P.every(h=>h.r===1&&h.r+maxEv(h)===MAXR&&MAXR===20),'jeder Pool-Held startet bei Stufe 1 und kann bis Stufe 20 wachsen (Beschwören bleibt bei 14)');
 
 console.log('2) Die 14 Stufen und ihre Raten');
 ok(Object.keys(W).map(Number).sort((a,b)=>a-b).join()==='1,2,3,4,5,6,7,8,9,10,11,12,13,14','genau die Stufen 1 bis 14');

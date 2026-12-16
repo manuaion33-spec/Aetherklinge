@@ -1,0 +1,84 @@
+{
+ "files": {
+  "assets/ui/turm-map.jpg": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Stockcake, Datei crystal-tower-ascends-stockcake.jpg (Kristallturm), ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Turm-Map"
+  },
+  "www/img/tower_map.webp": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Stockcake, Datei crystal-tower-ascends-stockcake.jpg (Kristallturm), ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Turm-Map"
+  },
+  "assets/ui/event-map.jpg": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Stockcake, Datei floating-island-dreams-stockcake.jpg (schwebende Inseln), ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Event-Insel-Map"
+  },
+  "www/img/event_map.webp": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Stockcake, Datei floating-island-dreams-stockcake.jpg (schwebende Inseln), ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Event-Insel-Map"
+  },
+  "assets/ui/hunt-map.jpg": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Burg, Gebirge und Drachen am Abendhimmel (Pixel-Art), Datei hunt-map.jpg, ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Jagd-Map"
+  },
+  "www/img/hunt_map.webp": {
+   "lizenz": "Nutzung für das Projekt vom Projektinhaber bestätigt; Lizenztyp der Quelle nicht geprüft",
+   "quelle": "Burg, Gebirge und Drachen am Abendhimmel (Pixel-Art), Datei hunt-map.jpg, ohne Wasserzeichen",
+   "freigabe": "Projektinhaber, 2026-12-15, Verwendung als Hintergrund der Jagd-Map"
+  },
+  "assets/ui/arena-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/arena-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/arena-map.png, Spielbild www/img/arena_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-15; ersetzt das verworfene Stock-Bild, das nie in einem gepushten Stand lag"
+  },
+  "www/img/arena_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/arena-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/arena-map.png, Spielbild www/img/arena_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-15; ersetzt das verworfene Stock-Bild, das nie in einem gepushten Stand lag"
+  },
+  "assets/ui/wirbel-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/wirbel-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/wirbel-map.png, Spielbild www/img/wirbel_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-16"
+  },
+  "www/img/wirbel_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/wirbel-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/wirbel-map.png, Spielbild www/img/wirbel_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-16"
+  },
+  "assets/ui/dungeon-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/dungeon-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/dungeon-map.png, Spielbild www/img/dungeon_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17"
+  },
+  "www/img/dungeon_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/dungeon-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/dungeon-map.png, Spielbild www/img/dungeon_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17"
+  },
+  "assets/ui/trial-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/trial-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/trial-map.png, Spielbild www/img/trial_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-18"
+  },
+  "www/img/trial_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/trial-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/trial-map.png, Spielbild www/img/trial_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-18"
+  },
+  "assets/ui/worldboss-map.png": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/worldboss-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/worldboss-map.png, Spielbild www/img/worldboss_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-19"
+  },
+  "www/img/worldboss_map.webp": {
+   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
+   "quelle": "tools/worldboss-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/worldboss-map.png, Spielbild www/img/worldboss_map.webp",
+   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-19"
+  }
+ }
+}

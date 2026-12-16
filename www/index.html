@@ -51,7 +51,7 @@
     </section>
 
     <section class="view" id="vTeam" hidden>
-      <div class="fhead"><h2 class="vh">Dein Team</h2><button class="fbtn" id="fLead" type="button">Anführer<br>wählen</button><button class="fbtn" id="fSwap" type="button">Positionen<br>tauschen</button></div>
+      <div class="fhead"><h2 class="vh">Dein Team</h2><button class="fbtn" id="fLoad" type="button">Loadouts</button><button class="fbtn" id="fLead" type="button">Anführer<br>wählen</button><button class="fbtn" id="fSwap" type="button">Positionen<br>tauschen</button></div>
       <div class="fpow"><span id="pow"></span></div>
       <div class="formation" id="formation"><canvas id="fcv"></canvas><div id="fplates"></div><div class="fhint" id="fhint" hidden></div></div>
       <div class="flead" id="flead"></div>
@@ -80,6 +80,39 @@
       <div class="adv" id="advList"></div>
     </section>
 
+    <section class="view tower" id="vTower" hidden>
+      <div class="twtop"><button class="ib" data-tv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>ENDLOSER TURM</h2></div>
+      <div class="twmid" id="twMid"></div>
+      <div class="twbot" id="twBot"></div>
+    </section>
+    <section class="view event" id="vEvent" hidden>
+      <div class="twtop"><button class="ib" data-ev="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>EVENT-INSEL</h2></div>
+      <div class="twbot evbot" id="evBot"></div>
+    </section>
+    <section class="view jagd" id="vHunt" hidden>
+      <div class="twtop"><button class="ib" data-hv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>JAGD</h2></div>
+      <div class="twbot hubot" id="huBot"></div>
+    </section>
+    <section class="view arena" id="vArena" hidden>
+      <div class="twtop"><button class="ib" data-ar="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>ARENA</h2></div>
+      <div class="twbot arbot" id="arBot"></div>
+    </section>
+    <section class="view vortex" id="vVortex" hidden>
+      <div class="twtop"><button class="ib" data-vxv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>WIRBEL-TORE</h2></div>
+      <div class="twbot vxbot" id="vxBot"></div>
+    </section>
+    <section class="view dungeon" id="vDungeon" hidden>
+      <div class="twtop"><button class="ib" data-dgv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>TAGES-DUNGEONS</h2></div>
+      <div class="twbot dgbot" id="dgBot"></div>
+    </section>
+    <section class="view trial" id="vTrial" hidden>
+      <div class="twtop"><button class="ib" data-trv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>WÄCHTERPRÜFUNGEN</h2></div>
+      <div class="twbot trbot" id="trBot"></div>
+    </section>
+    <section class="view wboss" id="vWBoss" hidden>
+      <div class="twtop"><button class="ib" data-wbv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>WELTBOSSE</h2></div>
+      <div class="twbot wbbot" id="wbBot"></div>
+    </section>
     <section class="view vil" id="vVil" hidden>
       <canvas id="vcv" aria-label="Aetherdorf: Tippe auf ein Gebäude"></canvas>
       <div class="vilbar" id="vilBar"></div>
@@ -115,6 +148,7 @@
       <div class="field" id="field">
         <canvas id="cv"></canvas>
         <div class="bossbar" id="bossBar" role="group" aria-label="Boss-Lebenspunkte"></div>
+        <div class="tsohud" id="tsoHud" hidden></div>
         <div class="chain" id="chain"></div>
         <div class="banner" id="banner"></div>
         <div class="hint" id="hint"></div>
@@ -156,14 +190,16 @@
 <script src="data.js"></script>
 <script src="abilities.js"></script>
 <script src="story.js"></script>
-<script src="rates.js"></script>
+<script src="rates.js"></script><script src="soulpath.js"></script>
 <script src="sonder.js"></script>
 <script src="modes.js"></script><script src="roster.js"></script>
 <script src="heldsprites.js"></script>
 <script src="tbosses.js"></script>
 <script src="sboss.js"></script>
-<script src="gear.js"></script>
+<script src="relics.js"></script><script src="gear.js"></script>
 <script src="tower.js"></script>
+<script src="tso.js"></script>
+<script src="tsofx.js"></script>
 <script src="ascend.js"></script>
 <script src="village.js"></script>
 <script src="vfxdata.js"></script>
@@ -198,6 +234,9 @@
 <script src="skillimgfx.js"></script>
 <script src="hitfeed.js"></script>
 <script src="hitfeedfx.js"></script>
+<script src="autonext.js"></script>
+<script src="autonextui.js"></script>
+<script src="loadouts.js"></script>
 <script src="game.js"></script>
 <script src="sfx2.js"></script>
 <script src="skillfx.js"></script>
@@ -205,7 +244,18 @@
 <script src="vfx.js"></script>
 <script src="legend.js"></script>
 <script src="meta.js"></script>
+<script src="towerview.js"></script>
+<script src="eventview.js"></script>
+<script src="huntview.js"></script>
+<script src="arenaview.js"></script>
+<script src="vortexview.js"></script>
+<script src="dungeonview.js"></script>
+<script src="trialview.js"></script>
+<script src="worldbossview.js"></script>
+<script src="festdiff.js"></script>
 <script src="world3.js"></script>
+<script src="menuview.js"></script>
+<script src="loadoutview.js"></script>
 <script src="portal3.js"></script>
 <script src="tierfx.js"></script>
 <script src="guard.js"></script>

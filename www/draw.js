@@ -13,7 +13,7 @@ function formOf(h,ev){ev=ev||0;if(!ev)return h;const er=Math.min(MAXR,h.r+ev),L=
   L.cape=true;if(er>=4&&!h.rst&&!top.includes(L.gear)&&h.id%4===0)L.gear='winghelm';if(er>=5)L.wings=true;
   if(er>=6){L.metal='aether';L.hair=mixHex(L.hair,'#fff6dc',.28)}
   if(er>=7){L.metal='astral';L.eye=ELEM[h.el].c}
-  if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][er-8];if(L.gear==='horns')L.gear=''}
+  if(er>=8){L.metal=['sol','celest','eternal','cosmic','holy','prism','divine'][Math.min(6,er-8)];if(L.gear==='horns')L.gear=''}
   if(er>=13)L.hair=mixHex(L.hair,'#ffffff',er>=14?.55:.3);
   const pth=er>=10&&typeof save!=='undefined'&&save&&save.owned&&save.owned[h.id]?save.owned[h.id].path:undefined;
   return{...h,r:er,ev,look:L,path:pth,art:h.rst&&typeof RST!=='undefined'?{...h.art,p:RST.artP(er)}:h.art}}   /* Roster: Kunstkraft wächst mit der Stufe */
@@ -658,7 +658,7 @@ const EVO={wings:1,grade:1,rim:1,shine:1};
 /* Die Illustrationen (12 Bilder, rund 5,5 MB entpackt) werden nur geladen, wenn die Heldengrafik „Illustration“ aktiv ist. */
 let ART_LOADING=false;
 function loadArt(){if(ART_LOADING)return;ART_LOADING=true;
-  ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.png';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.png';HIMG[el]=i});}
+  ['glut','flut','hain','sturm','licht','schatten'].forEach(el=>{const b=new Image();b.src='img/h_'+el+'_b.webp';HIMGB[el]=b;const i=new Image();i.onload=()=>{HIMG_OK++;if(HIMG_OK===6){HVAR.clear();if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof onArtReady==='function')onArtReady()}};i.src='img/h_'+el+'.webp';HIMG[el]=i});}
 
 const ARTBASE={frost:'schatten',erde:'hain',zeit:'hain',aether:'schatten',seuche:'hain'},ARTTINT={zeit:(H,S,V)=>H>=70&&H<=175?[170+(H-70)*.1,S*.95,Math.min(1,V*1.08)]:[H,S,V],aether:(H,S,V)=>H>=225&&H<=335?[300+(H-280)*.35,S*.95,Math.min(1,V*1.08)]:[H,S,V],seuche:(H,S,V)=>H>=70&&H<=175?[62+(H-70)*.2,S*.9,V*.85]:[H,S,V],frost:(H,S,V)=>H>=225&&H<=335?[205+(H-280)*.22,S*.78,Math.min(1,V*1.12)]:[H,S,V],erde:(H,S,V)=>H>=70&&H<=175?[24+(H-70)*.14,S*.95,V*.88]:[H,S,V]},artEl=el=>ARTBASE[el]||el;
 let ARTOFF=false;const hgMode=()=>{try{return save.opt.hg==null?0:save.opt.hg|0}catch(e){return 0}};const artOn=()=>!ARTOFF&&HIMG_OK===6&&hgMode()===1;
@@ -701,7 +701,7 @@ if(S<.14||V<.12)continue;if(H>8&&H<48&&S<.62&&V>.45)continue;// Haut & Linien be
   v={cv:cv2,flip:id>=0&&(ai%2===1),w:cv.width,h:cv.height};if(HVAR.size>400)HVAR.clear();HVAR.set(key,v);return v}
 function rimOf(v,col){const k='rim|'+col;if(v[k])return v[k];const pad=24,cv=document.createElement('canvas');cv.width=v.w+pad*2;cv.height=v.h+pad*2;const g=cv.getContext('2d');
   g.shadowColor=col;g.shadowBlur=12;for(let i=0;i<2;i++)g.drawImage(v.cv,pad,pad);g.shadowBlur=0;g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='destination-out';g.drawImage(v.cv,pad,pad);v[k]={cv,pad};return v[k]}
-const RIMC=r=>r>=14?'#fff6e0':r>=13?'#c8f0ff':r>=12?'#ffe08a':r>=11?'#b48cff':r>=10?'#ffffff':r>=7?'#ffd86a':'#ffe9a8';
+const RIMC=r=>r>=20?'#fff2c8':r>=19?'#9ad0ff':r>=18?'#ff9ae8':r>=17?'#ffe27a':r>=16?'#8affd8':r>=15?'#ffc89a':r>=14?'#fff6e0':r>=13?'#c8f0ff':r>=12?'#ffe08a':r>=11?'#b48cff':r>=10?'#ffffff':r>=7?'#ffd86a':'#ffe9a8';
 let SHC=null;
 function drawArt(c,h,t){const er=Math.min(MAXR,h.r||1),v=artVariant(h),H=132,W=H*v.w/v.h,lowQ=typeof GQ!=='undefined'&&GQ>=2,pl=polLv(),hid=Math.abs(h.id|0);c.save();if(v.flip)c.scale(-1,1);
   if(t>0&&!lowQ){c.translate(0,5);c.transform(1,0,Math.sin(t*1.7+hid*.9)*(pl>1?.016:.011),1,0,0);c.translate(0,-5)}

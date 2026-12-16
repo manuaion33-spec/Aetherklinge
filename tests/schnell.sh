@@ -9,7 +9,7 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker; do kampffeedback sammlungslimit
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste stufen20 ausruestung slotkarten aetherstrom tso; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
@@ -36,6 +36,26 @@ if [ -n "$P" ]; then
   run sammlungslimit-browser node tests/sammlungslimit.js "$W" "$P"
   run anfuehrer-reset-browser node tests/anfuehrer-reset.js "$W" "$P"
   run anfuehrer-marker-browser node tests/anfuehrer-marker.js "$W" "$P"
+  run turmmap-browser node tests/turmmap.js "$W" "$P"
+  run eventmap-browser node tests/eventmap.js "$W" "$P"
+  run jagdmap-browser node tests/jagdmap.js "$W" "$P"
+  run arenamap-browser node tests/arenamap.js "$W" "$P"
+  run autoweiter-browser node tests/autoweiter.js "$W" "$P"
+  run vortexmap-browser node tests/vortexmap.js "$W" "$P"
+  run dungeonmap-browser node tests/dungeonmap.js "$W" "$P"
+  run trialmap-browser node tests/trialmap.js "$W" "$P"
+  run wbossmap-browser node tests/wbossmap.js "$W" "$P"
+  run abenteuernav-browser node tests/abenteuernav.js "$W" "$P"
+  run menuefest-browser node tests/menuefest.js "$W" "$P"
+  run seelenpfad-browser node tests/seelenpfad.js "$W" "$P"
+  run relikte-browser node tests/relikte.js "$W" "$P"
+  run loadouts-browser node tests/loadouts.js "$W" "$P"
+  run kopfleiste-browser node tests/kopfleiste.js "$W" "$P"
+  run stufen20-browser node tests/stufen20.js "$W" "$P"
+  run ausruestung-browser node tests/ausruestung.js "$W" "$P"
+  run slotkarten-browser node tests/slotkarten.js "$W" "$P"
+  run aetherstrom-browser node tests/aetherstrom.js "$W" "$P"
+  run tso-browser node tests/tso.js "$W" "$P"
   run waffenfx-browser node tests/waffenfx.js "$W" "$P"
   run blitz-browser node tests/blitz.js "$W" "$P"
   run sim-unabhaengig node tests/sim-unabhaengig.js "$P" 5,45

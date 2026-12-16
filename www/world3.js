@@ -13,20 +13,41 @@ const SETS=[
   {n:'Aetherstrom',c:'#c58cff',b:{gauge:12},d:'Kunstleiste +12 %'},
   {n:'Zwillingsbund',c:'#ff8fd0',b:{atk:5,hp:5},d:'ANG +5 % und HP +5 %'}];
 const setOf=it=>it?(it.s!=null?it.s:(it.u||0)%SETS.length):-1;
-/* Aktiver Set-Bonus eines Helden: beide Ausrüstungsteile aus demselben Set.
+/* Aktiver Set-Bonus eines Helden: die Teile auf Platz 1 und 2 aus demselben Set (ab 4.31 gilt das ausdrücklich nur für diese zwei Plätze,
+   damit bestehende Stände unverändert bleiben; Platz 3, 4 und Apex zählen für das Set nicht).
    Mit Talisman ×1,5 („Resonanz“). */
 function setBonus(id){
   const o=save.owned[id],z={atk:0,hp:0,def:0,crit:0,gauge:0,on:false,s:-1,res:false};
-  if(!o||!o.eq)return z;const its=o.eq.map(getItem).filter(Boolean);
-  if(its.length<2||setOf(its[0])!==setOf(its[1]))return z;
+  if(!o||!o.eq)return z;const its=[GEAR.at(o.eq,0,getItem),GEAR.at(o.eq,1,getItem)];
+  if(!its[0]||!its[1]||setOf(its[0])!==setOf(its[1]))return z;
   const S=SETS[setOf(its[0])],res=!!getTal(o.tal),m=res?1.5:1;
   for(const k in S.b)z[k]=S.b[k]*m;z.on=true;z.s=setOf(its[0]);z.res=res;return z}
+/* Bonus-Text eines Sets; mit Resonanz (Talisman) sind die Zahlen ×1,5 */
+function setTxt(S,res){return S.d.replace(/\d+(,\d+)?/g,m=>String(Math.round(parseFloat(m.replace(',','.'))*(res?1.5:1)*10)/10).replace('.',','))}
+/* Reine Auskunft für die Set-Karte und das Set-Fenster (kein DOM): Teile auf Platz 1 und 2, deren Sets, aktiver Bonus */
+function setInfo(id){const o=save.owned[id],sb=setBonus(id),eq=o?o.eq:null,slots=[];
+  for(let i=0;i<GEAR.BASE;i++){const it=GEAR.at(eq,i,getItem);slots.push({slot:i,item:it,set:it?setOf(it):-1})}
+  const extra=[];for(let i=GEAR.BASE;i<GEAR.SLOTN;i++)if(GEAR.at(eq,i,getItem))extra.push(i);
+  return{on:sb.on,s:sb.s,res:sb.res,slots,extra,have:slots.filter(x=>x.item).length}}
+/* Set-Karte der linken Spalte: immer vorhanden und klickbar (data-set), drei Zustände */
 function setPill(h){
-  const o=save.owned[h.id];if(!o)return'';const sb=setBonus(h.id);
-  if(sb.on){const S=SETS[sb.s];return`<div class="pill setp" style="--ec:${S.c}"><i>✦</i><span><b>Set: ${S.n}</b><small>${S.d.replace(/\d+(,\d+)?/g,m=>String(Math.round(parseFloat(m.replace(',','.'))*(sb.res?1.5:1)*10)/10).replace('.',','))}${sb.res?' · Resonanz':''}</small></span></div>`}
-  const its=(o.eq||[]).map(getItem).filter(Boolean);
-  if(its.length===2)return`<div class="pill setp" style="--ec:#3a3f6a"><i>✦</i><span><b>Kein Set</b><small>${SETS[setOf(its[0])].n} + ${SETS[setOf(its[1])].n}</small></span></div>`;
-  return''}
+  const o=save.owned[h.id];if(!o)return'';const I=setInfo(h.id);
+  if(I.on){const S=SETS[I.s];return pillHTML({cls:'setp',attrs:'data-set="1"',col:S.c,ic:'✦',title:'Set: '+S.n,sub:setTxt(S,I.res)+(I.res?' · Resonanz':'')})}
+  if(I.have===2)return pillHTML({cls:'setp',attrs:'data-set="1"',col:'#3a3f6a',ic:'✦',title:'Kein Set',sub:`${SETS[I.slots[0].set].n} + ${SETS[I.slots[1].set].n}`});
+  return pillHTML({cls:'setp',attrs:'data-set="1"',col:'#3a3f6a',ic:'✦',empty:true,title:'Set',sub:'Platz 1 + 2 füllen'})}
+/* Set-Fenster: aktueller Zustand, Regel und alle Sets mit ihren Boni (nur Anzeige, die Zahlen kommen aus SETS/setBonus) */
+function openSetInfo(h){const I=setInfo(h.id),o=save.owned[h.id],act=I.on?SETS[I.s]:null,sn=i=>i<0?'':SETS[i].n;
+  const state=act?`<b style="color:${act.c}">Aktiv: ${act.n}</b><br>${setTxt(act,I.res)}${I.res?' <em>(Resonanz ×1,5 durch den Talisman)</em>':''}`
+    :I.have===2?`<b>Kein Set aktiv</b><br>Die Teile gehören zu verschiedenen Sets (${sn(I.slots[0].set)} und ${sn(I.slots[1].set)}).`:`<b>Kein Set aktiv</b><br>Lege auf Ausrüstung 1 und 2 je ein Teil an.`;
+  const rows=I.slots.map(x=>`<li><span>${GEAR.SLOTS[x.slot].n}</span><b>${x.item?esc(itemName(x.item)):'leer'}</b><i style="color:${x.item?SETS[x.set].c:'#9aa4c8'}">${x.item?sn(x.set):'–'}</i></li>`).join('');
+  const list=SETS.map((S,i)=>{const mine=I.slots.some(x=>x.set===i),a=I.on&&I.s===i;
+    return`<div class="setrow${a?' on':''}" style="--sc:${S.c}"><b>${S.n}</b><span>${setTxt(S,a&&I.res)}${a?' · aktiv':mine?' · 1 Teil':''}</span></div>`}).join('');
+  modal(`<h2>Set-Boni</h2><p class="sub">${esc(h.name)}</p>
+    <div class="setnow">${state}</div>
+    <ul class="setslots">${rows}</ul>
+    <div class="setlist">${list}</div>
+    <p class="sub setrule">Gehören die Teile auf <b>Ausrüstung 1</b> und <b>2</b> zum selben Set, gilt der Bonus. Mit Talisman wirkt er ×1,5 (Resonanz). Ausrüstung 3, 4 und der Apex-Platz zählen nur für die Werte, nicht für das Set.${I.extra.length?` Bei ${esc(h.name)} liegen dort ${I.extra.length} Teil${I.extra.length===1?'':'e'}.`:''}${o&&getTal(o.tal)?'':' Kein Talisman angelegt.'}</p>
+    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 function setLine(it){return it?`Set: ${SETS[setOf(it)].n}`:''}
 
 /* ───────── Sammlungs-Suche ───────── */
@@ -71,6 +92,7 @@ function openWheel(){
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
 
 /* ───────── Wirbel-Tore & Wochenfest ───────── */
+/* Die Anzeige der Wirbel-Tore ist der Bildschirm vVortex (vortexview.js, Patch 4.19); hier bleiben nur die Regeln (vxToday, runVortex) und das Wochenfest. */
 const VXT=[
   {k:'ess',n:'Essenz-Wirbel',c:'#7cf3ff',d:'Essenzen zweier Elemente für Evolutionen'},
   {k:'gold',n:'Gold-Wirbel',c:'#ffd34a',d:'Viel Gold für Aufwertungen'},
@@ -85,7 +107,7 @@ const vxToday=()=>{const d=dayNo3();return[0,1,2].map(k=>({...VXT[(d*3+k)%VXT.le
 const VXDIFF=['Leicht','Mittel','Schwer'];
 function runVortex(k,diff){
   const g=vxToday()[k],fe=festEl(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],m=[1,1.7,2.6][diff]*(g.el===fe||g.el2===fe?1.25:1);
-  const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`});
+  const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'});
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
     else if(g.k==='gold')R.gold+=Math.round((2600+L*60)*m);
@@ -98,27 +120,16 @@ function runVortex(k,diff){
     R.again=dayCount('vx'+k)<3?()=>runVortex(k,diff):null};
   sd.again=()=>runVortex(k,diff);startBattle(sd)}
 function runFestBoss(diff){
-  diff=diff|0;const el=festEl(),w=wkNo3(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],
-    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${VXDIFF[diff]})`,xp:Math.round(L*40)});
-  sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});
-    if(!f.done){f.done=1;R.gems+=30+diff*10;R.star+=60;R.ess[el]=(R.ess[el]||0)+20;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
-    else{R.gold+=Math.round(1500+L*40)*(1+diff*.5);R.ess[el]=(R.ess[el]||0)+6;R.lines.push('Festwächter erneut besiegt')}
-    bump('dungeon');if(view==='vAdv')renderAdv()};
+  diff=FESTD.clamp(diff);if(!FESTD.open(diff,save.cleared))return;
+  const D=FESTD.list[diff],el=festEl(),w=wkNo3(),L=FESTD.L(diff,lvBase()),
+    sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${D.n})`,xp:FESTD.xp(L),back:'vAdv'});
+  sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});const F=FESTD.first(diff);
+    if(!f.done){f.done=1;R.gems+=F.gems;R.star+=F.star;R.ess[el]=(R.ess[el]||0)+F.ess;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
+    else{const A=FESTD.again(diff,L);R.gold+=A.gold;R.ess[el]=(R.ess[el]||0)+A.ess;R.lines.push('Festwächter erneut besiegt')}
+    /* Extrem/Ultra: einmaliger Wochen-Bonus je Stufe */
+    const B=FESTD.bonus(diff);if(B){const x=f.x||(f.x={});if(!x[diff]){x[diff]=1;R.gems+=B.gems;R.star+=B.star;R.ess[el]=(R.ess[el]||0)+B.ess;R.items.push(makeItem(Math.max(80,save.cleared),B.itemR,0));R.lines.push(`${D.n}-Wochenbonus: ◆ +${B.gems} Juwelen · ✦ +${B.star} Sternenstaub`)}}
+    bump('dungeon');R.next=()=>{if(typeof openFest==='function')openFest()};if(view==='vAdv')renderAdv()};
   startBattle(sd)}
-const _renderAdv3=renderAdv;
-renderAdv=function(){
-  _renderAdv3();const l=document.getElementById('advList');if(!l)return;
-  const fe=festEl(),E=ELEM[fe],w=wkNo3(),done=save.fest&&save.fest.w===w&&save.fest.done,days=7-((dayNo3()+3)%7);
-  const card=(id,col,title,sub,body)=>`<div class="acard" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="ab">${body}</div></div>`;
-  const vx=vxToday();
-  const html=card('aFest',E.c,`Wochenfest: ${E.n}woche`,`Noch ${days} Tag${days>1?'e':''} · Belohnungen der Tore mit ${E.n} ×1,25`,
-      `${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-fest="${i}" type="button">${n}</button>`).join('')}<small class="mut">${done?'Wochenbelohnung geholt, Wiederholung gibt Gold und Essenz':'Erster Sieg: Gold-Ausrüstung, Talisman, Kristalle · Leicht passt zur Stärke deiner Stufe'}</small>`)+
-    card('aVx','#b07cff','Wirbel-Tore',`Heute drei Tore, wechseln täglich · jedes Tor 3× am Tag`,
-      vx.map(g=>`<div class="vxrow" style="--ec:${g.c}"><span><b>${g.n}</b><small>${g.d} · <i class="edot" style="--ec:${ELEM[g.el].c}"></i>${ELEM[g.el].n}${g.el===fe||g.el2===fe?' · Festbonus':''}</small></span>${VXDIFF.map((n,i)=>`<button class="btn sm${i?' alt':''}" data-vx="${g.id}" data-vd="${i}" type="button" ${dayCount('vx'+g.id)>=3?'disabled':''}>${n}</button>`).join('')}</div>`).join(''));
-  const anchor=l.querySelector('#aDaily');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else l.insertAdjacentHTML('afterbegin',html);
-  const dex=l.querySelector('#aDex .ab');if(dex&&!dex.querySelector('[data-wheel]'))dex.insertAdjacentHTML('beforeend','<button class="btn sm alt" data-wheel="1" type="button">Elementrad</button>')};
-document.getElementById('advList').addEventListener('click',e=>{
-  const v=e.target.closest('[data-vx]');if(v&&!v.disabled){SFX.tap();return runVortex(+v.dataset.vx,+v.dataset.vd)}
-  {const f=e.target.closest('[data-fest]');if(f){SFX.tap();return runFestBoss(+f.dataset.fest)}}
-  if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
+/* Das Wochenfest steht im Kachelmenü „Abenteuer“ (menuview.js: openFest); hier bleibt nur das Elementrad. */
+document.getElementById('advList').addEventListener('click',e=>{if(e.target.closest('[data-wheel]')){SFX.tap();openWheel()}});
 initSearch();

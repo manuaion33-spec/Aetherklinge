@@ -584,6 +584,26 @@ body{background:radial-gradient(120% 80% at 50% 0%,#241a44,#07050f 72%)}
 .dside{position:absolute;left:8px;top:calc(var(--dt,170px) + 46px);width:120px;display:flex;flex-direction:column;gap:4px;padding:0;overflow:visible}
 .pill{display:flex;align-items:center;gap:5px;width:100%;min-height:36px;padding:2px 6px 2px 3px;border-radius:10px;border:2px solid var(--ec,#b8913a);background:linear-gradient(#1e1840e6,#0a0820e6);color:#fff;text-align:left;font:900 11.5px/1.1 Nunito;box-shadow:0 2px 0 #000a}
 button.pill{cursor:pointer}
+/* Apex-Karte (4.31): goldener Rahmen, Kürzel APEX an der oberen Kante */
+.pill.apx{position:relative;border-color:#e8c46a;background:linear-gradient(#3a2c10e6,#120c04e6);box-shadow:0 0 6px #e8c46a66,0 2px 0 #000a}
+.pill.apx>i.empty{border-color:#e8c46a;color:#ffd04a;font-size:13px}
+.pill .apxt{position:absolute;top:-6px;right:6px;padding:0 4px;border-radius:5px;background:linear-gradient(#ffe27a,#c9921a);color:#3a2300;font:900 8px/12px Nunito;font-style:normal;letter-spacing:.5px;box-shadow:0 1px 0 #000a}
+/* Linke Spalte in drei Größen (4.31, game.js fitSide): normal = bisherige Karten; d2 = 28 px zwei Zeilen; d1 = 22 px eine Zeile (nur Titel, volle Zeile im Tooltip) */
+.dside.d2,.dside.d1{gap:2px}
+.dside.d2 .pill{min-height:28px;padding:1px 5px 1px 2px;gap:4px}
+.dside.d2 .pill>i,.dside.d2 .pill>img{width:22px;height:22px;font-size:11px}
+.dside.d2 .pill b{font-size:11px}.dside.d2 .pill small{font-size:9px}
+.dside.d1 .pill{min-height:22px;padding:0 5px 0 2px;gap:4px}
+.dside.d1 .pill>i,.dside.d1 .pill>img{width:18px;height:18px;font-size:10px;border-width:1.5px}
+.dside.d1 .pill b{font-size:11px}.dside.d1 .pill small{display:none}
+.dside.d1 .pill.apx .apxt{top:-5px}
+/* Anführer-Balken mit Ein-/Ausklapp-Schalter (4.31): Kopfzeile bleibt immer sichtbar, die Knöpfe darunter klappen weg */
+.dacth{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:100%}
+.dbtns{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dact.fold .dbtns{display:none}
+.dtog{flex:none;min-width:30px;min-height:26px;border-radius:8px;border:1.5px solid #b8913a;background:#1a140ccc;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 1px 0 #000a}
+.dtog>i{width:7px;height:7px;border:solid #d9b45a;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.dact.fold .dtog>i{transform:translateY(2px) rotate(-135deg)}
 .pill>i,.pill>img{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;background:radial-gradient(circle,var(--ec),#000);border:2px solid #c9a24a;object-fit:cover}
 .pill>i.empty{background:radial-gradient(circle,#2a2a36,#08080c);border-color:#6a6a7a}
 .pill span{min-width:0;display:flex;flex-direction:column}
@@ -621,6 +641,14 @@ button.pill{cursor:pointer}
 .vxrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-left:3px solid var(--ec);padding:5px 8px;margin:5px 0;background:#ffffff08;border-radius:8px;width:100%}
 .vxrow>span{flex:1 1 100%;display:flex;flex-direction:column}.vxrow small{color:#aab2d6;font-weight:700;font-size:11.5px}
 .pill.setp small{color:#ffe9a8}
+/* Set-Fenster (4.31): aktueller Zustand, Teile auf Platz 1 und 2, alle Sets */
+.setnow{margin:6px 0;padding:8px 10px;border-radius:10px;border:2px solid #e8c46a;background:#1a140ce6;color:#fff;font:800 13px/1.35 Nunito;text-align:left}
+.setslots{list-style:none;margin:6px 0;padding:0;text-align:left;font:800 12px/1.5 Nunito}
+.setslots li{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid #ffffff14}.setslots li span{color:#9aa4c8}.setslots li i{font-style:normal;font-weight:900}
+.setlist{display:flex;flex-direction:column;gap:4px;margin:8px 0;text-align:left}
+.setrow{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;border:2px solid var(--sc,#3a3f6a);background:#120e24e6;font:800 12px/1.3 Nunito}
+.setrule{text-align:left;font-size:11.5px;line-height:1.35}
+.setrow b{color:var(--sc,#fff)}.setrow span{color:#ffe9a8;text-align:right}.setrow.on{background:linear-gradient(#2a2250e6,#120e24e6);box-shadow:0 0 6px var(--sc,#fff)}
 .opt .vp{margin-left:6px;color:#ffe9a8;font:800 12px Nunito,sans-serif}
 
 /* Stufen 10–14: Rahmen, Verläufe und Glanz kommen aus tierfx.js (aus den Paletten in tiers.js erzeugt) */
@@ -702,3 +730,229 @@ button.pill{cursor:pointer}
 .bb.nt .bbg,.bb.nt .bbf{transition:none}
 .bbt s{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffffffb0}
 @media(prefers-reduced-motion:reduce){.bossbar,.bbg,.bbf{transition:none}}
+
+/* Turm-Map (Patch 4.14): Bildschirm #vTower, Hintergrund ein statisches WebP */
+.view.tower{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0c0f1ecc 0,#0c0f1e00 22%,#0c0f1e00 42%,#0c0f1eee 100%),url(img/tower_map.webp) center top/cover no-repeat #0c0f1e}
+.view.tower[hidden]{display:none!important}
+.twtop{display:flex;align-items:center;gap:10px}
+.twtop h2{margin:0;flex:1;text-align:center;font:900 20px/1 Cinzel,serif;letter-spacing:3px;color:#ffe9a0;text-shadow:0 2px 0 #3a2300,0 0 14px #ffcf5a88;padding-right:44px}
+.twmid{text-align:center;margin-top:6px}
+.twlv{display:inline-flex;flex-direction:column;align-items:center;padding:6px 22px;border-radius:14px;background:#0c0f1eb0;border:2px solid #b8913a}
+.twlv small{font:800 11px Nunito,sans-serif;letter-spacing:2px;color:var(--mut)}
+.twlv b{font:900 40px/1.05 Cinzel,serif;color:#ffe9a0;text-shadow:0 0 16px #ffcf5a99}
+.twhs{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font:800 13px Nunito,sans-serif;color:#f3eedf;text-shadow:0 1px 3px #000}
+.twbot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:#0c0f1ed0;border:2px solid #b8913a66}
+.twbot .twprev{margin:0}
+.twgo{min-height:60px;font-size:16px;letter-spacing:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.twgo small{font:800 12px Nunito,sans-serif;letter-spacing:0;opacity:.85}
+.twbot .twstart{margin:0}
+.twrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.twrow .btn{min-width:0}
+.btn.hot{box-shadow:0 4px 0 #090b18,0 0 12px #ffd34a88;border-color:#ffd34a}
+.twms,.twrk{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.twms li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:#0f1428;border:1.5px solid #2c3260;font-size:13px}
+.twms li em{font:800 11px Nunito,sans-serif;font-style:normal;color:var(--mut)}
+.twms li.open{border-color:#ffd34a;background:#2a2450}.twms li.open em{color:#ffd34a}
+.twms li.done{opacity:.6}.twms li.next{opacity:.85}
+.twrk li{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#0f1428;border:1.5px solid #2c3260;font-size:14px}
+.twrk li b{color:#ffe9a0}
+/* kleine Bildschirme: Titel in einer Zeile, weniger Einstiegsknöpfe, dichtere Abstände */
+@media (max-width:380px){.twtop h2{font-size:15px;letter-spacing:1.5px;padding-right:36px}}
+@media (max-height:700px){.view.tower{gap:6px}.twlv b{font-size:32px}.twbot{gap:6px;padding:8px}.twgo{min-height:52px}.twbot .twstart .btn:nth-last-child(n+4){display:none}}
+/* Event-Insel-Map (Patch 4.15): Bildschirm #vEvent, Hintergrund ein statisches WebP (Querformat, Ausschnitt auf die große Insel) */
+.view.event{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0b22b0 0,#0e0b2200 14%,#0e0b2200 34%,#0e0b22f0 64%),url(img/event_map.webp) 57% 0/auto 62% no-repeat #0e0b22}
+.view.event[hidden]{display:none!important}
+.evbot{gap:8px}
+.evwk{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:8px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.evwk b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.evwk small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.evwk .twgo{grid-column:1/-1;min-height:50px;font-size:15px}
+.evbot .islrow{padding:8px;border:1.5px solid var(--ec,#2c3260);border-radius:12px;background:#0f1428ee}.evbot .islrow:last-of-type{border-bottom:1.5px solid var(--ec,#2c3260)}
+.evbot .islrow>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.evbot .islrow b,.evbot .islrow small{grid-column:1/-1}.evbot .islrow small{margin:0 0 2px}
+.evbot .islrow .hms{margin:0;gap:3px}.evbot .islrow .hms span{padding:2px 5px}.evbot .islrow .hms small{display:inline;margin:0 0 0 3px;grid-column:auto}
+.evbot .islrow .btn{min-height:44px;padding-left:14px;padding-right:14px}
+.evft{margin:2px 0 0!important;text-align:center}
+@media (max-height:700px){.view.event{gap:6px}.evbot{gap:6px;padding:8px}.evwk .twgo{min-height:44px}.evbot .islrow .btn{min-height:40px}.evwk{padding:6px 8px}}
+
+/* Jagd-Map (Patch 4.16): Bildschirm #vHunt für Bestienjagd und Großjagd, Hintergrund ein statisches WebP (Querformat, Burg und Drachen) */
+.view.jagd{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#120e2ab0 0,#120e2a00 14%,#120e2a00 30%,#120e2af2 58%),url(img/hunt_map.webp) 50% 0/auto 56% no-repeat #120e2a}
+.view.jagd[hidden]{display:none!important}
+.hubot{gap:8px}
+.huc{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:start;padding:8px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.huimg{width:64px;height:64px;border-radius:10px;border:2px solid var(--ec,#7cf3ff);object-fit:cover;background:#0006}
+.huc b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.huc small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.huc .hpick{margin:4px 0 4px}.huc .hms{margin:3px 0 0;gap:3px}.huc .hms span{padding:2px 5px}.huc .hms small{display:inline;margin:0 0 0 3px}
+.huc .hpick button{min-height:32px;padding:4px 10px}
+.huacts{grid-column:1/-1;display:flex;gap:8px}
+.huacts .twgo{flex:1;min-height:50px;font-size:15px;flex-direction:row;gap:8px}
+.huacts .btn.alt{min-height:50px;padding-left:14px;padding-right:14px}
+.huacts .twgo small{color:#3a2300;opacity:1;font-weight:900}
+.huft{margin:2px 0 0!important;text-align:center}
+@media (max-height:700px){.view.jagd{gap:6px}.hubot{gap:6px;padding:8px}.huacts .twgo,.huacts .btn.alt{min-height:44px}.huc{padding:6px 8px;gap:4px 8px}.huimg{width:52px;height:52px}.huft{display:none}.huc .hpick{margin:2px 0}.huc .hpick button{min-height:28px;padding:3px 8px}}
+
+/* Arena-Map (Patch 4.17): Bildschirm #vArena, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Ausschnitt auf das Steintor mit den zwei Laternen) */
+.view.arena{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0b22b0 0,#0e0b2200 14%,#0e0b2200 30%,#0e0b22f2 58%),url(img/arena_map.webp) 50% 0/auto 56% no-repeat #0e0b22}
+.view.arena[hidden]{display:none!important}
+.arbot{gap:8px}
+.arrk{padding:8px 10px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.arrk b{display:block;font:800 15px Nunito,sans-serif;color:#fff}
+.arrk small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.aropp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.aropp b{font:800 14px Nunito,sans-serif;color:#fff}.aropp small{font:700 12px Nunito,sans-serif;color:#b8c2dc}
+.arfeat{margin:0;grid-template-columns:repeat(5,1fr);gap:5px}
+.arfeat>*{font-size:10px;cursor:default}.arfeat span{font-size:9px}
+.arbot .huacts{margin-top:2px}
+@media (max-height:700px){.view.arena{gap:6px}.arbot{gap:6px;padding:8px}.arrk{padding:6px 8px}.arbot .huacts .twgo,.arbot .huacts .btn.alt{min-height:44px}}
+
+/* Auto-Weiter (Patch 4.18) */
+.anrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin-top:10px;font:800 13px Nunito,sans-serif;color:#cfd6ff}
+.anrow label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.anrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.anrow .ancount{min-width:96px;text-align:center;color:#ffe9a8}
+.anrow small{flex-basis:100%;text-align:center;color:#ffe9a8;font-weight:700}
+.anrow .btn{min-height:44px;padding:6px 16px;font-size:14px}
+/* Wirbel-Tor-Map (Patch 4.19): Bildschirm #vVortex, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Ausschnitt auf den Wirbel über den Bergen) */
+.view.vortex{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b0820a0 0,#0b082000 14%,#0b082000 30%,#0b0820f2 56%),url(img/wirbel_map.webp) 50% 0/auto 56% no-repeat #0b0820}
+.view.vortex[hidden]{display:none!important}
+.vxbot{gap:7px}
+.vxfest{padding:7px 10px;border-radius:12px;background:#15103aee;border:2px solid var(--ec,#b8913a)}
+.vxfest b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.vxfest small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.vxgate{padding:7px 10px 8px;border-radius:12px;background:#120e30ee;border:2px solid #2f2860;border-left:5px solid var(--ec,#b07cff)}
+.vxgate.bon{border-color:#ffd34a77;border-left-color:var(--ec,#ffd34a)}
+.vxh{display:flex;align-items:center;gap:8px}
+.vxh b{font:800 14px Nunito,sans-serif;color:#fff;flex:1 1 auto;min-width:0}
+.vxh span{font:700 11px Nunito,sans-serif;color:#cfd6ff;white-space:nowrap}.vxh em{font:800 12px Nunito,sans-serif;color:#ffe9a8;font-style:normal}
+.vxd{display:block;font:600 11px Nunito,sans-serif;color:#aab4d8;margin:1px 0 5px}
+.vxbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vxbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
+@media (max-height:700px){.view.vortex{gap:6px}.vxbot{gap:5px;padding:8px}.vxd,.vxfest small{display:none}.vxgate{padding:6px 8px}.vxfest{padding:5px 8px}}
+
+/* Tages-Dungeon-Map (Patch 4.21): Bildschirm #vDungeon, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Gewölbehalle mit Tor) */
+.view.dungeon{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0a0c1ca0 0,#0a0c1c00 14%,#0a0c1c00 30%,#0a0c1cf2 56%),url(img/dungeon_map.webp) 50% 0/auto 56% no-repeat #0a0c1c}
+.view.dungeon[hidden]{display:none!important}
+.dgbot{gap:7px}
+.dgsum{padding:7px 10px;border-radius:12px;background:#12142aee;border:2px solid #b8913a}
+.dgsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.dgsum small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.dgcard{padding:7px 10px 8px;border-radius:12px;background:#10142eee;border:2px solid #2a3260;border-left:5px solid var(--ec,#b8913a)}
+.dgh{display:flex;align-items:center;gap:8px}
+.dgh b{font:800 14px Nunito,sans-serif;color:#fff;flex:1 1 auto;min-width:0}
+.dgh em{font:800 12px Nunito,sans-serif;color:#ffe9a8;font-style:normal}
+.dgd{display:block;font:600 11px Nunito,sans-serif;color:#aab4d8;margin:1px 0 5px}
+.dgchips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px}
+.dgchips button{min-height:36px;padding:3px 8px;border-radius:10px;border:2px solid #2a3260;background:#181c3c;color:#dfe6ff;font:700 12px Nunito,sans-serif;display:inline-flex;align-items:center;gap:4px}
+.dgchips button.on{border-color:var(--ec,#ffd34a);background:#262b58;color:#fff}
+.dgbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dgbtn.one{grid-template-columns:1fr}
+.dgbtn .btn{min-height:44px;padding:4px 6px;font-size:14px}
+@media (max-height:700px){.view.dungeon{gap:6px}.dgbot{gap:5px;padding:8px}.dgd,.dgsum small{display:none}.dgcard{padding:6px 8px}.dgsum{padding:5px 8px}.dgchips button{min-height:30px}}
+
+/* Wächterprüfungen-Map (Patch 4.22): Bildschirm #vTrial, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Korridor mit Wächter) */
+.view.trial{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#070d1aa0 0,#070d1a00 14%,#070d1a00 30%,#070d1af2 56%),url(img/trial_map.webp) 50% 0/auto 56% no-repeat #070d1a}
+.view.trial[hidden]{display:none!important}
+.trbot{gap:7px;max-height:66%;min-height:0;overflow:hidden}
+.trbot .trl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-top:0}
+.trbot .trsum{flex:none}
+.trsum{padding:7px 10px;border-radius:12px;background:#0e1626ee;border:2px solid #b8913a}
+.trsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.trsum small{display:block;font:700 12px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.trbot .tri .btn{min-height:44px;min-width:92px}
+@media (max-height:700px){.view.trial{gap:6px}.trbot{gap:5px;padding:8px;max-height:72%}.trbot .trl{gap:4px}.trbot .tri{padding:3px 8px}.trsum{padding:5px 8px}.trsum small{display:none}}
+
+/* Weltboss-Map (Patch 4.23): Bildschirm #vWBoss, Hintergrund ein statisches WebP (Querformat, selbst erzeugt, Oedland unter verfinstertem Mond mit Koloss) */
+.view.wboss{display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0c0614a0 0,#0c061400 14%,#0c061400 30%,#0c0614f2 58%),url(img/worldboss_map.webp) 50% 0/auto 56% no-repeat #0c0614}
+.view.wboss[hidden]{display:none!important}
+.wbbot{gap:7px;max-height:66%;min-height:0;overflow:hidden}
+.wbbot .wbl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wbsum{flex:none;padding:7px 10px;border-radius:12px;background:#140c20ee;border:2px solid #ff5a4a}
+.wbsum b{display:block;font:800 14px Nunito,sans-serif;color:#fff}
+.wbsum small{display:block;font:700 11px Nunito,sans-serif;color:#b8c2dc;margin-top:1px}
+.wbbot .wbrow{padding:6px 2px}
+.wbbot .wbrow .btn{min-height:44px;min-width:92px;flex:none}
+@media (max-height:700px){.view.wboss{gap:6px}.wbbot{gap:5px;padding:8px;max-height:72%}.wbsum small{display:none}.wbsum{padding:5px 8px}.wbbot .wbrow{padding:3px 2px}}
+
+
+/* Abenteuer-Kachelmenü: Profil oben mittig, kompakte Kacheln auf kleinen Bildschirmen */
+.profc{text-align:center;margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.profc .prof{display:flex;flex-direction:column;align-items:center;gap:2px}
+.profc .prof b{font:900 clamp(18px,5vw,22px) Cinzel,serif}
+.profc .prof small{font:800 12px Nunito}
+.subg.adv .stile{min-height:70px}
+@media (max-height:700px){.subg.adv{gap:6px;margin:6px 0}.subg.adv .stile{min-height:60px;padding:5px 4px;gap:1px}.subg.adv .stile i{width:30px;height:30px}.subg.adv .stile i .ic{width:20px;height:20px}.subg.adv .stile b{font-size:13px}.subg.adv .stile small{font-size:10px}.profc{margin-bottom:2px;padding-bottom:4px}.sheet:has(.subg.adv) h2{font-size:24px;margin:2px 0}}
+
+/* Übersicht im Muster des Abenteuer-Menüs, benannte Ressourcen, Schlachtenmeister- und Wochenfest-Fenster (Patch 4.25) */
+.asec .subg{margin:8px 0 2px}
+.advtop [data-res]{cursor:pointer}
+.res span,.essrow span{align-items:baseline}.res span b,.essrow span b{font-weight:900}
+.res small,.essrow small{color:var(--mut);font:800 11.5px Nunito}
+.essrow{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.essrow span{min-width:0}.essrow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.essrow .edot{align-self:center}
+button.profc{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;padding:0 0 8px;margin:0 0 6px}
+button.profc .tap{display:block;margin-top:2px;color:#9fe6ff;font:800 10.5px Nunito}
+.sheet ul.resl{margin:0 0 8px}.sheet ul.resl li.rrow{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:6px 4px}
+.rrow .rn{display:flex;align-items:center;gap:6px}.rrow .rn b{font:900 14px Cinzel,serif;color:var(--gold)}.rrow .ri{font-style:normal;width:16px;text-align:center;color:#ffe08a}
+.rrow em{font:900 15px Nunito;color:#fff;font-style:normal}.rrow small{grid-column:1/-1;color:var(--mut);font:700 11.5px/1.3 Nunito}
+.rrow.cur{background:#2a2450;border-radius:8px;box-shadow:inset 0 0 0 2px var(--gold2)}
+.sheet h3.rh{font:900 14px Cinzel,serif;color:var(--gold);margin:8px 0 2px;text-align:left}
+.sheet ul.fest{margin:0 0 8px}.sheet ul.fest li.frow{display:block;padding:8px 4px;text-align:left}
+.frow .fh{display:flex;justify-content:space-between;align-items:baseline}.frow .fh b{font:900 16px Cinzel,serif;color:var(--gold)}.frow .fh span{font:800 12px Nunito;color:var(--mut)}
+.frow small{display:block;color:#cfd6e2;font:700 11.5px/1.3 Nunito;margin:2px 0}.frow small.fb{color:#ffe08a}.frow small.fb.got{color:#9fff9a}
+.frow .btn{margin-top:4px;min-height:40px}.frow.lock .fh b{color:#8a8fa8}
+.sheet .fnote{margin:4px 0 8px;font-size:12px}
+@media (max-height:700px){.sheet ul.resl li.rrow{padding:4px 4px}.rrow small{font-size:10.5px}.frow small{font-size:10.5px}.frow .btn{min-height:36px}.asec .subg{margin-top:6px}}
+
+button.profc{outline:none}
+.sheet ul.fest li.frow{display:grid;grid-template-columns:1fr auto;gap:1px 10px;align-items:center;padding:7px 4px}
+.frow .fh{grid-column:1}.frow small{grid-column:1}.frow .btn{grid-column:2;grid-row:1/span 4;margin:0;align-self:center;min-width:92px}
+.frow .fh{flex-direction:row;align-items:baseline;gap:8px}
+.sheet .acts.stick{position:sticky;bottom:-18px;margin:6px -16px -18px;padding:12px 16px 16px;background:linear-gradient(#12163000,#121630 28%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* Seelenpfad (4.26): Fortschrittsbalken statt Rauten (bis 1000 Stufen), zwei Kauf-Knöpfe */
+.arow>i.sbar{display:block;position:relative;overflow:hidden;width:12px;min-width:12px;height:44px;border:2px solid var(--line);border-radius:6px;background:#0d1124;font-size:0}
+.arow>i.sbar u{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffd45a,#d99a1a)}
+.arow .sbuy{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.arow .sbuy .btn.sm{min-height:40px;min-width:96px;padding:0 8px;white-space:nowrap}
+
+
+/* Loadouts (Patch 4.28) */
+.ldlist{display:grid;gap:6px;text-align:left;max-height:56vh;overflow:auto;margin:8px 0}
+.ldrow{display:flex;align-items:center;gap:6px;background:#0c0f1e;border:2px solid #2c3260;border-radius:12px;padding:6px 8px;min-height:50px}
+.ldrow.ldem{opacity:.78}.ldn{flex:none;width:22px;text-align:center;font:900 15px Nunito;color:#ffe9a8}
+.ldt{flex:1;min-width:0;display:flex;flex-direction:column}.ldt span{font:900 13px Nunito;color:#fff;white-space:nowrap}
+.ldt small{font:700 11px/1.3 Nunito;color:#b9c3e6}
+.ldh{display:inline-flex;gap:2px;vertical-align:-1px}.ldh .edot{width:9px;height:9px}
+.ldb{flex:none;min-width:0;min-height:0;height:auto;padding:6px 7px;font-size:11px;letter-spacing:0}.ldx{padding:6px 8px}.ldb.warn{border-color:#ff7a7a;color:#ffd0d0}
+.ldin{width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border-radius:10px;border:2px solid #c9a24a;background:#0c0f1e;color:#fff;font:800 15px Nunito,sans-serif}
+.ldchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 10px}.ldc{min-height:0;height:auto;padding:6px 10px;font-size:12px}
+.ldrow{flex-wrap:wrap}.ldrow .ldt{flex:1 1 0;min-width:120px}.ldbs{display:flex;gap:5px;align-items:center;margin-left:auto}.ldrow:not(.ldem) .ldbs{flex:1 1 100%;justify-content:flex-end}
+.ldx{min-height:0;height:auto;padding:6px 9px}
+/* Sonder-Monster im Endlosen Turm (Patch 4.33, §84): Buff-Leiste im Kampf und Buff-Zeilen im Turm */
+.tso.gold{--c:#ffd23d}.tso.aether{--c:#a58bff}.tso.glimmer{--c:#3fe0a0}.tso.wut{--c:#ff6a4a}
+.tsohud{position:absolute;left:8px;top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none;z-index:2;max-width:calc(100% - 16px)}
+.tsohud[hidden]{display:none}
+.tsohud .tso{position:relative;display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 6px;border-radius:10px;background:#0c0f1ecc;border:1px solid var(--c);font:800 11px/1.2 Nunito,sans-serif;color:#fff;white-space:nowrap}
+.tsohud .tso i{font-style:normal;color:var(--c);text-shadow:0 0 6px var(--c)}
+.tsohud .tso em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--c)}
+.tsohud .tso.pl::after{content:attr(data-pl);position:absolute;left:100%;top:50%;margin-left:6px;font:900 13px Cinzel,serif;color:var(--c);text-shadow:0 0 8px var(--c),0 1px 0 #000;animation:tsopl 1.8s ease-out forwards}
+@keyframes tsopl{0%{opacity:0;transform:translate(-6px,-50%) scale(.8)}15%{opacity:1;transform:translate(0,-50%) scale(1.15)}100%{opacity:0;transform:translate(10px,-90%) scale(1)}}
+.twmid{position:relative}
+.twbuf{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr 188px 1fr;grid-template-rows:auto auto;gap:4px 0;pointer-events:none}
+.twbuf li{display:flex;flex-direction:column;align-items:center;justify-self:start;min-width:58px;padding:2px 6px;border-radius:9px;background:#0c0f1ecc;border:1px solid var(--c);font:800 11px/1.15 Nunito,sans-serif;color:#fff}
+.twbuf li:nth-child(1){grid-column:1;grid-row:1}.twbuf li:nth-child(2){grid-column:1;grid-row:2}
+.twbuf li:nth-child(3){grid-column:3;grid-row:1;justify-self:end}.twbuf li:nth-child(4){grid-column:3;grid-row:2;justify-self:end}
+.twbuf li i{font-style:normal;font-size:12px;color:var(--c);margin-right:3px}
+.twbuf li b{font-weight:800}
+.twbuf li em{font:900 11px Cinzel,serif;font-style:normal;font-variant-numeric:tabular-nums;color:var(--c)}
+.twmid.b2 .twhs span:nth-child(2){display:none}   /* ab zwei aktiven Buffs sitzen die Chips neben dem Highscore: Splitter steht in der Rangliste */
+
+/* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
+.dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.dhud .hp1{min-width:0}
+.dhud .hres{min-width:0}.dhud .hres b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhud .hr{min-width:0;flex-wrap:wrap;row-gap:1px}
+@media(max-width:340px){.dhud .hr{font-size:9.5px}.dhud .hr b{font-size:10px;padding:0 4px;margin-right:2px}.dhud .hres b{font-size:10px}.dhud .hcrest{width:54px}}
+/* Patch 4.30: Kurzvorschau der Stufen 15–20 neben den Sternen der Formleiste (eine Zeile, die Leiste bleibt gleich hoch) */
+.dforms span b .fprev{display:inline;white-space:nowrap;margin-left:5px;font:800 9px Nunito;color:#ffe9a8}
+@media(max-width:340px){.dforms span b .fprev{font-size:8px;margin-left:3px}}
