@@ -63,3 +63,4 @@ Ab Etage 6000 führt der Endlose Turm in den **Äther**. Etagen, Themen, Belohnu
 - „Nächster Äther-Boss“ zeigt jetzt immer den Boss nach der aktuellen Etage, nicht die aktuelle Ebene selbst.
 - Die unteren Knöpfe („Team anpassen“, „Ausrüstung“) bleiben auch bei Ebene 635 und 609401 auf 360×640 über der Navigation: die Äther-Vorschau ist auf drei einzeilige Zeilen begrenzt, die Highscore-Zeile bricht nicht um.
 - Tests: `tests/aether.js` (191 Prüfungen), `tests/stufen20.js` angepasst.
+- Bekannt, nur Anzeige: Kreise (60 Etagen ab 6000) und Ebenen (10 Etagen ab 6001) laufen versetzt; die Boss-Etage 6060 gehört als „Äther Ebene 6 · Boss“ schon zu Kreis II. Werte und Spielstand sind davon nicht berührt.
