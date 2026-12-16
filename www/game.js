@@ -775,7 +775,7 @@ async function victory(){
     <div class="acts">${Rw.next?'<button class="btn" data-a="next" type="button">Weiter</button>':''}${Rw.again?'<button class="btn alt" data-a="again" type="button">Nochmal</button>':''}<button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {next:()=>{closeModal();Rw.next()},again:()=>{closeModal();Rw.again()},back:()=>{closeModal();show(Rw.back)}})}
 function grant(Rw){save.gems+=Rw.gems||0;if(Rw.akern)save.akern=(save.akern||0)+Rw.akern;save.gold+=Rw.gold||0;save.star+=Rw.star||0;save.books+=Rw.book||0;for(const e in Rw.ess)save.ess[e]+=Rw.ess[e];
-  for(const it of Rw.items){it.u=++save.iu;if(save.items.length>=300){save.dust+=it.r*it.r*3;it.auto=1}else save.items.push(it)}
+  for(const it of Rw.items){it.u=++save.iu;if(save.items.length>=300){save.dust+=SALV.dust(it);it.auto=1}else save.items.push(it)}
   if(Rw.bag)for(const k in Rw.bag)save.bag[k]=(save.bag[k]||0)+Rw.bag[k];if(Rw.tals)for(const t of Rw.tals){t.u=++save.tu;save.tals.push(t)}if(Rw.sp)for(const id in Rw.sp){const o=save.owned[id];if(o)o.sp=(o.sp||0)+Rw.sp[id]}
   if(Rw.hero){Rw.heroLab=gainHero(Rw.hero,Rw.heroTier)}}
 function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="gem"></i>+${Rw.gems}</span>`);if(Rw.gold)chips.push(`<span><i class="coin"></i>+${fmt(Rw.gold)}</span>`);
@@ -783,7 +783,7 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
-    (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
+    (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
 function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
   if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
@@ -1102,7 +1102,7 @@ function forge(gem){const L=Math.max(1,save.cleared),fb=(save.vil.forge-1)*3;let
   modal(`<h2>${r>=4?'Meisterwerk!':'Geschmiedet!'}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[r].c};font-weight:900;margin:8px 0 2px">${stars(r)} ${esc(itemName(it))}</p><p class="sub">${itemDesc(it)}</p>
     <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
 $('f1').addEventListener('click',()=>forge(false));$('f2').addEventListener('click',()=>forge(true));
-$('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=it.r*it.r*3;
+$('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=SALV.dust(it);
   const up=GEAR.upgraded(it),uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&save.twr.tsp>=uc&&save.dust>=ud;
   modal(`<h2 style="font-size:24px">${esc(itemName(it))}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
     <p class="sub">${itemDesc(it)}<br>Gefunden auf Stufe ${it.L}${ow!=null?` · angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
@@ -1110,7 +1110,26 @@ $('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(
     <div class="acts">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {up:()=>{if(!canUp)return;save.twr.tsp-=uc;save.dust-=ud;Object.assign(it,GEAR.upgraded(it));store();SFX.tap();closeModal();renderGear();tone(700,.15,'triangle',.04,1200);tone(1100,.25,'sine',.04,1600,.1)},
      off:()=>{const e=save.owned[ow].eq;e[e.indexOf(it.u)]=null;store();closeModal();renderGear()},
-     sal:()=>{save.items=save.items.filter(x=>x.u!==it.u);save.dust+=dv;store();closeModal();renderGear();tone(300,.2,'square',.04,120)}})});
+     sal:()=>{save.items=save.items.filter(x=>x.u!==it.u);save.dust+=dv;store();closeModal();renderGear();dustNote(dv,1);tone(300,.2,'square',.04,120)}})});
+/* Rückmeldung nach dem Zerlegen: „+X“ neben dem Staub (verschwindet nach 4 s), Staubzeile bleibt aktuell */
+let dgT=0;function dustNote(d,n){const e=$('dustGain');if(!e)return;e.textContent=` +${fmt(d)}${n>1?` (${n} Teile)`:''}`;e.hidden=false;clearTimeout(dgT);dgT=setTimeout(()=>{e.hidden=true},4000)}
+/* Massen-Zerlegen nach Seltenheit: nur freie Teile (nichts Getragenes), Vorschau je Stufe und Summe, Legendär+ nur mit zweiter Bestätigung */
+let bulkSel={};
+function openBulk(confirm){const worn=u=>itemOwner(u)!=null,gs=SALV.groups(save.items,worn),sel={};for(const g of gs)if(bulkSel[g.r])sel[g.r]=true;bulkSel=sel;
+  const list=SALV.pick(save.items,worn,sel),sum=SALV.total(list),risk=SALV.risky(sel);
+  const rows=gs.map(g=>`<button type="button" class="brow${sel[g.r]?' on':''}${SALV.prot(g.r)?' prot':''}" data-a="tg" data-r="${g.r}" aria-pressed="${!!sel[g.r]}" style="--rc:${RAR[Math.min(g.r,5)].c}"><b>${sel[g.r]?'☑':'☐'} ${GEAR.label(g.r)}</b><span>${g.n}× · +${fmt(g.dust)}</span></button>`).join('');
+  if(confirm&&list.length){modal(`<h2>Wirklich zerlegen?</h2><p class="sub">${list.length} Teile, darunter <b>Legendär oder höher</b>, werden unwiderruflich zu <b>+${fmt(sum)} Staub</b>.</p><div class="acts"><button class="btn" data-a="go2" type="button">Ja, zerlegen</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
+    {go2:()=>bulkDo(list),back:()=>openBulk(0)});return}
+  modal(`<h2>Massen-Zerlegen</h2><p class="sub">Nur Teile, die kein Held trägt. Wähle die Seltenheiten, die weg sollen.</p>
+    <div class="bulk">${rows||'<p class="mut">Keine freien Teile.</p>'}</div>
+    <p class="bsum">${list.length?`Auswahl: <b>${list.length} Teile</b> · <b>+${fmt(sum)} Staub</b> (danach ${fmt(save.dust+sum)})`:'Noch nichts gewählt.'}${risk?'<br><small class="warn">Enthält Legendär oder höher: wird noch einmal nachgefragt.</small>':''}</p>
+    <div class="acts"><button class="btn" data-a="go" type="button" ${list.length?'':'disabled'}>Zerlegen</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {tg:b=>{const r=+b.dataset.r;bulkSel[r]=!bulkSel[r];openBulk(0)},go:()=>{if(!list.length)return;if(risk)openBulk(1);else bulkDo(list)}})}
+function bulkDo(list){const worn=u=>itemOwner(u)!=null,ids=new Set(),keep=[];let d=0,n=0;
+  for(const it of list)if(!worn(it.u)){ids.add(it.u);d+=SALV.dust(it);n++}
+  for(const it of save.items)if(!ids.has(it.u))keep.push(it);
+  save.items=keep;save.dust+=d;bulkSel={};store();closeModal();renderGear();dustNote(d,n);info('Zerlegt',`${n} Teile · +${fmt(d)} Aetherstaub`);tone(300,.2,'square',.04,120)}
+$('gBulk').addEventListener('click',()=>{SFX.tap();openBulk(0)});
 
 /* Story */
 let story=null;
