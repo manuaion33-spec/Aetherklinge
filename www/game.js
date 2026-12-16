@@ -87,8 +87,9 @@ function stats(h){const o=save.owned[h.id]||{lv:1,aw:0},ev=o.ev||0,k=(1+.06*(o.l
 function gearInfo(h){const s=stats(h),o=save.owned[h.id]||{},t=typeof getTal==='function'&&o.tal!=null?getTal(o.tal):null,b=eqBonus(h.id);
   return{hp:s.ghp,atk:s.gatk,def:s.gdef,crit:s.gcrit,gauge:s.ggm,heal:b.heal,shld:b.shld,dot:b.dot,spd:b.spd,crd:b.crd,tal:t?{e:t.e,v:t.v}:null}}
 /* Vorschau beim Wechsel: Werte mit Teil u im Platz slot, danach unverändert zurück */
-function eqPreview(h,slot,u){const o=save.owned[h.id];eqOf(o);const keep=o.eq.slice(),a=stats(h);
-  for(let i=0;i<o.eq.length;i++)if(o.eq[i]===u)o.eq[i]=null;o.eq[slot]=u;const b=stats(h);o.eq=keep;return{hp:b.hp-a.hp,atk:b.atk-a.atk,def:b.def-a.def,crit:Math.round((b.crit-a.crit)*100)}}
+function eqPreview(h,slot,u){const o=save.owned[h.id],old=eqOf(o),a=stats(h),t=old.slice();
+  for(let i=0;i<t.length;i++)if(t[i]===u)t[i]=null;t[slot]=u;o.eq=t;const b=stats(h);o.eq=old;   /* Das echte Feld wird nur kurz ersetzt und danach als dasselbe Objekt zurückgesetzt (nie verändert) */
+  return{hp:b.hp-a.hp,atk:b.atk-a.atk,def:b.def-a.def,crit:Math.round((b.crit-a.crit)*100)}}
 const power=h=>{const s=stats(h);return Math.round(s.atk+s.def+s.hp/6)};
 const teamPower=()=>save.team.reduce((s,id)=>s+power(HEROES[id]),0);
 function updGems(){$('gemN').textContent=fmt(save.gems);$('goldN').textContent=fmt(save.gold)}
@@ -305,7 +306,7 @@ $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true
 $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)equipPick(det,+b.dataset.eq)});
 const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="button" data-a="eq" data-u="${it.u}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt="">
   <span><b>${esc(it.n)}</b><small>${itemDesc(it)} · Stufe ${it.L}</small></span>${ow!=null?`<em>bei ${esc(HEROES[ow].name)}</em>`:''}</button>`};
-function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slot],cur=GEAR.at(eq,slot,getItem);
+function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slot],cur=GEAR.at(eq,slot,getItem);   /* eq nur zum Lesen beim Aufbau; Ändern immer über eqOf(o), siehe Handler */
   const mis=it=>RELIC.isRelic(it.t)&&RELIC.clsOf(it.t)!==h.role?1:0;   /* Klassen-Relikt einer anderen Rolle: wirkt hier nicht, steht ganz unten */
   const list=GEAR.pickable(slot,save.items.filter(it=>eq.indexOf(it.u)<0)).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
   modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(cur.n)}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile der Höchststufe (${GEAR.label(GEAR.APEX_R)}). Wertet Teile in der Schmiede auf.`:''}</p>
@@ -313,8 +314,9 @@ function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slo
     <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
       return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||`<p class="sub">${sl.apex?'Noch kein Teil der Höchststufe frei. Werte Ausrüstung in der Schmiede bis Stufe '+GEAR.APEX_R+' auf.':'Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.'}</p>`}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {off:()=>{eq[slot]=null;store();closeModal();renderDetail()},
-     eq:b=>{const u=+b.dataset.u,ow=itemOwner(u);if(ow!=null){const e=eqOf(save.owned[ow]);e[e.indexOf(u)]=null}eq[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
+    {off:()=>{eqOf(o)[slot]=null;store();SFX.tap();closeModal();renderDetail()},
+     eq:b=>{const u=+b.dataset.u,it=getItem(u);if(!GEAR.fits(slot,it))return;   /* Apex-Regel auch hier, nicht nur in der Liste */
+       const ow=itemOwner(u);if(ow!=null){const e=eqOf(save.owned[ow]);e[e.indexOf(u)]=null}eqOf(o)[slot]=u;store();SFX.tap();closeModal();renderDetail()}})}
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!det)return;const id=det.id,d=b.dataset.d;
   if(d==='tog')return toggleAct();
   if(d==='book'||d==='sp'||d==='imp'||d==='kris'||d==='sf'||d==='path'||d==='lore')return;if(d==='evo')return openEvo(det);if(d==='asc')return openAscend(det);if(d==='fuse')return openFusion(det);if(d==='hs')return openHeroStory(det);

@@ -126,6 +126,10 @@ ok(/GEAR\.at\(o\.eq,0,getItem\)/.test(w3)&&/GEAR\.at\(o\.eq,1,getItem\)/.test(w3
 ok(/GEAR\.SLOTN/.test(lo)&&/GEAR\.fits\(/.test(lo),'Loadouts: Plätze und Apex-Regel aus GEAR');
 ok(!/document|window|localStorage|innerHTML|getElementById/.test(gear)&&!/document|innerHTML|getElementById/.test(lo),'gear.js und loadouts.js bleiben ohne DOM');
 ok(!/Math\.random|Date\.now|performance\.now/.test(gear.slice(gear.indexOf('Ausrüstungsplätze'),gear.indexOf('Spielstand: Teile reparieren')+10)),'Platz-Regeln ohne Zufall und ohne Uhr');
+{const ep=game.slice(game.indexOf('function eqPreview'),game.indexOf('const power=h=>')),pk=game.slice(game.indexOf('function equipPick'),game.indexOf("$('dAct').addEventListener"));
+ ok(!/o\.eq=keep/.test(ep)&&/o\.eq=t;/.test(ep)&&/o\.eq=old;/.test(ep)&&!/old\[[^\]]*\]=/.test(ep),'eqPreview verändert das echte Feld nie (Kopie einsetzen, dasselbe Objekt zurücksetzen)');
+ ok(/eqOf\(o\)\[slot\]=null/.test(pk)&&/eqOf\(o\)\[slot\]=u/.test(pk)&&!/[^.\w]eq\[slot\]=/.test(pk),'Ausrüsten und Ablegen schreiben über das aktuelle Feld eqOf(o), nie über eine gemerkte Kopie');
+ ok(/GEAR\.fits\(slot,it\)/.test(pk),'Ausrüsten prüft die Platz-Regel (Apex) auch im Handler, nicht nur in der Liste')}
 ok(/\.pill\.apx\{[^}]*border-color:#e8c46a/.test(css)&&/\.pill \.apxt\{/.test(css),'CSS: Apex-Karte mit goldenem Rahmen und Kürzel APEX');
 ok(/\.dside\.d2 \.pill\{min-height:28px/.test(css)&&/\.dside\.d1 \.pill\{min-height:22px/.test(css)&&/\.dside\.d1 \.pill small\{display:none\}/.test(css),'CSS: linke Spalte in drei Größen (normal, d2 28 px, d1 22 px einzeilig)');
 ok(!/\.eqrow|\.eqc/.test(css)&&!/eqc\(|eqrow/.test(game),'die Platz-Zeile mit runden Feldern gibt es nicht mehr (alle Plätze sind Karten)');
@@ -273,6 +277,54 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
     return{n:heroes.length,gx:heroes[0]&&heroes[0].gx?Object.keys(heroes[0].gx).length:0,hp:heroes[0].hp>0}});
   ok(fs2&&fs2.n===1&&fs2.gx>0&&fs2.hp,'Kampf mit fünf getragenen Teilen startet, Bausteine (Heilung, Schild, Gift, Tempo, Krit-Schaden) wirken');
   await pg.evaluate(()=>{try{closeModal();show('vHome')}catch(e){}});
+
+  console.log('9b) Ausrüsten und Ablegen über die echte Auswahl (alle fünf Plätze)');
+  await pg.setViewportSize({width:360,height:640});
+  const prepE=await pg.evaluate(()=>{const S=__ae.save,id=__T.ids[1],o=S.owned[id];S.team=[id,...S.team.filter(x=>x!==id)].slice(0,3);o.eq=[null,null,null,null,null];
+    const mk=(t,r)=>{const x=GEAR.make(t,r,60,++S.iu);S.items.push(x);return x.u};
+    window.__E={id,reg:[mk('atk',5),mk('atk',6),mk('atk',7),mk('atk',8)],apex:mk('atk',14),weak:mk('atk',9)};
+    closeModal();openDetail(HEROES[id]);return window.__E});
+  await pg.waitForTimeout(700);
+  const st=()=>pg.evaluate(()=>{const o=__ae.save.owned[__E.id];return{atk:stats(HEROES[__E.id]).atk,eq:JSON.stringify(o.eq),sv:JSON.parse(localStorage.getItem(SKEY)).owned[__E.id].eq}});
+  const base=await st();
+  const names=['Ausrüstung 1','Ausrüstung 2','Ausrüstung 3','Ausrüstung 4','Apex-Platz'];
+  let prevAtk=base.atk;
+  for(let i=0;i<5;i++){const u=i<4?prepE.reg[i]:prepE.apex;
+    await pg.click('#dSide [data-eq="'+i+'"]');await pg.waitForTimeout(250);
+    const o1=await pg.evaluate(u=>({txt:document.getElementById('modal').textContent,vis:!document.getElementById('modal').hidden,row:!!document.querySelector('#modal .irow[data-u="'+u+'"]')}),u);
+    ok(o1.vis&&o1.txt.indexOf(names[i])>=0&&o1.row,`${names[i]}: Auswahl öffnet sich und listet das passende Teil`);
+    await pg.click('#modal .irow[data-u="'+u+'"]');await pg.waitForTimeout(300);
+    const a1=await st();let eqNow=JSON.parse(a1.eq);
+    ok(eqNow[i]===u&&a1.sv[i]===u,`${names[i]}: Ausrüsten legt das Teil an und speichert es (Feld ${a1.eq})`);
+    ok(a1.atk>prevAtk,`${names[i]}: Angriff steigt (${prevAtk} → ${a1.atk})`);prevAtk=a1.atk;
+    ok(await pg.evaluate(()=>document.getElementById('modal').hidden),`${names[i]}: Auswahl schließt sich nach dem Anlegen`);
+    ok(await pg.evaluate((i)=>document.querySelector('#dSide [data-eq="'+i+'"] b').textContent!==GEAR.SLOTS[i].n,i),`${names[i]}: Karte zeigt jetzt den Teilnamen`)}
+  /* vorher angelegte Teile bleiben liegen, wenn man einen weiteren Platz füllt */
+  ok(JSON.parse((await st()).eq).join()===[...prepE.reg,prepE.apex].join(),'alle fünf Teile liegen gleichzeitig in den fünf Plätzen');
+  /* Ablegen, in umgekehrter Reihenfolge */
+  for(let i=4;i>=0;i--){await pg.click('#dSide [data-eq="'+i+'"]');await pg.waitForTimeout(250);
+    ok(await pg.evaluate(()=>!!document.querySelector('#modal [data-a="off"]')),`${names[i]}: „Ablegen“ wird angeboten`);
+    await pg.click('#modal [data-a="off"]');await pg.waitForTimeout(300);
+    const a2=await st();ok(JSON.parse(a2.eq)[i]===null&&a2.sv[i]===null,`${names[i]}: Ablegen leert den Platz und speichert (Feld ${a2.eq})`);
+    ok(a2.atk<prevAtk,`${names[i]}: Angriff sinkt wieder (${prevAtk} → ${a2.atk})`);prevAtk=a2.atk;
+    ok(await pg.evaluate((i)=>document.querySelector('#dSide [data-eq="'+i+'"] b').textContent===GEAR.SLOTS[i].n,i),`${names[i]}: Karte zeigt wieder den Platznamen`)}
+  ok(prevAtk===base.atk&&JSON.parse((await st()).eq).every(x=>x===null),'nach dem Ablegen aller Plätze: Werte wie vor dem Anlegen');
+  /* Ersetzen: ein belegter Platz bekommt ein anderes Teil, das alte wird frei */
+  await pg.click('#dSide [data-eq="2"]');await pg.waitForTimeout(250);await pg.click('#modal .irow[data-u="'+prepE.reg[0]+'"]');await pg.waitForTimeout(300);
+  await pg.click('#dSide [data-eq="2"]');await pg.waitForTimeout(250);await pg.click('#modal .irow[data-u="'+prepE.reg[1]+'"]');await pg.waitForTimeout(300);
+  {const a3=await st();ok(JSON.parse(a3.eq)[2]===prepE.reg[1]&&JSON.parse(a3.eq).filter(x=>x===prepE.reg[0]).length===0,'Ersetzen: Platz 3 trägt das neue Teil, das alte ist frei')}
+  /* ein Teil von einem anderen Helden holen: dort wird der Platz frei */
+  const mv=await pg.evaluate(()=>{const S=__ae.save,A=__E.id,B=__T.ids[2];S.owned[B].eq=[null,null,null,__E.reg[3],null];S.owned[A].eq=[null,null,null,null,null];closeModal();openDetail(HEROES[A]);return B});
+  await pg.waitForTimeout(500);await pg.click('#dSide [data-eq="0"]');await pg.waitForTimeout(250);await pg.click('#modal .irow[data-u="'+prepE.reg[3]+'"]');await pg.waitForTimeout(300);
+  ok(await pg.evaluate(([A,B])=>{const S=__ae.save;return S.owned[A].eq[0]===__E.reg[3]&&S.owned[B].eq.indexOf(__E.reg[3])<0&&S.owned[B].eq.length===5},[prepE.id,mv]),'Teil eines anderen Helden: wandert zum neuen Helden, der alte Platz ist frei, Feld bleibt fünf lang');
+  /* Vorschau verändert nichts */
+  ok(await pg.evaluate(()=>{const o=__ae.save.owned[__E.id],ref=o.eq,before=JSON.stringify(ref);for(let s=0;s<5;s++)for(const u of[...__E.reg,__E.apex])eqPreview(HEROES[__E.id],s,u);return o.eq===ref&&JSON.stringify(ref)===before}),'eqPreview verändert das echte Ausrüstungsfeld nicht (gleiches Objekt, gleicher Inhalt)');
+  /* Apex-Regel im Handler: ein schwaches Teil, das trotzdem angeklickt wird, kommt nicht in den Apex-Platz */
+  const weakTry=await pg.evaluate(()=>{const o=__ae.save.owned[__E.id];o.eq=[null,null,null,null,null];closeModal();openDetail(HEROES[__E.id]);document.querySelector('#dSide [data-eq="4"]').click();
+    const m=document.getElementById('modal'),row=document.createElement('button');row.className='irow';row.dataset.a='eq';row.dataset.u=String(__E.weak);m.querySelector('.ilist').appendChild(row);row.click();
+    return{eq:JSON.stringify(o.eq),open:!m.hidden}});
+  ok(JSON.parse(weakTry.eq)[4]===null&&weakTry.open,'Apex-Platz: ein erzwungener Klick mit einem Stufe-9-Teil wird abgewiesen (Platz bleibt leer, Auswahl bleibt offen)');
+  await pg.evaluate(()=>{closeModal();show('vHome')});
 
   console.log('10) Gearansicht, Speichern, Loadouts im Spiel');
   const lw=await pg.evaluate(()=>{const S=__ae.save,id=__heroId,o=S.owned[id];S.team=[id];

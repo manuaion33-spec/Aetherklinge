@@ -8,3 +8,4 @@
 - Der Set-Bonus zählt weiter nur die Teile auf Platz 1 und 2.
 - Loadouts merken und laden jetzt alle fünf Plätze; alte Loadouts bleiben gültig. Ein zu schwaches Teil für den Apex-Platz wird beim Laden übersprungen.
 - Bestehende Spielstände werden beim Laden automatisch aufgefüllt, nichts geht verloren.
+- **Behoben:** In der ersten Fassung ließ sich in der Auswahl der Ausrüstungsplätze nichts anlegen oder ablegen (Auswahl öffnete sich, aber die Änderung ging verloren). Jetzt funktionieren Anlegen, Ersetzen und Ablegen in allen fünf Plätzen.
