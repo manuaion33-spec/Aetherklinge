@@ -213,7 +213,11 @@ const vcv=$('vcv'),vctx=vcv.getContext('2d');
 function vilAmt(k){const B=BUILD.find(b=>b.k===k);if(!B.rate)return 0;const lv=save.vil[k],t0=save.vil.t[k]||Date.now(),h=Math.min(12,(Date.now()-t0)/3.6e6);return h*B.rate*lv}
 function renderVil(){for(const B of BUILD)if(!save.vil.t[B.k]){save.vil.t[B.k]=Date.now();store()}
   if(typeof VILFX!=='undefined')VILFX.warm();
-  $('vilBar').innerHTML=`<span><i class="coin"></i>${fmt(save.gold)}</span><span><i class="gem"></i>${fmt(save.gems)}</span>${ELS.map(e=>`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}<span>Staub ${save.dust}</span>`;updBadges()}
+  {const nr=vilReady();$('vilBar').innerHTML=`<span><i class="gem"></i>${fmt(save.gems)}</span><span><i class="coin"></i>${fmt(save.gold)}</span>${ELS.map(e=>`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>${save.ess[e]}</span>`).join('')}<span>Staub ${save.dust}</span><button class="btn vcol" data-a="all" type="button" ${nr?'':'disabled'}>Alles einsammeln${nr?` (${nr})`:''}</button>`}updBadges()}
+/* Dorf: Anzahl der Gebäude mit mindestens 1 bereiter Einheit und „Alles einsammeln“ (nutzt collect(k), kein neues Feld in save.vil) */
+function vilReady(){let n=0;for(const B of BUILD)if(B.rate&&vilAmt(B.k)>=1)n++;return n}
+function collectAll(){const out=[];for(const B of BUILD){if(!B.rate)continue;const u=collect(B.k);if(u)out.push(`+${fmt(u)} ${B.u}`)}renderVil();if(out.length)info('Alles eingesammelt',out.join(' · '));return out.length}
+$('vilBar').addEventListener('click',e=>{const b=e.target.closest('[data-a="all"]');if(b&&!b.disabled){SFX.tap();collectAll()}});
 /* Dorf zeichnen: Anordnung in village.js (VIL), Zeichnen in villagefx.js (VILFX) */
 function drawVil(){if(typeof VILFX!=='undefined')VILFX.draw(vcv,vctx)}
 vcv.addEventListener('click',e=>{if(typeof VILFX==='undefined')return;const r=vcv.getBoundingClientRect(),k=VILFX.hitAt(e.clientX-r.left,e.clientY-r.top);if(k){SFX.tap();openBuilding(k)}});
