@@ -151,7 +151,7 @@ const LEG=(()=>{
     c.restore();if(k>.4&&R()>.4)SKX.spawnAt('hain',x+(R()-.5)*220,y-Ht+(R()-.5)*60,(R()-.5)*40,20+R()*40,1+R()*.5,2+R()*2)}
   /* Frost: Gletscherdrache – Eisdrache stürzt heran, Eiszapfen brechen unter den Gegnern hervor */
   function drawGlacier(c,f,W,H){const k=Math.min(1,f.t/f.d),u=ease(Math.min(1,k/.78)),al=k>.9?(1-k)/.1:1,pa=PAL.frost,N=22;c.save();c.globalCompositeOperation='lighter';
-    c.globalAlpha=Math.min(1,k*3)*al*.25;c.fillStyle='#bfeaff';c.fillRect(0,0,W,H);
+    if(GQ<2){c.globalAlpha=Math.min(1,k*3)*al*.25;c.fillStyle='#bfeaff';c.fillRect(0,0,W,H)}
     for(let j=N;j>=0;j--){const v=Math.max(0,u-j*.022),[x,y]=pt(f,v),w=Math.sin(f.t*7+j*.7)*8,r=(30+14*Math.sin(k*3.14))*(1-j/(N+8));
       c.globalAlpha=al*(1-j/(N+3))*.9;const g=c.createRadialGradient(x,y+w,0,x,y+w,r);g.addColorStop(0,'#ffffffee');g.addColorStop(.5,pa[1]+'aa');g.addColorStop(1,pa[0]+'00');c.fillStyle=g;c.beginPath();c.arc(x,y+w,r,0,6.3);c.fill();
       if(j%2===0){c.save();c.translate(x,y+w);c.rotate(j*.5+f.t*2);c.fillStyle=pa[2];c.globalAlpha=al*(1-j/(N+3))*.8;const q=r*.5;c.beginPath();c.moveTo(0,-q);c.lineTo(q*.5,0);c.lineTo(0,q);c.lineTo(-q*.5,0);c.closePath();c.fill();c.restore()}}
@@ -225,7 +225,7 @@ const LEG=(()=>{
       const hh=150*s*(.5+.5*Math.min(1,k/.4)),g=c.createLinearGradient(0,f.y,0,f.y-hh);g.addColorStop(0,pa[0]+'cc');g.addColorStop(.6,pa[0]+'66');g.addColorStop(1,pa[0]+'00');c.globalAlpha=al*(.7+.3*Math.sin(f.t*25));c.fillStyle=g;c.fillRect(f.x-26*s,f.y-hh,52*s,hh)}
     else if(f.k==='lg_flare'){c.globalAlpha=(1-k)*.9;const g=c.createRadialGradient(f.x,f.y,0,f.x,f.y,70*f.s*(.4+k));g.addColorStop(0,pa[2]+'ee');g.addColorStop(.3,pa[1]+'cc');g.addColorStop(1,pa[0]+'00');c.fillStyle=g;c.fillRect(f.x-90*f.s,f.y-90*f.s,180*f.s,180*f.s);
       c.strokeStyle=pa[2];c.lineWidth=2.5;for(let i=0;i<8;i++){const a=i*.785+k*.6,r1=14*f.s,r2=(30+80*k)*f.s*(i%2?.7:1);c.beginPath();c.moveTo(f.x+Math.cos(a)*r1,f.y+Math.sin(a)*r1);c.lineTo(f.x+Math.cos(a)*r2,f.y+Math.sin(a)*r2);c.stroke()}
-      c.globalAlpha=(1-k)*.18;c.fillStyle=pa[0];c.fillRect(0,0,W,H)}
+      if(GQ<2){c.globalAlpha=(1-k)*.18;c.fillStyle=pa[0];c.fillRect(0,0,W,H)}}
     else if(f.k==='lg_ring'){const inv=el==='schatten',kk=inv?1-k:k,rx=40+kk*W*.46,ry=rx*.34;c.globalAlpha=Math.min(1,(1-k)*1.5);c.strokeStyle=pa[0];c.lineWidth=14*(1-k)+3;c.beginPath();c.ellipse(f.x,f.y,rx,ry,0,0,6.3);c.stroke();c.strokeStyle=pa[2];c.lineWidth=4*(1-k)+1;c.beginPath();c.ellipse(f.x,f.y,rx*.96,ry*.96,0,0,6.3);c.stroke();
       const n=24;
       if(el==='glut'||el==='flut')for(let i=0;i<n;i++){const a=i/n*6.283+k*.8,px=f.x+Math.cos(a)*rx,py=f.y+Math.sin(a)*ry,hgt=(40+((i*37)%50))*(1-k)*(.7+.3*Math.sin(f.t*30+i))*f.s;

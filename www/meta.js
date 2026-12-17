@@ -227,7 +227,7 @@ function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*ef
        SFX.heal();tone(400,.6,'triangle',.04,1600);info('Fusion gelungen',`${esc(h.name)} erhält ${fmt(xp)} EP${up?` und steigt um ${up} Level auf`:''}.`)}});
   const grid=$('sheet').querySelector('.fgrid');
   if(!c.length)grid.innerHTML='<p class="mut">Keine freien Helden zum Verschmelzen.</p>';
-  else fillChunked(grid,c.map(f=>`<button class="tile" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}">${gzTag(effR(f),f)}${tileImg(f)}<span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`),{viewport:1,after:mark});
+  else fillChunked(grid,c.map(f=>`<button class="tile" type="button" data-a="t" data-h="${f.id}" style="--rc:${RAR[effR(f)].c}">${gzTag(effR(f),f)}${tileImg(f)}${roTag(f)}<i class="ubel" style="--ec:${ELEM[f.el].c}"></i><span class="lv">Lv ${save.owned[f.id].lv}</span><span class="st">${stars(effR(f))}</span><span class="tn">${esc(f.name)}</span></button>`),{viewport:1,after:mark});
   upd()}
 function useBook(h){const o=save.owned[h.id];if(save.books<1||(o.kl||1)>=10)return;save.books--;o.kl=(o.kl||1)+1;store();SFX.art();renderDetail()}
 
@@ -644,16 +644,16 @@ function formLay(W,H){
     if(!f){FLAY.x[i]=FPOS[i][0]*W;continue}
     const b=HLAY.box(f),ax=FPOS[i][0]*W;FLAY.x[i]=Math.max(b.l*sc+3,Math.min(W-b.r*sc-3,ax))}
   FLAY.sig=sg;return FLAY}
-function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=fctx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+function drawFormation(dt){if(!fcv.offsetParent)return;const {W,H,d}=fit(fcv),c=fctx;GQ=save.opt.q|0;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
   // Hintergrund: Runenkreis
   const g=c.createRadialGradient(W/2,H*.5,10,W/2,H*.5,Math.max(W,H)*.7);g.addColorStop(0,'#3a2c5a');g.addColorStop(.6,'#1c1534');g.addColorStop(1,'#0c0a1a');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();c.translate(W/2,H*.5);c.globalAlpha=.22;c.strokeStyle='#d8b86a';c.lineWidth=2;const RR=Math.min(W,H)*.46;c.rotate(time*.03);
+  c.save();c.translate(W/2,H*.5);c.globalAlpha=.22;c.strokeStyle='#d8b86a';c.lineWidth=2;const RR=Math.min(W,H)*.46;c.rotate(GQ<2?time*.03:0);
   c.beginPath();c.arc(0,0,RR,0,7);c.stroke();c.beginPath();c.arc(0,0,RR*.84,0,7);c.stroke();c.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI*2/8*3;i?c.lineTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84):c.moveTo(Math.cos(a)*RR*.84,Math.sin(a)*RR*.84)}c.stroke();
   c.font='bold 13px serif';c.fillStyle='#d8b86a';c.textAlign='center';for(let i=0;i<16;i++){c.save();c.rotate(i*Math.PI/8);c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ'[i],0,-RR*.92);c.restore()}c.restore();
-  for(let k=0;k<26;k++){const x=(k*137.5%100)/100*W,y=((k*61.3+time*6)%100)/100*H;c.globalAlpha=.25+.25*Math.sin(time*2+k);c.fillStyle='#ffe9a8';c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1;
+  for(let k=0;k<(GQ>=2?0:GQ?13:26);k++){const x=(k*137.5%100)/100*W,y=((k*61.3+time*6)%100)/100*H;c.globalAlpha=.25+.25*Math.sin(time*2+k);c.fillStyle='#ffe9a8';c.fillRect(x,y,1.6,1.6)}c.globalAlpha=1;
   const LY=formLay(W,H),s=LY.s,order=[1,2,0,3,4];
   for(const i of order){const p=FPOS[i],x=LY.x[i],y=p[1]*H,id=save.team[i],on=fSel===i||(fMode==='lead'&&i>0&&id!=null)||(fMode==='swap'&&fSel==null&&id!=null);
-    pedestal(c,x,y,(i===0?52:46)*s*1.25,id!=null?ELEM[HEROES[id].el].c:'#6a6a8a',time,on);
+    pedestal(c,x,y,(i===0?52:46)*s*1.25,id!=null?ELEM[HEROES[id].el].c:'#6a6a8a',GQ>=2?0:time,on);   /* Sparsam: ruhiges Podest */
     if(id!=null){c.save();drawHero(c,{...LY.f[i],i},x,y,LY.sc[i],time+i*.7);c.restore()}
     else{c.fillStyle='#ffffff40';c.font=`900 ${34*s}px Nunito`;c.textAlign='center';c.fillText('+',x,y-12*s)}}}
 /* Heldenlegenden: fortlaufende Lebensgeschichte pro Entwicklungsstufe */

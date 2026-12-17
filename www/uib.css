@@ -1,0 +1,196 @@
+/* UI-Paket B (Patch 4.50): Kampf-HUD, Heldenkarten, Team, Heldenseite und Evolution im Goldfassung-Stil.
+   Rein Anzeige, keine Geometrie-Änderung an #dSide/#dStats/#dBands. Lädt nach homehd.css; style.css, uia.css, homehd.css bleiben unberührt.
+   Sparsam (#app.qlo) und prefers-reduced-motion stellen alle Dauer-Animationen ab. */
+#app{
+  --ubev:linear-gradient(180deg,#fff6d2,#ffe08a 22%,#b8913a 50%,#6a4512 62%,#d8b060 85%,#fff0b8);
+  --usteel:linear-gradient(180deg,#323a6e,#1c2148 47%,#11142e 53%,#0a0c20);
+  --ugold:#fffbe0 0,#ffe27a 30%,#e0a020 52%,#b87810 54%,#f0c040;
+  --usaph:#7a9aff,#3a5ae0 42%,#1a2a9a 54%,#2a46c8;
+  --uame:#e0b0ff,#a85ad8 44%,#5a1a90 56%,#8a3ac8;
+  --usheen:#ffffff2a 0,#ffffff0a 46%,#0000 47%;
+}
+/* Vignette (.app::after, z 1) liegt nicht mehr über Kopfleiste und Karten */
+#vBattle{z-index:2}
+#vTeam{z-index:2}
+
+/* ---------- Kampf-Kopfleiste ---------- */
+#vBattle .bbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;row-gap:1px;padding:calc(5px + env(safe-area-inset-top)) 8px 5px;position:relative;z-index:4;background:var(--usteel);border-bottom:2px solid #e8c46a;box-shadow:inset 0 1px #ffffff30,0 1px #6a4512,0 4px 10px #000c}
+#vBattle .bbar::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:#e8c46a;border:1px solid #6a4512;pointer-events:none}
+#vBattle #flee{grid-column:1;grid-row:1/3;align-self:center}
+#vBattle #bAuto{grid-column:3;grid-row:1/3;align-self:center}
+#vBattle #bSpd{grid-column:4;grid-row:1/3;align-self:center}
+#vBattle #stName{grid-column:2;grid-row:1;align-self:end;font:900 14px/1.15 Cinzel,serif;text-align:center;background:linear-gradient(#fff6d2,#ffd86a 55%,#c9962e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 #000);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vBattle #wave{grid-column:2;grid-row:2;align-self:start;font:800 10.5px/1.2 Nunito,sans-serif;color:#f0e6c8;white-space:normal;text-align:center;background:none;padding:0;min-width:0}
+#vBattle .bbar .ib{min-height:38px;border:2px solid transparent;background:linear-gradient(#3a3478,#1c1748 50%,#0e0b2a 52%,#171238) padding-box,var(--ubev) border-box;color:#ffe08a;text-shadow:0 1px 0 #000}
+#vBattle .bbar .tg{min-width:44px;min-height:0;height:36px;font-size:13px}
+#vBattle .bbar .tg.on{background:linear-gradient(var(--ugold)) padding-box,var(--ubev) border-box;color:#3a2300;text-shadow:none}
+#vBattle.ae .bbar{background:linear-gradient(180deg,#2a2a7a,#14124a 50%,#0a0830);border-bottom-color:#46f4ff}
+#vBattle.ae .bbar::after{background:#46f4ff;border-color:#14124a}
+#vBattle.ae #stName{background:linear-gradient(#e0fbff,#7cf3ff 55%,#3aa8d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:340px){#vBattle .bbar{column-gap:5px}#vBattle #stName{font-size:12.5px}#vBattle #wave{font-size:10px}}
+
+/* ---------- Heldenleiste ---------- */
+#vBattle .party{background:radial-gradient(120% 90% at 50% 0,#2a2350,#0c0a1c 70%);border-top:2px solid #e8c46a;box-shadow:inset 0 1px #fff0b850,inset 0 2px #6a4512;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+#party .card[id]{border-radius:11px;background:linear-gradient(#2a2452,#14102c 60%,#08061a)}
+#party .card[id]::before{content:"";position:absolute;inset:0;transform:none;padding:0;border:0;z-index:auto;border-radius:9px;pointer-events:none;
+  box-shadow:inset 0 0 12px color-mix(in srgb,var(--rc) 50%,transparent),inset 0 1px #ffffff40,inset 0 0 0 1px #000c;
+  background:linear-gradient(#ffffff26 0,#ffffff08 9%,#0000 9.5%),
+    linear-gradient(var(--rc),var(--rc)) left 3px bottom 3px/7px 2px no-repeat,linear-gradient(var(--rc),var(--rc)) left 3px bottom 3px/2px 7px no-repeat,
+    linear-gradient(var(--rc),var(--rc)) right 3px bottom 3px/7px 2px no-repeat,linear-gradient(var(--rc),var(--rc)) right 3px bottom 3px/2px 7px no-repeat}
+#party .card .nm{margin:0 3px;padding:0 2px;font:900 11px/14px Nunito,sans-serif;color:#fff4d0;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--rc) 30%,#0000),#0000)}
+#party .card .lv{font-size:9.5px;line-height:1.2;border:1px solid transparent;background:linear-gradient(#2a2050,#0e0a22) padding-box,var(--ubev) border-box;z-index:3}
+@media(max-width:340px){#party .card .nm{font-size:10px;letter-spacing:-.03em}}
+
+/* Leisten */
+#party .card .bars{gap:2px;padding:0 4px}
+#party .card .hp,#party .card .gg,#party .card .ug{position:relative;border:1px solid transparent;background:linear-gradient(#020108,#160f2a) padding-box,linear-gradient(#fff0b8,#b8913a 50%,#5a3a0c) border-box;box-shadow:inset 0 1px 2px #000}
+#party .card .hp{height:11px}#party .card .gg{height:7px}#party .card .ug{height:6px}
+#party .card .hp::after,#party .card .gg::after,#party .card .ug::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(#ffffff90 0,#ffffff28 40%,#0000 42%,#0000 80%,#00000066),repeating-linear-gradient(90deg,#0000 0 calc(20% - 1px),#000a calc(20% - 1px) 20%)}
+#party .card .gg::after{background:linear-gradient(#ffffff90 0,#ffffff28 40%,#0000 42%,#0000 80%,#00000066),repeating-linear-gradient(90deg,#0000 0 calc(25% - 1px),#000a calc(25% - 1px) 25%)}
+#party .card .ug::after{background:linear-gradient(#ffffff90 0,#ffffff28 40%,#0000 42%,#0000 80%,#00000066),repeating-linear-gradient(90deg,#0000 0 calc(50% - 1px),#000a calc(50% - 1px) 50%)}
+#party .card .hp i,#party .card .gg i,#party .card .ug i{box-shadow:1px 0 0 #ffffffc0}
+#party .card .hp i{background:linear-gradient(#e8ffc8,#5cf08a 35%,#22b85a 60%,#0e6a34)}
+#party .card .hp.low i{background:linear-gradient(#ffe0d0,#ff6a5a 35%,#d8202a 60%,#6a0a10)}
+#party .card .gg i{background:linear-gradient(#fffbe0,#ffd84a 35%,#e09a10 60%,#7a4a04)}
+#party .card .gg b{top:0;bottom:auto;height:45%;z-index:1;background:linear-gradient(#ffe8ff,#e070ff,#a83af0);box-shadow:none}
+#party .card .ug i{background:linear-gradient(90deg,#7cf3ff,#fff,#ff8fd0)}
+#party .card .hp em{position:absolute;inset:0;z-index:3;font:900 9px/9px Nunito,sans-serif;font-variant-numeric:tabular-nums;font-style:normal;color:#fff;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000;text-align:center;white-space:nowrap;pointer-events:none}
+
+/* Fester Kunst-Platz: immer da, ohne Bereitschaft unsichtbar und ohne Tippwirkung (kein Springen der Leiste) */
+#party .card .art{display:block;position:relative;z-index:2;height:24px;min-height:0;margin:auto 3px 0;padding:0;border:1px solid #3a2e5a;border-radius:7px;background:linear-gradient(90deg,#0000 22%,#e8c46a30 22% 78%,#0000 78%) 50% 50%/100% 1px no-repeat,linear-gradient(#0a0818,#1a1434);box-shadow:inset 0 2px 3px #000,0 1px #ffffff12;color:transparent;pointer-events:none;font:900 10px/22px Cinzel,serif;letter-spacing:-.02em;white-space:nowrap;text-shadow:none;animation:none}
+#party .card.ready:not(.done) .art{color:#3a2300;pointer-events:auto;border:1px solid transparent;background:linear-gradient(var(--usheen)) padding-box,linear-gradient(var(--ugold)) padding-box,var(--ubev) border-box;box-shadow:0 0 8px #ffcc4d99;animation:ubslot 1.4s ease-in-out infinite}
+#party .card.ready:not(.done) .art.m{background:linear-gradient(var(--usheen)) padding-box,linear-gradient(#ffd0ff,#e060f0 44%,#8a1ab0 56%,#c040e0) padding-box,var(--ubev) border-box;color:#fff;text-shadow:0 1px 0 #3a0040;font-size:9px;letter-spacing:-.04em}
+#party .card.ready:not(.done) .art.u{background:linear-gradient(var(--usheen)) padding-box,linear-gradient(90deg,#7cf3ff,#fff,#ff8fd0) padding-box,var(--ubev) border-box;color:#0a1a3a}
+@keyframes ubslot{50%{filter:brightness(1.15)}}
+#party .card.ko .art{visibility:hidden}
+@media(max-width:340px){#party .card[id].grd .art::before{font-size:7.5px;letter-spacing:0}#party .card .art{font-size:9px}#party .card.ready:not(.done) .art.m{font-size:8px;letter-spacing:-.05em}}
+
+/* Kartenzustände: (1,3,0) schlägt tierCss 10–13★; glzCss 14–20★ nutzt dieselbe Bereit-Farbe */
+#party .card[id].ready{border-color:#e8c46a;box-shadow:0 0 0 1px #6a4512,0 0 12px #ffcc4daa}
+#party .card[id].ready:not(.ovl){animation:none}
+#party .card[id].master{border-color:#ff8af0;box-shadow:0 0 0 1px #6a1a60,0 0 14px #ff6ae0cc}
+#party .card[id].grd{border-color:#9ad8ff;box-shadow:inset 0 0 0 3px #7cc8ff55,0 0 10px #7cc8ff88}
+#party .card[id].ovl{border-color:#fff1c2;box-shadow:0 0 14px #ffd76a,inset 0 0 10px #ffd76a66;animation:ovl .6s ease-in-out infinite alternate}
+#party .card[id].grd::before{content:"";box-shadow:inset 0 0 14px #7cc8ffaa,inset 0 0 0 1px #d8f2ff}
+#party .card[id].grd .art{font-size:0;color:#06223a;background:linear-gradient(#d8f2ff,#7cc8ff) padding-box;border-color:#fff;box-shadow:none;pointer-events:none;animation:none}
+#party .card[id].grd .art::before{content:"ABWEHR";font:900 9px/22px Nunito,sans-serif;letter-spacing:.5px}
+#party .card[id].ko::after{content:"K.O.";position:absolute;left:0;right:0;top:0;bottom:auto;aspect-ratio:1;display:grid;place-items:center;font:900 18px Cinzel,serif;color:#ff9a9a;text-shadow:0 2px 0 #000,0 0 8px #000;background:none;animation:none;z-index:4}
+/* K.O.: die Karte selbst bleibt deckend, nur ihr Inhalt wird grau und blass – so bleibt der K.O.-Stempel lesbar */
+#party .card[id].ko{opacity:1;filter:none;border-color:#4a4560;box-shadow:none;animation:none}
+#party .card[id].ko>*{opacity:.42;filter:grayscale(1)}
+#party .card[id].ko::before{opacity:.35;filter:grayscale(1)}
+#party .card[id].ko::after{color:#ffb0a8;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 0 #000,0 0 10px #000}
+
+/* ---------- Boss-Leiste ---------- */
+#vBattle .bb{position:relative;border:1px solid transparent;background:linear-gradient(#262a58ee,#10122ce8 50%,#080a1ce8) padding-box,var(--ubev) border-box}
+#vBattle .bb::before,#vBattle .bb::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;transform:rotate(45deg);background:#e8c46a;border:1px solid #6a4512;pointer-events:none}
+#vBattle .bb::before{left:-5px}#vBattle .bb::after{right:-5px}
+#vBattle .bbn{background:linear-gradient(#fff6d2,#ffd86a 55%,#c9962e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 #000)}
+#vBattle .bbe{width:12px;height:12px;border:1.5px solid #e8c46a;box-shadow:0 0 0 1px #000}
+#vBattle .bbt{height:14px;border:2px solid transparent;background:#12060e padding-box,var(--ubev) border-box}
+#vBattle .bbt::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(#ffffff70 0,#ffffff20 40%,#0000 42%,#0000 80%,#00000066),repeating-linear-gradient(90deg,#0000 0 calc(10% - 1px),#0009 calc(10% - 1px) 10%)}
+#vBattle .bbf{background:linear-gradient(#ffd0c8,#ff5a4a 35%,#c0101c 65%,#5a0610)}
+#vBattle .bb.p2 .bbf{background:linear-gradient(#fff0c0,#ffb030 35%,#ff5a0a 65%,#7a1c04)}
+#vBattle .bb.p2 .bbt{background:#12060e padding-box,linear-gradient(#ffd0a0,#ff7a5a 50%,#7a1c04) border-box}
+#vBattle .bbg{background:linear-gradient(#fff,#ffe9c0)}
+#vBattle .bbt s{background:#fff6d2;box-shadow:0 0 0 1px #000}
+/* Äther-Varianten (sonst gewönnen die #vBattle-Regeln gegen .bb.ae aus style.css) */
+#vBattle .bb.ae{background:rgba(16,8,44,.86);border-color:#7cf3ff59}
+#vBattle .bb.ae::before,#vBattle .bb.ae::after{background:#46f4ff;border-color:#14124a}
+#vBattle .bb.ae .bbn{background:linear-gradient(#f4f0ff,#e6dcff 55%,#a89ad8);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:12px}
+#vBattle .bb.ae .bbt{background:#000c;border-color:#7cf3ffb0}
+#vBattle .bb.ae .bbf{background:linear-gradient(#d9c2ff,#7a52ff 55%,#3b1c9e)}
+#vBattle .bb.ae.p2 .bbt{background:#000c;border-color:#ffd36a}
+#vBattle .bb.ae.p2 .bbf{background:linear-gradient(#fff1c2,#c9a6ff 50%,#6d4cff)}
+
+/* Kampfende-Fenster: nur Farben */
+.app.inbattle .sheet .rw span{border-color:#8a6420}
+.app.inbattle .sheet li{box-shadow:inset 3px 0 #e8c46a55}
+.app.inbattle .sheet li>span:first-child{padding-left:7px}
+
+/* ---------- Team ---------- */
+#vTeam .fbtn{border:2px solid transparent;background:linear-gradient(var(--usaph)) padding-box,var(--ubev) border-box;color:#e8f0ff;text-shadow:0 1px 0 #0a1040}
+#vTeam .fbtn.on{background:linear-gradient(var(--ugold)) padding-box,var(--ubev) border-box;color:#3a2300;text-shadow:none}
+#vTeam .fpow span{border:1px solid transparent;padding:4px 15px;background:linear-gradient(#2a2050,#0e0a22) padding-box,var(--ubev) border-box;border-radius:10px}   /* 1px Rand + 1px mehr Innenabstand: Höhe bleibt */
+#fplates .fplate{border-color:transparent;background:linear-gradient(var(--usheen)) padding-box,linear-gradient(#221c44,#0e0b22) padding-box,linear-gradient(var(--ec),#3a2e5a) border-box;box-shadow:inset 3px 0 0 var(--rc)}
+#fplates .fplate.lead{background:linear-gradient(var(--usheen)) padding-box,linear-gradient(#221c44,#0e0b22) padding-box,var(--ubev) border-box;box-shadow:inset 3px 0 0 var(--rc),0 0 10px #ffcc4d88}
+#fplates .fplate.sel{border-color:#fff;box-shadow:inset 3px 0 0 var(--rc),0 0 0 2px #ffd86a,0 2px 6px #000a}
+#fplates .fplate.empty{border-style:dashed;border-color:#5a4e8a;background:#0e0b22;box-shadow:none}
+#fplates .fplate .fs{flex-wrap:wrap;column-gap:6px}#fplates .fplate .fs>span{white-space:nowrap}
+@media(max-width:340px){#fplates .fplate .fs{font-size:10px}#fplates .fplate .fn em{font-size:9px}}
+
+/* Kacheln (Sammlung und Fusion): Kachel selbst ohne Hintergrund und Schatten (Prestige-Schatten aus tierCss bleiben) */
+#grid .tile::before,.sheet:has(.fgrid) .fgrid .tile::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(#ffffff22 0,#ffffff08 10%,#0000 10.5%),linear-gradient(0deg,#000a 0,#0000 22%)}
+#grid .tile .lv,.sheet:has(.fgrid) .fgrid .tile .lv{font-size:9px;line-height:1.2;border:1px solid transparent;background:linear-gradient(#2a2050,#0e0a22) padding-box,var(--ubev) border-box;color:#ffe9a8}
+#grid .tile .tm{top:0;right:0;border-radius:0 10px 0 8px;font-size:8.5px}
+#grid .tile .tm.ld{background:linear-gradient(#ffb07a,#e0501a)}
+#grid .tile .st,.sheet:has(.fgrid) .fgrid .tile .st{font-weight:900}
+#grid .tile .st,#grid .tile .tn,.sheet:has(.fgrid) .fgrid .tile .st,.sheet:has(.fgrid) .fgrid .tile .tn{position:relative}   /* Name und Sterne über dem Glanz-Overlay */
+#grid .tile:not(.r7) .st,.sheet:has(.fgrid) .fgrid .tile:not(.r7) .st{text-shadow:0 1px 0 #000}
+#grid .tile .ubro,.sheet:has(.fgrid) .fgrid .tile .ubro{position:absolute;left:3px;top:0;margin-top:calc(100% - 20px);width:17px;height:17px;z-index:2;pointer-events:none}
+#grid .tile .ubel,.sheet:has(.fgrid) .fgrid .tile .ubel{position:absolute;right:3px;top:0;margin-top:calc(100% - 16px);width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,var(--ec) 40%,#000 120%);border:1px solid #000;z-index:2;pointer-events:none}
+/* Rollen-Raute: Form gemeinsam, Zeichen und Farbe je Rolle (nur hier, nicht im Spielcode) */
+#app .ubro{display:block;font-style:normal}
+#app .ubro::before{content:"";position:absolute;inset:2px;transform:rotate(45deg);background:linear-gradient(135deg,#fff,var(--roc,#e8c46a) 45%,#000 120%);border:1px solid #000}
+#app .ubro::after{content:var(--rog,"");position:absolute;inset:0;font:900 10px/17px sans-serif;font-style:normal;text-align:center;color:#0a0818}
+#app .ubro[data-ro=tank]{--roc:#7cc8ff;--rog:"⛨\FE0E"}
+#app .ubro[data-ro=krieger]{--roc:#ff9a5a;--rog:"⚔\FE0E"}
+#app .ubro[data-ro=schuetze]{--roc:#9aff7a;--rog:"➶\FE0E"}
+#app .ubro[data-ro=magier]{--roc:#c8a0ff;--rog:"✦\FE0E"}
+#app .ubro[data-ro=assassine]{--roc:#ff6a8a;--rog:"†\FE0E"}
+#app .ubro[data-ro=hexenmeister]{--roc:#7aff9a;--rog:"☾\FE0E"}
+#app .ubro[data-ro=alchemist]{--roc:#ffd34a;--rog:"⚗\FE0E"}
+#app .ubro[data-ro=fluchweber]{--roc:#d08aff;--rog:"✧\FE0E"}
+#app .ubro[data-ro=berserker]{--roc:#ff4a3a;--rog:"⚒\FE0E"}
+#app .ubro[data-ro=abyss]{--roc:#46f4ff;--rog:"◈\FE0E"}
+#dStats .st.gold{position:relative}
+#dStats .ubro{position:absolute;left:auto;right:4px;top:4px;margin:0;width:12px;height:12px}   /* Stein in der Ecke: der Rollenname behält die volle Breite */
+#dStats .ubro::before{inset:1.5px}
+#dStats .ubro::after{content:none}   /* 7 px wäre unleserlich: nur der farbige Stein, die Rolle steht als Text */
+
+/* ---------- Heldenseite (nur Farben und Glanz, keine Maße) ---------- */
+#dStats .st{border-color:transparent;background:linear-gradient(#1c1838,#0e0b22) padding-box,linear-gradient(#fff0b8,#8a6420 50%,#3a2606) border-box}
+#dStats .st:nth-child(5) .v{color:#5fe88a}
+#dStats .st:nth-child(6) .v{color:#ff8a5a}
+#dStats .st:nth-child(7) .v{color:#7fd0ff}
+#dStats .st:nth-child(8) .v{color:#d08aff}
+@media(min-width:381px){#dStats .st.gold .v{font-size:11.5px;letter-spacing:-.02em}}
+@media(max-width:340px){#dStats .ubro{width:10px;height:10px;top:3px;right:3px}}
+#dStats .st.pw{background:linear-gradient(#4a3a12f0,#1a1204f0) padding-box,var(--ubev) border-box}   /* Kraft behält seine Goldfassung */
+#dSide .pill{position:relative;box-shadow:inset 0 1px #ffffff30,0 1px 2px #000a}
+#dSide .pill::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--usheen))}
+#dAct .go:not(.path){background-image:linear-gradient(var(--usaph))}
+#dAct .go.evo,#dAct .go.asc{background-image:linear-gradient(var(--uame))}
+#dAct .go.rdy{background-image:linear-gradient(var(--ugold));color:#3a2300;text-shadow:none}
+#dBands .btab{color:#c8b890;background:#1a1636}
+#dBands .btab.on{background:linear-gradient(var(--ugold));color:#3a2300}
+#dBands .btab.on .bn{color:#3a2300!important;text-shadow:none}   /* style.css setzt .bn mit !important */
+
+/* ---------- Evolution und Fusion ---------- */
+.sheet:has(.evo2) .evo2 img{border:2px solid transparent;background:radial-gradient(circle,#3a3060,#0c0f1e) padding-box,var(--ubev) border-box}
+.sheet:has(.evo2) .evo2 img:last-child{box-shadow:0 0 0 1px #fff3c4,0 0 16px #ffcc4d88}
+.sheet:has(.evo2) .evo2>span{display:grid;place-items:center;flex:none;width:30px;height:30px;font-size:18px;line-height:1;color:#3a2300;background:linear-gradient(var(--ugold));border-radius:50%;box-shadow:0 0 0 1px #6a4512,0 2px 4px #000a}
+.sheet:has(.evo2) ul li{background:linear-gradient(90deg,#ffffff0c,#0000);box-shadow:inset 3px 0 #e8c46a}
+.sheet:has(.evo2) ul li>span:first-child{padding-left:8px}
+.sheet:has(.evo2) ul li>span:last-child{color:#7cff9a}
+.sheet:has(.evo2) .rw.cost span{border-color:#8a6420;background:linear-gradient(#2a2244,#120e26)}
+.sheet:has(.evo2) .rw.cost .no{border-color:#ff5a5a;color:#ff9a9a}
+.sheet:has(.evo2) .sub b{border-radius:8px;padding:0 5px;background:#2a2050}
+.sheet:has(.fgrid) .btn[disabled],.sheet:has(.evo2) .btn[disabled]{filter:none;background:#1a1636;color:#9a8ec4;box-shadow:inset 0 0 0 1px #3a2e5a;text-shadow:none}   /* gesperrt, aber lesbar */
+
+/* ---------- Sparsam: keine Dauer-Animation, kein Glanz, kein Schein ---------- */
+#app.qlo #party .card,#app.qlo #party .card .art,#app.qlo #party .card::before,#app.qlo #party .card::after,#app.qlo #party .gz::before,#app.qlo #party .gz::after,#app.qlo .tile .gz::before,#app.qlo .tile .gz::after,#app.qlo #grid .tile::after,#app.qlo .fgrid .tile::after,#app.qlo #dHud .hcrest,#app.qlo #dAct .go,#app.qlo main::before{animation:none!important}
+#app.qlo #banner.go{animation:bn 1s ease forwards!important}
+#app.qlo #banner[data-t]{text-shadow:0 3px 8px #000}
+#app.qlo .tsohud .tso.pl::after{animation:ubfade 1.6s forwards;transform:translate(0,-50%)}
+@keyframes ubfade{0%,70%{opacity:1}100%{opacity:0}}
+#app.qlo #party .card[id].ready{box-shadow:0 0 0 1px #6a4512}
+#app.qlo #party .card[id].master{box-shadow:0 0 0 1px #6a1a60}
+#app.qlo #party .card[id].grd{box-shadow:inset 0 0 0 2px #7cc8ff55}
+#app.qlo #party .card.ready:not(.done) .art{box-shadow:none;animation:none}
+#app.qlo #party .card[id]:not(.ko)::after,#app.qlo .tile:not(.sel)::after{background:none}
+#app.qlo #stName,#app.qlo .bbn{filter:none}
+@media (prefers-reduced-motion:reduce){
+  #party .card,#party .card .art,#party .card::before,#party .card::after,#party .gz::before,#party .gz::after,#app .tile .gz::before,#app .tile .gz::after,#grid .tile::after,#app .fgrid .tile::after,#dAct .go,#app main::before{animation:none!important}
+}
