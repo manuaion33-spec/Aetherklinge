@@ -5,7 +5,7 @@ const SHOWHIT=[{x0:0,x1:0,y0:0,y1:0,h:null},{x0:0,x1:0,y0:0,y1:0,h:null},{x0:0,x
 const APOS=[{x:.5,y:.93,s:1,a:1},{x:.22,y:.88,s:.72,a:.95},{x:.78,y:.88,s:.72,a:.95}],ADRAW=[1,2,0];
 const GATE_COL='#e8c46a';
 const portalCol=()=>GATE_COL;   /* eine Farbe für das eine Tor (game.js nutzt sie im Ruhezustand des Altars) */
-function pickShow(){const W=weekNo(),n=RST.GROUPS.length;return[0,2,4].map(g=>RST.byGroup((g+W)%n)[W%4])}
+function pickShow(){const W=weekNo(),n=RST.GROUPS.length;return[0,2,4].map(g=>{const l=RST.byGroup((g+W)%n);return l[W%l.length]})}   /* Klassen nicht mehr fest 4 Helden groß (§107) */
 function portalRefresh(){const key=String(weekNo());if(key!==SHOWKEY){SHOWKEY=key;SHOW=pickShow();SHOWU=SHOW.map((h,k)=>({...h,i:k}));SHOWL=SHOW.map(h=>RST.groupOf(h).kurz+' · '+ELEM[h.el].n);
   for(let k=0;k<3;k++)SHOWHIT[k].h=null}}   /* Zeichen-Objekte einmal je Woche, nicht pro Bild */
 const _drawAltar0=drawAltar;

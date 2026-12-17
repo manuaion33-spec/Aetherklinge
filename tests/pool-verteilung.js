@@ -11,10 +11,10 @@ const W=SUMMON.weights,TOT=rateTotal(),P=gatePool(),DAY='2026-12-14';
 console.log('1) Der Pool: 40 Helden, 10 Rollen zu je 4');
 ok(P.length===40&&new Set(P.map(h=>h.id)).size===40,'genau 40 verschiedene Helden');
 ok(P.every((h,i)=>h.id===i&&h.rst),'Pool-Reihenfolge fest: Helden 0–39, alle Roster-Helden');
-ok(P.length===H.length,'im Spiel gibt es keine weiteren Helden außerhalb des Pools');
+ok(P.length===H.filter(h=>!h.cat).length,'der Pool enthält genau die Standard-Helden (ohne cat, §107)');
 ok(RST.GROUPS.length===10&&new Set(RST.GROUPS.map(g=>g.role)).size===10,'10 verschiedene Rollen');
-for(const g of RST.GROUPS){const m=P.filter(h=>RST.groupOf(h)===g);ok(m.length===4&&new Set(m.map(h=>h.name)).size===4&&new Set(m.map(h=>h.id)).size===4,'Rolle „'+g.role+'“: 4 Helden mit verschiedenen Namen')}
-ok(P.every(h=>RST.groupOf(h)===RST.GROUPS[h.id>>2]),'Rolle ergibt sich aus der Heldennummer (je 4 in Folge)');
+for(const g of RST.GROUPS){const m=P.filter(h=>RST.groupOf(h)===g);ok(m.length>=4&&new Set(m.map(h=>h.name)).size===m.length&&new Set(m.map(h=>h.id)).size===m.length,'Rolle „'+g.role+'“: mindestens 4 Helden mit verschiedenen Namen')}
+ok(P.every(h=>RST.groupOf(h)===RST.GROUPS[RST.GK[h.grp]]&&RST.groupOf(h).k===RST.DEF[h.id].g),'Rolle ergibt sich aus dem Klassenfeld g, nicht aus der Heldennummer (§107)');
 ok(new Set(P.map(h=>h.name)).size===40,'alle 40 Namen verschieden');
 ok(RST.GROUPS.every(g=>RST.BASE[g.role]&&Object.keys(RST.BASE[g.role]).length>0),'jede Rolle hat Grundwerte (BASE)');
 {const els=new Set(P.map(h=>h.el));ok(P.every(h=>ELS.includes(h.el)),'alle Helden haben eines der 11 Elemente');
@@ -63,8 +63,8 @@ console.log('3) 400 000 Einzelzüge mit festem Seed: Rolle, Held und Stufe');
   for(let i=0;i<10;i++)for(let j=0;j<7;j++){const e=row[i]*col[j]/N;c+=(cell[i][j]-e)*(cell[i][j]-e)/e}
   ok(c<chiCrit(54),'Rolle und Stufe unabhängig (10 × 7 Felder): χ² '+c.toFixed(1)+' < '+chiCrit(54).toFixed(1))}
  ok(topHero.every(c=>c>500)&&jackHero.every(c=>c>50),'jeder der 40 Helden kommt auch als Stufe ≥5 ('+Math.min(...topHero)+' mal mindestens) und ≥10 ('+Math.min(...jackHero)+' mal mindestens) vor');
- for(const g of RST.GROUPS){const ids=P.filter(h=>RST.groupOf(h)===g).map(h=>h.id),obs=ids.map(i=>hero[i]),tot=obs.reduce((a,b)=>a+b,0),c=chi(obs,obs.map(()=>tot/4));
-  ok(c<chiCrit(3)+4,'Rolle „'+g.role+'“: ihre 4 Helden gleich wahrscheinlich (χ² '+c.toFixed(1)+')')}}
+ for(const g of RST.GROUPS){const ids=P.filter(h=>RST.groupOf(h)===g).map(h=>h.id),obs=ids.map(i=>hero[i]),tot=obs.reduce((a,b)=>a+b,0),c=chi(obs,obs.map(()=>tot/ids.length));
+  ok(c<chiCrit(ids.length-1)+4,'Rolle „'+g.role+'“: ihre '+ids.length+' Helden gleich wahrscheinlich (χ² '+c.toFixed(1)+')')}}
 
 console.log('4) Zehnerzüge ändern die Verteilung von Rolle und Held nicht');
 {const N=20000,rnd=seeded(77),hero=new Array(40).fill(0);for(let i=0;i<N;i++)for(const x of gatePull({gems:45,pity:0,free:''},10,false,DAY,rnd))hero[x.h.id]++;

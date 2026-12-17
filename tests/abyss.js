@@ -16,7 +16,7 @@ const PN=['Riss-Sturm','Leerenstrudel','Leerenkollaps','Splitterhagel'];
 
 console.log('1) Rolle, Helden, Waffe');
 ok(AB.length===4&&AB.every((h,i)=>h.id===36+i),'genau 4 Abyss-Magier, ids 36–39');
-ok(H.length===40&&RST.GROUPS.length===10&&RST.GROUPS.every(g=>H.filter(h=>h.role===g.role).length===4),'40 Helden in 10 Rollen zu je 4');
+ok(H.length===40&&RST.GROUPS.length===10&&RST.GROUPS.every(g=>H.filter(h=>h.role===g.role).length>=4),'40 Helden in 10 Rollen zu mindestens 4');
 {const g=RST.GROUPS[9];ok(g&&g.k==='abyss'&&g.role==='aby'&&g.kurz==='Abyss'&&g.ws.length===1&&g.ws[0]==='rissfokus'&&g.d==='Riss-Fokus'&&/Abyss-Magier/.test(g.n),'10. Rolle „Abyss-Magier“ (RST.GROUPS[9])');
  ok(AB.every(h=>RST.groupOf(h)===g&&h.grp==='abyss'),'groupOf/grp stimmen für alle vier')}
 ok(['Zerath','Kassia','Brontis','Ysolde'].every((nm,i)=>AB[i].name===nm),'Namen: Zerath, Kassia, Brontis, Ysolde');

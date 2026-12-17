@@ -30,7 +30,7 @@ ok(!/\.bannert|\.tixbar|\.tixn|i\.tix/.test(src['style.css']),'style.css: keine 
 
 console.log('2) Pool: nur die 40 Helden, alle Stufen 1–14');
 const P=gatePool();ok(P.length===40&&new Set(P.map(h=>h.id)).size===40&&P.every(h=>h.rst),'Pool: genau 40 Roster-Helden');
-ok(RST.GROUPS.every((g,i)=>P.filter(h=>RST.groupOf(h)===RST.GROUPS[i]).length===4),'Pool: 4 je Rolle');
+ok(RST.GROUPS.every((g,i)=>P.filter(h=>RST.groupOf(h)===RST.GROUPS[i]).length>=4),'Pool: mindestens 4 je Rolle');
 ok(ELS.length===11&&P.every(h=>ELS.includes(h.el)),'Pool: nur die 11 Elemente');
 ok(gateHero(()=>0)===P[0]&&gateHero(()=>1-2**-53)===P[39]&&gateHero(()=>1)===P[39],'gateHero: Ränder (0, knapp unter 1, 1)');
 {const rnd=seeded(3),seen=new Set(),tiers=new Set();for(let i=0;i<40000;i++){const s={gems:1e9,pity:0},r=gatePull(s,1,false,DAY,rnd);seen.add(r[0].h.id);tiers.add(r[0].tier)}

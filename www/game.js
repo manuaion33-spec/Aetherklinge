@@ -9,7 +9,7 @@ const SKEY='aetherklingen-v2';
 const RST_START=3;
 /* Heiler = Held mit Heilkunst (art.t 'heal'). Seit Patch 4.7 ist das nicht mehr eine Rolle (die Gruppe 6 wirkt Flüche), sondern eine Fähigkeit: nur Maris. Sie ersetzt den früheren Heiler auf dem Starthelden-Platz 5. */
 const isHealer=h=>!!(h&&h.art&&h.art.t==='heal');
-function starters(){const sup=HEROES.find(isHealer);return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
+function starters(){const sup=HEROES.find(h=>!h.cat&&isHealer(h));return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
 const DEF=()=>({dup:{},gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',bag:{},tals:[],tu:0,gate:SUMMON.GATE.k});

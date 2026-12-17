@@ -40,7 +40,7 @@ function profHTML(){return`<div class="prof"><b>${esc(save.title||'Beschwörer')
 /* Rückweg aus allen Abenteuer-Ansichten: direkt ins Kachelmenü „Abenteuer“ (nicht auf die Übersichtsseite) */
 function backToAdv(){closeModal();show('vAdv');openSub('adv')}
 function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
-  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).length-seen;
+  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length;
   $('advTop').innerHTML=`<div data-res="all">${profHTML()}</div>${resHTML()}`;
   /* Gruppen im Muster des Abenteuer-Menüs: Überschrift, darunter Kacheln (gleiche Aktionen wie zuvor: data-g, data-wheel) */
   const sec=(id,col,title,sub,tiles)=>`<div class="acard asec" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="subg">${tiles}</div></div>`;
@@ -323,8 +323,8 @@ const cdxActs=o=>Object.assign({th:()=>openDex(),tf:()=>openFDex(),tw:()=>openWh
 const cdxWrap=(tab,body,acts)=>{modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
   /* Fokus bleibt auf dem gewählten Reiter (modal() setzt ihn sonst auf den ersten Knopf = „Helden“) */
   const sel=$('sheet').querySelector('[role=tab][aria-selected=true]');if(sel)try{sel.focus({preventScroll:true})}catch(e){}};
-function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
-  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
+function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?SND.isSonder(h):h.el===dexF&&!h.cat);
+  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
     <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
     <div class="grid dgrid"></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
@@ -559,7 +559,7 @@ function useKris(h){const o=save.owned[h.id];if(!(save.bag.kris>0)||o.lv>=maxLv(
 
 /* Sternenfusion: zwei Helden gleicher Sterne (Max. Level) ergeben einen neuen Helden mit +1★ */
 const sfCost=x=>x*x*800;
-function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360);
+function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360&&!H.cat);
   const fresh=pool.filter(H=>!save.owned[H.id]),pick=l=>l.length?l[Math.random()*l.length|0]:null;
   return{h:pick(fresh.filter(H=>H.el===el))||pick(fresh)||pick(pool.filter(H=>H.el===el))||pick(pool),ev,r}}
 function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[id],o=save.owned[id];if(o.lv>=maxLv(H)&&effR(H)<SUMMON_MAX)(byS[effR(H)]=byS[effR(H)]||[]).push(H)}
@@ -1006,7 +1006,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`,0,S(L.wb))+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`,0,S(L.trial))+subTile('hunt','🏹','Jagd',`Bestie ${L.hb}/3 · Riese ${L.hg}/${MODES.GIANT.tries}`,0,S(L.hunt))+subTile('fest','🌟','Wochenfest',festSub(),festHot())+`</div>`;
     A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt'),fest:()=>openFest(),res:()=>openRes('all',true)}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
-      subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
+      subTile('gate','💠',SUMMON.GATE.n,`${gatePool().length} Helden · 1–${SUMMON_MAX}★, selten ${MAXR}★`,freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}
   else if(k==='heroes'){const n=Object.keys(save.owned).length;html=`<h2>${ico('👥','h')} Helden</h2><div class="subg">`+subTile('team','⭐','Team','Fünf Helden und Anführer')+subTile('all','📚','Alle Helden',`${n} gesammelt`)+
       subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length}/${MODES.NSTD}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+subTile('net','🕸','Legenden-Netz',`${netPairs().filter(p=>p.full).length}/180 Bünde`,netPairs().some(p=>p.full&&!(save.lnet||{})[p.k]))+`</div>`;

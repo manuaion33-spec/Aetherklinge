@@ -70,7 +70,7 @@ const SGLZ=(()=>{
     /* Standard für alle übrigen Klassen, bis ihr Block eine eigene Handschrift einträgt: Stufen-Leiter ohne Klassen-Aura */
     base:F({k:'base',n2:'Glanz',motif:null,n:F([0,0,0,0,0,0,0]),tint:'#ffffff',acc:'#ffe9a0',mix:0,spark:'star',sheen:'d',shear:.45,sp:1,beat:0,card:'base',pm:0,rim:R0,drift:0,sa:1})});
   const ROLE=F({tank:'tank',atk:'atk',ber:'ber',mag:'mag',hex:'hex',flu:'flu',aby:'aby'});
-  /* Gruppe aus der Rolle (Kampf-Einheit, Held, Form) oder aus der Roster-Zeile (id>>2) */
+  /* Gruppe aus der Rolle (Kampf-Einheit, Held, Form) oder aus dem Klassenfeld des Roster-Helden (RST.groupOf, §107) */
   const kindOf=h=>{if(!h)return'base';const r=h.role;if(r&&ROLE[r])return ROLE[r];if(r)return'base';
     if(h.rst&&typeof RST!=='undefined'){const g=RST.groupOf(h);if(g&&ROLE[g.role])return ROLE[g.role]}return'base'};
   const clampR=r=>{r|=0;return r<MINR?0:r>MAXR?MAXR:r};
