@@ -28,12 +28,14 @@ const MENUV=(()=>{
     const rows=FESTD.list.map((D,i)=>{const L=Math.round(FESTD.L(i,B)),open=FESTD.open(i,save.cleared),F=FESTD.first(i),Ag=FESTD.again(i,FESTD.L(i,B)),bn=FESTD.bonus(i),gotB=!!(f&&f.x&&f.x[i]);
       const rw=done?`Wiederholung: Gold ${fmt(Math.round(Ag.gold))}, ${Ag.ess} Essenz`:`Erstsieg: ${F.gems} Juwelen, ${F.star} Sternenstaub, ${F.ess} Essenz, Ausrüstung, Talisman`;
       const bonus=bn?`<small class="fb${gotB?' got':''}">${gotB?'✓ ':''}Wochenbonus: ${bn.gems} Juwelen, ${bn.star} Sternenstaub, ${bn.ess} Essenz, Ausrüstung Stufe ${bn.itemR}</small>`:'';
-      A['go'+i]=()=>{if(open){closeModal();runFestBoss(i)}};
-      return`<li class="frow${open?'':' lock'}"><div class="fh"><b>${D.n}</b><span>Gegnerstufe ${L}</span></div><small>${rw}</small>${bonus}
-        <button class="btn sm${i?' alt':''}" data-a="go${i}" type="button"${open?'':' disabled'}>${open?'Kämpfen':'🔒 ab Stufe '+D.need}</button></li>`}).join('');
+      const aeNo=open&&D.ae&&!aeState().ok,pk=typeof DFV!=='undefined'?DFV.perkTxt(D.t,'fest'):'',tc=typeof DIFF!=='undefined'?DIFF.tier(D.t).c:'#fff';
+      A['go'+i]=()=>{if(open){closeModal();runFestBoss(i)}};A['ae'+i]=()=>DFV.aeInfo();
+      const sb=!open?UIA.bdg('lock','Gesperrt'):aeNo?UIA.bdg('lock','Voraussetzung'):done?UIA.bdg('done','Wiederholung'):UIA.bdg('new','Erstsieg offen');   /* UI-Paket B Teil 4 (§102) */
+      return`<li class="frow${open&&!aeNo?' go':' lock'}${D.ae?' ae':''}" style="--tc:${tc}"><div class="fh"><b>${D.n}</b><span>Gegnerstufe ${L}</span></div><div class="fst">${sb}${bn&&open&&!aeNo&&!gotB?UIA.bdg('bon','Wochenbonus offen'):''}</div><small>${rw}</small>${bonus}${pk?`<small class="fg">Grad-Bonus: ${pk}</small>`:''}${D.ae?`<small class="fg">✦ Nur mit ${DIFF.AE.er}★ auf Max-Level</small>`:''}
+        ${aeNo?`<button class="btn sm alt" data-a="ae${i}" type="button">Voraussetzung</button>`:`<button class="btn sm${i?' alt':''}" data-a="go${i}" type="button"${open?'':' disabled'}>${open?'Kämpfen':'🔒 ab Stufe '+D.need}</button>`}</li>`}).join('');
     A.back=()=>openSub('adv');
     modal(`<h2>Wochenfest</h2><p class="sub">${E.n}woche · noch ${days} Tag${days>1?'e':''} · Tore mit ${E.n}: Belohnungen ×1,25</p>
-      <ul class="fest">${rows}</ul><p class="sub fnote">${done?'Die Wochenbelohnung ist geholt.':'Der erste Sieg der Woche bringt die Wochenbelohnung.'} Extrem und Ultra schalten mit deinem Story-Fortschritt frei.</p>
+      <ul class="fest">${rows}</ul><p class="sub fnote">${done?'Die Wochenbelohnung ist geholt.':'Der erste Sieg der Woche bringt die Wochenbelohnung.'} Extrem und Ultra schalten mit deinem Story-Fortschritt frei, Äther mit einem Team aus 20★-Helden auf Max-Level.</p>
       <div class="acts stick"><button class="btn alt" data-a="back" type="button">‹ Abenteuer</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,A)}
   /* Antippen der Ressourcen in der Übersicht */
   function init(){const t=document.getElementById('advTop');if(t)t.addEventListener('click',e=>{const s=e.target.closest('[data-res]');if(!s)return;SFX.tap();openRes(s.dataset.res)})}

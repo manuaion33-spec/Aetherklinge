@@ -18,8 +18,8 @@ const so=H0.filter(h=>h.cat==='sonder');ok(so.length===198&&so[0].id===866&&so[1
 ok(ctx.__NEV.length===5&&ctx.__NEV.map(h=>h.id).join()==='1064,1065,1066,1067,1068','alte Event-Helden 1064–1068');
 ok(ctx.__EV.length===11&&ELS.every(e=>ctx.__EV.filter(h=>h.el===e).length===1),'genau ein alter Event-Held je Element');
 ok(ctx.__RST.OLDN===1069,'Umwandlungs-Tabelle kennt alle 1069 alten Helden');
-ok(H.length===36&&H.every((h,i)=>h.id===i),'Roster: 36 Helden, ID = Position');
-ok(M.NSTD===36,'Lexikon zählt den Roster (36)');
+ok(H.length===40&&H.every((h,i)=>h.id===i),'Roster: 40 Helden, ID = Position');
+ok(M.NSTD===40,'Lexikon zählt den Roster (40)');
 /* Zweites Laden ergibt dieselben Helden (fester Zufallsstrom) */
 {const c2={console,Math};vm.createContext(c2);for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);
  vm.runInContext('this.__H=HEROES',c2);ok(JSON.stringify(c2.__H)===JSON.stringify(H),'Roster ist deterministisch')}
@@ -53,8 +53,8 @@ ok(M.islBoss(4)&&M.islBoss(9)&&!M.islBoss(0),'Boss auf Etappe 5 und 10');
 ok(M.islRepeat(9).gems>M.islRepeat(3).gems,'Wiederholung der letzten Etappe lohnt mehr');
 
 /* 3b) Weltbosse: Schwierigkeitsgrade (ab Patch 0.10) */
-const D=M.WB_DIFF;ok(D.length===4&&D.map(d=>d.k).join()==='leicht,normal,schwer,albtraum','vier Schwierigkeitsgrade');
-for(let i=1;i<D.length;i++){ok(D[i].L>D[i-1].L&&D[i].hp>D[i-1].hp&&D[i].rw>D[i-1].rw,'Grad '+D[i].n+': stärker, mehr HP, mehr Belohnung');ok(D[i].need>=D[i-1].need,'Freischaltung steigt')}
+const D=M.WB_DIFF;ok(D.length===6&&D.map(d=>d.k).join()==='leicht,normal,schwer,albtraum,ultra,aether','sechs Schwierigkeitsgrade (ab 4.47 mit Ultra und Äther, §98)');
+for(let i=1;i<D.length;i++){ok(D[i].L>D[i-1].L&&D[i].hp>D[i-1].hp&&D[i].rw>D[i-1].rw,'Grad '+D[i].n+': stärker, mehr HP, mehr Belohnung');ok(D[i].ae||D[i].need>=D[i-1].need,'Freischaltung steigt (Äther: Helden-Voraussetzung statt Story-Stufe)')}
 const N=M.wbDiff('normal');ok(N.L===1&&N.hp===1&&N.rw===1&&N.need===0,'Normal = bisheriger Weltboss');ok(M.wbDiff('gibtsnicht')===N,'unbekannter Grad = Normal');
 /* Normal rechnet exakt wie vorher */
 for(const [cl,lv] of [[0,1],[50,2],[300,7]])ok(M.wbL(cl,lv,N)===Math.max(15,cl*1.05)+lv*6,'Normal: Stufe wie bisher');

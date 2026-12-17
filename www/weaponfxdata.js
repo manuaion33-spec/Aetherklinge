@@ -26,10 +26,11 @@ const WFX=(()=>{
     buch:F({n:'Zauberbuch',glow:F({r:26,a:.34,pulse:.2}),fx:F({t:'rune',n:4,spread:10}),boost:F({ready:.4,act:.8}),sheet:null}),
     flasche:F({n:'Katalysator-Gürtel',glow:F({r:20,a:.30,pulse:.2}),fx:F({t:'bubble',n:5,spread:7}),boost:F({ready:.35,act:.8}),sheet:null}),
     puppenstab:F({n:'Puppenstab',glow:F({r:24,a:.38,pulse:.25}),fx:F({t:'wisp',n:5,spread:8}),boost:F({ready:.4,act:.9}),sheet:null}),
-    doppelaxt:F({n:'Doppeläxte',glow:F({r:30,a:.34,pulse:.24}),fx:F({t:'ember',n:7,spread:10}),boost:F({ready:.4,act:1}),sheet:null})});
+    doppelaxt:F({n:'Doppeläxte',glow:F({r:30,a:.34,pulse:.24}),fx:F({t:'ember',n:7,spread:10}),boost:F({ready:.4,act:1}),sheet:null}),
+    rissfokus:F({n:'Riss-Fokus',glow:F({r:26,a:.36,pulse:.22}),fx:F({t:'rune',n:5,spread:11}),boost:F({ready:.4,act:.9}),sheet:null})});   /* Abyss-Magier: Splitter (Rauten) um den Leerenkristall */
   /* Standard für alle übrigen Waffen (kommen im Kampf heute nicht vor): nur ein dezenter Glow in der Elementfarbe, keine Teilchen. */
   const DEFAULT=F({n:'Standard',glow:F({r:22,a:.22,pulse:.12}),fx:null,boost:F({ready:.3,act:.6}),sheet:null});
-  /* Ankerpunkte im Helden-Sprite (267×198 Bildpixel, Fußpunkt ax=133, ay=193) je Held-id 0–35: 1 oder 2 Punkte an der Waffe (Klinge, Kopf, Wirkmitte).
+  /* Ankerpunkte im Helden-Sprite (267×198 Bildpixel, Fußpunkt ax=133, ay=193) je Held-id 0–39: 1 oder 2 Punkte an der Waffe (Klinge, Kopf, Wirkmitte).
      Die Punkte sind von Hand gesetzt und mit der Vorschau (tools/waffenfx-vorschau.js) geprüft. */
   const A=F([
     F([F([232,72])]),F([F([228,70])]),F([F([228,75])]),F([F([226,70])]),                       /* 0–3  Schild und Schwert */
@@ -40,7 +41,8 @@ const WFX=(()=>{
     F([F([65,50])]),F([F([65,60])]),F([F([78,95])]),F([F([46,75])]),                            /* 20–23 Zauberbuch */
     F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),                        /* 24–27 Alchemist (Kolben) */
     F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])]),
-    F([F([66,61]),F([29,140])]),F([F([200,61]),F([237,140])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])])]);   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
+    F([F([66,61]),F([29,140])]),F([F([200,61]),F([237,140])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])]),
+    F([F([200,50])]),F([F([216,71])]),F([F([191,55])]),F([F([201,50])])]);   /* 36–39 Abyss-Magier: Leerenkristall an der Stabspitze (gespiegelte Basen 15, 23, 14, 20; siehe abysprites.js) */   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
   /* Glow-Stärke je Held (Standard 1): Sprites mit eigenem eingebackenem Leuchten (Sonnenstab, Goldschwert, Buch-Aura, Blitz-Axt …) bekommen weniger, damit die Details erhalten bleiben. */
   const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55,32:.7,33:.7,34:.7,35:.7});
   return F({TYPE,W,DEFAULT,A,G,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */

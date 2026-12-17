@@ -19,7 +19,7 @@ const RAR=[null,
   {c:'#b08a66',rate:38,max:20},{c:'#bcc6d4',rate:30,max:35},{c:'#e8c46a',rate:22,max:50},{c:'#c58cff',rate:8,max:70},{c:'#ff8fd0',rate:2,max:100}];
 const stars=r=>r>7?r+'★':'★'.repeat(r);
 
-const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8],alc:[1,1,1],flu:[.95,1.1,.9],hex:[.95,1.1,.9],ber:[1.05,1.12,.9]};
+const ROLE={atk:[.95,1.15,.9],bal:[1,1,1],sup:[1.05,.85,1.05],spd:[.9,1.1,.85],tank:[1.25,.85,1.3],mag:[.85,1.2,.8],alc:[1,1,1],flu:[.95,1.1,.9],hex:[.95,1.1,.9],ber:[1.05,1.12,.9],aby:[.85,1.2,.8]};
 const WEAP=[
   {k:'schwert',n:'Schwert',role:'bal',art:'aoe',an:'schnitt'},
   {k:'grossschwert',n:'Großschwert',role:'atk',art:'single',an:'bruch'},
@@ -44,7 +44,8 @@ WEAP.push({k:'klauen',n:'Klauen',role:'spd',art:'multi',an:'riss'},{k:'harfe',n:
   {k:'glefe',n:'Glefe',role:'atk',art:'aoe',an:'sichelhieb'},{k:'zwillinge',n:'Zwillingsklingen',role:'spd',art:'multi',an:'klingenspiel'},
   {k:'flasche',n:'Katalysator-Gürtel',role:'alc',art:'aoe',an:'mixtur'},
   {k:'puppenstab',n:'Puppenstab',role:'flu',art:'aoe',an:'fluch'},
-  {k:'doppelaxt',n:'Doppeläxte',role:'ber',art:'single',an:'blutrausch'});   /* Berserker (Patch 4.6): ebenfalls nach WEAP0 */   /* Fluchweber (Patch 4.3): ebenfalls nach WEAP0 */   /* Alchemist (Patch 4.2): nach dem WEAP0-Schnappschuss angehängt, damit die alten Helden (Umwandlung alter Spielstände) gleich bleiben */
+  {k:'doppelaxt',n:'Doppeläxte',role:'ber',art:'single',an:'blutrausch'},
+  {k:'rissfokus',n:'Riss-Fokus',role:'aby',art:'aoe',an:'raumriss'});   /* Abyss-Magier (Patch 4.44): Stab mit Leerenkristall, nach WEAP0 */   /* Berserker (Patch 4.6): ebenfalls nach WEAP0 */   /* Fluchweber (Patch 4.3): ebenfalls nach WEAP0 */   /* Alchemist (Patch 4.2): nach dem WEAP0-Schnappschuss angehängt, damit die alten Helden (Umwandlung alter Spielstände) gleich bleiben */
 const WK=Object.fromEntries(WEAP.map(w=>[w.k,w]));
 const WNEW={'3.0':['kette','chakram','peitsche','faecher'],'3.1':['klauen','harfe','laterne','buechse'],'3.2':['glefe','zwillinge']};
 const EW={glut:['Flammen','Glut','Aschen','Feuer','Lava','Funken'],flut:['Wellen','Gezeiten','Frost','Tiefsee','Regen','Eis'],
@@ -71,7 +72,7 @@ function leadDesc(h){if(!h.lead&&!(typeof ABIL!=='undefined'&&ABIL.isShow(h)))re
   if(typeof ABIL!=='undefined')return ABIL.leadText(h);   /* Team-Basis + gezielte Förderung, aus den Bausteinen (abilities.js) */
   const l=h.lead,who=l.el?`${ELEM[l.el].n}-Helden`:'alle Helden';
   return{atk:`Angriff +${l.v} % für ${who}`,hp:`Max. HP +${l.v} % für ${who}`,def:`Verteidigung +${l.v} % für ${who}`,gauge:`Kunstleiste lädt ${l.v} % schneller für ${who}`,crit:`Kritische Trefferchance +${l.v} % für ${who}`}[l.t]}
-const ROLEN={tank:'Krieger (Tank)',atk:'Krieger (DPS)',bal:'Astral-Schütze',mag:'Magier',spd:'Assassine',sup:'Heiler',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister',ber:'Berserker'};   /* Rollen des Rosters (roster.js) */
+const ROLEN={tank:'Krieger (Tank)',atk:'Krieger (DPS)',bal:'Astral-Schütze',mag:'Magier',spd:'Assassine',sup:'Heiler',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister',ber:'Berserker',aby:'Abyss-Magier'};   /* Rollen des Rosters (roster.js) */
 const HEROES=(()=>{
   const R=rng(424242),pick=a=>a[Math.floor(R()*a.length)],used=new Set(),L=[];
   const DIST=[0,14,14,13,11,8];
@@ -158,7 +159,8 @@ function itemName0(t,r){const I=ITEMS[t];return r>=1&&r<=IPRE.length?`${IPRE[r-1
 const BADTXT=/\b(undefined|null|NaN)\b/;
 /* Anzeigename eines Teils: nie leer und nie „undefined“, auch wenn ein alter Spielstand einen kaputten Namen trägt */
 function itemName(it){const n=it&&it.n;if(typeof n==='string'&&n.trim()&&!BADTXT.test(n))return n;return it&&ITEMS[it.t]?itemName0(it.t,it.r|0):'Ausrüstung'}
-function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
+/* Seltenheit eines Teils: Schwellen stehen in loot.js (LOOT.DEF.ITEM_R), gleiche Formel wie bis 4.45 */
+function rollItemR(L,bonus){return LOOT.itemR(L,bonus,Math.random)}
 const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 
@@ -189,7 +191,7 @@ const stagePreview=er=>{const H=STAGE_HI[er|0];if(!H)return null;const lines=['M
   return{er,name:H.n,c:H.c,mat:H.tk,matN:H.tn,ic:H.ti,floor:H.tf,need:H.tc,lines}};
 
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
-const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe, die Beschwörung und Sternenfusion erreichen; 15–20 nur über die Entwicklung mit Turm-Material */
+const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe der regulären Beschwörung und der Sternenfusion; 15–20 über die Entwicklung mit Turm-Material oder selten über einen Sonder-Zug am Tor (rates.js SUMMON.RIFT) */
 const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht',15:'Urform',16:'Gottform',17:'Schöpferform',18:'Prismenform',19:'Jenseitsform',20:'Unvergänglichkeit'};
 const maxTop=r=>MAXR;   /* ab 0.22: jeder Roster-Held kann wachsen, ab 4.30 bis Stufe 20 (Beschwören bleibt bei 1–14) */const maxEv=h=>maxTop(h.r)-h.r;
 const evoCost=er=>{const H=STAGE_HI[er+1];return er>=14?({ess:er*5,gold:er*er*800,gems:8*(er-8),kris:2*(er-10),tk:H?H.tk:'',tn:H?H.tc:0}):({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0,tk:'',tn:0})};   /* ab Stufe 14 → 15 deutlich teurer und mit Turm-Material */

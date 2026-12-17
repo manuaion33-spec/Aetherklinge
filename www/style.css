@@ -953,6 +953,34 @@ button.profc{outline:none}
 .bulk{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:42vh;overflow-y:auto;overscroll-behavior:contain}.brow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border:2px solid var(--rc,#888);border-radius:10px;background:#1a1536;color:#fff;font:800 14px Nunito;text-align:left;cursor:pointer}
 .brow.on{background:#2a2147;box-shadow:0 0 0 2px var(--rc,#e8c46a) inset}.brow.prot b{color:#ffd88a}.brow span{font-weight:700;font-size:13px;color:#cfd3e8;text-align:right;white-space:nowrap}
 .bsum{margin:6px 0;font:700 14px Nunito}.bsum .warn{color:#ffb070}.dustline .dgain{color:#8fffc0;font-weight:900}
+/* §98 Schwierigkeitsgrade: Grad-Chips, Hinweis, Äther-Voraussetzung (diffview.js). Keine Bilder, nur beim Aufbau gerendert. */
+.dfchips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 2px}
+.dfc{min-height:32px;padding:2px 1px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--tc) 55%,#000);background:#0f1222cc;color:var(--tc);font:800 11px/1.1 Nunito,sans-serif;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dfc.on{background:color-mix(in srgb,var(--tc) 30%,#101326);color:#fff;border-color:var(--tc);box-shadow:0 0 0 1px var(--tc) inset}
+.dfc.lock{opacity:.5;border-style:dashed}.dfc.lock.on{opacity:.85}
+.dfc.ae{background-image:linear-gradient(110deg,transparent 30%,#7cf3ff33 50%,transparent 70%);background-size:220% 100%;animation:dfsh 3.2s linear infinite}
+.dfchips.lo .dfc.ae{animation:none;background-image:none}
+@keyframes dfsh{from{background-position:120% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.dfc.ae{animation:none}}
+.dfhint{display:block;color:color-mix(in srgb,var(--tc) 70%,#dde3f0);font:700 11.5px/1.3 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 4px}
+.dfhint.lock{color:#c9cbd8}
+.dfrun{display:block}.dfrun .btn{width:100%;min-height:44px}
+.dfae{border-color:#7cf3ff88!important}
+.vxdiff{padding:6px 8px;border-radius:10px;background:#0b0e1ccc}
+.vxbtn.one{grid-template-columns:1fr}
+.dgdiff{padding:6px 8px 2px;border-radius:12px;background:#10142eee;border:2px solid #2a3260}.dgdiff .dfhint{margin-bottom:2px}
+.dgh em{white-space:nowrap}
+.wbrow.lock.ae{opacity:.85}
+.wbrow.ae b,.frow.ae .fh b{color:#7cf3ff;text-shadow:0 0 6px #7cf3ff66}
+.wbrow b{color:var(--tc,inherit)}
+.frow small.fg{color:color-mix(in srgb,var(--tc) 70%,#dde3f0)}
+.frow .btn{grid-row:1/span 6}
+.sheet ul.aelist{list-style:none;margin:6px 0;padding:0}
+.aer{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff14}
+.aer span{flex:1;min-width:0}.aer b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aer small{color:#b8c2dc;font:700 11.5px Nunito}
+.aer em{font:800 11px Nunito;font-style:normal;color:#9fff9a;white-space:nowrap}.aer.no em{color:#ff8a7a}
+@media (max-height:700px){.dfc{min-height:30px;font-size:10.5px}.dfhint{font-size:10.5px;margin:1px 0 3px}.vxdiff,.dgdiff{padding:4px 6px 1px}}
+@media (max-width:340px){.dfchips{grid-template-columns:repeat(3,1fr)}}
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .dhud .hp1{min-width:0}
@@ -962,3 +990,43 @@ button.profc{outline:none}
 /* Patch 4.30: Kurzvorschau der Stufen 15–20 neben den Sternen der Formleiste (eine Zeile, die Leiste bleibt gleich hoch) */
 .dforms span b .fprev{display:inline;white-space:nowrap;margin-left:5px;font:800 9px Nunito;color:#ffe9a8}
 @media(max-width:340px){.dforms span b .fprev{font-size:8px;margin-left:3px}}
+/* ── Äther ab Etage 6000 (Patch 4.40, CLAUDE.md §91): Kennzeichnung in der Turm-Ansicht und im Kampf. Nur Farben und Abstände, kein neues Bild ── */
+.view.tower.ae{background:linear-gradient(180deg,#120a30e0 0,#120a3022 24%,#120a3022 40%,#0b0624f2 100%),url(img/tower_map.webp) center top/cover no-repeat #0b0624}
+.view.tower.ae .twtop h2{color:#e6dcff;text-shadow:0 2px 0 #1a0d3e,0 0 14px #7cf3ff88}
+.view.tower.ae .twlv{border-color:#7cf3ff;background:#120a30d0;box-shadow:0 0 18px #6d4cff66,inset 0 0 12px #46f4ff22}
+.view.tower.ae .twlv b{color:#f1ecff;text-shadow:0 0 16px #b48cffaa}
+.view.tower.aen .twlv{border-color:#8f7be0}
+.twae{display:block;margin-top:1px;font:900 11px/1.25 Nunito,sans-serif;font-style:normal;letter-spacing:1.5px;color:#7cf3ff;text-shadow:0 0 8px #46f4ff88,0 1px 0 #000;white-space:nowrap}
+.view.tower.ae .twbot{border-color:#7cf3ff55;background:#0b0624dc}
+.twprev.ae{background:linear-gradient(135deg,#1a0d44,#0b0624);box-shadow:inset 0 0 0 1px #6d4cff55}
+.twprev.ae b{display:flex;align-items:center;gap:6px}
+.twprev.ae b i{margin-left:auto;font:900 10px/1 Nunito,sans-serif;font-style:normal;letter-spacing:1px;color:#0b0624;background:#7cf3ff;border-radius:6px;padding:3px 6px;white-space:nowrap}
+.twprev.ae span{color:#e6dcff;font-weight:800}
+/* Einstiegsknöpfe bleiben in einer Zeile: bei langen Etagennummern (ab 3 Stellen) werden sie schmaler und brechen im Knopf um, statt die Leiste unter die Navigation zu schieben */
+.twbot .twstart{flex-wrap:nowrap}.twbot .twstart .btn{flex:0 1 auto;min-width:0;padding-left:8px;padding-right:8px;line-height:1.1}
+@media (max-height:700px){.view.tower.ae .twgo,.view.tower.aen .twgo{min-height:48px}.view.tower.ae .twlv,.view.tower.aen .twlv{padding:3px 18px}.view.tower.ae .twlv b,.view.tower.aen .twlv b{font-size:30px}.view.tower.ae .twprev{padding:6px 10px}}
+#vBattle.ae .bbar{background:linear-gradient(#1c0f45,#0d0726);border-bottom-color:#46f4ff}
+#vBattle.ae .bbar b{color:#e6dcff}
+#vBattle.ae #wave::before{content:'✦ ';color:#7cf3ff}
+/* Langer Rundentext (Bosskampf: „Runde N · Kein Rundenlimit“) bricht bei schmalen Bildschirmen in zwei Zeilen um, statt unter den Auto-Knopf zu laufen */
+.bbar #wave{white-space:normal;line-height:1.05;text-align:center}.bbar .ib{flex:none}   /* Knöpfe behalten ihre Breite („Flucht“ lief sonst über den Rand) */
+.bb.ae{background:rgba(16,8,44,.86);border-color:#7cf3ff59}
+.bb.ae .bbn{color:#e6dcff;font-size:12px}
+.bb.ae .bbe{border-radius:2px;transform:rotate(45deg);box-shadow:0 0 6px #7cf3ff}   /* Äther-Kennzeichen als Raute statt Textzeichen: lange Namen mit Titel passen auch neben „PHASE 2“ */
+.bb.ae .bbt{border-color:#7cf3ffb0}
+.bb.ae .bbf{background:linear-gradient(#d9c2ff,#7a52ff 55%,#3b1c9e)}
+.bb.ae.p2 .bbt{border-color:#ffd36a}
+.bb.ae.p2 .bbf{background:linear-gradient(#fff1c2,#c9a6ff 50%,#6d4cff)}
+/* Sonder-Monster-Anzeige (tso) rückt unter eine sichtbare Boss-Leiste, statt von ihr verdeckt zu werden */
+.bossbar.on~.tsohud{top:64px}.bossbar.on:has(.bb.on~.bb.on)~.tsohud{top:120px}.bossbar.on:has(.bb.on~.bb.on~.bb.on)~.tsohud{top:176px}   /* Sonder-Buffs unter der Boss-Leiste (1–3 Zeilen) */
+
+/* Äther-Vorschau (4.40): jede Zeile genau eine Zeile hoch, damit „Team anpassen“ und „Ausrüstung“ auf 360×640 über der Navigation bleiben */
+.twprev.ae span,.twprev.ae small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.view.tower .twhs{flex-wrap:nowrap;white-space:nowrap}.view.tower .twhs span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* Sonder-Züge am Tor (ab Patch 4.45): Lichtbruch 15★–17★, Riss-Zug 18★–20★. Abzeichen auf der Ergebniskarte und Zeilen der Ratentabelle. */
+.pull .rbadge{display:block;margin:0 4px 2px;font:900 10px Nunito,sans-serif;font-style:normal;letter-spacing:.04em;border-radius:6px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pull.light .rbadge{color:#3a2400;background:linear-gradient(90deg,#fff0a0,#ffd23a)}
+.pull.rift .rbadge{color:#e9fbff;background:linear-gradient(90deg,#3a1a7a,#8a6cff 55%,#1a0a3a);box-shadow:inset 0 0 0 1px #5cf0ff}
+.pull.light{box-shadow:0 0 22px #ffe07a}.pull.rift{box-shadow:0 0 26px #8a6cff,0 0 0 1px #5cf0ff}.pull.r20{box-shadow:0 0 34px #ffd34a,0 0 0 2px #5cf0ff}
+.rates tr.rh td{font:800 12px Nunito,sans-serif;color:#ffe08a;text-align:center!important;background:#1a1230}
+.rates tr.rr td small{white-space:nowrap}

@@ -1,0 +1,51 @@
+/* homehd.css · Großer HD-Homescreen (§100). Eigenes Stylesheet nach uia.css (style.css und uia.css bleiben unberührt, §79/§99).
+   Nur #vHome-Selektoren, keine @keyframes, keine Bilder, kein backdrop-filter. Alles Lebendige zeichnet homehdfx.js.
+   Nie display/animation auf .hnext::after, .hmbar i::after, .hnext oder .hban.roll setzen: #vHome ist spezifischer als die .qlo-Regeln in uia.css. */
+#vHome{--hh-rail:52px;--hh-gap:6px;--hh-ec:#e8c46a;--hh-ink:#fff4d6;--hh-scrim:7,5,26;z-index:2}
+main:has(>#vHome:not([hidden]))::before{display:none}
+#vHome .hui{display:grid;grid-template-columns:var(--hh-rail) minmax(0,1fr) var(--hh-rail);grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"prof prof prof" "ban ban ban" "rl . rr" ". . ." "low low low";row-gap:var(--hh-gap);
+  padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+#vHome .hui::before{content:"";grid-area:low;margin:-46px calc(-1*max(8px,env(safe-area-inset-right))) -8px calc(-1*max(8px,env(safe-area-inset-left)));pointer-events:none;
+  background:linear-gradient(90deg,#e8c46a00,#e8c46a59 50%,#e8c46a00) 0 40px/100% 1px no-repeat,
+    linear-gradient(rgba(var(--hh-scrim),0),rgba(var(--hh-scrim),.72) 40px,rgba(var(--hh-scrim),.9) 62%,rgba(var(--hh-scrim),.96))}
+#vHome #hProf{grid-area:prof;box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #e8c46a1a,inset 0 1px 0 #fff3,inset 0 -2px 0 color-mix(in srgb,var(--hh-ec) 45%,#0000),0 3px 0 #000a,0 6px 16px #0009}
+#vHome #hBan{grid-area:ban;margin:0;height:44px;min-height:44px;padding:6px 10px 6px 11px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  font:800 12px/15px Nunito,sans-serif;background:linear-gradient(90deg,#4a1238f2,#221650ee 65%,#16103aee);border:1px solid #e8c46a66;border-left:3px solid #ffd34a;border-radius:10px;box-shadow:inset 0 1px 0 #fff2,inset 0 -1px 0 #0008,0 3px 8px #0008}
+#vHome .hquick{display:flex;flex-direction:column;gap:var(--hh-gap);align-items:center}
+#vHome .hrl{grid-area:rl}#vHome .hrr{grid-area:rr}
+#vHome .qb{width:var(--hh-rail);min-height:56px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;overflow:visible;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;
+  color:var(--hh-ink);font:900 10px/1.1 Nunito,sans-serif;text-shadow:0 1px 0 #000,0 0 3px #000,0 0 6px #000c}
+#vHome .qb i{width:40px;height:40px;border-radius:50%;font-size:20px;background:radial-gradient(circle at 38% 30%,#5e4ea0,#22184a 58%,#0c0820);
+  box-shadow:0 0 0 2px #e8c46a,0 0 0 3px #000b,inset 0 2px 2px #fff5,inset 0 -3px 5px #0008,0 3px 8px #000c;filter:none}
+#vHome .qb i .ic{width:22px;height:22px}
+#vHome .qb[data-badge]:not([data-badge=""])::after{top:-4px;right:-6px}
+#vHome .hlow{grid-area:low;margin:0;gap:var(--hh-gap)}
+#vHome #hNext{min-height:48px;font-size:17px;padding:3px 12px;border-radius:12px}
+#vHome #hNext small{opacity:1;color:#4a2a00;font:900 11.5px/1.15 Nunito,sans-serif;text-shadow:0 1px 0 #fff7}
+#vHome .hnext::after{background:linear-gradient(90deg,#fff0,#fff6,#fff0)}
+#vHome .hmain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--hh-gap)}
+#vHome .hbtn{min-height:64px;padding:5px 2px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center;overflow:visible}
+#vHome .hbtn i{width:38px;height:38px;flex:none;font-size:22px}
+#vHome .hbtn i .ic{width:22px;height:22px}
+#vHome .hbtn b{display:block;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;hyphens:auto;overflow-wrap:anywhere;font:900 11.5px/1.12 Nunito,sans-serif}
+#vHome .hbtn small{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#vHome .hbtn[data-badge]:not([data-badge=""])::after{top:-6px;right:-3px}
+#vHome .hsay{left:0;right:0;margin:0 auto;width:fit-content;transform:none;max-width:calc(100% - 2*var(--hh-rail) - 28px);background:linear-gradient(#fffdf4,#f4e7c6);border:2px solid #b8913a;box-shadow:0 4px 0 #0008,0 0 0 1px #000a}
+@media(max-width:340px){#vHome{--hh-rail:48px}#vHome .hmain{gap:4px}#vHome .hbtn b{font-size:10.5px}}
+@media(max-width:300px){#vHome{--hh-gap:5px}#vHome .hbtn b{font-size:10px;letter-spacing:-.02em}#vHome .hbtn i{width:34px;height:34px}#vHome .qb{font-weight:800}}
+@media(min-width:400px){#vHome{--hh-rail:56px}#vHome .hbtn b{font-size:13px}}
+@media(max-height:700px){#vHome .hbtn{min-height:60px}#vHome .hbtn i{width:34px;height:34px}#vHome #hNext{min-height:46px;font-size:16px}#vHome #hBan{padding-top:7px;padding-bottom:7px;font-size:11.5px;line-height:14px}}
+@media(max-height:560px){#vHome .qb{min-height:50px}#vHome .qb i{width:36px;height:36px}}
+@media(min-height:760px) and (min-width:380px){#vHome .hbtn{min-height:92px}#vHome .hbtn i{width:44px;height:44px}
+  #vHome .hbtn small{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;font:700 10.5px/1.2 Nunito,sans-serif;color:#d8d4ee}}
+@media(max-height:480px){#vHome .hui{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"prof prof" "ban ban" "rl rr" ". ." "low low";overflow-y:auto;overscroll-behavior:contain}#vHome .hquick{flex-direction:row;justify-content:center}}   /* sehr niedrig (Querformat im Browser): Schnellknöpfe als Zeile über der Bühne, bei Platzmangel scrollt die Leiste, nichts ist unerreichbar */
+/* Sparsam: kein Leuchten, kein Filter, keine Glanzkante, keine Abzeichen-/Sprechblasen-Animation; Rahmen, Abdunklung und Lesbarkeit bleiben */
+#app.qlo #vHome .hbtn{box-shadow:inset 0 0 0 1px #000a,0 3px 0 #000a}
+#app.qlo #vHome .hbtn::before{display:none}
+#app.qlo #vHome .hbtn i,#app.qlo #vHome .qb i{box-shadow:0 0 0 2px #e8c46a,0 0 0 3px #000b;filter:none}
+#app.qlo #vHome .hbtn b{background:none;color:#ffe9a8;filter:none;text-shadow:0 1px 0 #000}
+#app.qlo #vHome .hnext{box-shadow:0 4px 0 #6a4408,inset 0 1px 0 #fff}
+#app.qlo #vHome [data-badge]::after,#app.qlo #vHome .hsay{animation:none}
+#app.qlo #vHome .hui::before{background:linear-gradient(rgba(var(--hh-scrim),0),rgba(var(--hh-scrim),.8) 40px,rgba(var(--hh-scrim),.95))}
+@media(prefers-reduced-motion:reduce){#vHome [data-badge]::after,#vHome .hsay{animation:none}}

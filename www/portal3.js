@@ -28,7 +28,7 @@ drawAltar=function(dt){
   const order=SHOW,pos=APOS,s0=altarLay(W,H,order,pos).s;
   for(let j=0;j<3;j++){const k=ADRAW[j],h=SHOWU[k],T=SHOWHIT[k];if(!h){T.h=null;continue}const p=pos[k];
     c.save();c.globalAlpha=p.a;
-    drawHero(c,h,W*p.x,H*p.y,s0*p.s,time+k*.8);c.restore();
+    drawHero(c,h,W*p.x,H*p.y,s0*p.s,GQ>=2?0:time+k*.8);   /* Sparsam: Standbild ohne Atmen und Waffen-Teilchen (§104) */c.restore();
     const hw=70*p.s*H/260,hh=124*p.s*s0;T.x0=W*p.x-hw;T.x1=W*p.x+hw;T.y0=H*p.y-hh;T.y1=H*p.y;T.h=order[k]}
   /* BILD-SCHLEIFE Ende */
   /* Titel */

@@ -22,7 +22,7 @@ ok(/\.view\.vortex\{[^}]*img\/wirbel_map\.webp/.test(css)&&/\.view\.vortex\[hidd
 ok(/@media \(max-height:700px\)\{\.view\.vortex/.test(css),'Regeln für kleine Bildschirme sind da');
 
 /* ── Logik bleibt ── */
-ok(/function runVortex\(k,diff\)/.test(w3)&&/const vxToday=/.test(w3)&&/const festEl=/.test(w3)&&/const VXDIFF=\['Leicht','Mittel','Schwer'\]/.test(w3),'Regeln (runVortex, vxToday, festEl, VXDIFF) stehen unverändert in world3.js');
+ok(/function runVortex\(k,diff\)/.test(w3)&&/const vxToday=/.test(w3)&&/const festEl=/.test(w3)&&/const VXDIFF=MODES\.VX_DIFF\.map\(d=>d\.n\)/.test(w3),'Regeln (runVortex, vxToday, festEl, VXDIFF) stehen unverändert in world3.js');
 ok((w3.match(/\{k:'(ess|gold|tal|gear|gem|book)',n:'/g)||[]).length===6,'sechs Wirbel-Arten unverändert');
 ok(/R\.gems\+=Math\.round\(6\*m\)/.test(w3)&&/R\.gold\+=Math\.round\(\(2600\+L\*60\)\*m\)/.test(w3)&&/useDay\('vx'\+k\)/.test(w3)&&/dayCount\('vx'\+k\)<3/.test(w3),'Belohnungen und Tageszähler (3 pro Tor) unverändert');
 ok(/kind:'vortex',boss:true,mixed:true,title:`\$\{g\.n\} \(\$\{VXDIFF\[diff\]\}\)`,back:'vVortex'\}/.test(w3),'einzige Änderung am Kampf: er kehrt in die Map zurück (back:vVortex)');
@@ -59,6 +59,8 @@ if(!PORT){console.log(`Wirbel-Tor-Map (ohne Browser): ${n-bad}/${n} Prüfungen b
   const pg=await(await b.newContext({viewport:{width:412,height:915},deviceScaleFactor:1})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(2000);
   await pg.evaluate(()=>{const s=document.getElementById('sSkip');if(s)s.click()});await pg.waitForTimeout(300);
+  /* Kampf-Tutorials als erledigt markieren: ein Hinweisfenster würde sonst je nach Kartenhöhe über einem Knopf liegen (seit §102 sind die Tor-Karten höher) */
+  await pg.evaluate(()=>{const S=__ae.save;S.tut=Object.assign(S.tut||{},{tap:1,art:1,target:1,intent:1,team:1,adv:1,vil:1,auto:1,guard:1,master:1,map:1,summon:1,detail:1})});
   const reset=(used)=>pg.evaluate((u)=>{closeModal();const S=__ae.save;S.cleared=150;S.dun={d:today(),vx0:u[0],vx1:u[1],vx2:u[2]};goView('vVortex')},used);
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);
@@ -73,13 +75,13 @@ if(!PORT){console.log(`Wirbel-Tor-Map (ohne Browser): ${n-bad}/${n} Prüfungen b
   await reset([0,1,0]);await pg.waitForTimeout(400);
   const v=await pg.evaluate(()=>{const e=document.getElementById('vVortex'),q=s=>document.querySelector(s).getBoundingClientRect(),btn=[...e.querySelectorAll('[data-vx]')];
     return{vis:!e.hidden&&getComputedStyle(e).display!=='none',others:[...document.querySelectorAll('.view')].filter(x=>x!==e&&!x.hidden&&getComputedStyle(x).display!=='none').length,txt:e.innerText,bg:getComputedStyle(e).backgroundImage,
-      nb:btn.length,minH:Math.min(...btn.map(x=>x.getBoundingClientRect().height)),over:btn.filter(x=>{const r=x.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).length,
+      dfc:e.querySelectorAll('[data-dfc]').length,nb:btn.length,minH:Math.min(...btn.map(x=>x.getBoundingClientRect().height)),over:btn.filter(x=>{const r=x.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).length,
       nav:[...document.querySelectorAll('.nav button.on')].map(x=>x.dataset.v).join(),gates:e.querySelectorAll('.vxgate').length,dis:btn.filter(x=>x.disabled).length,
       botB:q('#vxBot').bottom,navT:q('.nav').top}});
   ok(v.vis&&v.others===0,'die Wirbel-Tor-Map ist die einzige sichtbare Ansicht');
   ok(/WIRBEL-TORE/.test(v.txt)&&/Wochenfest:/.test(v.txt)&&/heute noch 8\/9 Versuche/.test(v.txt),'zeigt Titel, Wochenfest und „heute noch 8/9 Versuche“ bei einem gespielten Versuch');
   ok(/wirbel_map\.webp/.test(v.bg),'Hintergrundbild ist das Wirbel-Tor-Bild');
-  ok(v.gates===3&&v.nb===9&&v.dis===0,'drei Tore mit je drei Schwierigkeiten, nichts gesperrt');
+  ok(v.gates===3&&v.nb===3&&v.dis===0&&v.dfc===6,'drei Tore mit je einem Eingang, darüber sechs Grad-Chips (§98), nichts gesperrt');
   ok(v.minH>=44&&v.over===0,'alle Knöpfe mindestens 44 px hoch und im Bild (kleinster '+v.minH+')');
   ok(v.nav==='vAdv'&&v.botB<=v.navT,'Navigation zeigt „Abenteuer“, das Feld endet über der Navigation ('+Math.round(v.botB)+' ≤ '+Math.round(v.navT)+')');
   /* Kampf */
@@ -99,7 +101,7 @@ if(!PORT){console.log(`Wirbel-Tor-Map (ohne Browser): ${n-bad}/${n} Prüfungen b
   /* Tagesgrenze */
   await reset([3,0,2]);await pg.waitForTimeout(300);
   const d=await pg.evaluate(()=>{const b=[...document.querySelectorAll('#vVortex [data-vx]')];return{g0:b.filter(x=>x.dataset.vx==='0'&&x.disabled).length,g1:b.filter(x=>x.dataset.vx==='1'&&x.disabled).length,g2:b.filter(x=>x.dataset.vx==='2'&&x.disabled).length,t:document.getElementById('vVortex').innerText}});
-  ok(d.g0===3&&d.g1===0&&d.g2===0&&/heute noch 4\/9/.test(d.t),'Tagesgrenze: Tor mit 3/3 ist gesperrt, die anderen nicht (heute noch 4/9)');
+  ok(d.g0===1&&d.g1===0&&d.g2===0&&/heute noch 4\/9/.test(d.t),'Tagesgrenze: Tor mit 3/3 ist gesperrt, die anderen nicht (heute noch 4/9)');
   /* Zurück */
   await pg.click('#vVortex [data-vxv="back"]');await pg.waitForTimeout(300);ok(await pg.evaluate(()=>view==='vAdv'),'Zurück führt ins Abenteuer-Menü');
   /* alter Spielstand ohne dun */

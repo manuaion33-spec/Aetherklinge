@@ -7,8 +7,8 @@ const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const py=code=>cp.execFileSync('python3',['-c',code],{encoding:'utf8',maxBuffer:1<<24});
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
-for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','heldsprites.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
-vm.runInContext('this.X={HEROES,RST,HSD}',ctx);const {HEROES:H,RST,HSD}=ctx.X;
+for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','heldsprites.js','abysprites.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
+vm.runInContext('this.X={HEROES,RST,HSD,HSDX}',ctx);const {HEROES:H,RST,HSD,HSDX}=ctx.X;
 
 console.log('1) Zuordnung');
 ok(HSD.n===36&&HSD.list.length===36,'36 Einträge (24 aus dem Bogen, 4 Alchemisten, 4 Fluchweber, 4 Berserker)');
@@ -16,13 +16,20 @@ HSD.list.forEach((m,i)=>{ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'
   ok(m.row===(i>>2)+1&&m.col===(i&3)+1,'hero_'+(i+1)+': Zeile '+m.row+' Spalte '+m.col);
   ok(RST.groupOf(H[i])===RST.GROUPS[m.row-1],'hero_'+(i+1)+' ('+H[i].name+') gehört zur Rolle der Zeile '+m.row);
   ok(m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30,'hero_'+(i+1)+': Hals und Körpermitte plausibel')});
+/* ab 4.44 (§95): die vier Abyss-Magier (36–39) werden zur Laufzeit aus vorhandenen Bildern abgeleitet (HSDX), HSD bleibt bei 36 */
+ok(HSDX&&HSDX.from===HSD.n&&HSDX.n===4&&HSDX.list.length===4&&HSD.n+HSDX.n===H.length,'HSDX: 4 abgeleitete Sprites ab id '+(HSDX&&HSDX.from)+', zusammen '+(HSD.n+(HSDX?HSDX.n:0))+' = Heldenzahl '+H.length);
+HSDX.list.forEach((m,j)=>{const id=HSDX.from+j,b=HSD.list[m.src];
+  ok(RST.groupOf(H[id])===RST.GROUPS[9]&&RST.GROUPS[9].role==='aby','abgeleitet '+id+' ('+H[id].name+') gehört zum Abyss-Magier');
+  ok(b&&m.src>=0&&m.src<HSD.n&&m.flip===1,'abgeleitet '+id+': Basis hero_'+(m.src+1)+' vorhanden, gespiegelt');
+  ok(m.neck===b.neck&&m.bh===b.bh&&m.cy===b.cy&&m.gx===-(b.gx||0)&&m.fx===-(b.fx||0),'abgeleitet '+id+': Maße von der Basis, waagrechte Mitten gespiegelt');
+  ok(m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30,'abgeleitet '+id+': Hals und Körpermitte plausibel')});
 
 console.log('2) Bilder');
 const files=HSD.list.map(m=>path.join(dir,m.f));
 const SRC=path.join(ROOT,'raw_assets','heroes_sheet_24.png'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'hs-'));
 if(fs.existsSync(SRC)){cp.execFileSync('python3',[path.join(ROOT,'tools','helden.py'),SRC,TMP,'--masken'],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','alchemist.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','fluchweber.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','berserker.py'),TMP],{encoding:'utf8'});cp.execFileSync('python3',['-I',path.join(ROOT,'tools','anker.py'),TMP],{encoding:'utf8'})}   // anker.py schreibt gx (CLAUDE.md §51)
 const masks=HSD.list.map((m,i)=>path.join(TMP,'masken','hero_'+String(i+1).padStart(2,'0')+'.png'));
-ok(files.every(f=>fs.existsSync(f)),'alle 32 Dateien vorhanden');
+ok(files.every(f=>fs.existsSync(f)),'alle '+files.length+' Dateien vorhanden');
 const total=files.reduce((s,f)=>s+fs.statSync(f).size,0);ok(total<1.5e6,'zusammen unter 1,5 MB ('+Math.round(total/1024)+' KB)');
 const R=JSON.parse(py(`
 import json,sys,os
@@ -72,19 +79,21 @@ console.log('3) Werkzeug');
 console.log('4) Quelltext');
 const D=rd('draw.js'),G=rd('guard.js'),I=rd('index.html');
 const ord=['roster.js','heldsprites.js','draw.js'].map(f=>I.indexOf('src="'+f+'"'));ok(ord.every((v,i)=>v>0&&(i===0||v>ord[i-1])),'Ladereihenfolge roster → heldsprites → draw');
-ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,36\]/.test(G),'Sprites in guard.js angemeldet (36 bleiben immer)');
+ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(G),'Sprites in guard.js angemeldet (9 MB, 40 bleiben immer: 36 aus HSD + 4 abgeleitete aus HSDX)');
+ok(I.indexOf('src="abysprites.js"')>I.indexOf('src="heldsprites.js"')&&I.indexOf('src="abysprites.js"')<I.indexOf('src="draw.js"'),'abysprites.js direkt nach heldsprites.js, vor draw.js');
+ok(/const hsdE=id=>/.test(D),'Zugriff hsdE für Sprite-Maße (HSD oder HSDX)');
 {const a=D.indexOf('if(SP){const K=HSPR.K'),b=D.indexOf('else if(isArt)',a);const blk=D.slice(a,b);
   ok(a>0&&b>a&&!/new |createElement|=>|\.push\(|Math\.random/.test(blk),'Sprite-Zweig in drawHero ohne neue Objekte')}
 ok(/if\(!heroSprite\(h\)\)heroBack\(/.test(D),'alte Rückenteile nicht unter dem Sprite');
-ok(/ARMFX\.draw\(c,h,im,dx,dy,dw,dh,t,HSD\.list\[h\.id\]\.neck\)/.test(D),'Rüstungs-Schimmer ab Stufe 10 auf dem Sprite');
+ok(/ARMFX\.draw\(c,h,im,dx,dy,dw,dh,t,\(hsdE\(h\.id\)\|\|HSD\.list\[0\]\)\.neck\)/.test(D),'Rüstungs-Schimmer ab Stufe 10 auf dem Sprite');
 ok(/heroSpritesReady\(\)\{if\(typeof PCACHE!=='undefined'\)PCACHE\.clear\(\);if\(typeof HLAY!=='undefined'\)HLAY\.clear\(\)/.test(D),'nach dem Laden: Porträts und Layout neu');
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
 
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:412,height:860}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(2000);
-  const r=await pg.evaluate(async()=>{const W=ms=>new Promise(z=>setTimeout(z,ms));for(let i=0;i<40&&HSPR.ok<32;i++)await W(100);
-    const out={ok:HSPR.ok,size:HSPR.IMG.size,feet:[],tops:[],dark:[],box:[]};
+  const r=await pg.evaluate(async()=>{const W=ms=>new Promise(z=>setTimeout(z,ms));for(let i=0;i<80&&(HSPR.ok<HSD.n||HSPR.dv<(typeof HSDX!=='undefined'?HSDX.n:0));i++)await W(100);
+    const out={n:HSD.n,nx:typeof HSDX!=='undefined'?HSDX.n:0,dv:HSPR.dv,nh:HEROES.length,ok:HSPR.ok,size:HSPR.IMG.size,feet:[],tops:[],dark:[],box:[]};
     const cv=document.createElement('canvas');cv.width=300;cv.height=260;const c=cv.getContext('2d');
     const scan=()=>{const d=c.getImageData(0,0,300,260).data;let lo=-1,hi=999,sum=0,cnt=0;for(let y=0;y<260;y++)for(let x=0;x<300;x++){const a=d[(y*300+x)*4+3];if(a>40){if(y>lo)lo=y;if(y<hi)hi=y;sum+=d[(y*300+x)*4]+d[(y*300+x)*4+1]+d[(y*300+x)*4+2];cnt++}}return{lo,hi,mean:cnt?sum/cnt/3:0}};
     for(const h of HEROES){c.clearRect(0,0,300,260);const f=formOf(h,4);f.r=Math.min(f.r,7);drawHero(c,f,150,220,1.6,0);const s=scan();out.feet.push(s.lo);out.tops.push(s.hi);
@@ -97,8 +106,8 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     const sd=customStage({L:10,el:'glut',kind:'test',title:'Test',n:1,waves:[[{t:'golem',el:'erde'}]],music:'battle'});startBattle(sd);await W(800);
     out.battle=heroes.length;openDetail(HEROES[7]);await W(600);out.detail=!document.getElementById('detail').hidden;
     out.pc=typeof PCACHE!=='undefined'?PCACHE.size:-1;return out});
-  ok(r.ok===32&&r.size===32,'alle 32 Sprites geladen');
-  const f0=r.feet[0];ok(r.feet.every(v=>Math.abs(v-f0)<=2),'gleiche Fußlinie für alle 32 im Zeichner ('+Math.min(...r.feet)+'–'+Math.max(...r.feet)+')');
+  ok(r.n===36&&r.nx===4&&r.n+r.nx===r.nh&&r.ok===r.n&&r.dv===r.nx&&r.size===r.nh,'alle '+r.nh+' Sprites geladen ('+r.ok+' Dateien + '+r.dv+' abgeleitete, Map '+r.size+', Helden '+r.nh+')');   /* seit 4.44 (§95) 36 aus HSD + 4 aus HSDX */
+  const f0=r.feet[0];ok(r.feet.every(v=>Math.abs(v-f0)<=2),'gleiche Fußlinie für alle '+r.feet.length+' im Zeichner ('+Math.min(...r.feet)+'–'+Math.max(...r.feet)+')');
   ok(r.box.every(v=>v===r.box[0]),'gleicher Fußpunkt im Layout (HLAY)');
   ok(r.dark.every(([a,z])=>z<a),'Stufe 14 dunkler als Stufe 9 (schwarze Rüstung)');
   ok(r.battle===5,'Kampf mit Sprite-Helden');ok(r.detail,'Heldenseite offen');

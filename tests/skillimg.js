@@ -54,10 +54,10 @@ let mapOk=true,tiers=true;
 for(const el of ELS){for(const k of['art','ms','ult']){const nm=SK.pick(hero(el),k);if(el==='hain'||el==='erde'){if(nm!==null)mapOk=false}else if(!nm||!SK.IMG[nm])mapOk=false}}
 ok(mapOk,'9 von 11 Elementen haben je Stufe ein gültiges Bild; Hain und Erde (kein passendes Bild) bleiben bei den bestehenden Effekten');
 for(const el of Object.keys(SK.STD))ok(SK.STD[el].length===3&&SK.STD[el].every(x=>SK.IMG[x]),'Standard-Zuordnung '+el+': 3 gültige Bilder');
-for(const p of[SK.STD,SK.HEX])for(const el of Object.keys(p))if(p[el].length!==3||!p[el].every(x=>SK.IMG[x]))tiers=false;
+for(const p of[SK.STD,SK.HEX,SK.ABY])for(const el of Object.keys(p))if(p[el].length!==3||!p[el].every(x=>SK.IMG[x]))tiers=false;
 ok(tiers,'alle Zuordnungstabellen haben je Element genau 3 gültige Bilder');
 /* Alle 15 Bilder werden gebraucht */
-const used=new Set();for(const t of[SK.STD,SK.HEX])for(const el in t)t[el].forEach(x=>used.add(x));for(const el in SK.ALC){const v=SK.ALC[el];(Array.isArray(v)?v:[]).forEach(x=>used.add(x))}
+const used=new Set();for(const t of[SK.STD,SK.HEX,SK.ABY])for(const el in t)t[el].forEach(x=>used.add(x));for(const el in SK.ALC){const v=SK.ALC[el];(Array.isArray(v)?v:[]).forEach(x=>used.add(x))}
 used.add(SK.pick({el:'glut',w:'dolche'},'art'));
 ok([...used].length===15&&names.every(x=>used.has(x)),'jedes der 15 Bilder ist mindestens einer Fähigkeit zugeordnet ('+used.size+')');
 /* Hexenmeister */
@@ -71,6 +71,13 @@ ok(['schatten','seuche','aether','zeit'].every(el=>['art','ms','ult'].some(k=>/v
 ok(SK.profile(hero('seuche','flasche'))==='alc'&&SK.profile(hero('glut','schwert',{arch:'alchemist'}))==='alc','Profil Alchemist (Flasche oder arch)');
 ok(SK.pick(hero('seuche','flasche'),'art')==='gift_schaedel'&&SK.pick(hero('seuche','flasche'),'ms')==='flammen_stoss','Alchemist Seuche: Gift, Gas-Stoß');
 ok(SK.pick(hero('glut','flasche'),'ms')==='feuer_wolke'&&SK.pick(hero('frost','flasche'),'ms')==='detonation','Alchemist: Explosion und Reaktion, auch bei anderen Elementen');
+/* Abyss-Magier (Riss-Fokus, ab 4.44) */
+ok(SK.profile(hero('aether','rissfokus'))==='aby'&&SK.profile(hero('aether','stab'))==='std','Profil Abyss-Magier = Riss-Fokus');
+ok(Object.isFrozen(SK.ABY)&&Object.keys(SK.ABY).every(el=>SK.ABY[el].length===3&&SK.ABY[el].every(x=>SK.IMG[x])),'Abyss-Tabelle eingefroren, je Zeile 3 gültige Bilder');
+{let ab=true;for(const el of ELS)['art','ms','ult'].forEach((k,t)=>{if(SK.pick(hero(el,'rissfokus'),k)!==(SK.ABY[el]||SK.ABY.std)[t])ab=false});
+ ok(ab,'Abyss-Magier: jedes Element bekommt seine Abyss-Zeile (auch Hain und Erde)')}
+ok(SK.pick(hero('erde','rissfokus'),'art')==='ruinen_saeule'&&SK.pick(hero('zeit','rissfokus'),'ms')==='kosm_strahl'&&SK.pick(hero('sturm','rissfokus'),'ult')==='feuer_void_strahl','Abyss-Magier: Erde bricht mit der Ruinensäule auf, sonst Leeren-Wirbel, Raumriss-Strahl, Void-Strahl');
+ok(['art','ms','ult'].every(k=>/void|kosm|ruinen/.test(SK.pick(hero('aether','rissfokus'),k))),'Abyss-Magier bekommt Leeren- und Raumriss-Bilder');
 /* Steigerung */
 ok(SK.CFG.size[0]<SK.CFG.size[1]&&SK.CFG.size[1]<SK.CFG.size[2],'Größe wächst Kunst < Meister < Ultra');
 ok(SK.CFG.life[0]<SK.CFG.life[1]&&SK.CFG.life[1]<SK.CFG.life[2],'Dauer wächst Kunst < Meister < Ultra');
@@ -141,11 +148,12 @@ async function browser(){
   ok(B.beforeReset>0&&B.afterStart===0,'Kampfbeginn räumt alle Bilder ab');
   ok(B.sparN===undefined&&B.sparLive===0,'Grafik „Sparsam“: keine Bilder');
   ok(B.hexLive===1,'Hexenmeister (Zauberbuch, Schatten) löst im Kampf sein Bild aus');
-  /* f) Alle 32 Helden des Rosters */
-  const C=await pg.evaluate(()=>{const o={hex:0,hexOk:0,miss:[],n:HEROES.length};for(const h of HEROES){if(h.w==='buch'){o.hex++;if(SKIM.profile(h)==='hex')o.hexOk++}
-      for(const k of['art','ms','ult']){const nm=SKIM.pick(h,k),he=(h.el==='hain'||h.el==='erde')&&!(h.w==='dolche'&&k==='art');if(he){if(nm)o.miss.push(h.name+k)}else if(!nm)o.miss.push(h.name+k)}}
-    o.noHE=HEROES.filter(h=>h.el==='hain'||h.el==='erde').length;return o});
-  ok(C.n===36,'36 Helden im Roster (24 + 4 Alchemisten + 4 Fluchweber + 4 Berserker)');ok(C.hex===4&&C.hexOk===4,'alle 4 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
+  /* f) Alle 40 Helden des Rosters */
+  const C=await pg.evaluate(()=>{const o={hex:0,hexOk:0,aby:0,abyOk:0,miss:[],n:HEROES.length};for(const h of HEROES){if(h.w==='buch'){o.hex++;if(SKIM.profile(h)==='hex')o.hexOk++}
+      if(h.w==='rissfokus'){o.aby++;if(SKIM.profile(h)==='aby'&&['art','ms','ult'].every((k,t)=>SKIM.pick(h,k)===(SKIM.ABY[h.el]||SKIM.ABY.std)[t]))o.abyOk++}
+      for(const k of['art','ms','ult']){const nm=SKIM.pick(h,k),he=(h.el==='hain'||h.el==='erde')&&!(h.w==='dolche'&&k==='art')&&SKIM.profile(h)!=='aby';if(he){if(nm)o.miss.push(h.name+k)}else if(!nm)o.miss.push(h.name+k)}}
+    o.noHE=HEROES.filter(h=>(h.el==='hain'||h.el==='erde')&&SKIM.profile(h)!=='aby').length;return o});
+  ok(C.n===40,'40 Helden im Roster (24 + 4 Alchemisten + 4 Fluchweber + 4 Berserker + 4 Abyss-Magier)');ok(C.aby===4&&C.abyOk===4,'alle 4 Abyss-Magier haben das Profil Abyss und ihre Abyss-Zeile ('+C.abyOk+'/'+C.aby+')');ok(C.hex===4&&C.hexOk===4,'alle 4 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
   ok(C.miss.length===0,'jeder Held bekommt auf allen Stufen ein Bild (außer Hain/Erde: '+C.noHE+' Helden bleiben bei den bestehenden Effekten) '+C.miss.slice(0,3).join(','));
   /* g) Zeit je Bild: 10 belegte Plätze */
   const T=await pg.evaluate(()=>{const cv=document.createElement('canvas');cv.width=412;cv.height=640;const c=cv.getContext('2d');let best=1e9;

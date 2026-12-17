@@ -114,7 +114,7 @@ if(!PORT){console.log(`Stufen 15–20 (ohne Browser): ${n-bad}/${n} Prüfungen b
       rows.push({h:Math.round(q.height),er:h.r+k,txt:sp?sp.textContent:'',fprev:fp?fp.textContent:'',ttl:fp?fp.title:'',right:q.right,left:q.left,vw:innerWidth});if(nb&&!nb.disabled){nb.click();await sleep(120)}}
     return{out,rows,h0:out.h0}},id);
   ok(R.out.mx===19&&R.rows.length===20,'Heldenmenü: 20 Formen durchklickbar (Held mit Grundstufe 1)');
-  ok(R.rows.every(r=>r.er<15?r.fprev==='':(r.fprev.includes('×')&&/Etage/.test(r.fprev)&&/Turm ab Etage/.test(r.ttl))),'Vorschau-Zeile erst ab Stufe 15: Menge und Etage sichtbar, Material und Etage im Tooltip');
+  ok(R.rows.every(r=>r.er<15?r.fprev==='':(r.fprev.includes('×')&&(r.er===20?/Äther-Tor/.test(r.fprev)&&/Turm ab Äther-Tor/.test(r.ttl):/Etage/.test(r.fprev)&&/Turm ab Etage/.test(r.ttl)))),'Vorschau-Zeile erst ab Stufe 15: Menge und Etage sichtbar (Stufe 20: „Äther-Tor“ statt Etage 6.000), Material und Etage im Tooltip');
   ok(R.rows.filter(r=>r.er===20).every(r=>/⚡/.test(r.fprev)&&/Turbo/.test(r.ttl))&&R.rows.filter(r=>r.er<20).every(r=>!/⚡/.test(r.fprev)),'Turbo-Hinweis (⚡) nur auf Stufe 20');
   ok(R.rows.every(r=>r.left>=0&&r.right<=r.vw+.5),'Formleiste bleibt bei 360×640 im Bild');
   ok(R.rows.filter(r=>r.er>=15).every(r=>/erreicht|nächste|später/.test(r.ttl)),'Status erreicht / nächste / später im Tooltip');
@@ -126,7 +126,7 @@ if(!PORT){console.log(`Stufen 15–20 (ohne Browser): ${n-bad}/${n} Prüfungen b
       S.bag[c.tk]=c.tn;closeModal();openEvo(h);await sleep(80);out[out.length-1].enabled=!document.getElementById('modal').querySelector('[data-a="go"]').disabled;closeModal()}
     return out},id);
   ok(E.length===6&&E.every(e=>e.dis===true&&e.enabled===true),'Entwicklung 14→20: ohne das Turm-Material gesperrt, mit der verlangten Menge frei');
-  ok(E.every(e=>new RegExp('Etage '+(e.st===14?'1\\.000':e.st===15?'1\\.500':e.st===16?'3\\.000':e.st===17?'4\\.000':e.st===18?'5\\.000':'6\\.000')).test(e.text)),'Fenster nennt die Turm-Etage, ab der das Material fällt');
+  ok(E.every(e=>new RegExp(e.st===19?'ab Äther-Tor':'Etage '+(e.st===14?'1\\.000':e.st===15?'1\\.500':e.st===16?'3\\.000':e.st===17?'4\\.000':'5\\.000')).test(e.text)),'Fenster nennt die Turm-Etage, ab der das Material fällt (die letzte Schwelle 6.000 heißt „Äther-Tor“)');
   const bk=await pg.evaluate(async id=>{const S=__ae.save,h=HEROES[id],o=S.owned[id],sleep=ms=>new Promise(r=>setTimeout(r,ms));o.ev=14-h.r;o.lv=maxLv(h);S.gold=1e9;S.gems=9999;S.bag.kris=999;for(const e in S.ess)S.ess[e]=9999;S.bag.tm15=13;closeModal();openEvo(h);await sleep(80);
       document.querySelector('#modal [data-a="go"]').click();await sleep(300);return{ev:o.ev,lv:o.lv,tm:S.bag.tm15,r:effR(h)}},id);
   ok(bk.r===15&&bk.lv===1&&bk.tm===3,'Entwicklung 14→15 bucht 10 Urgewalt-Kerne ab, Held auf Stufe 15 / Level 1 ('+JSON.stringify(bk)+')');

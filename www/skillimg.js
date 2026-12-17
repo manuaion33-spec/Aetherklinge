@@ -40,14 +40,16 @@ const SKIM=(()=>{
     aether:['void_wirbel','void_wirbel','feuer_void_strahl'],     zeit:['void_wirbel','sternen_licht','feuer_void_strahl']}));
   /* Alchemist (Gift, Säure, Gas, Reaktion, Explosion): Gas-Stoß, Detonation, Explosion; Gift bleibt grün. Im 24er-Roster gibt es noch keinen Alchemisten. */
   const ALC=Object.freeze({std:['flammen_stoss','detonation','feuer_wolke'],seuche:['gift_schaedel','flammen_stoss','feuer_wolke'],glut:['detonation','feuer_wolke','ruinen_saeule']});
+  /* Abyss-Magier (Riss-Fokus, §95): Leeren-Wirbel, Raumriss-Strahl und Void-Strahl in jedem Element; Erde bricht mit der Ruinensäule auf */
+  const ABY=Object.freeze({std:['void_wirbel','kosm_strahl','feuer_void_strahl'],erde:['ruinen_saeule','void_wirbel','feuer_void_strahl']});
   /* Assassine (Dolche): Kunst ist ein schneller Klingenschub in jedem Element, Meister und Ultra wie der Standard */
-  const profile=h=>h&&h.w==='buch'?'hex':h&&(h.arch==='alchemist'||h.w==='flasche')?'alc':h&&h.w==='dolche'?'ass':'std';
+  const profile=h=>h&&h.w==='buch'?'hex':h&&h.w==='rissfokus'?'aby':h&&(h.arch==='alchemist'||h.w==='flasche')?'alc':h&&h.w==='dolche'?'ass':'std';
   const tierOf=kind=>OF[kind]===undefined?-1:OF[kind];
   /* Name des Bildes oder null */
   function pick(h,kind){const t=tierOf(kind);if(t<0||!h)return null;
     const p=profile(h);let row;
     if(p==='ass'&&t===0)return 'klingen_schub';
-    if(p==='alc')row=ALC[h.el]||ALC.std;else row=(p==='hex'?HEX:STD)[h.el];
+    if(p==='alc')row=ALC[h.el]||ALC.std;else if(p==='aby')row=ABY[h.el]||ABY.std;else row=(p==='hex'?HEX:STD)[h.el];
     return row?row[t]:null}
-  return Object.freeze({IMG,LIST,IDX,KIND,CFG,OF,STD,HEX,ALC,profile,tierOf,pick})
+  return Object.freeze({IMG,LIST,IDX,KIND,CFG,OF,STD,HEX,ALC,ABY,profile,tierOf,pick})
 })();

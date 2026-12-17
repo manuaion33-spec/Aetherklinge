@@ -12,9 +12,10 @@ const SHOWN=[...new Set(H.map(h=>h.w))].sort();
 
 console.log('1) Daten');
 ok(Object.isFrozen(WFX)&&Object.isFrozen(WFX.W)&&Object.isFrozen(WFX.TYPE)&&Object.isFrozen(WFX.A)&&Object.isFrozen(WFX.DEFAULT),'alles eingefroren');
-ok(JSON.stringify(Object.keys(WFX.W).sort())===JSON.stringify(SHOWN)&&SHOWN.length===11,'genau die 11 im Kampf sichtbaren Waffen haben Daten ('+SHOWN.join(', ')+')');
+ok(JSON.stringify(Object.keys(WFX.W).sort())===JSON.stringify(SHOWN)&&SHOWN.length===12&&SHOWN.includes('rissfokus'),'genau die 12 im Kampf sichtbaren Waffen haben Daten ('+SHOWN.join(', ')+')');
 ok(Object.keys(WFX.W).every(k=>WK[k]),'jede Waffe mit Daten gibt es in WEAP');
-ok(WEAP0.length===13&&WEAP.length===32,'WEAP/WEAP0 unverändert (13 Ur-Waffen, 32 gesamt mit Sonder-, Alchemist-, Fluchweber- und Berserker-Waffen)');
+ok(WEAP0.length===13&&WEAP.length===33,'WEAP/WEAP0 unverändert (13 Ur-Waffen, 33 gesamt mit Sonder-, Alchemist-, Fluchweber-, Berserker- und Abyss-Waffen)');
+ok(WEAP.findIndex(w=>w.k==='rissfokus')>WEAP.findIndex(w=>w.k==='doppelaxt')&&WEAP.findIndex(w=>w.k==='doppelaxt')>=WEAP0.length,'Riss-Fokus steht nach der Doppelaxt, hinter dem Schnappschuss WEAP0');
 for(const [k,w] of Object.entries(WFX.W)){const g=w.glow,f=w.fx,b=w.boost;
   ok(g.r>=8&&g.r<=40&&g.a>=.1&&g.a<=.6&&g.pulse>=0&&g.pulse<=.5,k+': Glow-Werte im Rahmen (r '+g.r+', a '+g.a+')');
   ok(f&&WFX.TYPE[f.t]&&f.n>=1&&f.n<=WFX.MAXP&&f.spread>=0&&f.spread<=20,k+': Teilchen-Art '+(f&&f.t)+' vorhanden, Anzahl ≤ '+WFX.MAXP);
@@ -23,9 +24,12 @@ for(const [k,w] of Object.entries(WFX.W)){const g=w.glow,f=w.fx,b=w.boost;
   if(typeof w.sheet==='string')ok(fs.existsSync(path.join(dir,'..',w.sheet))||fs.existsSync(path.join(dir,w.sheet)),k+': eingetragene Bilddatei '+w.sheet+' liegt im Repo')}
 for(const [k,t] of Object.entries(WFX.TYPE))ok(t.life>0&&t.size>0&&t.a>0&&t.a<=1&&['dot','ring','dia'].includes(t.shape)&&['c','l'].includes(t.col),'Teilchen-Art '+k+' gültig');
 ok(WFX.DEFAULT.fx===null&&WFX.DEFAULT.glow.a<=.3,'Standard für übrige Waffen: nur dezenter Glow, keine Teilchen');
-ok(WFX.A.length===H.length&&H.length===36,'ein Ankerpunkt-Eintrag je Held (36)');
+ok(WFX.A.length===H.length&&H.length===40,'ein Ankerpunkt-Eintrag je Held (40)');
 WFX.A.forEach((a,i)=>ok(a.length>=1&&a.length<=2&&a.every(p=>p[0]>=0&&p[0]<=267&&p[1]>=0&&p[1]<=198),'Held '+i+': 1–2 Ankerpunkte im Sprite (267×198)'));
-ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<36&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–35, Werte 0,3–1');
+ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<H.length&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–'+(H.length-1)+', Werte 0,3–1');
+{const X=vm.runInContext(rd('heldsprites.js')+'\n'+rd('abysprites.js')+'\nHSDX',vm.createContext({Object,Math}));
+ ok(H.filter(h=>h.w==='rissfokus').map(h=>h.id).join()==='36,37,38,39','Riss-Fokus: genau die Abyss-Magier 36–39');
+ X.list.forEach((d,j)=>{const a=WFX.A[X.from+j];ok(a.length===1&&a[0][0]===d.orb[0]&&a[0][1]===d.orb[1],'Held '+(X.from+j)+': Ankerpunkt auf dem Leerenkristall des abgeleiteten Sprites ('+a[0].join(',')+')')})}
 ok(H.filter(h=>h.w==='dolche').every(h=>WFX.A[h.id].length===2),'Dolche: je ein Ankerpunkt pro Klinge');
 
 console.log('2) Quelltext');
@@ -54,7 +58,7 @@ for(let q=0;q<3;q++){sb.GQ=q;for(const h of H){reset();const c=mk();try{WF.draw(
   ok(G.n>=2*WFX.A[h.id].length,'GQ '+q+', '+h.name+': Glow gezeichnet ('+G.n+')');
   if(q>=2)ok(!(calls.fillRect||calls.arc||calls.fill),'GQ '+q+', '+h.name+': keine Teilchen auf der sparsamen Stufe');
   if(q===0)ok((calls.fillRect||0)+(calls.arc||0)+(calls.fill||0)>=WFX.W[h.w].fx.n*WFX.A[h.id].length*.5,'GQ 0, '+h.name+': Teilchen gezeichnet')}}
-ok(thrown===0,'kein Fehler in 96 Aufrufen');
+ok(thrown===0,'kein Fehler in '+3*H.length+' Aufrufen');
 sb.GQ=0;{reset();WF.draw(mk(),hero(12),1.3,0,0,.6);const s12=G.sum;reset();WF.draw(mk(),hero(14),1.3,0,0,.6);const s14=G.sum;ok(s14<s12*.7,'Held 14 (Sonnenstab, eigenes Leuchten): Glow schwächer als Held 12 mit derselben Waffe ('+s14.toFixed(2)+' < '+s12.toFixed(2)+')')}
 {reset();let c=mk();WF.draw(c,hero(0),0,0,0,.6);ok(G.n===0,'Zeit 0 (Standbild, Porträt): nichts gezeichnet');
  c=mk();c.globalAlpha=.2;WF.draw(c,hero(0),1,0,0,.6);ok(G.n===0,'fast durchsichtige Figur (Tod, Ausblenden): nichts gezeichnet');
@@ -64,8 +68,8 @@ sb.GQ=0;{reset();WF.draw(mk(),hero(12),1.3,0,0,.6);const s12=G.sum;reset();WF.dr
  ok(rdy>base*1.1&&act>rdy,'Verstärkung: volle Leiste heller als Ruhe, Angriff am hellsten ('+base.toFixed(2)+' < '+rdy.toFixed(2)+' < '+act.toFixed(2)+')')}
 {reset();const a=mk();WF.draw(a,hero(5),2.2,0,0,.6);const c1=JSON.stringify(calls),l1=G.last.join();reset();const b=mk();WF.draw(b,hero(5),2.2,0,0,.6);ok(JSON.stringify(calls)===c1&&G.last.join()===l1,'deterministisch: gleiche Eingabe, gleiche Zeichnung')}
 for(const el of Object.keys(ELEM)){reset();WF.draw(mk(),{id:4,w:'axt',el,gauge:0,ug:0},1.1,0,0,.6);ok(G.last[3]===ELEM[el].l||G.last[3]===ELEM[el].c,'Element '+el+': Glow in Elementfarbe')}
-{const c=mk(),t0=process.hrtime.bigint();let fr=0;for(let f=0;f<1500;f++)for(let i=0;i<32;i++){WF.draw(c,hero(i),f/60,0,0,.6);fr++}
- const ms=Number(process.hrtime.bigint()-t0)/1e6;ok(ms<3000,'48 000 Aufrufe ohne Fehler und zügig ('+ms.toFixed(0)+' ms, Attrappe)')}
+{const c=mk(),t0=process.hrtime.bigint();let fr=0;for(let f=0;f<1500;f++)for(let i=0;i<H.length;i++){WF.draw(c,hero(i),f/60,0,0,.6);fr++}
+ const ms=Number(process.hrtime.bigint()-t0)/1e6;ok(ms<3750,fr+' Aufrufe ohne Fehler und zügig ('+ms.toFixed(0)+' ms, Attrappe)')}
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
 
@@ -73,12 +77,12 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
 (async()=>{const {chromium,devices}=require('playwright');const b=await chromium.launch();const pg=await (await b.newContext({...devices['Pixel 7']})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(`http://localhost:${PORT}/index.html`);await pg.waitForTimeout(1500);
   const r=await pg.evaluate(async()=>{if(typeof endStory==='function')try{endStory()}catch(e){}save.tut=new Proxy({},{get:()=>1});
-    const W=ms=>new Promise(z=>setTimeout(z,ms)),out={};for(let i=0;i<80&&HSPR.ok<HSD.n;i++)await W(100);out.sprites=HSPR.ok;
+    const W=ms=>new Promise(z=>setTimeout(z,ms)),out={};for(let i=0;i<100&&(HSPR.ok<HSD.n||HSPR.dv<HSDX.n);i++)await W(100);out.sprites=HSPR.IMG.size;out.nh=HEROES.length;
     const cv=document.createElement('canvas');cv.width=300;cv.height=260;const c=cv.getContext('2d');
     const sum=()=>{const d=c.getImageData(0,0,300,260).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2]+d[i+3];return s};
     const paint=(h,t,q)=>{GQ=q;c.clearRect(0,0,300,260);drawHero(c,h,150,220,1.6,t);return sum()};
     const draw0=WFXR.draw;out.diff=[];
-    for(const id of[0,5,9,12,17,22,24,28]){const h=Object.assign({},HEROES[id],{i:0,tr:[]});const on=paint(h,1.3,0);WFXR.draw=()=>{};const off=paint(h,1.3,0);WFXR.draw=draw0;out.diff.push([id,on-off])}
+    for(const id of[0,5,9,12,17,22,24,28,32,36]){const h=Object.assign({},HEROES[id],{i:0,tr:[]});const on=paint(h,1.3,0);WFXR.draw=()=>{};const off=paint(h,1.3,0);WFXR.draw=draw0;out.diff.push([id,on-off])}
     {const h=Object.assign({},HEROES[12],{i:0,tr:[]});const q0=paint(h,1.3,0),q2=paint(h,1.3,2);WFXR.draw=()=>{};const o2=paint(h,1.3,2);WFXR.draw=draw0;out.q=[q0,q2,o2]}
     {const h=Object.assign({},HEROES[12],{i:0,tr:[]});WFXR.draw=()=>{};let t0=performance.now();for(let i=0;i<200;i++)paint(h,1+i/60,0);const off=(performance.now()-t0)/200;WFXR.draw=draw0;t0=performance.now();for(let i=0;i<200;i++)paint(h,1+i/60,0);out.cost=[off,(performance.now()-t0)/200]}
     GQ=0;const gsp0=GSP.size;
@@ -88,7 +92,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     out.gsp=[gsp0,GSP.size];out.alive=heroes.some(x=>!x.dead);
     return out});
   console.log('Messung: Kosten je Bild ohne/mit Glow (ms) '+r.cost.map(v=>v.toFixed(2)).join(' → ')+', Glow-Speicher '+r.gsp.join(' → '));
-  ok(r.sprites===36,'alle 36 Sprites geladen ('+r.sprites+')');
+  ok(r.sprites===40&&r.nh===40,'alle 40 Sprites geladen, 4 davon abgeleitet ('+r.sprites+')');
   ok(r.diff.every(d=>d[1]>2000),'echtes Zeichnen: Glow verändert das Bild bei allen geprüften Waffen ('+r.diff.map(d=>d.join(':')).join(' ')+')');
   ok(r.q[1]>r.q[2]&&r.q[0]>r.q[1],'sparsame Stufe: Glow bleibt sichtbar, aber schwächer als die volle Stufe ('+r.q.join(' / ')+')');
   ok(r.cost[1]-r.cost[0]<1.2,'Mehrkosten je Held und Bild unter 1,2 ms ('+r.cost[0].toFixed(2)+' → '+r.cost[1].toFixed(2)+' ms, Software-Zeichnung)');

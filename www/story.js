@@ -96,7 +96,17 @@ const STORY={
   win:[['ilara','Das Eis schmilzt. Sie hat endlich losgelassen.'],['erz','Epilog: Der Frostsplitter ist geborgen. Doch tief unter dem Boden regt sich etwas Gewaltiges.']]},
  r26:{in:[['brom','Spürt ihr das? Der Boden bebt. Das ist kein Erdbeben, das ist ein Herzschlag.'],['erz','Auf der Granitkrone erhebt sich ein Berg – und er hat Augen.']],
   boss:[['erz','Terragon, der wandelnde Berg, trägt den letzten Splitter in der Brust.'],['brom','Gegen so etwas hilft kein Schwert. Hier braucht es Mut und gutes Eisen!']],
-  win:[['brom','Er fällt! Er fällt wirklich!'],['ilara','Der Berg war nur müde. Er schläft nun wieder.'],['erz','Epilog Ende: Frost und Fels haben ihren Frieden. Neue Kräfte warten noch am Horizont.']]}
+  win:[['brom','Er fällt! Er fällt wirklich!'],['ilara','Der Berg war nur müde. Er schläft nun wieder.'],['erz','Epilog Ende: Frost und Fels haben ihren Frieden. Neue Kräfte warten noch am Horizont.']]},
+ /* Epilog II (Stufen 541–600): Zeit, Äther, Seuche. Ohne diese Einträge warf storyLines('r27.in') auf Stufe 541 und der Kampf startete nie. */
+ r27:{in:[['ilara','Hörst du das Ticken? Es kommt aus dem Turm dort oben – und es klingt falsch.'],['erz','Im Uhrwerkturm laufen die Stunden rückwärts. Wer eintritt, weiß nicht mehr, welcher Tag ist.']],
+  boss:[['erz','Chronos, der Zeitenwächter, hält alle Zeiger an. Auch deinen Herzschlag will er zählen.'],['brom','Dann stören wir sein Getriebe. Ein Hammer passt in jedes Uhrwerk!']],
+  win:[['ilara','Die Zeiger laufen wieder. Der Morgen ist zurück.'],['erz','Der Zeitenwächter schweigt. Doch aus der Leere zwischen den Sternen funkelt etwas herüber.']]},
+ r28:{in:[['ilara','Hier gibt es kein Oben und kein Unten. Nur Sterne, die sich selbst weben.'],['erz','In der Sternenleere spannt jemand Fäden aus Licht. Jeder Faden trägt eine Erinnerung.']],
+  boss:[['erz','Kosmara, die Sternenweberin, webt die Welt neu – und lässt aus, was ihr nicht gefällt.'],['brom','Dann müssen wir ihr zeigen, dass jeder Faden zählt, auch der lose.']],
+  win:[['ilara','Das Gewebe hält. Alle Fäden sind wieder verbunden.'],['erz','Die Leere ist still. Aber im Süden steigt ein Nebel auf, der nach Fäulnis riecht.']]},
+ r29:{in:[['brom','Puh, was für ein Gestank! Das Moor atmet, und es atmet nichts Gutes.'],['erz','Im Pestmoor wächst Krankheit wie Schilf. Wer hier atmet, trägt sie bald weiter.']],
+  boss:[['erz','Morbus, der Seuchenfürst, herrscht über jeden Hauch, den du einatmest.'],['ilara','Er war einmal ein Heiler. Die Seuche hat ihn zu ihrem Gefäß gemacht.']],
+  win:[['ilara','Der Nebel lichtet sich. Er ist frei.'],['brom','Auf uns! Und auf die, die nach uns kommen!'],['erz','Epilog II Ende: Zeit, Äther und Seuche sind besänftigt. Der Himmel ist heil, die Welt atmet auf.']]}
 };
 const CHAPTERS=[['intro','Prolog: Der zerbrochene Himmel'],...REGIONS.flatMap((r,i)=>[[`r${i}.in`,`Kapitel ${i+1}: ${r[0]}`],[`r${i}.boss`,`${r[2]}, ${r[3]}`],[`r${i}.win`,i>=25?`Epilog: Sieg ${i-24}`:`Der ${i+1}. Splitter`]])];
-const storyLines=key=>{const [a,b]=key.split('.');return b?STORY[a][b]:STORY[a]};
+const storyLines=key=>{const [a,b]=key.split('.'),s=STORY[a];return s?(b?s[b]:s):null};   /* fehlende Einträge: keine Zeilen statt Fehler (der Kampf startet dann trotzdem) */

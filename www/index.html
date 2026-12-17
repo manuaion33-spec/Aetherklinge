@@ -7,6 +7,11 @@
 <meta name="claude:search" content="Aetherklingen ist ein rundenbasiertes Fantasy-Rollenspiel für Handy und Browser mit Chibi-Anime-Helden. Man beschwört mit Juwelen zufällig neue Helden von 1 bis 5 Sternen aus 360 Figuren mit sechs Elementen und dreizehn Waffenarten, stellt ein Team aus fünf zusammen und kämpft sich über eine Weltkarte mit 500 Stufen und 25 Wächter-Bossen. Dazu kommen eine Story mit Dialogen, Ausrüstung, Evolutionen bis 7★ mit sichtbarer Verwandlung, Ultra-Künste, Dungeons, ein Turm, Weltboss, Arena, ein Dorf zum Ausbauen, Missionen, Erfolge und ein Lexikon. Im Kampf tippt man Helden zum Angreifen an, baut Ketten auf und setzt Spezialkünste ein. Ein Gacha-artiges Mobile-RPG im Stil klassischer Tipp-Kampf-Spiele.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="uia.css">
+<link rel="stylesheet" href="homehd.css">
+<link rel="stylesheet" href="uib.css">
+<link rel="stylesheet" href="uic.css">
+<link rel="stylesheet" href="uid.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -22,6 +27,14 @@
         <div class="hprof" id="hProf"></div>
         <button class="hban" id="hBan" type="button"></button>
         <div class="hsay" id="hSay" hidden></div>
+        <div class="hquick hrl">
+          <button class="qb" data-q="login" type="button"><i>🎁</i>Login</button>
+          <button class="qb" data-q="mis" type="button"><i>📜</i>Missionen</button>
+        </div>
+        <div class="hquick hrr">
+          <button class="qb" data-q="ach" type="button"><i>🏆</i>Erfolge</button>
+          <button class="qb" data-q="more" type="button"><i>☰</i>Mehr</button>
+        </div>
         <div class="hlow">
           <button class="btn hnext" id="hNext" type="button"></button>
           <div class="hmain">
@@ -30,23 +43,20 @@
             <button class="hbtn" data-sub="heroes" type="button" style="--hc:#ffd34a"><i>👥</i><b>Helden</b><small>Team · Evolution</small></button>
             <button class="hbtn" data-sub="vil" type="button" style="--hc:#7be07b"><i>🏘</i><b>Dorf</b><small>Gebäude · Schmiede</small></button>
           </div>
-          <div class="hquick">
-            <button class="qb" data-q="login" type="button"><i>🎁</i>Login</button>
-            <button class="qb" data-q="mis" type="button"><i>📜</i>Missionen</button>
-            <button class="qb" data-q="ach" type="button"><i>🏆</i>Erfolge</button>
-            <button class="qb" data-q="more" type="button"><i>☰</i>Mehr</button>
-          </div>
         </div>
       </div>
     </section>
 
     <section class="view" id="vMap">
-      <div class="regbar">
-        <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
-        <div class="regname"><b id="rName"></b><small id="rInfo"></small></div>
-        <button class="ib" id="rNext" type="button" aria-label="Nächste Region">›</button>
+      <div class="maphead" id="mapHead">
+        <div class="regbar">
+          <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
+          <div class="regname"><span class="rlayer" id="rLayer"></span><b id="rName"></b><small id="rInfo"></small></div>
+          <button class="ib" id="rNext" type="button" aria-label="Nächste Region">›</button>
+        </div>
+        <div class="rprog" id="rProg"><i></i></div>
+        <div class="maptools"><span id="shards"></span><small class="rdanger" id="rDanger"></small><button class="ib" id="chron" type="button">Chronik</button></div>
       </div>
-      <div class="maptools"><span id="shards"></span><button class="ib" id="chron" type="button">Chronik</button></div>
       <div class="path" id="path"></div>
     </section>
 
@@ -65,14 +75,15 @@
     <section class="view" id="vSummon" hidden>
       <div class="altar"><canvas id="altar"></canvas></div>
       <div class="sbtns">
-        <button class="btn" id="s1" type="button">1× beschwören <span class="cost"><i class="gem"></i><span id="c1">5</span></span></button>
-        <button class="btn" id="s10" type="button">10× beschwören <span class="cost"><i class="gem"></i><span id="c10">45</span></span></button>
+        <button class="btn" id="s1" type="button">1× beschwören <span class="cost"><i class="gem"></i><span id="c1">5</span></span><small class="why" id="w1"></small></button>
+        <button class="btn" id="s10" type="button">10× beschwören <span class="cost"><i class="gem"></i><span id="c10">45</span></span><small class="why" id="w10"></small></button>
       </div>
-      <div class="sbtns"><button class="btn free" id="sFree" type="button">Tägliche Gratis-Beschwörung</button><button class="btn alt" id="shop" type="button">Sternenstaub-Laden <span class="cost">✦ <span id="starN">0</span></span></button></div>
+      <div class="sbtns"><button class="btn free" id="sFree" type="button">Gratis-Beschwörung<small class="why" id="wF"></small></button><button class="btn alt" id="shop" type="button">Sternenstaub-Laden <span class="cost">✦ <span id="starN">0</span></span></button></div>
+      <div class="c small pity" id="pity" role="status"></div>
       <div id="bInfo"></div>
-      <p class="c mut small">Bei 10× ist mindestens ein Held mit 3★ oder mehr garantiert. Juwelen gibt es für jeden Erstsieg, besonders viele bei Bossen.</p>
-      <p class="c small pity" id="pity"></p>
+      <p class="c mut small" id="sTen">Bei 10× ist mindestens ein Held mit <b id="tenMin">3</b>★ oder mehr garantiert. Juwelen gibt es für jeden Erstsieg, besonders viele bei Bossen.</p>
       <table class="rates"><thead><tr><th>Seltenheit</th><th>Chance</th><th>Max. Level</th></tr></thead><tbody id="rates"></tbody></table>
+      <p class="c mut small rnote">Jeder Held lässt sich bis 20★ entwickeln.</p>
     </section>
 
     <section class="view" id="vAdv" hidden>
@@ -124,19 +135,19 @@
       <div class="forge">
         <img id="bromP" alt="Brom, der Schmied">
         <div><h2 class="vh">Broms Schmiede</h2><p class="mut small">„Gib mir Aetherstaub oder Juwelen, und ich schmiede dir was Ordentliches.“</p>
-          <p class="dustline">Aetherstaub: <b id="dust">0</b><small id="dustGain" class="dgain" hidden></small> · Schmiede Stufe <b id="fLv">1</b></p></div>
+          <p class="dustline">Aetherstaub: <b id="dust">0</b><small id="dustGain" class="dgain" hidden></small></p><p class="forgel">Schmiede Stufe <b id="fLv">1</b> · <span class="nw">◆ <b id="tspN">0</b> Turm-Splitter</span></p></div>
       </div>
       <div class="sbtns">
-        <button class="btn" id="f1" type="button">Schmieden <span class="cost">60 Staub · ab 2★</span></button>
-        <button class="btn" id="f2" type="button">Meisterstück <span class="cost"><i class="gem"></i>15 · ab 3★</span></button>
+        <button class="btn" id="f1" type="button">Schmieden <span class="cost">60 Staub · ab 2★</span><small class="why" id="wf1"></small></button>
+        <button class="btn" id="f2" type="button">Meisterstück <span class="cost"><i class="gem"></i>15 · ab 3★</span><small class="why" id="wf2"></small></button>
       </div>
-      <p class="mut small">Ausrüstung legst du auf der Detailseite eines Helden an, zwei Plätze pro Held. Nicht benötigte Teile zerlegst du hier zu Aetherstaub.</p>
+      <p class="mut small" id="gHint">Ausrüstung legst du auf der Detailseite eines Helden an (vier Plätze und der Apex-Platz). Nicht benötigte Teile zerlegst du hier zu Aetherstaub.</p>
       <div class="colhead"><h2 class="vh">Inventar <small id="gN"></small></h2><button class="stockbtn" id="gBulk" type="button">Massen-Zerlegen</button></div>
       <div class="chips" id="gchips"></div>
       <div class="grid" id="igrid"></div>
       <div class="colhead"><h2 class="vh">Talismane <small id="tN"></small></h2></div>
-      <p class="mut small">Talismane kommen in den dritten Ausrüstungsplatz und geben einen Spezialeffekt im Kampf.</p>
-      <div class="sbtns"><button class="btn" id="fT" type="button">Talisman fertigen <span class="cost">120 Staub · 3 Essenzen</span></button></div>
+      <p class="mut small">Talismane haben einen eigenen Platz je Held (Heldenseite) und geben einen Spezialeffekt im Kampf.</p>
+      <div class="sbtns tal1"><button class="btn" id="fT" type="button">Talisman fertigen <span class="cost">120 Staub · 3 Essenzen</span><small class="why" id="wfT"></small></button></div>
       <div class="grid" id="tgrid"></div>
       <div class="colhead" id="alch"><h2 class="vh">Alchemie</h2></div>
       <p class="mut small">Tränke und Kristalle verwendest du auf der Detailseite eines Helden.</p>
@@ -190,10 +201,11 @@
 <script src="data.js"></script>
 <script src="abilities.js"></script>
 <script src="story.js"></script>
-<script src="rates.js"></script><script src="soulpath.js"></script>
+<script src="rates.js"></script><script src="loot.js"></script><script src="diff.js"></script><script src="soulpath.js"></script>
 <script src="sonder.js"></script>
 <script src="modes.js"></script><script src="roster.js"></script>
 <script src="heldsprites.js"></script>
+<script src="abysprites.js"></script>
 <script src="tbosses.js"></script>
 <script src="sboss.js"></script>
 <script src="bskill.js"></script>
@@ -202,6 +214,8 @@
 <script src="salvage.js"></script>
 <script src="tso.js"></script>
 <script src="tsofx.js"></script>
+<script src="aether.js"></script>
+<script src="aetherfx.js"></script>
 <script src="ascend.js"></script>
 <script src="village.js"></script>
 <script src="vfxdata.js"></script>
@@ -221,6 +235,10 @@
 <script src="armorfx.js"></script>
 <script src="stufenaura.js"></script>
 <script src="stufenaurafx.js"></script>
+<script src="stufenglanz.js"></script>
+<script src="stufenglanzfx.js"></script>
+<script src="doorgate.js"></script>
+<script src="doorgatefx.js"></script>
 <script src="weaponfxdata.js"></script>
 <script src="weaponfx.js"></script>
 <script src="layout.js"></script>
@@ -241,6 +259,10 @@
 <script src="autonext.js"></script>
 <script src="autonextui.js"></script>
 <script src="loadouts.js"></script>
+<script src="uia.js"></script>
+<script src="uid.js"></script>
+<script src="homehd.js"></script>
+<script src="homehdfx.js"></script>
 <script src="game.js"></script>
 <script src="sfx2.js"></script>
 <script src="skillfx.js"></script>
@@ -248,6 +270,7 @@
 <script src="vfx.js"></script>
 <script src="legend.js"></script>
 <script src="meta.js"></script>
+<script src="diffview.js"></script>
 <script src="towerview.js"></script>
 <script src="eventview.js"></script>
 <script src="huntview.js"></script>

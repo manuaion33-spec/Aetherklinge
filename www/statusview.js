@@ -23,6 +23,8 @@ const SV=(()=>{
     frier:Object.freeze({g:'❄',n:'Eingefroren',c:'#9ad8ff',t:'d'}),
     verz:Object.freeze({g:'⏳',n:'Zeitriss',c:'#5ee8d0',t:'d'}),
     aeth:Object.freeze({g:'✦',n:'Aetherbruch',c:'#ff8ae0',t:'d'}),
+    riss:Object.freeze({g:'◈',n:'Raumriss',c:'#8a7cff',t:'d'}),   /* Abyss-Magier: Markierung ohne Schaden über Zeit, der Baustein pop reißt sie auf */
+    sog:Object.freeze({g:'🌀',n:'Leerensog',c:'#6a9cff',t:'d'}),   /* Abyss-Magier: Gegner verursachen weniger Schaden (ABIL.sogCut) */
     reg:Object.freeze({g:'♻',n:'Regeneration',c:'#8fffc0',t:'b'}),
     rein:Object.freeze({g:'✚',n:'Läuterung',c:'#8fffc0',t:'b'}),
     kont:Object.freeze({g:'⚔',n:'Konter',c:'#ffd08a',t:'b'})

@@ -13,8 +13,8 @@ const ctx={};vm.createContext(ctx);vm.runInContext(raw('festdiff.js').replace('c
 const oldL=(d,B)=>[.5,.8,1.05][d]*B+[2,6,12][d];
 let same=true;for(const B of [4,10,50,100,250,300,600])for(const d of [0,1,2])if(F.L(d,B)!==oldL(d,B))same=false;
 ok(same,'Leicht, Mittel, Schwer: Gegnerstufe exakt wie bisher');
-ok(F.n===5&&F.list.map(x=>x.n).join()==='Leicht,Mittel,Schwer,Extrem,Ultra','fünf Schwierigkeiten: Leicht, Mittel, Schwer, Extrem, Ultra');
-let mono=true;for(const B of [4,30,120,300,600]){for(let d=1;d<5;d++)if(!(F.L(d,B)>F.L(d-1,B)))mono=false}
+ok(F.n===6&&F.list.map(x=>x.n).join()==='Leicht,Mittel,Schwer,Extrem,Ultra,Äther','sechs Schwierigkeiten: Leicht, Mittel, Schwer, Extrem, Ultra, Äther (ab 4.47, §98)');
+let mono=true;for(const B of [4,30,120,300,600]){for(let d=1;d<F.n;d++)if(!(F.L(d,B)>F.L(d-1,B)))mono=false}
 ok(mono,'die Gegnerstufe steigt mit jeder Schwierigkeit (für jeden Fortschritt)');
 ok(F.L(3,100)===150&&F.L(4,100)===192&&F.L(3,300)===410&&F.L(4,300)===512,'Extrem 1,3·B+20, Ultra 1,6·B+32 (B=100: 150 und 192, B=300: 410 und 512)');
 ok(F.open(0,0)&&F.open(2,0)&&!F.open(3,119)&&F.open(3,120)&&!F.open(4,249)&&F.open(4,250),'Freischaltung: Extrem ab 120, Ultra ab 250 geräumte Stufen; die ersten drei immer offen');
@@ -28,7 +28,7 @@ ok(F.clamp(-3)===0&&F.clamp(99)===0&&F.clamp('3')===3&&Object.isFrozen(F)&&Objec
 ok(!/document|save\b|localStorage|store\(/.test(raw('festdiff.js').replace(/\/\*[\s\S]*?\*\//g,'')),'festdiff.js ist reine Logik (kein DOM, kein Spielstand)');
 
 /* ── Quelltext ── */
-ok(/function runFestBoss\(diff\)\{\s*diff=FESTD\.clamp\(diff\);if\(!FESTD\.open\(diff,save\.cleared\)\)return;/.test(w3),'runFestBoss: Stufe prüfen und gesperrte Stufen nicht starten');
+ok(/function runFestBoss\(diff\)\{\s*diff=FESTD\.clamp\(diff\);if\(!FESTD\.open\(diff,save\.cleared\)\|\|\(FESTD\.isAe\(diff\)&&!aeGuard\(\)\)\)return;/.test(w3),'runFestBoss: Stufe prüfen, gesperrte Stufen und Äther ohne passendes Team nicht starten');
 ok(/FESTD\.L\(diff,lvBase\(\)\)/.test(w3)&&/xp:FESTD\.xp\(L\)/.test(w3)&&/FESTD\.first\(diff\)/.test(w3)&&/FESTD\.again\(diff,L\)/.test(w3),'Gegnerstufe, EP und Belohnungen kommen aus FESTD');
 ok(/FESTD\.bonus\(diff\)/.test(w3)&&/x\[diff\]=1/.test(w3),'Wochenbonus wird einmal je Woche und Stufe vergeben');
 ok(!/_renderAdv3|data-fest|aFest/.test(w3),'die Wochenfest-Karte der Übersicht ist entfernt');
@@ -80,11 +80,11 @@ if(!PORT){console.log(`Menüs und Wochenfest (ohne Browser): ${n-bad}/${n} Prüf
   /* Wochenfest-Fenster */
   await pg.click('#sheet [data-a="fest"]');await pg.waitForTimeout(300);
   const fw=await pg.evaluate(()=>({rows:document.querySelectorAll('#sheet .frow').length,dis:[...document.querySelectorAll('#sheet .frow button')].map(b=>b.disabled).join(),txt:document.getElementById('sheet').innerText}));
-  ok(fw.rows===5&&fw.dis==='false,false,false,false,false'&&/Extrem/.test(fw.txt)&&/Ultra/.test(fw.txt)&&/Gegnerstufe 152/.test(fw.txt)&&/Gegnerstufe 512/.test(fw.txt),'Wochenfest-Fenster: fünf Stufen, bei 300 geräumten alle offen, Gegnerstufen 152 bis 512 ('+fw.dis+')');
+  ok(fw.rows===6&&fw.dis==='false,false,false,false,false,false'&&/Voraussetzung/.test(fw.txt)&&/Extrem/.test(fw.txt)&&/Ultra/.test(fw.txt)&&/Gegnerstufe 152/.test(fw.txt)&&/Gegnerstufe 512/.test(fw.txt),'Wochenfest-Fenster: sechs Stufen, bei 300 geräumten alle offen (Äther zeigt „Voraussetzung“), Gegnerstufen 152 bis 512 ('+fw.dis+')');
   await pg.evaluate(()=>{closeModal();__ae.save.cleared=100;openFest()});await pg.waitForTimeout(250);
   const lk=await pg.evaluate(()=>({dis:[...document.querySelectorAll('#sheet .frow button')].map(b=>b.disabled).join(),t:document.getElementById('sheet').innerText}));
-  ok(lk.dis==='false,false,false,true,true'&&/ab Stufe 120/.test(lk.t)&&/ab Stufe 250/.test(lk.t),'bei 100 geräumten Stufen sind Extrem und Ultra gesperrt („ab Stufe 120“, „ab Stufe 250“)');
-  ok(await pg.evaluate(()=>{const g=__ae.save.gems;runFestBoss(3);runFestBoss(4);return view!=='vBattle'&&__ae.save.gems===g&&!__ae.save.fest}),'ein gesperrter Aufruf startet keinen Kampf und ändert nichts');
+  ok(lk.dis==='false,false,false,true,true,false'&&/ab Stufe 120/.test(lk.t)&&/ab Stufe 250/.test(lk.t),'bei 100 geräumten Stufen sind Extrem und Ultra gesperrt („ab Stufe 120“, „ab Stufe 250“)');
+  ok(await pg.evaluate(()=>{const g=__ae.save.gems;runFestBoss(3);runFestBoss(4);runFestBoss(5);closeModal();return view!=='vBattle'&&__ae.save.gems===g&&!__ae.save.fest}),'ein gesperrter Aufruf startet keinen Kampf und ändert nichts');
   /* Kampf: Leicht, Wochenbelohnung */
   await pg.evaluate(()=>{closeModal();__ae.save.cleared=300;__ae.save.gems=0;openFest()});await pg.waitForTimeout(250);
   await pg.click('#sheet [data-a="go0"]');await pg.waitForTimeout(1600);
@@ -106,7 +106,7 @@ if(!PORT){console.log(`Menüs und Wochenfest (ohne Browser): ${n-bad}/${n} Prüf
   await pg.evaluate(()=>{closeModal();__ae.save.gems=0;runFestBoss(4)});await pg.waitForTimeout(1600);
   ok(await pg.evaluate(()=>sd.L===512&&/Ultra/.test(sd.title)),'Ultra startet: Gegnerstufe 512');
   await pg.evaluate(()=>{victory()});await pg.waitForTimeout(2800);
-  ok(await pg.evaluate(()=>__ae.save.gems===80&&__ae.save.fest.x[4]===1),'Ultra: Wochenbonus 80 Juwelen einmalig');
+  ok(await pg.evaluate(()=>(__ae.save.gems===88||__ae.save.gems===99)&&__ae.save.fest.x[4]===1),'Ultra: Wochenbonus 80 Juwelen einmalig (Grad-Zugewinn Juwelen ×1,1, §98, ggf. +10 Zusatz-Beute)');
   /* Weiter führt zurück ins Wochenfest */
   await pg.evaluate(()=>{closeModal();runFestBoss(0)});await pg.waitForTimeout(1600);await pg.evaluate(()=>{victory()});await pg.waitForTimeout(2800);
   const nx=await pg.evaluate(()=>{const b=document.querySelector('#sheet [data-a="next"]');return!!b});

@@ -15,9 +15,9 @@ const TRV=(()=>{
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   function render(){const bot=$('trBot');if(!bot)return;
     const V=info(TRIALS,save.cleared,save.trial,CFG.perDay-dayCount('trial'));
-    bot.innerHTML=`<div class="trsum"><b>${V.passed}/${V.total} Prüfungen bestanden</b><small>Heute noch ${V.left}/${V.max} Versuche</small></div>
+    bot.innerHTML=`<div class="trsum ${UIA.stOf(V.left)}"><b>${V.passed}/${V.total} Prüfungen bestanden</b>${UIA.att(V.left,V.max)}<small>Heute noch ${V.left}/${V.max} Versuche</small></div>
       <div class="trl">${V.items.map(x=>{const T=TRIALS[x.i],C=ELEM[x.el].c;
-        return`<div class="tri${x.lock?' lock':''}" style="--tc:${C}"><i class="edot" style="--ec:${C}"></i><span><b>${E(trialN(T))}</b><small>${x.lock?`🔒 ab Stufe ${x.u}`:x.done?'✔ bestanden · Belohnung: Essenzen':`Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`}</small></span>
+        return`<div class="tri${x.lock?' lock':x.done?' win':x.can?' new':''}" style="--tc:${C}"><i class="edot" style="--ec:${C}"></i><span><b>${E(trialN(T))}</b><small>${x.lock?`🔒 ab Stufe ${x.u}`:x.done?UIA.bdg('win','✔ Bestanden')+' Belohnung: Essenzen':UIA.bdg('new','Neu')+` Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`}</small></span>
           <button class="btn sm${x.done?' alt':''}" type="button" data-tri="${x.i}" ${x.can?'':'disabled'}>${x.done?'Erneut':'Antreten'}</button></div>`}).join('')}</div>`}
   function act(b){
     if(b.dataset.trv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}

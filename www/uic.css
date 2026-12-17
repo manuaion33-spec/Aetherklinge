@@ -1,0 +1,140 @@
+/* UI-Paket C (Patch 4.52, CLAUDE.md §103): Map-Ansichten Endloser Turm, Jagd, Arena, Event-Insel im Goldfassung-Stil.
+   Rein Anzeige: keine Bilder, keine Animation, keine Keyframes. Lädt nach uib.css und nutzt dessen Farben (--ubev, --usteel, --ugold, --usheen)
+   und Bausteine (.ubdg, .ubatt aus UIA.bdg/UIA.att). style.css, uia.css, homehd.css und uib.css bleiben unberührt.
+   Jeder Selektor beginnt mit #vTower, #vHunt, #vArena, #vEvent oder #app.qlo davor (tests/uipaket-c.js).
+   Sparsam (#app.qlo) und reduzierte Bewegung am Ende: kein Schein, kein Leuchten; Rahmen, Badges, Leisten und Texte bleiben. */
+
+/* ---------- Gemeinsam: Feld in Goldfassung ---------- */
+#vTower .twbot,#vHunt .twbot,#vArena .twbot,#vEvent .twbot{border:2px solid transparent;background:linear-gradient(#1a1636f0,#0b0a1cf2) padding-box,var(--ubev) border-box;box-shadow:inset 0 0 0 1px #000a,0 6px 18px #000c}
+#vTower.ae .twbot{background:linear-gradient(#140c34f0,#0b0624f2) padding-box,linear-gradient(180deg,#dffcff,#7cf3ff 30%,#3a2e8a 58%,#9ff0ff) border-box}
+
+/* ---------- Gemeinsam: Karten mit Element-Leiste, Goldkante und Akzent-Ecken ---------- */
+#vTower .twprev,#vHunt .huc,#vArena .arrk,#vEvent .evwk,#vEvent .islrow{position:relative;border:2px solid transparent;border-left:5px solid var(--ec,#b8913a);border-radius:12px;
+  background:linear-gradient(var(--usheen)) padding-box,linear-gradient(#1c1a3c,#0c0a20) padding-box,linear-gradient(#e8c46a,#6a4512 60%,#3a2606) border-box}
+#vTower .twprev::after,#vHunt .huc::after,#vArena .arrk::after,#vEvent .evwk::after,#vEvent .islrow::after{content:"";position:absolute;inset:3px;border-radius:8px;pointer-events:none;
+  background:linear-gradient(#e8c46a,#e8c46a) right 0 top 0/8px 1.5px no-repeat,linear-gradient(#e8c46a,#e8c46a) right 0 top 0/1.5px 8px no-repeat,
+    linear-gradient(#e8c46a,#e8c46a) right 0 bottom 0/8px 1.5px no-repeat,linear-gradient(#e8c46a,#e8c46a) right 0 bottom 0/1.5px 8px no-repeat}
+#vTower .twprev.ae{background:linear-gradient(135deg,#1a0d44,#0b0624) padding-box,linear-gradient(180deg,#dffcff,#3a2e8a 60%,#7cf3ff) border-box}
+#vTower .twprev.ae::after{opacity:.5}
+#vTower .twprev.ae span,#vTower .twprev.ae small{white-space:normal;overflow:visible}   /* Äther-Vorschau bricht um statt „…“ (nichts abgeschnitten) */
+/* Zustände: verfügbar leuchtet leicht, erledigt/gesperrt gedämpft – gleiche Größe (kein Sprung) */
+#vHunt .huc.go,#vArena .arrk.go,#vEvent .evwk.go,#vEvent .islrow.go{box-shadow:0 0 10px #ffcc4d40,inset 0 0 14px color-mix(in srgb,var(--ec,#e8c46a) 22%,transparent)}
+#vHunt .huc.done,#vArena .arrk.done,#vEvent .evwk.done,#vEvent .islrow.done,#vEvent .islrow.win,#vEvent .islrow.lock{background:linear-gradient(#16142c,#0a0918) padding-box,linear-gradient(#6a6488,#2a2640) border-box}
+#vHunt .huc.done::after,#vArena .arrk.done::after,#vEvent .evwk.done::after,#vEvent .islrow.done::after,#vEvent .islrow.win::after,#vEvent .islrow.lock::after{opacity:.35}
+#vEvent .islrow.win{border-left-color:#8adcff}
+#vEvent .islrow.lock{border-left-color:#ff8a8a}
+
+/* ---------- Status-Badge als Reiter über der oberen Kante: keine zusätzliche Zeile, überdeckt weder Titel noch Bild ---------- */
+#vHunt .huc b>.ubdg,#vArena .arrk b>.ubdg,#vEvent .evwk b>.ubdg,#vEvent .islrow b>.ubdg,#vTower [data-tv="ms"]>.ubdg{position:absolute;top:-7px;right:12px;z-index:1;box-sizing:border-box;height:13px;padding:0 5px;font-size:8.5px;line-height:11px;pointer-events:none;box-shadow:0 1px 0 #000}
+#vTower [data-tv="ms"]{position:relative}
+#vTower [data-tv="ms"]>.ubdg{right:auto;left:10px}
+
+/* ---------- Versuchs-Leisten und Fortschritt ---------- */
+#vHunt .huacts .twgo{flex-direction:column;gap:0}
+#vHunt .huacts .twgo small{white-space:nowrap}
+#vHunt .twgo .ubatt{margin-right:4px}
+#vHunt .twgo .ubatt i{background:#e9c46080;border-color:#6a4512}
+#vHunt .twgo .ubatt i.on{background:#3a2300;border-color:#3a2300}
+#vHunt .twgo[disabled] .ubatt i{border-color:#6a6488;background:none}
+#vArena .arrk .arrw{white-space:nowrap}
+#vArena .arrk small .ubatt,#vEvent .evft .ubatt{margin-left:2px;vertical-align:-1px}
+#vEvent .evft .ubatt{margin:0 4px 0 0}
+/* Meilenstein-Leiste im Ebenen-Schild und Etappen-Leiste: feste Breite, nur die Füllung ändert sich */
+#vTower .twcp{display:block;align-self:stretch;height:5px;margin:3px 0 1px;border:1px solid transparent;border-radius:3px;overflow:hidden;background:linear-gradient(#020108,#160f2a) padding-box,linear-gradient(#fff0b8,#b8913a 50%,#5a3a0c) border-box}
+#vTower .twcp s,#vEvent .evpb s{display:block;height:100%;text-decoration:none;background:linear-gradient(#fffbe0,#ffd84a 35%,#e09a10 60%,#7a4a04)}
+#vTower.ae .twcp{background:linear-gradient(#020108,#160f2a) padding-box,linear-gradient(#dffcff,#3a2e8a) border-box}
+#vTower.ae .twcp s{background:linear-gradient(#f4ffff,#7cf3ff 45%,#3a2e8a)}
+#vEvent .evpb{display:inline-block;width:44px;height:6px;margin-left:3px;vertical-align:0;border:1px solid transparent;border-radius:3px;overflow:hidden;background:linear-gradient(#020108,#160f2a) padding-box,linear-gradient(#fff0b8,#b8913a 50%,#5a3a0c) border-box}
+#vEvent .islrow.win .evpb s{background:linear-gradient(#e0f6ff,#8adcff 50%,#1e4a62)}
+
+/* ---------- Ebenen-Schild des Turms ---------- */
+#vTower .twlv{border:2px solid transparent;background:linear-gradient(#0c0f1ee6,#0c0f1ee6) padding-box,var(--ubev) border-box;box-shadow:0 4px 12px #000a}
+#vTower.ae .twlv{background:linear-gradient(#120a30e0,#120a30e0) padding-box,linear-gradient(180deg,#dffcff,#7cf3ff 40%,#3a2e8a 60%,#9ff0ff) border-box}
+
+/* ---------- Ruhige Interaktion: gesperrte Knöpfe lesbar statt grau gefiltert, gewählte Bestie mit Goldkante ---------- */
+#vHunt .twbot .btn[disabled],#vEvent .twbot .btn[disabled]{filter:none;background:#1a1636;color:#9a8ec4;box-shadow:inset 0 0 0 1px #3a2e5a;text-shadow:none}
+#vHunt .twbot .btn[disabled] small,#vEvent .twbot .btn[disabled] small{color:#b8b0d8}   /* Zusatzzeile am gesperrten Knopf lesbar */
+#vHunt .hpick button.on{border-color:#ffe08a;box-shadow:inset 0 0 0 1px #6a4512}
+
+/* ---------- Turm-Kopf: Highscore und Splitter brechen als Ganzes um statt „…“ (lange Äther-Namen) ---------- */
+#vTower .twhs{flex-wrap:wrap;white-space:normal;row-gap:0}
+#vTower .twhs span{overflow:visible;white-space:nowrap}
+
+/* ---------- Event-Inseln: Bild links, Meilensteine in einer Reihe unter dem Text neben dem Knopf (keine dritte Chip-Zeile) ---------- */
+#vEvent .islrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"i b b" "i s s" "h h n";column-gap:8px;row-gap:3px;align-items:center}
+#vEvent .islrow>div{display:contents}
+#vEvent .islrow .evh{grid-area:i;align-self:start}
+#vEvent .islrow b{grid-area:b;min-width:0}
+#vEvent .islrow>div>small{grid-area:s;min-width:0;margin:0}
+#vEvent .islrow .hms{grid-area:h;flex-wrap:nowrap;min-width:0}
+#vEvent .islrow .btn{grid-area:n;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#vEvent .islrow .btn small{display:block;margin:1px 0 0;font:800 10px/1.1 Nunito,sans-serif;color:inherit;white-space:nowrap}   /* Sperrgrund steht am gesperrten Knopf (UI-Paket C) */
+#vEvent .islrow .hms span{white-space:nowrap}
+
+/* ---------- Tippflächen: jeder Knopf im Feld mindestens 44 px hoch (auch die kleinen Einstiegs- und Etappen-Knöpfe) ---------- */
+#vTower .twbot .btn,#vEvent .islrow .btn{min-height:44px}
+#vTower .twbot .btn.sm{padding-top:2px;padding-bottom:2px}
+
+/* ---------- Schmale Bildschirme (320 px): nichts abgeschnitten, Knopftext in zwei Zeilen statt Umbruch mitten im Wort ---------- */
+@media(max-width:340px){
+  #vHunt .huacts .btn.alt{padding-left:10px;padding-right:10px;font-size:14px}
+  #vHunt .hpick button{font-size:10px;padding:3px 7px}
+  #vHunt .huc{grid-template-columns:44px minmax(0,1fr)}
+  #vHunt .huimg{width:44px;height:44px}
+  #vEvent .evwk b,#vEvent .islrow b{font-size:13px}
+  #vEvent .evh{width:44px;height:44px}
+  #vEvent .islrow .hms{gap:2px}
+  #vEvent .islrow .hms span{font-size:9.5px;padding:2px 3px}
+  #vEvent .islrow .btn{padding-left:10px;padding-right:10px;font-size:14px}
+}
+
+/* ---------- Turm bis 700 px Höhe (360×640): Platz für 44-px-Knöpfe, auch mit „✦ Äther in n Etagen“ und langen Äther-Namen ---------- */
+@media(max-height:700px){
+  #vTower{gap:4px}
+  #vTower .twmid{margin-top:2px}
+  #vTower .twlv{padding:3px 18px}
+  #vTower .twlv b{font-size:28px}
+  #vTower .twhs{margin-top:3px}
+  #vTower .twbot{gap:5px;padding:7px}
+  #vTower .twprev{padding:5px 9px}
+  #vTower .twprev span{font-size:14px;line-height:1.25}
+  #vTower .twprev small{line-height:1.2}
+  #vTower .twgo{min-height:46px}
+}
+
+/* ---------- Niedrige Bildschirme (568 px): alles passt ohne Scrollen über die Navigation ---------- */
+@media(max-height:600px){
+  #vTower,#vHunt,#vArena,#vEvent{gap:4px;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #vTower .twlv{padding:2px 16px}
+  #vTower .twlv b{font-size:26px}
+  #vTower .twhs{margin-top:2px;font-size:12px;line-height:1.2}
+  #vTower .twlv small{font-size:10px;letter-spacing:1.5px}
+  #vTower.ae .twlv b,#vTower.aen .twlv b{font-size:24px}
+  #vTower .twlv .twae{font-size:10px;line-height:1.15;margin-top:0}
+  #vTower .twbot,#vHunt .twbot,#vArena .twbot,#vEvent .twbot{gap:5px;padding:7px}
+  #vTower .twprev{padding:5px 8px}
+  #vTower .twprev small{font-size:11px;line-height:1.2}
+  #vTower .twprev b{font-size:14px}
+  #vTower .twprev span{font-size:11.5px;line-height:1.2}
+  #vTower .twgo{min-height:44px;font-size:14px}
+  #vTower .twbot .btn{min-height:44px}
+  #vTower .twbot .twstart .btn{font-size:11.5px}
+  #vTower .twrow{gap:6px}
+  #vTower .twrow .btn{font-size:12px;padding:2px 6px}
+  #vHunt .huc{padding:5px 7px;row-gap:2px}
+  #vHunt .huc .hpick{margin:2px 0}
+  #vHunt .huc .hms{margin-top:2px}
+  #vHunt .huc small{font-size:11px}
+  #vHunt .huc .hms span{font-size:10px;padding:1px 4px}
+  #vEvent .evwk,#vEvent .islrow{padding:5px 7px}
+  #vEvent .evwk small,#vEvent .islrow>div>small{font-size:11px}
+  #vEvent .evft{font-size:11px;margin:0}
+}
+
+/* ---------- Sparsam (#app.qlo) und reduzierte Bewegung: kein Schein, kein Leuchten (keine Animation in diesem Blatt); Rahmen, Badges, Leisten bleiben ---------- */
+#app.qlo #vHunt .huc.go,#app.qlo #vArena .arrk.go,#app.qlo #vEvent .evwk.go,#app.qlo #vEvent .islrow.go{box-shadow:none}
+#app.qlo #vTower .twlv,#app.qlo #vTower.ae .twlv{box-shadow:none}
+#app.qlo #vTower .twlv b,#app.qlo #vTower.ae .twlv b{text-shadow:0 2px 0 #000}
+#app.qlo #vTower .twae,#app.qlo #vTower.ae .twtop h2{text-shadow:0 1px 0 #000}
+#app.qlo #vTower .twbot,#app.qlo #vHunt .twbot,#app.qlo #vArena .twbot,#app.qlo #vEvent .twbot{box-shadow:inset 0 0 0 1px #000a}
+#app.qlo #vTower .btn.hot{box-shadow:0 4px 0 #090b18}

@@ -1,0 +1,131 @@
+/* UI-Paket D (Patch 4.53, CLAUDE.md §104): Beschwörung (#vSummon) und Ausrüstung (#vGear) im Goldfassung-Stil der Pakete B und C.
+   Rein Anzeige: keine Bilder, keine eigenen Animationen, keine Keyframes, keine Übergänge. Lädt nach uic.css und nutzt die Farben aus uib.css
+   (--ubev, --usteel, --ugold, --usheen) und den Badge-Baustein .ubdg (UIA.bdg). style.css, uia.css, homehd.css, uib.css und uic.css bleiben unberührt.
+   Jeder Selektor beginnt mit #vSummon, #vGear oder #app.qlo davor; Fenster dieser beiden Ansichten über .sheet mit eigenem Kennzeichen
+   (.pulls, .bulk, .shopl, .dgrid.pick, .bigicon, .talbig; .dgrid allein ist auch das Lexikon) (tests/uipaket-d.js). Sparsam (#app.qlo) und reduzierte Bewegung am Ende. */
+
+/* ---------- Gemeinsam: Knöpfe mit reservierter Grund-Zeile, gesperrt lesbar statt grau ---------- */
+#vSummon .sbtns .btn,#vGear .sbtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;padding:6px 8px;line-height:1.12}
+#vSummon .btn .why,#vGear .btn .why{display:block;min-height:13px;margin-top:2px;font:800 10.5px/13px Nunito,sans-serif;letter-spacing:0;text-transform:none;color:#7a2a00}
+#vSummon .btn.free .why{color:#0b4a28}
+#vSummon .sbtns .btn:disabled,#vGear .sbtns .btn:disabled{filter:none;background:#1a1636;color:#9a8ec4;box-shadow:inset 0 0 0 1px #3a2e5a,0 3px 0 #090b18;text-shadow:none}
+#vSummon .sbtns .btn:disabled .why,#vGear .sbtns .btn:disabled .why{color:#ffb4a0}
+#vSummon .sbtns .btn:disabled .cost,#vGear .sbtns .btn:disabled .cost{opacity:.85}
+
+/* ---------- Beschwörung: Garantie und Lager als Leisten fester Länge ---------- */
+#vSummon .pity{margin:8px 0 10px;padding:8px 10px;border:2px solid transparent;border-radius:12px;text-align:left;color:#e9eef8;
+  background:linear-gradient(#1a1636f0,#0b0a1cf2) padding-box,var(--ubev) border-box;box-shadow:inset 0 0 0 1px #000a}
+#vSummon .pity .pr{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;align-items:center;gap:7px;min-height:22px}
+#vSummon .pity .plb{font:900 12px Cinzel,serif;color:#ffe08a}
+#vSummon .pity .pr>b{font:900 12px Nunito,sans-serif;color:#fff;white-space:nowrap}
+#vSummon .pity .pr .ubdg{position:static;font-size:9px;line-height:13px;padding:0 5px;white-space:nowrap}
+#vSummon .pity .pt{margin:1px 0 6px;min-height:2.6em;font:700 11.5px/1.3 Nunito,sans-serif;color:#b8b0d8}   /* zwei Zeilen reserviert: Hinweis „Noch N frei“ / „fehlen N Plätze“ springt nicht */
+#vSummon .pity .pt:last-child{margin-bottom:0}
+#vSummon .pity .pt.warn{color:#ffd88a}#vSummon .pity .pt.full{color:#ffb4a0}
+#vSummon .udbar{position:relative;display:block;height:8px;border-radius:5px;overflow:hidden;background:#0a0818;box-shadow:inset 0 0 0 1px #3a2e5a}
+#vSummon .udbar u{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(#ffe27a,#c9921a)}
+#vSummon .pr.warn .udbar u{background:linear-gradient(#ffc46a,#d9701a)}#vSummon .pr.full .udbar u{background:linear-gradient(#ff8a7a,#b02a2a)}
+
+/* ---------- Beschwörung: Heldenübersicht (besessen deutlich, Untertitel lesbar) ---------- */
+#vSummon .gintro{margin:6px 0 6px;line-height:1.35}
+#vSummon .gintro .gown{display:inline-block;margin-top:3px;color:#ffe08a;font-size:12px}
+#vSummon .grow .gk small{font-size:10.5px;line-height:1.15;color:#b8c2e0}
+#vSummon .grow button{opacity:.55}
+#vSummon .grow button.own{opacity:1;border:1.5px solid #e8c46a;box-shadow:inset 0 0 0 1px #000a}
+#vSummon .grow button.own::after{content:"✓";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#e8c46a;color:#3a2300;font:900 9px/13px Nunito,sans-serif;text-align:center}
+#vSummon #sTen,#vSummon .rnote{margin:6px 0 4px}
+/* Ratentabelle: Max.-Level in einer Zeile (der Hinweis „bis 20★“ steht einmal unter der Tabelle) */
+#vSummon .rates tr:not(.rh) td:last-child,#vSummon .rates th:last-child{white-space:nowrap}
+#vSummon .rates td{padding:7px 8px}
+
+/* ---------- Beschwörungs-Ergebnis (Fenster): Weiter bleibt sichtbar, Karten oben bündig ---------- */
+.sheet .pulls .pull{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.sheet .pulls .pull>img{flex:none}
+.sheet .pulls .pull>b,.sheet .pulls .pull>em{padding:0 7px}
+.sheet .pulls .pull>em{line-height:1.2;margin-top:1px}
+
+/* ---------- Sternenstaub-Laden (Fenster): Werte bleiben zusammen, fehlende Menge statt nur grau ---------- */
+.sheet .sub .nw{white-space:nowrap}
+.sheet .shopl{max-height:none;overflow:visible}   /* ganze Liste im Fenster, „Schließen“ bleibt unten (sticky) */
+.sheet .shopl .irow{min-height:48px;display:flex;align-items:center;gap:8px}
+.sheet .shopl .irow>span{flex:1;min-width:0}
+.sheet .shopl .irow:disabled{opacity:1;background:#14122a;border-color:#3a2e5a}
+.sheet .shopl .irow:disabled b{color:#b8b0d8}
+.sheet .shopl .lackn,.sheet .dgrid.pick .lackn{flex:none;font:800 11px Nunito,sans-serif;font-style:normal;color:#ffb4a0;white-space:nowrap}
+.sheet .dgrid.pick .tile .pel{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--ec);letter-spacing:0;font-weight:800}
+.sheet .dgrid.pick .tile .pel .edot{width:9px;height:9px}
+.sheet .dgrid.pick .tile .tn{white-space:normal;overflow:visible;line-height:1.15}
+.sheet .dgrid.pick .tile .tm{top:3px;right:3px;font-size:8.5px}
+
+/* ---------- Schmiede ---------- */
+#vGear #gBack{min-height:44px}
+#vGear .forge{border:2px solid transparent;background:linear-gradient(90deg,#2a1a0e,#151a33) padding-box,var(--ubev) border-box;box-shadow:inset 0 0 0 1px #000a}
+#vGear .forge .forgel{margin:2px 0 0;font:800 12.5px Nunito,sans-serif;color:#e9eef8}
+#vGear .forge .forgel b{color:#ffe08a}#vGear .forge .forgel .nw{white-space:nowrap}
+#vGear .dustline{white-space:nowrap}
+#vGear .dustline .dgain,#vGear .dustline .dgain[hidden]{display:block;min-height:15px;font-size:12px;line-height:15px;white-space:nowrap}
+#vGear .dustline .dgain[hidden]{visibility:hidden}   /* reservierte Zeile: „+X“ lässt die Schmiede-Karte nicht wachsen */
+#vGear .sbtns.tal1{grid-template-columns:1fr}
+
+/* ---------- Inventar ---------- */
+#vGear .colhead{flex-wrap:wrap;row-gap:6px}
+#vGear .colhead .stockbtn{min-height:44px;padding:0 12px;border:2px solid transparent;background:linear-gradient(#3a3478,#1c1748 50%,#0e0b2a 52%,#171238) padding-box,var(--ubev) border-box;color:#ffe08a}
+#vGear .colhead .stockbtn:disabled{background:#1a1636;color:#8a80b4;border-color:#3a2e5a;cursor:not-allowed}
+#vGear .chips{flex-wrap:wrap;overflow:visible;padding-bottom:2px}
+#vGear .chips button{min-height:44px;padding:0 11px}
+#vGear .chips button.on{border-color:#e8c46a;color:#3a2300;background:linear-gradient(var(--ugold))}
+#vGear .grid{align-items:stretch}
+#vGear .grid>p{grid-column:1/-1;margin:6px 2px}
+#vGear #tgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}   /* Talisman-Texte sind länger als Werte */
+#vGear .tile{display:flex;flex-direction:column;align-items:stretch}
+#vGear .tile .st{white-space:nowrap;overflow:visible}
+#vGear .tile .irn{display:block;font-style:normal;font-size:10px;letter-spacing:0;line-height:1.15;white-space:normal}
+#vGear .tile .tn{white-space:normal;overflow:visible;text-overflow:clip;font-size:11.5px;line-height:1.15;padding:0 3px 3px;overflow-wrap:break-word;hyphens:auto}
+#vGear .tile .tm{top:0;right:6px;border-radius:0 0 6px 6px;padding:0 6px;font-size:9px;line-height:13px;box-shadow:0 1px 0 #000}
+/* Alchemie: Kauf-Knöpfe 44 px, gesperrt mit fehlender Menge */
+#vGear .arow .btn.sm{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#vGear .arow .btn.sm.lack{filter:none;background:#1a1636;color:#9a8ec4;box-shadow:inset 0 0 0 1px #3a2e5a}
+#vGear .arow .lackn{display:block;font:800 10px Nunito,sans-serif;color:#ffb4a0;white-space:nowrap}
+
+/* ---------- Fenster der Ausrüstung: Auswahl deutlich, Summe ohne Sprung, Fokus sichtbar ---------- */
+.sheet .bulk{padding:3px}
+.sheet .bulk .brow{min-height:44px}
+.sheet .bulk .brow.on{background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 30%,#1a1636),#1a1636);border-color:var(--rc)}
+.sheet .bulk .brow.on b{color:#fff}
+.sheet .bulk .brow:focus-visible{outline:2px solid #ffe08a;outline-offset:1px}
+.sheet .bulk~.bsum .bs1{display:block;min-height:2.7em}   /* Summe: zwei Zeilen reserviert */
+.sheet .bulk~.bsum .warn{display:block;min-height:2.6em;line-height:1.3}   /* Hinweis Legendär+: Zeilen reserviert, kein Sprung */
+.sheet .bigicon{max-width:30vw;max-height:30vw}
+@media(max-height:600px){.sheet .bigicon{width:84px;height:84px}.sheet .talbig{width:72px;height:72px;font-size:38px}}
+
+/* ---------- Schmale Bildschirme ---------- */
+@media(max-width:340px){
+  #vSummon .sbtns .btn,#vGear .sbtns .btn{font-size:14px;padding:6px 6px}
+  #vSummon .btn .cost,#vGear .btn .cost{font-size:13px}
+  #vSummon .pity .pr{grid-template-columns:62px minmax(0,1fr) auto auto;gap:5px}
+  #vSummon .pity .plb{font-size:11px}
+  #vSummon .rates td,#vSummon .rates th{padding:7px 5px}
+  #vSummon .rates tr.rr td small{white-space:normal}
+  #vGear .forge{gap:10px}
+  #vGear .forge img{width:72px;height:72px}
+  #vGear .forge .vh{font-size:18px}
+  .sheet .pulls:not(.one){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .sheet .pulls .pull>b,.sheet .pulls .pull>em{padding:0 3px}.sheet .pulls .pull>em{font-size:10px;letter-spacing:-.01em}
+}
+
+/* ---------- Sparsam (#app.qlo) und reduzierte Bewegung: keine Bewegung, kein Schein; Rahmen, Leisten, Texte bleiben ---------- */
+#app.qlo #vSummon.enter,#app.qlo #vGear.enter{animation:none}
+#app.qlo #vSummon .gem,#app.qlo #vGear .gem,#app.qlo .sheet .shopl .gem{box-shadow:none}
+#app.qlo #vSummon .pity,#app.qlo #vGear .forge{box-shadow:none}
+#app.qlo #vGear .tile.ipr{box-shadow:0 0 0 1.5px var(--rc)}
+#app.qlo .sheet .talbig{box-shadow:none}
+#app.qlo .sheet .pulls .pull{opacity:1;animation:none;box-shadow:none}
+#app.qlo .sheet .pulls .pull::before{display:none}
+#app.qlo .sheet .pulls .pull::after,#app.qlo .sheet .pulls .pull *,#app.qlo .sheet .pulls .pull *::before,#app.qlo .sheet .pulls .pull *::after{animation:none!important;transition:none!important}
+#app.qlo .sheet .pulls .pull .gz::after{box-shadow:none!important;opacity:0}   /* Innenpuls aus; der Rahmen (.gz-Ring) bleibt */
+#app.qlo .sheet .pulls .pull.rift{box-shadow:0 0 0 1px #5cf0ff}#app.qlo .sheet .pulls .pull.r20{box-shadow:0 0 0 2px #5cf0ff}   /* Rahmen-Ringe bleiben, nur das Leuchten fällt weg */
+@media(prefers-reduced-motion:reduce){
+  #vSummon.enter,#vGear.enter{animation:none}
+  .sheet .pulls .pull{animation:none!important;opacity:1}
+  .sheet .pulls .pull::after,.sheet .pulls .pull *,.sheet .pulls .pull *::before,.sheet .pulls .pull *::after{animation:none!important}
+}

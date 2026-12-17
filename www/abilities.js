@@ -36,6 +36,9 @@ const ABIL=(()=>{
     shield:{cut:.5,cutW:.07,cutMax:.75,hits:{step:1.2,max:3}},
     heal:{regen:{rounds:2,w:.5,max:.15},revive:{w:.25,max:.6},ult:{base:.3,w:.06,max:.6}},
     buffCap:1.5,
+    /* Abyss-Magier (Patch 4.44): Raumriss = Markierung ohne Schaden über Zeit; der Baustein pop reißt sie auf und trifft mit base·(1+w·Überschuss), höchstens cap.
+       Leerensog: Gegner im Sog verursachen cut weniger Schaden (fest, ohne Zufall). */
+    rift:{base:.6,w:.25,cap:1.2},sog:{cut:.25},
     /* Synergie- und Zustands-Boni, ebenfalls erst über der Referenz:
        debuff  Schaden je Schwächung auf dem Ziel   low  Notfall-Heilung für Ziele unter thr der Max-HP   dur  eigenes Element-Status hält eine Runde länger ab need Überschuss */
     syn:{debuff:{per:.05,cap:.3},low:{thr:.3,w:.1,cap:.25},dur:{need:1.5,n:1}}};
@@ -45,6 +48,8 @@ const ABIL=(()=>{
   const curseOf=u=>u&&u.st&&u.st.fluch>0?Math.min(POW.curse.cap,u.cs|0):0;   /* Stapel zählen nur, solange der Fluch läuft */
   const curseN=(pw,n,kind)=>Math.min(POW.curse.cap,(n|0)+Math.min(POW.curse.bonusMax,Math.floor(over(pw)/POW.curse.step))+(POW.curse.kind[kind]||0));
   const dotMul=pw=>Math.min(POW.dot.max,1+POW.dot.w*over(pw));
+  const popMul=pw=>Math.min(POW.rift.cap,POW.rift.base*(1+POW.rift.w*over(pw)));   /* Zusatzschlag beim Aufreißen eines Raumrisses (Faktor auf die Schlagkraft) */
+  const sogCut=()=>POW.sog.cut;
   const markBonus=(k,pw)=>{const m=POW.mark[k];return m?Math.min(m.cap,m.base*(1+POW.mark.w*over(pw))):0};
   const shieldCut=pw=>Math.min(POW.shield.cutMax,POW.shield.cut+POW.shield.cutW*over(pw));
   const shieldHits=pw=>Math.min(POW.shield.hits.max,1+Math.floor(over(pw)/POW.shield.hits.step));
@@ -58,8 +63,8 @@ const ABIL=(()=>{
   const durBonus=(pw,own)=>own&&over(pw)>=POW.syn.dur.need?POW.syn.dur.n:0;
   const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
-  const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',blut:'blutet',stun:'betäubt ist'};
-  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister',ber:'Berserker'};
+  const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',blut:'blutet',stun:'betäubt ist',riss:'einen Raumriss trägt',sog:'im Leerensog steckt'};
+  const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister',ber:'Berserker',aby:'Abyss-Magier'};
   const pc=v=>Math.round(v*100);
 
   /* ── Auswahl und Bedingungen (Tabellen statt if-Ketten) ── */
@@ -183,6 +188,12 @@ const ABIL=(()=>{
     {n:'Seelenernte',d:'die Laterne entzieht dem Ziel die Seele: weniger Schaden, dafür drei Fluch-Stapel',steps:[{op:'dmg',k:1.4,to:'foeT'},{op:'curse',n:3,to:'foeT'}]});
   PATX.multi.push({n:'Dornenfluch',d:'drei Dornenstiche auf schwache Gegner, jeder Stich legt einen Fluch-Stapel',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:110,shake:4},{op:'curse',n:1,to:'foeLow'}]});
   PATX.aoe.push({n:'Strafbrand',d:'ein Flächenschlag verflucht alle Gegner mit einem Stapel',steps:[{op:'dmg',k:1.0,to:'foeAll',nofx:1,gap:90},{op:'curse',n:1,to:'foeAll'}]});
+  /* Abyss-Magier (Patch 4.44): Raumrisse (Status riss, kein Schaden über Zeit) werden geöffnet und mit dem Baustein pop aufgerissen (Zusatzschlag);
+     Leerensog (Status sog) schwächt die Gegner, Rüstungsbruch kommt durch die Leere. Keine Flüche, keine DoTs: klar getrennt vom Hexenmeister. */
+  PATX.single.push({n:'Leerenkollaps',d:'wuchtiger Schlag auf das Ziel; ein Raumriss darauf bricht auf, trifft nach und bricht die Rüstung',steps:[{op:'dmg',k:1.6,to:'foeT',shake:8},{op:'pop',st:'riss',k:1.0,to:'foeT',then:{k:'brk',n:2}}]});
+  PATX.aoe.push({n:'Riss-Sturm',d:'Flächenschlag; vorhandene Raumrisse bersten, danach reißen neue auf allen Gegnern auf',steps:[{op:'dmg',k:.9,to:'foeAll',nofx:1,gap:90,shake:6},{op:'pop',st:'riss',k:.55,to:'foeAll'},{op:'status',k:'riss',n:2,to:'foeAll'}]},
+    {n:'Leerenstrudel',d:'ein Strudel aus Leere zieht alle Gegner in den Sog (sie verursachen weniger Schaden), Raumrisse bersten dabei',steps:[{op:'dmg',k:.85,to:'foeAll',nofx:1,gap:90,shake:5},{op:'status',k:'sog',n:2,to:'foeAll'},{op:'pop',st:'riss',k:.5,to:'foeAll'}]});
+  PATX.multi.push({n:'Splitterhagel',d:'Splitter gebrochenen Lichts treffen mehrmals den schwächsten Gegner und reißen dort einen Raumriss auf',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:100,shake:4},{op:'status',k:'riss',n:2,to:'foeLow'}]});
   Object.values(PATX).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
   function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return(PATX[t]&&PATX[t].find(p=>p.n===sp.pat))||l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
@@ -249,11 +260,13 @@ const ABIL=(()=>{
   const ifText=b=>b.if?Object.keys(b.if).map(k=>CTX[k]?CTX[k](b.if[k]):'').filter(Boolean).join(', '):'';
   const TGN={self:'den Helden',team:'das Team',foeAll:'alle Gegner',foeT:'das Ziel',foeRand:'zufällige Gegner',allyLow:'den schwächsten Verbündeten',foeFront:'den vordersten Gegner',foeBack:'den hintersten Gegner',foeFlank:'die äußeren Gegner',foeAdj:'die Nachbarn des Ziels',foeLow:'den schwächsten Gegner',foeHigh:'den stärksten Gegner',foeChain:'das Ziel, dann springend'};
   const sign=v=>(v>=0?'+':'')+v;
+  const STK={brk:'Rüstungsbruch',verz:'Zeitriss',aeth:'Aetherbruch',riss:'Raumriss',sog:'Leerensog',stun:'Betäubung',reg:'Regeneration',shld:'Schildstatus',kont:'Konter',wall:'Bollwerk',rein:'Läuterung'};   /* lesbare Namen für Status ohne eigenen Zweig */
   function descAura(b){const f=b.sc?` (+${pc(b.sc.per)} % je Stufe ab ${b.sc.from}★, höchstens ×${b.sc.max})`:'',c=ifText(b);
     return `${STATN[b.stat]} ${sign(b.v)} % für ${who(b.to)}${c?', '+c:''}${f}`}
   function descStep(s){const c=ifText(s),tg=TGN[typeof s.to==='string'?s.to:'team']||'das Team';let d;
     if(s.op==='fx')d=`${STATN[s.stat]} ${sign(s.v)} % für ${s.n} Runden (${tg}${s.stack&&s.stack.mode==='add'?', stapelt bis ×'+Math.min(s.stack.max||1,LIM.stackMax):''})`;
-    else if(s.op==='status')d=`${s.k==='@el'?'den Elementstatus des Helden':s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='blut'?'Blutung':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':s.k} für ${s.n} Runden auf ${tg}`;
+    else if(s.op==='status')d=`${s.k==='@el'?'den Elementstatus des Helden':s.k==='brand'?'Brand':s.k==='frier'?'Einfrieren':s.k==='seuche'?'Seuche':s.k==='blut'?'Blutung':s.k==='lahm'?'Lähmung':s.k==='gift'?'Gift':s.k==='fluch'?'Fluch':STK[s.k]||s.k} für ${s.n} Runden auf ${tg}`;
+    else if(s.op==='pop')d=`reißt den ${STK[s.st]||s.st} auf ${tg} auf: Zusatzschlag ×${(s.k).toFixed(2).replace('.',',')} (wächst mit der Kunstkraft)${s.then?`, danach ${STK[s.then.k]||s.then.k} für ${s.then.n} Runden`:''}`;
     else if(s.op==='curse')d=`${s.n} Fluch-Stapel für ${s.d||POW.curse.dur} Runden auf ${tg} (Gift, Brand und Seuche wirken dort +${pc(POW.curse.per)} % je Stapel, höchstens ${POW.curse.cap} Stapel)`;
     else if(s.op==='heal')d=`heilt ${tg} um ${pc(s.base)} %`;else if(s.op==='gauge')d=`Kunstladung ${sign(s.v)} für ${tg}`;else if(s.op==='cleanse')d=`entfernt Statuseffekte von ${tg}`;
     else if(s.op==='dmg')d=`Schaden ×${(s.k).toFixed(2).replace('.',',')} auf ${tg}${s.hits?` (${s.hits.base}+ Treffer)`:''}${s.chain?` (bis ${s.chain.n} Sprünge, je −${pc(1-s.chain.fall)} %)`:''}`;
@@ -277,10 +290,10 @@ const ABIL=(()=>{
   function leadShort(h){const bl=leadOf(h).filter(b=>b.t==='aura');if(!bl.length)return'';const p=[],t=bl.filter(b=>!b.to);
     if(t.length)p.push('Team '+t.map(b=>`${STATN[b.stat]} ${sign(b.v)} %`).join(', '));for(const b of bl)if(b.to)p.push(`${who(b.to)} ${sign(b.v)} % ${STATN[b.stat]} mehr`);return p.join(' · ')}
   function artRows(h){const sp=specOf(h),sh=sp&&sp.art,out=[];
-    {const pt=patOf(h);if(pt&&(pt.d||sp&&sp.pat)){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d||'Grundmuster der Kunstart',cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
+    {const pt=patOf(h);if(pt&&(pt.d||sp&&sp.pat)){out.push({chip:'MUSTER',cls:'twist',val:pt.n,who:pt.d||'Grundmuster der Kunstart',cond:'',sc:''});for(const t of pt.steps)out.push({chip:t.op==='dmg'?'SCH':t.op==='heal'?'HEIL':t.op==='cost'?'RISIKO':t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='pop'?'RISS':t.op==='gauge'?'LAD':t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:'SCHUTZ',cls:t.op==='dmg'||t.op==='pop'?'dmg':'twist',val:'',who:descStep(t),cond:'',sc:''});
       for(const b of pt.bonus||NONE)out.push({chip:'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''})}if(!sh)return out}
     for(const b of sh.bonus)out.push({chip:h.art.t==='heal'?'HEIL':'KRAFT',cls:'bonus',val:'+'+pc(b.k)+' %',who:'',cond:ifText(b),sc:''});
-    for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
+    for(const t of sh.extra)out.push({chip:t.op==='fx'?(CHIP[t.stat]||['FX'])[0]:t.op==='status'?'STAT':t.op==='curse'?'FLUCH':t.op==='pop'?'RISS':t.op==='heal'?'HEIL':t.op==='gauge'?'LAD':'TWIST',cls:t.op==='fx'?(CHIP[t.stat]||['','atk'])[1]:'twist',val:'',who:descStep({...t,if:undefined}),cond:ifText(t),sc:''});
     for(const t of passivesOf(h))out.push({chip:'RUNDE',cls:'twist',val:'',who:descStep({...t,if:undefined}),cond:'jede Runde',sc:''});
     {const w=wutOf(h);if(w)out.push({chip:'WUT',cls:'dmg',val:'+'+pc(w.dmg)+' % je Stufe',who:`wächst mit jedem eigenen Angriff und jedem erlittenen Treffer (bis ${w.max}), dazu +${w.tempo} Kunstladung je Stufe und Runde`,cond:'im ganzen Kampf',sc:''});const l=lsOf(h);if(l)out.push({chip:'LEBENSRAUB',cls:'hp',val:pc(l)+' %',who:'des verursachten Schadens kommen als Leben zurück',cond:'bei jedem Treffer',sc:''})}return out}
   const leadExtra=h=>((specOf(h)||{}).lead||[]).map(descAura);
@@ -357,7 +370,7 @@ const ABIL=(()=>{
   function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
-  return{SKILL,skMul,curseMul,curseOf,curseN,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,ultCurse,lsOf,wutOf,wutMul,wutAdd,wutTempo,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{SKILL,skMul,curseMul,curseOf,curseN,popMul,sogCut,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,ultCurse,lsOf,wutOf,wutMul,wutAdd,wutTempo,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);

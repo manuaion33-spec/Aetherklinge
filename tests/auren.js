@@ -149,8 +149,13 @@ async function browser(){const {chromium,devices}=require('playwright');const b=
   /* Zentrierung gemessen, in beiden Effekt-Stilen (Weich, Klar): Schwerpunkt waagrecht und Mitte des Inhaltsbands senkrecht über alle 16 Bilder.
      (a) echter Zeichner AURFX.under mit nur einer Schicht (Stufe 5/8/9, ab 10 auf Grafikstufe Mittel = Hauptschicht);
      (b) jede Schicht von 10–14 einzeln nach der Platzierungsregel (Mitte S.g bzw. d, Größe CFG.R·sz/hh). */
+  /* Der Speicherwächter (guard.js, „Auren“ 6 MB / „Auren-Farben“ 8 MB je Normalgerät) darf Atlanten jederzeit verdrängen: seit §52 (160 px hoch)
+     sind alle 16 Atlanten entpackt rund 22 MB groß und passen nie zugleich hinein; AURFX lädt eine verdrängte Quelle bei Bedarf neu.
+     Darum wird vor jeder Messung gewartet, bis genau diese Quelle bereit ist (höchstens 2 s), und dann ohne Unterbrechung gemessen
+     (synchron: der Wächter läuft über setInterval und kann dazwischen nicht verdrängen). Bleibt sie aus, zählt die Aura als leer. */
   const rc=await pg.evaluate(async()=>{const out=[],cv=document.createElement('canvas');cv.width=320;cv.height=360;const c=cv.getContext('2d',{willReadFrequently:true});
     const X=160,Y=300,S=1,TY=AURA.CFG.TY,q0=save.opt.q;
+    const ready=async L=>{for(let i=0;i<80;i++){const s=AURFX.src(L);if(s)return s;await new Promise(r=>setTimeout(r,25))}return null};
     const meas=draw=>{const acc=new Float32Array(320*360);for(let f=0;f<16;f++){c.clearRect(0,0,320,360);draw(f);const d=c.getImageData(0,0,320,360).data;for(let i=0;i<acc.length;i++)acc[i]+=d[i*4+3]}
       let sx=0,sa=0;const rows=new Float32Array(360);for(let y=0;y<360;y++)for(let x=0;x<320;x++){const a=acc[y*320+x];sx+=a*x;sa+=a;rows[y]+=a}
       if(!sa)return null;let mx=0;for(const v of rows)if(v>mx)mx=v;let t=-1,b=-1;for(let y=0;y<360;y++)if(rows[y]>mx*.04){if(t<0)t=y;b=y}
@@ -159,9 +164,11 @@ async function browser(){const {chromium,devices}=require('playwright');const b=
       for(const el of ELS)for(const r of[5,8,9,12,14])AURFX.under(c,{r,el,i:0,ovT:0},X,Y,S,0,0);
       for(const el of ELS)for(const r of[10,11,12,13,14])for(const L of AURA.layers(r,el,0,0))AURFX.src(L);
       await new Promise(r=>setTimeout(r,1800));
-      for(const el of ELS)for(const r of[5,8,9,12,14]){save.opt.q=1;GQ=1;const u={r,el,i:0,ovT:0};const m=meas(f=>AURFX.under(c,u,X,Y,S,f/AURA.CFG.fpsMid+.001,0));
+      for(const el of ELS)for(const r of[5,8,9,12,14]){save.opt.q=1;GQ=1;const u={r,el,i:0,ovT:0};
+        if(!await ready(AURA.layers(r,el,1,0)[0])){out.push({st,el,r,empty:1});continue}   /* Grafikstufe Mittel: genau diese eine Schicht zeichnet AURFX.under */
+        save.opt.q=1;GQ=1;const m=meas(f=>AURFX.under(c,u,X,Y,S,f/AURA.CFG.fpsMid+.001,0));
         out.push(m?{st,el,r,k:'a',...m}:{st,el,r,empty:1})}
-      for(const el of ELS)for(const r of[10,11,12,13,14])for(const L of AURA.layers(r,el,0,0)){const Sr=AURFX.src(L);if(!Sr){out.push({st,el,r,empty:1});continue}
+      for(const el of ELS)for(const r of[10,11,12,13,14])for(const L of AURA.layers(r,el,0,0)){const Sr=await ready(L);if(!Sr){out.push({st,el,r,empty:1});continue}
         const d=L.d,g=Sr.g||d,k=AURA.CFG.R*L.sz*S/d.hh;
         const m=meas(f=>c.drawImage(Sr,(f%d.cols)*d.fw,((f/d.cols)|0)*d.fh,d.fw,d.fh,X-g.cx*k,Y-TY*S-g.cy*k,d.fw*k,d.fh*k));
         out.push(m?{st,el,r,k:L.sheet,...m}:{st,el,r,empty:1})}}
@@ -172,11 +179,22 @@ async function browser(){const {chromium,devices}=require('playwright');const b=
     ok(rc.length>=2*(55+11*5*2-11),'Zentrierung in beiden Stilen gemessen ('+rc.length+')');
     ok(!bx.length,'waagrecht mittig (±3 px): '+bx.map(o=>nm(o)+o.dx.toFixed(1)).join(' '));
     ok(!by.length,'senkrecht auf der Körpermitte (±5 px): '+by.map(o=>nm(o)+o.dy.toFixed(1)).join(' '))}
-  /* alle Elemente × Stufen: Cache bleibt im Limit, nichts wirft */
-  const r3=await pg.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=cv.height=200;const c=cv.getContext('2d');
-    for(let pass=0;pass<2;pass++){for(const el of ELS)for(let r=5;r<=14;r++)AURFX.under(c,{r,el,i:0,ovT:pass},100,190,1,r*.1,0);await new Promise(r=>setTimeout(r,800))}
-    return AURFX.stats()});
-  ok(r3.tint<=r3.lim&&r3.tint>=Math.min(r3.lim,5),'LRU hält das Limit ('+r3.tint+'/'+r3.lim+')');ok(r3.img===Object.keys(AUS).length,'alle Atlanten einmal geladen ('+r3.img+')');
+  /* alle Elemente × Stufen (Grafikstufe Hoch, mit und ohne Überladung): Cache bleibt im Limit, nichts wirft.
+     „Einmal geladen“: je Sheet genau ein Bild (Umfärben je Element legt kein zweites an), jedes der 16 Sheets wird angefordert, keins ist defekt.
+     Nach jedem Durchlauf (synchron, vor dem nächsten Wächter-Lauf) stehen alle angeforderten Sheets in AURFX.IMG; danach darf der Wächter verdrängen. */
+  const r3=await pg.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=cv.height=200;const c=cv.getContext('2d'),q0=save.opt.q,seen=new Set(),ims=new Map();let mx=0,alien=0;
+    save.opt.q=0;GQ=0;
+    for(let pass=0;pass<2;pass++){for(const el of ELS)for(let r=5;r<=14;r++)AURFX.under(c,{r,el,i:0,ovT:pass},100,190,1,r*.1,0);
+      for(const [k,im] of AURFX.IMG){seen.add(k);ims.set(im,k);if(!AUS[k])alien++}if(AURFX.IMG.size>mx)mx=AURFX.IMG.size;await new Promise(r=>setTimeout(r,800))}
+    save.opt.q=q0;GQ=q0|0;for(const [k,im] of AURFX.IMG)ims.set(im,k);
+    /* jedes dabei angelegte Bild (auch ein inzwischen verdrängtes oder vom laufenden Kampf neu angefordertes) muss fertig laden; höchstens 2 s warten */
+    const done=()=>{for(const im of ims.keys())if(!im.complete)return false;return true};for(let i=0;i<40&&!done();i++)await new Promise(r=>setTimeout(r,50));
+    const bad=new Set();for(const [im,k] of ims)if(!(im.complete&&im.naturalWidth>0))bad.add(k);
+    return{...AURFX.stats(),seen:[...seen],mx,alien,broken:bad.size,bad:[...bad]}});
+  ok(r3.tint<=r3.lim&&r3.tint>=Math.min(r3.lim,5),'LRU hält das Limit ('+r3.tint+'/'+r3.lim+')');
+  {const all=Object.keys(AUS),miss=all.filter(s=>!r3.seen.includes(s));
+    ok(!miss.length&&!r3.alien&&r3.mx<=all.length&&r3.img<=all.length&&!r3.broken,'alle Atlanten einmal geladen ('+r3.seen.length+'/'+all.length+' angefordert'+(miss.length?', fehlt: '+miss.join(' '):'')+
+      ', höchstens '+r3.mx+' Bilder zugleich, '+r3.img+' nach dem Wächter, '+r3.alien+' fremde Schlüssel, '+r3.broken+' defekt'+(r3.broken?': '+r3.bad.join(' '):'')+')')}
   /* Heldenseite zeichnet mit Aura */
   const r4=await pg.evaluate(async id=>{const h=HEROES[id];openDetail(h);await new Promise(r=>setTimeout(r,600));return{open:!!document.querySelector('#dAct'),st:AURFX.stats()}},r1.ids[4]);
   ok(r4.open,'Heldenseite offen');ok(r4.st.tint<=r4.st.lim,'Cache nach Heldenseite '+r4.st.tint);

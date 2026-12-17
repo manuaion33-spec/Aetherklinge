@@ -19,8 +19,8 @@ const HFX=(()=>{
       if(!ON[s])continue;const o=s*6;A[o]+=dt;
       if(A[o]>=A[o+1]){ON[s]=0;live--;continue}
       const k=A[o]/A[o+1],e=1-(1-k)*(1-k),sz=A[o+4],kd=KD[s];
-      c.save();c.translate(A[o+2],A[o+3]);if(A[o+5])c.rotate(A[o+5]);c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
-      c.globalAlpha=k<.15?k/.15:1-(k-.15)/.85;
+      c.save();c.translate(A[o+2],A[o+3]);if(A[o+5])c.rotate(A[o+5]);c.globalCompositeOperation=low()?'source-over':'lighter';c.lineCap='round';c.lineJoin='round';
+      c.globalAlpha=(k<.15?k/.15:1-(k-.15)/.85)*(lo?.7:1);   /* Sparsam: normal überblenden, etwas blasser */
       if(kd===0){
         const r=sz*(.3+.75*e);c.strokeStyle=COL[s];c.lineWidth=5*(1-k)+1.5;c.beginPath();c.arc(0,0,r,0,6.2832);c.stroke();
         const sp=lo?4:8;c.strokeStyle='#fff';c.lineWidth=2.5*(1-k)+1;c.beginPath();

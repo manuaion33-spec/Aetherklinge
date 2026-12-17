@@ -802,19 +802,73 @@ function soulWeapon(c,h,E,t){if(c.globalAlpha<.35||!h.w)return;const L=h.look||{
 /* ── Roster-Sprites (ab 0.22): 24 Bilder aus tools/helden.py, Maße und Fußpunkt in HSD (heldsprites.js).
    Alle Bilder haben dasselbe Format und denselben Fußpunkt, gleicher Maßstab für alle: kein Held springt beim Wechsel.
    Geladen einmal beim Start (rund 0,8 MB), danach nur drawImage. Fehlt ein Bild, zeichnet drawHero die alte Figur. ── */
-const HSPR={IMG:new Map(),ok:0,K:.6};   // K = Spieleinheiten je Bildpixel (Körper etwa 100 Einheiten wie die gezeichneten Helden)
+const HSPR={IMG:new Map(),ok:0,fin:0,dv:0,K:.6};   // dv = fertig abgeleitete Sprites (HSDX)   // K = Spieleinheiten je Bildpixel (Körper etwa 100 Einheiten wie die gezeichneten Helden)
 function heroSpritesLoad(){if(HSPR.IMG.size||typeof HSD==='undefined')return;
-  for(let i=0;i<HSD.n;i++){const im=new Image();im.decoding='async';im.onload=()=>{HSPR.ok++;if(HSPR.ok===HSD.n)heroSpritesReady()};im.src=HSD.list[i].f;HSPR.IMG.set(i,im)}}
+  const fin=()=>{HSPR.fin++;if(HSPR.fin===HSD.n)setTimeout(heroDeriveAll,0)};   /* fin: geladen oder fehlgeschlagen; ein fehlendes Bild hält die Ableitung nicht auf */
+  for(let i=0;i<HSD.n;i++){const im=new Image();im.decoding='async';im.onload=()=>{HSPR.ok++;fin()};im.onerror=fin;im.src=HSD.list[i].f;HSPR.IMG.set(i,im)}}
+/* Abgeleitete Sprites (ab 4.44, CLAUDE.md §95): die Abyss-Magier (HSDX, abysprites.js) haben keine Bilddatei. Einmal nach dem Laden der Basis-Bilder
+   (nie im Bild): spiegeln, Farbton drehen (Haut bleibt), alten Stabkopf löschen, Leerenkristall und Raumrisse unterhalb des Halses zeichnen, als PNG-Bild
+   in HSPR.IMG (ids ab HSDX.from). Schlägt etwas fehl, zählt das Bild trotzdem (HSPR.dv) und drawHero zeichnet für diesen Helden die alte Figur. */
+function heroDeriveAll(){
+  const X=typeof HSDX!=='undefined'?HSDX:null;if(!X||!X.n){heroSpritesReady();return}
+  const done=()=>{HSPR.dv++;if(HSPR.dv===X.n)heroSpritesReady()};
+  for(let j=0;j<X.n;j++){let url=null;try{url=heroDerive(X.list[j],X)}catch(e){url=null}
+    if(!url){done();continue}
+    const im=new Image();im.onload=done;im.onerror=done;im.src=url;HSPR.IMG.set(X.from+j,im)}}
+function heroDerive(d,X){
+  const b=HSPR.IMG.get(d.src);if(!b||!b.naturalWidth)return null;
+  const W=HSD.w,H=HSD.h,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  if(d.flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(b,0,0,W,H);g.setTransform(1,0,0,1,0,0);
+  const D=g.getImageData(0,0,W,H),P=D.data,SK=X.SKIN,GL=X.GLOW,L=d.low,ox=d.orb[0],oy=d.orb[1],cr2=d.clr*d.clr,gl2=d.gl*d.gl,E=d.cx2,e2=E?E[0]*E[0]:0;
+  for(let i=0;i<P.length;i+=4){if(!P[i+3])continue;
+    const px=(i>>2)%W,py=(i>>2)/W|0,ddx=px-ox,ddy=py-oy,d2=ddx*ddx+ddy*ddy;if(d2<cr2){P[i+3]=0;continue}   /* alter Stabkopf weg */
+    const r=P[i]/255,gg=P[i+1]/255,bb=P[i+2]/255,mx=Math.max(r,gg,bb),mn=Math.min(r,gg,bb),dl=mx-mn;
+    let h=0;if(dl>0){h=mx===r?((gg-bb)/dl)%6:mx===gg?(bb-r)/dl+2:(r-gg)/dl+4;h*=60;if(h<0)h+=360}
+    let s=mx?dl/mx:0,v=mx;
+    if(E&&d2<e2&&ddx>E[1]&&ddy<E[2]&&!(s<.3&&v>=.28&&v<=.8)&&!(ddx<-12&&h>=SK.h0&&h<=SK.h1&&s>=SK.s0&&s<=SK.s1&&v>=SK.v0)){P[i+3]=0;continue}   /* cx2: alles vom breiten Stabkopf (Sonne: Strahlen, Glanzpunkte, Kontur) weg, nur das matte graue Haar dahinter und blondes Haar nahe am Kopf bleiben */
+    if(d2<gl2&&h>=GL.h0-8&&h<=GL.h1&&s>=(d.gs||GL.s)&&v>=(d.gs?.3:GL.v)){P[i+3]=0;continue}   /* gelbes Leuchten des alten Stabkopfs (Sonne, Laterne) weg */
+    if(h>=SK.h0&&h<=SK.h1&&s>=SK.s0&&s<=SK.s1&&v>=SK.v0)continue;   /* Haut und Gesicht bleiben */
+    if(s<L.s&&v>.18){h=L.h;s=Math.max(s,L.s);v*=L.v}else{h=(h+d.rot+360)%360;s=Math.min(1,s*d.sat)}
+    const c=v*s,hp=h/60,x=c*(1-Math.abs(hp%2-1)),m=v-c;let R=0,G=0,B=0;
+    if(hp<1){R=c;G=x}else if(hp<2){R=x;G=c}else if(hp<3){G=c;B=x}else if(hp<4){G=x;B=c}else if(hp<5){R=x;B=c}else{R=c;B=x}
+    P[i]=(R+m)*255+.5|0;P[i+1]=(G+m)*255+.5|0;P[i+2]=(B+m)*255+.5|0}
+  /* Stabspitze unter dem gelöschten Kreis suchen (Mitte der deckenden Pixel einer Zeile) und mit zwei Zinken zum Kristall verbinden */
+  let tx=0,tn=0,ty=oy+d.clr+2;   /* erste deckende Zeile unter dem gelöschten Bereich; dort das zusammenhängende Stück, das dem Kristall am nächsten liegt (der Stab, nicht Haar daneben) */
+  for(;ty<H-1&&ty<oy+d.clr+40&&!tn;ty++){let bx=-1,bd=1e9;for(let x=ox-d.clr;x<=ox+d.clr;x++)if(x>=0&&x<W&&P[(ty*W+x)*4+3]>128&&Math.abs(x-ox)<bd){bd=Math.abs(x-ox);bx=x}
+    if(bx<0)continue;let a=bx,b=bx;while(a>0&&P[(ty*W+a-1)*4+3]>128)a--;while(b<W-1&&P[(ty*W+b+1)*4+3]>128)b++;tx=(a+b)/2;tn=1}
+  ty--;if(d.tip){tx=d.tip[0];ty=d.tip[1];tn=1}   /* fester Ansatzpunkt, wo die Suche Haar oder Rauch statt des Stabs treffen würde */
+  g.putImageData(D,0,0);
+  if(tn&&d.hang){g.save();g.lineCap='round';const r1=d.orb[2]+2;   /* hängt am Haken (Laterne): kurze Kette zur Oberkante */
+    for(let q=0;q<2;q++){g.strokeStyle=q?'#3b2a66':'#0b0716';g.lineWidth=q?1.6:3.2;g.beginPath();g.moveTo(tx,ty);g.lineTo(ox,oy-r1+1);g.stroke()}g.restore()}
+  else if(tn){g.save();g.lineCap='round';const r1=d.orb[2]+2;
+    for(let q=0;q<2;q++){g.strokeStyle=q?'#3b2a66':'#0b0716';g.lineWidth=q?2:4;g.beginPath();g.moveTo(tx,ty+1);g.lineTo(ox,oy+r1);g.stroke();
+      g.beginPath();g.moveTo(ox,oy+r1);g.quadraticCurveTo(ox-r1-3,oy+r1*.4,ox-r1*.7,oy-r1*.9);g.moveTo(ox,oy+r1);g.quadraticCurveTo(ox+r1+3,oy+r1*.4,ox+r1*.7,oy-r1*.9);g.stroke()}
+    g.restore()}
+  /* Raumrisse nur auf der Figur (source-atop) und unterhalb des Halses: Gesicht und Kopf bleiben frei */
+  let sd=d.seed*2654435761>>>0;const rn=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+  const ny=Math.round(H*d.neck)+6;g.save();g.globalCompositeOperation='source-atop';g.lineCap='round';g.lineJoin='miter';
+  for(let k=0;k<X.crackN;k++){let x=HSD.ax-40+rn()*80,y=ny+rn()*(HSD.ay-ny-14);g.beginPath();g.moveTo(x,y);
+    for(let q=0;q<5;q++){x+=(rn()-.5)*14;y+=4+rn()*7;if(y>HSD.ay-4)break;g.lineTo(x,y)}
+    g.strokeStyle='#0b0716';g.lineWidth=2.6;g.globalAlpha=.85;g.stroke();g.strokeStyle=k&1?d.cc:d.cr;g.lineWidth=1.1;g.globalAlpha=.95;g.stroke()}
+  g.restore();
+  /* Leerenkristall am Fokus: dunkler Kern, Ring in Risse-Farbe, heller Spalt */
+  const r0=d.orb[2];g.save();g.globalAlpha=.35;g.fillStyle=d.cc;g.beginPath();g.arc(ox,oy,r0+3,0,6.2832);g.fill();g.globalAlpha=1;
+  g.fillStyle='#0b0716';g.beginPath();g.moveTo(ox,oy-r0-2);g.lineTo(ox+r0*.8,oy);g.lineTo(ox,oy+r0+2);g.lineTo(ox-r0*.8,oy);g.closePath();g.fill();
+  g.fillStyle='#1d0f3a';g.beginPath();g.moveTo(ox,oy-r0+1);g.lineTo(ox+r0*.62,oy);g.lineTo(ox,oy+r0-1);g.lineTo(ox-r0*.62,oy);g.closePath();g.fill();
+  g.strokeStyle=d.cr;g.lineWidth=1.4;g.beginPath();g.arc(ox,oy,r0*.95,.3,2.9);g.stroke();g.strokeStyle=d.cc;g.beginPath();g.arc(ox,oy,r0*.95,3.4,6);g.stroke();
+  g.strokeStyle='#ffffff';g.lineWidth=1;g.beginPath();g.moveTo(ox-1,oy-r0*.55);g.lineTo(ox+1.5,oy-r0*.1);g.lineTo(ox-1,oy+r0*.2);g.lineTo(ox+1,oy+r0*.55);g.stroke();
+  g.restore();return cv.toDataURL('image/png')}
 function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
 /* Anker für Aura und Boden-Schichten (CLAUDE.md §51): x = waagrechte Massenmitte, y = Körpermitte über dem Fußpunkt, in Spieleinheiten.
    Aus den gemessenen Sprite-Daten (HSD gx, cy); ohne Sprite (gezeichnete Helden) bleibt es bei der Mitte und TY. Tabelle wird einmal gebaut, danach nur Nachschlagen. */
 const HANCH_CFG={gxMax:12,gyMin:30,gyMax:60,ty:50,fxMax:6,fy:4,rK:1.12,rMin:48,rMax:64,r:58},HANCH_TAB=[],HANCH_ZERO=Object.freeze({x:0,y:HANCH_CFG.ty,fx:0,fy:0,r:HANCH_CFG.r});
 const hanchClamp=(v,m)=>v>m?m:v<-m?-m:v;
+const hsdE=id=>(typeof HSD!=='undefined'&&HSD.list[id])||(typeof HSDX!=='undefined'&&id>=HSDX.from?HSDX.list[id-HSDX.from]:null)||null;   /* Sprite-Maße auch für abgeleitete Helden (§95) */
 function heroAnchor(h){
   if(!h||!h.rst||typeof HSD==='undefined')return HANCH_ZERO;
   let a=HANCH_TAB[h.id];
-  if(!a){const e=HSD.list[h.id];if(!e)return HANCH_ZERO;const K=HSPR.K,C=HANCH_CFG,cy=(e.cy||C.ty/K)*K,r=(e.bh||165)*K/2*C.rK;
+  if(!a){const e=hsdE(h.id);if(!e)return HANCH_ZERO;const K=HSPR.K,C=HANCH_CFG,cy=(e.cy||C.ty/K)*K,r=(e.bh||165)*K/2*C.rK;
     a=Object.freeze({x:hanchClamp((e.gx||0)*K,C.gxMax),y:cy<C.gyMin?C.gyMin:cy>C.gyMax?C.gyMax:cy,
       fx:hanchClamp((e.fx||0)*K,C.fxMax),fy:C.fy,r:r<C.rMin?C.rMin:r>C.rMax?C.rMax:r});HANCH_TAB[h.id]=a}
   return a}
@@ -875,10 +929,14 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
   if(!heroSprite(h))heroBack(c,h,E,t);if(PR)TFX.mid(c,h,t);if(typeof WINGFX!=='undefined')WINGFX.draw(c,h,t);
   const blink=t>0&&((t+(h.id||0)*.37+(h.i||0)*1.3)%3.8)<.13;
   if(SP){const K=HSPR.K,dx=-HSD.ax*K,dy=-HSD.ay*K,dw=HSD.w*K,dh=HSD.h*K,im=dd?heroSharp(h.id,dw*s*dd)||SP:SP;
+    let ix=dx,iy=dy,iw=dw,ih=dh;   /* wohin das Bild wirklich gezeichnet wird (Stufen-Glanz liegt pixelgenau darauf) */
     if(im!==SP){const q=1/(s*dd),wd=dw*s*dd,u=Math.abs(wd-im.width)<=HSCFG.step/2+.01?im.width:wd;   /* im Ruhezustand 1:1 auf ganzen Geräte-Pixeln; in der Pose leicht skaliert statt neu berechnet */
-      c.drawImage(im,Math.round(dx/q)*q,Math.round(dy/q)*q,u*q,u*im.height/im.width*q)}
-    else c.drawImage(im,dx,dy,dw,dh);
-    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,HSD.list[h.id].neck);
+      ix=Math.round(dx/q)*q;iy=Math.round(dy/q)*q;iw=u*q;ih=u*im.height/im.width*q}
+    const GZ=t>0&&h.r>=14&&typeof SGLFX!=='undefined';   /* Stufen-Glanz 14–20 (stufenglanzfx.js, §93): Leuchtrand hinter, Glanz und Funkeln vor dem Bild */
+    if(GZ)SGLFX.back(c,h,im,ix,iy,iw,ih,t);
+    c.drawImage(im,ix,iy,iw,ih);
+    if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,(hsdE(h.id)||HSD.list[0]).neck);
+    if(GZ)SGLFX.front(c,h,im,ix,iy,iw,ih,t);
     if(t>0&&typeof WFXR!=='undefined')WFXR.draw(c,h,t,dx,dy,K)}   /* Waffen-Glow und Teilchen (CLAUDE.md §45) */
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}
@@ -898,6 +956,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
    nur kopiert (statt Verläufe, Schatten und Pfade jedes Bild neu). Die Aura bleibt live. */
 const FOEQ=[0,.25,.5];
 function drawFoe(c,f,x,y,s,t){
+  if(f.__aeb)f=f.__aeb;else if(typeof AETH!=='undefined'&&AETH.has(f.type)&&typeof AEFX!=='undefined')f=AEFX.body(f);   /* Äther-Riege: vorhandener Körper, Äther-Farben (einmal je Gegner angelegt) */
   if(typeof SBR!=='undefined'&&SBR.has(f.type)){if(SBR.draw(c,f,x,y,s,t))return;SBR.warm(f.type);return drawFoeLive(c,SBR.fallback(f),x,y,s,t)}
   if(!(c.canvas&&c.canvas.id==='cv')||f.hp==null||save.opt.fsp===0)return drawFoeLive(c,f,x,y,s,t);
   const tr=c.getTransform(),px=Math.hypot(tr.a,tr.b)*s,q=Math.pow(2,Math.round(Math.log2(Math.max(.3,px))*4)/4),fl=f.flash>0?1:0,HW=110,HU=150,HD=22;
@@ -910,7 +969,7 @@ function drawFoe(c,f,x,y,s,t){
   if(f.named&&f.alpha>.5)drawAura(c,f.el,t,1.5);
   c.drawImage(S.cv,-HW,-HU,HW*2,HU+HD);c.restore()}
 function drawFoeLive(c,f,x,y,s,t,noAura){
-  const E=ELEM[f.el];c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=f.alpha;c.lineJoin='round';
+  const E=f.pal||ELEM[f.el];c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=f.alpha;c.lineJoin='round';
   c.fillStyle='rgba(0,0,0,.35)';ell(c,0,4,f.r*.9,6);
   if(!noAura&&f.named&&f.alpha>.5){drawAura(c,f.el,t,1.5)}
   const fl=f.flash>0,body=fl?'#fff':lg(c,0,-f.r*2,0,0,[E.l,E.c,E.d]),eyeY={slime:-22,falke:-30,golem:-53,wisp:-28,drache:-59,pilz:-14,kaefer:-20,ritter:-50,titan:-74,hydra:null}[f.type];

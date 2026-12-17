@@ -5,7 +5,7 @@ const VILFX=(()=>{
   const IMG=new Map(),LOADING=new Map(),FAILED=new Set();   /* fertige Gebäudebilder (in guard.js angemeldet) */
   const VBG=new Map();                                     /* 'bg' → Leinwand des ruhenden Hintergrunds, 'glow' → Laternenlicht */
   const L=VIL.newLayout(),NS=VIL.SLOTS.length;
-  const LAB=new Array(NS).fill(''),LABLV=new Array(NS).fill(-1),RDY=new Array(NS).fill(false),RDYN=new Array(NS).fill(0),RLAB=new Array(NS).fill('');   /* RDYN/RLAB: bereite Menge je Gebäude und fertiger Text „bereit: X“ (nur bei Änderung neu gebaut) */
+  const LAB=new Array(NS).fill(''),LABLV=new Array(NS).fill(-1),RDY=new Array(NS).fill(false),RDYN=new Array(NS).fill(0),RLAB=new Array(NS).fill(''),RLW=new Array(NS).fill(-1);   /* RLW: Breite der „bereit“-Plakette, gemessen nur nach einer Textänderung */   /* RDYN/RLAB: bereite Menge je Gebäude und fertiger Text „bereit: X“ (nur bei Änderung neu gebaut) */
   const st={draws:0,bg:0,loads:0,fallback:0,readyChecks:0};
   let bgSig='',vig=null,vigSig='',rdyT=-1,mfont='',mfS=-1;
   const RDY_EVERY=.5;                                      /* Bereitschaft (Gold, Juwelen …) höchstens 2× pro Sekunde prüfen */
@@ -55,31 +55,38 @@ const VILFX=(()=>{
 
   function labels(){for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k,lv=save.vil[k]|0;if(LABLV[i]!==lv){LABLV[i]=lv;const B=BUILD.find(b=>b.k===k);LAB[i]=`${B?B.n:k} · Lv ${lv}`}}}
   function readiness(t){if(rdyT>=0&&t-rdyT<RDY_EVERY&&t>=rdyT)return;rdyT=t;st.readyChecks++;
-    for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k,v=typeof vilAmt==='function'?vilAmt(k):0,q=Math.floor(v);RDY[i]=v>=1;if(RDYN[i]!==q){RDYN[i]=q;RLAB[i]=q>=1?'bereit: '+(typeof fmt==='function'?fmt(q):q):''}}}
+    for(let i=0;i<NS;i++){const k=VIL.SLOTS[i].k,v=typeof vilAmt==='function'?vilAmt(k):0,q=Math.floor(v);RDY[i]=v>=1;if(RDYN[i]!==q){RDYN[i]=q;RLAB[i]=q>=1?'bereit: '+(typeof fmt==='function'?fmt(q):q):'';RLW[i]=-1}}}
 
-  function draw(cv,c){const f=fit(cv),W=f.W,H=f.H,d=f.d;VIL.layout(W,H,L);c.setTransform(d,0,0,d,0,0);const t=time,s=L.s;st.draws++;
+  /* UI-Paket B Teil 3 (§102): Sparsam (save.opt.q>=2) wirkt sofort im nächsten Bild: Sterne, Wolken, Nebel und Gebäude-Animation stehen, kein Hüpfen des „!“, kein Laternenflackern,
+     keine Glühwürmchen, kein pulsierender Bodenring. Plaketten, Ringe und Beschriftungen bleiben. */
+  function draw(cv,c){const f=fit(cv),W=f.W,H=f.H,d=f.d;VIL.layout(W,H,L);c.setTransform(d,0,0,d,0,0);const t=time,s=L.s,lo=((save.opt&&save.opt.q)|0)>=2,tm=lo?0:t;st.draws++;
     const sig=W+'|'+H+'|'+d+'|'+(ready()?1:0);if(sig!==bgSig||!VBG.get('bg')){buildBg(W,H,d);bgSig=sig}
     c.drawImage(VBG.get('bg'),0,0,W,H);
     /* Sterne und Wolken */
-    for(let i=0;i<46;i++){const x=(i*73.1)%W,y=((i*37.7)%1)*H*.24;c.globalAlpha=.35+.5*Math.sin(t*1.6+i);c.fillStyle='#fff3d0';c.fillRect(x,y,i%5?1.2:2,i%5?1.2:2)}c.globalAlpha=1;
-    for(let i=0;i<3;i++){const x=((i*190+t*5)%(W+260))-130,y=H*.16+i*24;c.fillStyle='#8a6aa840';ell(c,x,y,70,9);ell(c,x+40,y-4,46,7)}
+    for(let i=0;i<46;i++){const x=(i*73.1)%W,y=((i*37.7)%1)*H*.24;c.globalAlpha=lo?.6:.35+.5*Math.sin(t*1.6+i);c.fillStyle='#fff3d0';c.fillRect(x,y,i%5?1.2:2,i%5?1.2:2)}c.globalAlpha=1;
+    for(let i=0;i<3;i++){const x=((i*190+tm*5)%(W+260))-130,y=H*.16+i*24;c.fillStyle='#8a6aa840';ell(c,x,y,70,9);ell(c,x+40,y-4,46,7)}
     labels();readiness(t);
+    /* goldener Bodenring unter Gebäuden mit Ertrag (unter den Bildern, damit nichts die Fassade überdeckt) */
+    for(let i=0;i<NS;i++)if(RDY[i]){const o=L.r[i],sl=VIL.SLOTS[i];c.strokeStyle='#3a2208';c.lineWidth=4*s;c.globalAlpha=.8;c.beginPath();c.ellipse(o.fx,o.fy-sl.w*s*.22,sl.w*s*.52,sl.w*s*.21,0,0,Math.PI*2);c.stroke();
+      c.strokeStyle='#ffd04a';c.lineWidth=2*s;c.globalAlpha=lo?.85:.6+.3*Math.sin(t*2.4+i);c.stroke()}c.globalAlpha=1;
     /* Gebäude in Tiefenfolge */
     for(let n=0;n<NS;n++){const i=VIL.ORDER[n],sl=VIL.SLOTS[i],o=L.r[i],a=VIL.ASSETS[sl.a],im=img(sl.a);
-      if(im){const fr=VIL.frame(sl.a,t);c.drawImage(im,fr*a.fw,0,a.fw,a.fh,o.x,o.y,o.w,o.h)}
-      else{st.fallback++;if(typeof drawBuilding==='function')drawBuilding(c,sl.k,o.fx,o.fy-4*s,s*1.25,save.vil[sl.k]|0,t,RDY[i])}
-      if(RDY[i]){const bx=o.fx,by=o.y+6*s-4*s*Math.abs(Math.sin(t*3+i));c.fillStyle='#3a2208';ell(c,bx,by,9*s+1,9*s+1);c.fillStyle='#ffd04a';ell(c,bx,by,8*s,8*s);
+      if(im){const fr=VIL.frame(sl.a,tm);c.drawImage(im,fr*a.fw,0,a.fw,a.fh,o.x,o.y,o.w,o.h)}
+      else{st.fallback++;if(typeof drawBuilding==='function')drawBuilding(c,sl.k,o.fx,o.fy-4*s,s*1.25,save.vil[sl.k]|0,tm,RDY[i])}
+      if(RDY[i]){const bx=o.fx,by=o.y+6*s-(lo?0:4*s*Math.abs(Math.sin(t*3+i)));c.fillStyle='#3a2208';ell(c,bx,by,9*s+1,9*s+1);c.fillStyle='#ffd04a';ell(c,bx,by,8*s,8*s);
         if(mfS!==s){mfS=s;mfont=`900 ${Math.round(12*s)}px Nunito,sans-serif`}c.fillStyle='#3a2208';c.font=mfont;c.textAlign='center';c.fillText('!',bx,by+4.2*s)}}
     /* Beschriftungen über allem */
     c.font='800 12px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000a';c.fillStyle='#fff';
     for(let i=0;i<NS;i++){const o=L.r[i];c.strokeText(LAB[i],o.lx,o.ly);c.fillText(LAB[i],o.lx,o.ly)}
-    c.fillStyle='#ffd04a';for(let i=0;i<NS;i++)if(RLAB[i]){const o=L.r[i];c.strokeText(RLAB[i],o.lx,o.ly+14);c.fillText(RLAB[i],o.lx,o.ly+14)}
+    /* „bereit: X“ als Plakette (dunkel mit Goldrand), Breite nur nach Textänderung gemessen */
+    for(let i=0;i<NS;i++)if(RLAB[i]){const o=L.r[i];if(RLW[i]<0)RLW[i]=c.measureText(RLAB[i]).width;const w=RLW[i]+12,x0=o.lx-w/2,y0=o.ly+4;
+      c.fillStyle='#2a1806e6';c.strokeStyle='#ffd04a';c.lineWidth=1.5;c.beginPath();if(c.roundRect)c.roundRect(x0,y0,w,15,7.5);else c.rect(x0,y0,w,15);c.fill();c.stroke();c.fillStyle='#ffe9a8';c.fillText(RLAB[i],o.lx,o.ly+15.5)}
     /* Laternen, Glühwürmchen, Nebel */
-    const g=VBG.get('glow'),P=VILP;c.save();c.globalCompositeOperation='lighter';
-    for(let i=0;i<VIL.LAMPS.length;i++){const p=VIL.LAMPS[i];VIL.toScreen(L,p[0],p[1]-25,P);c.globalAlpha=.75+.25*Math.sin(t*9+i*2.3);c.drawImage(g,P[0]-22*s,P[1]-22*s,44*s,44*s)}
+    const g=VBG.get('glow'),P=VILP;c.save();c.globalCompositeOperation=lo?'source-over':'lighter';
+    for(let i=0;i<VIL.LAMPS.length;i++){const p=VIL.LAMPS[i];VIL.toScreen(L,p[0],p[1]-25,P);c.globalAlpha=lo?.5:.75+.25*Math.sin(t*9+i*2.3);c.drawImage(g,P[0]-22*s,P[1]-22*s,44*s,44*s)}
     c.globalAlpha=1;c.fillStyle='#d8ff9a';
-    for(let i=0;i<22;i++){const x=((i*83.3+Math.sin(t*.5+i)*20)%W+W)%W,y=L.oy+L.s*(250+((i*41.7)%1)*380)+Math.sin(t*1.3+i*2)*8;c.globalAlpha=.4+.5*Math.sin(t*2.4+i*1.7);ell(c,x,y,1.8,1.8)}c.restore();
-    for(let i=0;i<3;i++){const y=H*(.55+i*.17),x=((t*10*(1+i*.4)+i*140)%(W+300))-150;c.fillStyle='#9aa0d81e';ell(c,x,y,120,12);ell(c,x+160,y+6,90,9)}
+    if(!lo)for(let i=0;i<22;i++){const x=((i*83.3+Math.sin(t*.5+i)*20)%W+W)%W,y=L.oy+L.s*(250+((i*41.7)%1)*380)+Math.sin(t*1.3+i*2)*8;c.globalAlpha=.4+.5*Math.sin(t*2.4+i*1.7);ell(c,x,y,1.8,1.8)}c.restore();
+    for(let i=0;i<3;i++){const y=H*(.55+i*.17),x=((tm*10*(1+i*.4)+i*140)%(W+300))-150;c.fillStyle='#9aa0d81e';ell(c,x,y,120,12);ell(c,x+160,y+6,90,9)}
     const vs=W+'|'+H;if(vs!==vigSig){vigSig=vs;vig=c.createRadialGradient(W/2,H*.55,H*.25,W/2,H*.55,H*.8);vig.addColorStop(0,'#0000');vig.addColorStop(1,'#000000a0')}
     c.fillStyle=vig;c.fillRect(0,0,W,H)}
   const VILP=[0,0];

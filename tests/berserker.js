@@ -13,7 +13,7 @@ const BR=H.filter(h=>h.role==='ber'),by=nm=>H.find(h=>h.name===nm);
 
 console.log('1) Klasse, Waffe, Rolle');
 ok(BR.length===4&&BR.every((h,i)=>h.id===32+i),'genau 4 Berserker, ids 32–35');
-ok(RST.GROUPS.length===9&&RST.GROUPS[8].k==='berserker'&&RST.groupOf(BR[0])===RST.GROUPS[8],'9. Rolle „Berserker“, byGroup/groupOf stimmen');
+ok(RST.GROUPS.length===10&&RST.GROUPS[8].k==='berserker'&&RST.groupOf(BR[0])===RST.GROUPS[8],'9. Rolle „Berserker“, byGroup/groupOf stimmen');
 ok(BR.every(h=>h.w==='doppelaxt'&&h.grp==='berserker'&&WK.doppelaxt&&WK.doppelaxt.n==='Doppeläxte'),'Waffe Doppeläxte (doppelaxt)');
 ok(WEAP0.length===13&&!WEAP0.some(w=>w.k==='doppelaxt'),'WEAP0 bleibt bei den 13 Ur-Waffen (alte Spielstände gleich)');
 ok(ROLE.ber&&ROLEN.ber==='Berserker','Rolle in ROLE/ROLEN eingetragen');
@@ -47,16 +47,16 @@ console.log('4) Exekution, Ultra-Bonus (gedeckelt), Anführer');
    ok(b>a&&b<=ABIL.LIM.ultMax,h.name+': Ultra mit Blutung größer ('+a+' → '+b+'), gedeckelt')}
  ok(/tHpLt:\.3[^}]*\}[^]*?k:\.6/.test(rd('roster.js').slice(rd('roster.js').indexOf("n:'Grimmar'"),rd('roster.js').indexOf("n:'Hrodgar'"))),'Grimmar: Exekutions-Bonus (+60 % bei Ziel unter 30 % Leben) als Daten')}
 ok(!/doppelaxt|role===.ber.|Grimmar|Hrodgar|Skarn|Valka/.test(rd('game.js')),'keine Sonderfälle für den Berserker in game.js (alles über Bausteine, Wut/Lebensraub über Spec)');
-ok(new Set(BR.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 36 vorhanden');
+ok(new Set(BR.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 40 vorhanden');
 for(const h of BR){const L=ABIL.leadOf(h);ok(L.length>=3&&L.some(b=>b.to&&b.to.role==='ber')&&L.some(b=>b.to&&b.to.el===h.el)||h.name==='Valka'&&L.some(b=>b.to&&b.to.role==='ber'),h.name+': Team-Basis + Bonus für Berserker'+(L.some(b=>b.to&&b.to.el===h.el)?' + Bonus für das eigene Element':''))}
 
 console.log('5) Pool, Lexikon, Stufen');
-{const P=gatePool();ok(P.length===36&&BR.every(h=>P.includes(h)),'Das eine Tor zieht aus 36 Helden, Berserker inklusive')}
-ok(MODES.NSTD===36,'Lexikon zählt 36');
+{const P=gatePool();ok(P.length===40&&BR.every(h=>P.includes(h)),'Das eine Tor zieht aus 40 Helden, Berserker inklusive')}
+ok(MODES.NSTD===40,'Lexikon zählt 40');
 ok(BR.every(h=>{const s=ABIL.isShow(h);return s}),'alle vier haben eine eigene Fähigkeitsbeschreibung (Show-Spec)');
 
 console.log('6) Sprites (ÜBERGANGSLÖSUNG)');
-ok(HSD.n===36&&HSD.list.length===36,'36 Sprite-Einträge');
+ok(HSD.n===36&&HSD.list.length===36,'36 Sprite-Einträge im Bogen-Register (die 4 Abyss-Magier kommen über HSDX)');
 for(let i=32;i<36;i++){const m=HSD.list[i],f=path.join(dir,m.f);
   ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'.webp'&&fs.existsSync(f),'hero_'+(i+1)+': Datei vorhanden');
   const b=fs.readFileSync(f);ok(b.toString('ascii',8,12)==='WEBP'&&(b.toString('ascii',12,16)==='VP8L'||b.toString('ascii',12,16)==='VP8X'),'hero_'+(i+1)+': WebP');
@@ -65,7 +65,7 @@ for(let i=32;i<36;i++){const m=HSD.list[i],f=path.join(dir,m.f);
 {const T=fs.readFileSync(path.join(dir,'..','tools','berserker.py'),'utf8');ok(/ÜBERGANGSLÖSUNG/.test(T),'Werkzeug tools/berserker.py kennzeichnet die Sprites als Übergangslösung');
  ok(/Doppeläxte/.test(T)&&!/hsd\['list'\]\[sp\['base'\]\].*flamm/i.test(T),'Werkzeug zeichnet die Doppeläxte selbst')}
 {const C=fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8');ok(/Übergangslösung/i.test(C.slice(C.indexOf('## 53'))),'CLAUDE.md §53 kennzeichnet die Sprites als Übergangslösung')}
-{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,36\]/.test(G),'Sprite-Speicher in guard.js für 36 angemeldet')}
+{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,40\]/.test(G),'Sprite-Speicher in guard.js für 40 angemeldet (36 aus dem Bogen, 4 abgeleitet)')}
 {const A=ctx.X&&vm.runInContext('typeof WFX!=="undefined"?WFX:null',ctx);}
 {const W=rd('weaponfxdata.js');ok(/doppelaxt:F\(/.test(W),'Waffen-Glow für die Doppeläxte vorhanden')}
 

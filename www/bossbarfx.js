@@ -14,7 +14,7 @@ const BBFX=(()=>{
   /* eine Zeile aktualisieren: nur bei Änderung schreiben */
   function upd(u,s){
     if(!s.f){if(u.on){u.on=false;u.f=null;u.row.classList.remove('on')}return}
-    if(u.f!==s.f){u.f=s.f;u.nm.textContent=s.f.name.replace('★ ','');u.dot.style.background=(typeof ELEM!=='undefined'&&ELEM[s.f.el]?ELEM[s.f.el].c:'#fff');
+    if(u.f!==s.f){u.f=s.f;u.nm.textContent=s.f.aeN||s.f.name.replace('★ ','');u.dot.style.background=s.f.pal?s.f.pal.c:(typeof ELEM!=='undefined'&&ELEM[s.f.el]?ELEM[s.f.el].c:'#fff');u.row.classList.toggle('ae',!!s.f.ae);   /* Äther-Boss: Name mit Titel, eigene Farbe (nur beim Wechsel) */
       u.tr.setAttribute('aria-label',u.nm.textContent);u.pct=-1;u.fr=-1;u.p=0;
       u.row.classList.add('nt');u.row.classList.add('on');u.on=true;void u.row.offsetWidth;   /* neuer Boss: Leiste springt, statt vom alten Wert zu gleiten (nur bei Wechsel) */
       u.fl.style.transform=u.gh.style.transform='scaleX('+s.fr+')';u.fr=s.fr;u.row.classList.remove('nt')}
@@ -27,6 +27,6 @@ const BBFX=(()=>{
     BBAR.collect(foes);for(let i=0;i<R.length;i++)upd(R[i],BBAR.ROWS[i]);
     const v=BBAR.visible(over);if(v!==shown){shown=v;root.classList.toggle('on',v)}}
   /* beim Kampfbeginn: alles zurücksetzen */
-  function reset(){if(!ready&&!mount())return;shown=false;root.classList.remove('on');for(const u of R){u.f=null;u.pct=-1;u.fr=-1;u.p=0;u.on=false;u.row.classList.remove('on','p2')}}
+  function reset(){if(!ready&&!mount())return;shown=false;root.classList.remove('on');for(const u of R){u.f=null;u.pct=-1;u.fr=-1;u.p=0;u.on=false;u.row.classList.remove('on','p2','ae')}}
   return Object.freeze({sync,reset,R})
 })();
