@@ -1227,17 +1227,7 @@ $('gBulk').addEventListener('click',()=>{SFX.tap();openBulk(0)});
 /* Story */
 let story=null;
 const scv=$('scv'),sctx=scv.getContext('2d');
-/* Ilara als festes Bild (§103): genau ein Bild-Objekt, kein Cache. st: 0 lädt, 1 bereit, -1 fehlgeschlagen → dann keine Figur (nie die alte). */
-const ILA={im:null,st:0},ILA_WAIT=1500;   // ILA_WAIT: längste Wartezeit (ms) vor einer Szene mit Ilara
-function ilaraLoad(){if(ILA.im||!CAST.ilara||!CAST.ilara.img)return;const im=new Image();ILA.im=im;
-  im.onload=()=>{ILA.st=im.naturalWidth?1:-1};im.onerror=()=>{ILA.st=-1};im.src=CAST.ilara.img.src}
-function ilaraReady(){ilaraLoad();if(ILA.st!==0||!ILA.im)return Promise.resolve();return new Promise(r=>{const im=ILA.im,t=setTimeout(()=>{if(ILA.st===0)ILA.st=-1;r()},ILA_WAIT);
-  const done=()=>{clearTimeout(t);r()};im.addEventListener('load',done,{once:true});im.addEventListener('error',done,{once:true})})}
-function ilaraDraw(c,x,y,s){const im=ILA.im,h=CAST.ilara.img.hu*s,w=h*im.naturalWidth/im.naturalHeight;
-  c.fillStyle='rgba(0,0,0,.35)';ell(c,x,y+s,26*s,5.5*s);c.imageSmoothingQuality='high';c.drawImage(im,x-w/2,y-h,w,h)}   // Fußpunkt unten mittig
-ilaraLoad();
 function playStory(key,ri,opt){return new Promise(res=>{opt=opt||{};const lines=opt.lines||storyLines(key);if(!lines||!lines.length)return res();
-  if(ILA.st===0&&lines.some(l=>l[0]==='ilara'))return ilaraReady().then(()=>{playStory(key,ri,{...opt,lines}).then(res)});
   if(key)save.seen[key]=1;store();story={lines,i:0,ri:ri||0,res,shown:0,full:'',enter:0,hero:opt.hero,rival:opt.rival};Music.want(opt.music||(/^r24|\.boss$/.test(key||'')?'boss':'story'));$('story').hidden=false;showLine()})}
 function showLine(){const [who,txt]=story.lines[story.i],C=CAST[who]||CAST.erz,RG=REGIONS[story.ri];
   story.who=who;story.full=txt;story.shown=0;story.enter=0;
@@ -1257,7 +1247,6 @@ function drawStory(dt){const {W,H,d}=fit(scv),c=sctx,RG=REGIONS[story.ri],el=sto
   if(who==='boss'){const f={type:RG[4],el:RG[1],named:true,alpha:1,flash:0,i:0,r:40};drawFoe(c,f,x+off,base,s*1.3,time)}
   else if(who==='rival'){const f={type:story.rival.t,el:story.rival.el,named:true,alpha:1,flash:0,i:0,r:40};drawFoe(c,f,x+off,base,s*1.2,time)}
   else if(who==='hero')drawHero(c,{...story.hero,i:0},x+off,base,s,time);
-  else if(who==='ilara'){if(ILA.st===1)ilaraDraw(c,x+off,base,s)}   // §103: Bild oder keine Figur, nie die alte
   else drawHero(c,{...CAST[who].h,i:0},x+off,base,s,time);c.globalAlpha=1}
 $('chron').addEventListener('click',()=>{const seen=CHAPTERS.filter(([k])=>save.seen[k]);
   modal(`<h2>Chronik</h2><p class="sub">Erlebte Kapitel noch einmal ansehen. Splitter: ${Math.min(25,Math.floor(save.cleared/PER))}/25</p>

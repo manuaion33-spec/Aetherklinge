@@ -79,16 +79,6 @@
    "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
    "quelle": "tools/worldboss-map.py (deterministisches Skript, fester Zufallswert); Pixel-Art-Quelle assets/ui/worldboss-map.png, Spielbild www/img/worldboss_map.webp",
    "freigabe": "Eigenerzeugung für das Projekt, 2026-12-19"
-  },
-  "assets/ui/ilara.png": {
-   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript aus Canvas-Pfaden berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
-   "quelle": "tools/ilara-bild.js (deterministisches Skript, kein Zufall); Quelle assets/ui/ilara.png, Spielbild www/img/ilara.webp",
-   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17; Story-Bild „Ilara, Seherin des Lichts“ (§103)"
-  },
-  "www/img/ilara.webp": {
-   "lizenz": "Eigene Arbeit: Das Bild wird vollständig per Skript aus Canvas-Pfaden berechnet (keine fremde Vorlage, kein Stock-Bild, keine Verfremdung einer Vorlage); keine Rechte Dritter, frei im Projekt nutzbar",
-   "quelle": "tools/ilara-bild.js (deterministisches Skript, kein Zufall); Quelle assets/ui/ilara.png, Spielbild www/img/ilara.webp",
-   "freigabe": "Eigenerzeugung für das Projekt, 2026-12-17; Story-Bild „Ilara, Seherin des Lichts“ (§103)"
   }
  }
 }
