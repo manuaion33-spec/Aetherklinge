@@ -10,9 +10,34 @@ const SUMMON={
   base:5,         // Stufen über 5 werden als entwickelter 5★-Held gezogen (Stufe − 5 Entwicklungen)
   /* Ab Patch 0.23 gibt es genau EIN Beschwörungstor. Kosten in Juwelen, einmal am Tag gratis (nur 1×).
      refund: Juwelen je Sonder-Ticket aus alten Spielständen (früherer Tauschkurs), einmalige Erstattung in gateMigrate. */
-  GATE:Object.freeze({k:'aether',n:'Aethertor',t:'Aethertor',c1:5,c10:45,refund:12,cap:9999})
+  GATE:Object.freeze({k:'aether',n:'Aethertor',t:'Aethertor',c1:5,c10:45,refund:12,cap:9999}),
+  /* Sonder-Züge (ab Patch 4.45): Jeder Zug am Tor kann selten einen Lichtbruch (15★–17★) oder einen Riss-Zug (18★–20★) auslösen.
+     trigger: Auslöser je Million Züge (ganze Zahl). weights: Stufe → Gewicht innerhalb des Sonder-Zugs (ganze Zahlen, Summe 1.000.000).
+     lightMax: bis zu dieser Stufe heißt der Sonder-Zug „Lichtbruch“, darüber „Riss-Zug“. Die regulären Gewichte (oben) bleiben 1–14.
+     Wahrscheinlichkeit je Zug = trigger/1e6 · Gewicht/1e6, z. B. 20★: 0,5 % · 0,5 % = 1 zu 40.000. */
+  RIFT:Object.freeze({on:1,trigger:5000,lightMax:17,
+    weights:Object.freeze({15:450000,16:300000,17:160000,18:65000,19:20000,20:5000}),
+    name:Object.freeze({light:'Lichtbruch',rift:'Riss-Zug'})})
 };
 Object.freeze(SUMMON.weights);
+/* Sonder-Zug würfeln: genau EIN Zufallswert je Zug für den Auslöser (ganze Zahl in [0, 1.000.000)), bei Treffer ein zweiter für die Stufe.
+   Gibt 0 (kein Sonder-Zug) oder die Stufe 15–20 zurück. Reine Rechnung, kein Spielstand. */
+const RIFT_M=1000000;
+function riftRoll(rnd,cfg){const C=cfg||SUMMON.RIFT,R=rnd||Math.random;if(!C.on)return 0;
+  const roll=Math.min(RIFT_M-1,Math.floor(R()*RIFT_M));if(roll<RIFT_M-(C.trigger|0))return 0;   /* nur die obersten trigger von 1.000.000 öffnen den Riss: rnd()=0 ist nie ein Sonder-Zug */
+  return rollWeighted(C.weights,15,R)}
+/* Art eines Sonder-Zugs: 'light' (Lichtbruch, 15–17), 'rift' (Riss-Zug, 18–20) oder '' (regulär) */
+const riftKind=t=>t>SUMMON.RIFT.lightMax?'rift':t>=15?'light':'';
+const riftName=t=>{const k=riftKind(t);return k?SUMMON.RIFT.name[k]:''};
+/* Wahrscheinlichkeit einer Sonder-Stufe je Zug in Prozent (nur Anzeige) */
+const riftPct=t=>{const C=SUMMON.RIFT,s=rateTotal(C.weights);return C.on&&s?(C.trigger/RIFT_M)*((C.weights[t]|0)/s)*100:0};
+/* Prüfung der Sonder-Zug-Einstellungen: Summe, Auslöser, streng fallend ab 16, nur Stufen 15–20 */
+function riftCheck(){const C=SUMMON.RIFT,w=C.weights,s=rateTotal(w),warn=[];
+  if(s!==RIFT_M)warn.push('Sonder-Summe '+s+' statt 1.000.000');
+  if(!(C.trigger>0&&C.trigger<RIFT_M&&Number.isInteger(C.trigger)))warn.push('Auslöser ungültig');
+  for(const k in w){const t=+k;if(t<15||t>20||!Number.isInteger(w[k]))warn.push('Stufe '+k+' gehört nicht in den Sonder-Zug')}
+  for(let t=15;t<20;t++)if((w[t+1]|0)>=(w[t]|0))warn.push('Sonder-Stufe '+(t+1)+' nicht seltener als '+t);
+  return{total:s,ok:!warn.length,warn}}
 
 /* ── Das eine Tor: reine Regeln (kein DOM, kein Zeichnen). Das Spiel nimmt die Helden auf (gainHero) und speichert. ── */
 /* Kosten eines Vorgangs: n = 1 oder 10; gratis nur als 1×. -1 = nicht erlaubt. */
@@ -51,7 +76,7 @@ function gatePull(s,n,free,day,rnd){
   if(free)s.free=day;else s.gems-=gateCost(n,false);
   const res=[];
   for(let i=0;i<n;i++){const min=n===10&&i===n-1&&!res.some(x=>x.tier>=SUMMON.ten.std)?SUMMON.ten.std:1;
-    const tier=pullTier(s,SUMMON.weights,min,rnd);res.push({tier,h:gateHero(rnd)})}
+    const tier=pullTierX(s,SUMMON.weights,min,rnd);res.push({tier,h:gateHero(rnd),rift:riftKind(tier)})}
   return res}
 /* Alte Spielstände (bis 0.22): sechs Tore, Sonder-Tickets. Einmalig: Tickets zu Juwelen erstatten, alte Felder entfernen.
    Gibt die erstatteten Juwelen zurück (0, wenn nichts zu tun war). */
@@ -92,3 +117,6 @@ function pullTier(state,weights,min,rnd){
   if(state.pity>=SUMMON.pityAfter&&t<SUMMON.pityMin)t=SUMMON.pityMin;
   if(t>=SUMMON.pityMin)state.pity=0;
   return t}
+/* Ein Zug am Tor: zuerst der Sonder-Zug (Lichtbruch/Riss-Zug, eigener Zufallswert), sonst der reguläre Zug mit Garantie.
+   Ein Sonder-Zug zählt als Zug und erfüllt Garantie und 10er-Untergrenze (Stufe ≥ 15). */
+function pullTierX(state,weights,min,rnd){const r=riftRoll(rnd);if(r){state.pity=0;return r}return pullTier(state,weights,min,rnd)}

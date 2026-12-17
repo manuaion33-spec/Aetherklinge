@@ -7,8 +7,8 @@ const rd=f=>fs.readFileSync(path.join(dir,f),'utf8');let n=0,bad=0;
 const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
-vm.runInContext('this.X={SUMMON,GATE:SUMMON.GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST}',ctx);
-const {SUMMON,GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST}=ctx.X;
+vm.runInContext('this.X={SUMMON,GATE:SUMMON.GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST,riftKind}',ctx);
+const {SUMMON,GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST,riftKind}=ctx.X;
 /* feste Zufallsfolge (gleiche Bauart wie in tests/tor.js) */
 const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
 const DAY='2026-12-14',W=SUMMON.weights,TOT=rateTotal(),POOL=gatePool();
@@ -28,13 +28,13 @@ console.log('1) 10 000 Zehnerzüge, je frischer Spielstand');
    if(s.gems!==0)accOk=false;                                    /* genau 45 abgezogen, nie mehr */
    if(!r.some(x=>x.tier>=SUMMON.ten.std))floorOk=false;          /* 10er-Boden */
    if(!(s.pity>=0&&s.pity<SUMMON.pityAfter))pityOk=false;
-   r.forEach((x,k)=>{if(!(Number.isInteger(x.tier)&&x.tier>=1&&x.tier<=14))rangeOk=false;
+   r.forEach((x,k)=>{if(!(Number.isInteger(x.tier)&&x.tier>=1&&(x.tier<=14?!x.rift:x.tier<=20&&x.rift===riftKind(x.tier))))rangeOk=false;   /* 15–20 nur als Sonder-Zug (rates.js SUMMON.RIFT) */
      if(!heroes.has(x.h.id))poolOk=false;else{heroes.set(x.h.id,heroes.get(x.h.id)+1);const g=RST.groupOf(x.h);roles.set(g,(roles.get(g)||0)+1)}
      tiers[x.tier]++;if(k<9){first9[x.tier]++;tot9++}})}
  ok(lenOk,'jeder 10er liefert genau 10 Ergebnisse');
  ok(accOk,'Juwelen-Buchhaltung: bei 45 Juwelen bleibt nach jedem 10er genau 0');
  ok(floorOk,'10er-Boden: in allen 10 000 Zügen mindestens Stufe '+SUMMON.ten.std);
- ok(rangeOk&&poolOk,'alle Stufen 1–14 ganzzahlig, alle Helden aus dem Pool der '+POOL.length);
+ ok(rangeOk&&poolOk,'alle Stufen ganzzahlig (1–14 regulär, 15–20 nur als Sonder-Zug), alle Helden aus dem Pool der '+POOL.length);
  ok(pityOk,'Garantiezähler nach einem 10er immer im Bereich 0 bis '+(SUMMON.pityAfter-1));
  /* die ersten neun Züge eines 10ers werden vom Boden nicht berührt, Pity (max. 9 Züge) greift nicht: reine Gewichte */
  {const exp=[],obs=[];for(let t=1;t<=14;t++){exp.push(tot9*W[t]/TOT);obs.push(first9[t])}
@@ -66,7 +66,7 @@ console.log('3) Garantie mit Gewichten, die nie hochwertig würfeln');
 {const s={gems:100,pity:SUMMON.pityAfter-1,free:''},r=gatePull(s,1,false,DAY,()=>0);
  ok(r[0].tier===SUMMON.pityMin&&s.pity===0,'Zähler auf '+(SUMMON.pityAfter-1)+' → dieser Zug ist die Garantie, Zähler danach 0')}
 {const s={gems:100,pity:SUMMON.pityAfter-1,free:''},r=gatePull(s,1,false,DAY,()=>1-2**-53);
- ok(r[0].tier===14&&s.pity===0,'Garantie-Zug mit höchstem Wurf bleibt Stufe 14 (kein Herabsetzen)')}
+ ok(r[0].tier>=14&&s.pity===0,'Garantie-Zug mit höchstem Wurf wird nie herabgesetzt (Stufe '+r[0].tier+', höchster Wurf öffnet den Sonder-Zug)')}
 
 console.log('4) Wiederholbarkeit mit festem Seed');
 {const run=seed=>{const rnd=seeded(seed),s={gems:1e6,pity:0,free:''},out=[];for(let i=0;i<200;i++)out.push(gatePull(s,10,false,DAY,rnd).map(x=>x.tier+':'+x.h.id).join(','));return out.join('|')};

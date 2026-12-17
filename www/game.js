@@ -156,7 +156,7 @@ const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="act
 
 /* Ansichten */
 let view='vHome',stageBack='vMap';
-function show(v){const chg=view!==v;view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
+function show(v){const chg=view!==v;if(chg&&view==='vSummon'&&gate&&typeof gateFinish==='function')gateFinish();view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
   const nv=v==='vGear'?'vVil':v==='vMap'||v==='vTower'||v==='vEvent'||v==='vHunt'||v==='vArena'||v==='vVortex'||v==='vDungeon'||v==='vTrial'||v==='vWBoss'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');
   if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vTower'&&typeof TWV!=='undefined')TWV.render();if(v==='vEvent'&&typeof EVV!=='undefined')EVV.render();if(v==='vHunt'&&typeof HTV!=='undefined')HTV.render();if(v==='vArena'&&typeof ARV!=='undefined')ARV.render();if(v==='vVortex'&&typeof VXV!=='undefined')VXV.render();if(v==='vDungeon'&&typeof DGV!=='undefined')DGV.render();if(v==='vTrial'&&typeof TRV!=='undefined')TRV.render();if(v==='vWBoss'&&typeof WBV!=='undefined')WBV.render();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
   bgm();updGems();if(v!=='vBattle'&&typeof warmTeam==='function')warmTeam()}
@@ -344,32 +344,54 @@ const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* Rost
    Hier nur Anzeige und Aufnahme ins Inventar. Die Übersicht der 24 Helden wird einmal gebaut (Signatur), danach nur Zahlen und Knöpfe. */
 let gateSig='';
 function gateInfo(){const G=RST.GROUPS;
-  return`<p class="mut small c">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von ${stars(1)} bis ${stars(14)} · Doppelte stärken den Helden.</p>
+  return`<p class="mut small c">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von ${stars(1)} bis ${stars(14)}, selten durch Lichtbruch oder Riss-Zug bis ${stars(20)} · Doppelte stärken den Helden.</p>
     <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h,0)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
+/* Ratentabelle: Sonder-Züge 20★–15★ (Lichtbruch/Riss-Zug, rates.js SUMMON.RIFT) über den regulären Stufen 14★–1★. Einmal gebaut. */
+const pctTxt=v=>v>=1?v.toFixed(2):v.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');   /* 0.0025 bleibt 0.0025, nicht 0.003 */
+function rateRows(){const R=SUMMON.RIFT,row=(r,v,x)=>`<tr${x?' class="rr"':''}><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}${x?' · '+x:''}</small></td><td style="white-space:nowrap">${pctTxt(v)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`;
+  return(R.on?`<tr class="rh"><td colspan="3">✦ Sonder-Zug: ${pctTxt(R.trigger/1e4)} % je Zug · Lichtbruch ${stars(15)}–${stars(R.lightMax)} · Riss-Zug ${stars(R.lightMax+1)}–${stars(20)}</td></tr>`+[20,19,18,17,16,15].map(r=>row(r,riftPct(r),riftName(r))).join(''):'')
+    +[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>row(r,ratePct(r)*(R.on?1-R.trigger/1e6:1))).join('')}
 function renderSummon(){const G=SUMMON.GATE,day=today();
   const sg=Object.keys(save.owned).length+'|'+gatePool().length;if(sg!==gateSig){gateSig=sg;$('bInfo').innerHTML=gateInfo();if(typeof lazyPortraits==='function')lazyPortraits($('bInfo'))}
   $('c1').textContent=G.c1;$('c10').textContent=G.c10;
   $('s1').disabled=!gateCan(save,1,false,day);$('s10').disabled=!gateCan(save,10,false,day);$('sFree').hidden=!gateCan(save,1,true,day);
   $('starN').textContent=save.star;
-  if(!$('rates').childElementCount)$('rates').innerHTML=[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>`<tr><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}</small></td><td>${ratePct(r).toFixed(2)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`).join('');
+  if(!$('rates').childElementCount)$('rates').innerHTML=rateRows();
   {const fr=stockFree(save);$('pity').textContent=`Garantie: Spätestens nach ${Math.max(0,SUMMON.pityAfter-(save.pity|0))} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden. Lager: ${stockUsed(save)} / ${STOCK.cap}`+(fr<1?' – voll, räume es im Team-Menü (Sammlung).':fr<10?` – für ein 10er fehlen ${10-fr} Plätze, räume das Lager im Team-Menü.`:'.')}if(typeof portalRefresh==='function')portalRefresh()}
 $('bInfo').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
-let altarFlash=0,gate=null;
+let altarFlash=0,gate=null,gateTimer=0,gateShow=null;
+/* Tor-Öffnung (ab Patch 4.45, doorgate.js/doorgatefx.js): ab 7★ gestaffelt nach der höchsten Stufe des Zugs. Die Helden sind beim Start
+   schon aufgenommen und gespeichert; die Animation ist nur Anzeige. gateFinish() beendet sie sofort (Überspringen, Verlassen der Ansicht). */
+const doorOn=()=>typeof DOORFX!=='undefined'&&typeof DOOR!=='undefined';
+function gateFinish(){if(!gate)return;clearTimeout(gateTimer);gateTimer=0;if(doorOn())DOORFX.reset();const f=gateShow;gateShow=null;if(f)f()}
+function gateTap(){if(!gate)return;if(doorOn()&&gate.door){const r=DOORFX.skip();if(r===1){gateCue(false);clearTimeout(gateTimer);gateTimer=setTimeout(gateFinish,doorSafe(DOORFX.left()));return}}gateFinish()}
+/* Die Tor-Öffnung endet über ihre eigene Uhr (drawAltar, DOORFX.left()===0); der Zeitgeber ist nur die Rückfallebene, falls nicht gezeichnet wird.
+   Großzügig bemessen: bei weniger als 20 Bildern/s läuft die Animations-Uhr langsamer als die echte Zeit (dt wird begrenzt). */
+const doorSafe=s=>Math.round(s*2500)+1500;
+/* Klänge der Tor-Öffnung nach der Animations-Uhr (nicht mit Verzögerung vorgeplant): Überspringen und Verlassen bringen sie nicht mehr nach.
+   play=false: übersprungene Zeitpunkte nur abhaken. Läuft im Bild, aber nur Vergleiche; ein Klang höchstens einmal je Zeitpunkt. */
+function gateCue(play){const q=gate&&gate.cue;if(!q)return;const t=DOORFX.ST.t;while(gate.ci<q.length&&t>=q[gate.ci]){if(play){const k=gate.ck[gate.ci];if(k===0)tone(55,.35,'sine',.11,40);else if(k===1)tone(gate.best>=18?70:140,.9,'sawtooth',.06,gate.best>=18?30:70);else tone(40,1.6,'sine',.14,25)}gate.ci++}}
 function summon(n,free){if(gate)return;
-  const r=gatePull(save,n,!!free,today());if(!r){renderSummon();return}   /* prüft Juwelen bzw. Gratis-Tag, zieht ab, würfelt mit Garantie */
-  updGems();const res=r.map(x=>({h:x.h,tier:x.tier,lab:gainHero(x.h,x.tier)}));
+  const r=gatePull(save,n,!!free,today());if(!r){renderSummon();return}   /* prüft Juwelen bzw. Gratis-Tag, zieht ab, würfelt mit Garantie und Sonder-Zug */
+  updGems();const res=r.map(x=>({h:x.h,tier:x.tier,rift:x.rift||'',lab:gainHero(x.h,x.tier)}));
   save.star+=n;bump('summons',n);store();
-  const best=Math.max(...res.map(x=>x.tier)),pres=best>=10&&typeof TIERS!=='undefined';gate={t:0,best,pal:pres?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)setTimeout(()=>tone(80,1.2,'sawtooth',.05,40),600);
+  const best=Math.max(...res.map(x=>x.tier)),pres=best>=10&&typeof TIERS!=='undefined',q=save.opt.q|0,door=doorOn()&&DOORFX.start(best,q);
+  gate={t:0,best,door,pal:pres&&!door?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)tone(80,1.2,'sawtooth',.05,40,.6);
+  if(door){const P=DOOR.plan(best,q),cue=[],ck=[];if(P.hold)for(let i=0;i<3;i++){cue.push(P.ch+P.hold*(i+.5)/3);ck.push(0)}   /* Herzschläge in der Spannung (20★) */
+    if(best>=15){cue.push(P.tb-.05);ck.push(1)}if(P.lens){cue.push(P.tb);ck.push(2)}gate.cue=cue;gate.ck=ck;gate.ci=0}
   $('s1').disabled=$('s10').disabled=true;$('sFree').hidden=true;
-  setTimeout(()=>{gate=null;altarFlash=1;
+  const rk=res.reduce((a,x)=>x.tier>a.tier?x:a,res[0]).rift,rname=rk?SUMMON.RIFT.name[rk]:'';
+  gateShow=()=>{gate=null;altarFlash=1;
     const els=[...new Set(res.map(x=>x.h.el))],grp=[...new Set(res.map(x=>RST.groupOf(x.h).kurz))];
-    modal(`<h2>${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
-      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">${gzTag(x.tier,x.h)}
-        <img src="${portraitURL(formOf(x.h,tierEv(x.h,x.tier)))}" alt=""><span class="st">${stars(x.tier)}</span><b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
+    modal(`<h2>${rname?rname+' · ':''}${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
+      <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}${x.rift?' sx '+x.rift:''}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">${gzTag(x.tier,x.h)}
+        <img src="${portraitURL(formOf(x.h,tierEv(x.h,x.tier)))}" alt=""><span class="st">${stars(x.tier)}</span>${x.rift?`<i class="rbadge">${SUMMON.RIFT.name[x.rift]}</i>`:''}<b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
       ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · ${grp.join(', ')}</p>`:''}
       <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
-    SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()},best>=10?3400:best>=5?2600:1900);
+    SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()};
+  gateTimer=setTimeout(gateFinish,door?doorSafe(DOOR.plan(best,q).T):best>=10?3400:best>=5?2600:1900);
 }
+$('altar').addEventListener('click',()=>{if(gate)gateTap()});   /* Tipp auf das Tor: erst vor den Durchbruch springen, dann enthüllen. click statt pointerup: sonst landet derselbe Tipp auf der gerade erschienenen Ergebniskarte */
 $('s1').addEventListener('click',()=>summon(1));$('s10').addEventListener('click',()=>summon(10));$('sFree').addEventListener('click',()=>summon(1,true));
 $('shop').addEventListener('click',()=>openShop());
 
@@ -1038,7 +1060,7 @@ function hslHex(h,sa,l){h=((Math.round(h/15)*15)%360+360)%360;sa/=100;l/=100;con
 function gateCol(b){if(b>=10&&typeof TIERS!=='undefined')return b===14?hslHex(time*90,70,88):TIERS.main(b);const g=b>=6?GATE69[b]:GATEC[b];return g==='rainbow'?hslHex(time*240,90,65):(g||'#ffd34a')}
 function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,0);altarFlash=Math.max(0,altarFlash-dt*.9);
   const g=c.createRadialGradient(W/2,H*.55,10,W/2,H*.55,W*.7);g.addColorStop(0,'#3a2a6e');g.addColorStop(1,'#0a0818');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();if(gate&&gate.best>=5){c.translate((Math.random()-.5)*6,(Math.random()-.5)*6)}
+  c.save();if(gate&&gate.best>=5&&!gate.door){c.translate((Math.random()-.5)*6,(Math.random()-.5)*6)}
   c.save();c.translate(W/2,H*.5);c.rotate(time*.2*(gate?4:1));c.strokeStyle='#e8c46a55';c.lineWidth=1.5;for(const r of[60,78,96]){c.beginPath();c.arc(0,0,r*H/260,0,7);c.stroke()}
   for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle='#e8c46a88';c.fillRect(-1.5,-96*H/260,3,8)}c.restore();
   const k=H/260,cx=W/2;
@@ -1059,7 +1081,8 @@ function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,
    c.fillStyle=lg(c,0,py-ph*.78,0,py-ph*.62,['#ffe9a0','#9a6a18']);poly(c,[[cx-9*k,py-ph*.64],[cx,py-ph*.8],[cx+9*k,py-ph*.64],[cx,py-ph*.58]]);c.fill();c.fillStyle=pc;ell(c,cx,py-ph*.68,2.6*k,2.6*k);
    // aufsteigende Funken
    c.save();c.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const u=(time*.25+i*.0556)%1,x=cx+Math.sin(i*5.1+time)*pw*.9,y=py+ph*.5-u*ph*1.1;c.globalAlpha=Math.sin(u*3.14)*.9;c.fillStyle=i%3?pc:'#fff';c.fillRect(x,y,2*k,2*k)}c.restore()}
-  if(gate){gate.t+=dt;const gt=gate.t,col=gateCol(gate.best),op=Math.min(1,Math.max(0,(gt-.5)/.9));
+  if(gate&&gate.door){gate.t+=dt;DOORFX.draw(c,W,H,dt);gateCue(true);if(DOORFX.left()===0)gateFinish()}   /* Tor-Öffnung 7★–20★ (doorgatefx.js) */
+  else if(gate){gate.t+=dt;const gt=gate.t,col=gateCol(gate.best),op=Math.min(1,Math.max(0,(gt-.5)/.9));
     const gw=70*k,gh=110*k,gy=H*.5;c.save();c.shadowColor=col;c.shadowBlur=30+op*40;c.fillStyle=col;c.globalAlpha=.25+op*.75;c.fillRect(cx-gw,gy-gh/2,gw*2,gh);c.restore();
     c.fillStyle='#fff';c.globalAlpha=op;c.fillRect(cx-gw*op*.9,gy-gh/2+4,gw*op*1.8,gh-8);c.globalAlpha=1;
     for(const sg of[-1,1]){c.save();c.translate(cx+sg*gw*(1+op*.9),gy);c.fillStyle=lg(c,-gw/2,0,gw/2,0,['#2a2040','#4a3a70','#2a2040']);c.fillRect(sg>0?0:-gw,-gh/2,gw,gh);

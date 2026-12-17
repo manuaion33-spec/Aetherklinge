@@ -190,7 +190,7 @@ const stagePreview=er=>{const H=STAGE_HI[er|0];if(!H)return null;const lines=['M
   return{er,name:H.n,c:H.c,mat:H.tk,matN:H.tn,ic:H.ti,floor:H.tf,need:H.tc,lines}};
 
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
-const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe, die Beschwörung und Sternenfusion erreichen; 15–20 nur über die Entwicklung mit Turm-Material */
+const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe der regulären Beschwörung und der Sternenfusion; 15–20 über die Entwicklung mit Turm-Material oder selten über einen Sonder-Zug am Tor (rates.js SUMMON.RIFT) */
 const EVON={4:'Aufgestiegen',5:'Heldenform',6:'Aetherform',7:'Erwacht',8:'Sternform',9:'Himmelsform',10:'Ewige Form',11:'Kosmosform',12:'Transzendenz',13:'Unendliche Form',14:'Allmacht',15:'Urform',16:'Gottform',17:'Schöpferform',18:'Prismenform',19:'Jenseitsform',20:'Unvergänglichkeit'};
 const maxTop=r=>MAXR;   /* ab 0.22: jeder Roster-Held kann wachsen, ab 4.30 bis Stufe 20 (Beschwören bleibt bei 1–14) */const maxEv=h=>maxTop(h.r)-h.r;
 const evoCost=er=>{const H=STAGE_HI[er+1];return er>=14?({ess:er*5,gold:er*er*800,gems:8*(er-8),kris:2*(er-10),tk:H?H.tk:'',tn:H?H.tc:0}):({ess:er*4,gold:er*er*500,gems:er>=5?5*(er-4):0,kris:er>=7?er-6:0,tk:'',tn:0})};   /* ab Stufe 14 → 15 deutlich teurer und mit Turm-Material */
