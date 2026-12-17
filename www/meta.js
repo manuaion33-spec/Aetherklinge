@@ -429,7 +429,7 @@ function tutCheck(){const blk=!!(story||!$('modal').hidden||gate);if(tipCur){tip
     if(save.cleared===0)tip('map',view==='vHome'?'Willkommen in Aetherklingen! Das ist dein Zuhause. Tippe auf „Weiter“, um dein erstes Abenteuer zu beginnen.':'Willkommen in Aetherklingen! Tippe auf Stufe 1, um dein erstes Abenteuer zu beginnen.',view==='vHome'?'#hNext':'.node.cur');
     else if(save.cleared>=1&&!T.summon)tip('summon','Mit Juwelen beschwörst du neue Helden. Je mehr Sterne, desto stärker. Du hast schon genug für eine Beschwörung!','[data-v="vSummon"]');
     else if(save.cleared>=3&&!T.team)tip('team','Im Team-Menü stellst du deine fünf Helden zusammen. Platz 1 ist der Anführer: Seine Fähigkeit stärkt das ganze Team.','[data-v="vTeam"]');
-    else if(save.cleared>=6&&!T.adv)tip('adv','Unter „Abenteuer“ findest du die Story-Karte, Dungeons für Essenzen und Gold, den Turm, den Weltboss und die Arena. Missionen und Erfolge liegen unten auf dem Homescreen.','[data-v="vAdv"]');
+    else if(save.cleared>=6&&!T.adv)tip('adv','Unter „Abenteuer“ findest du die Story-Karte, Dungeons für Essenzen und Gold, den Turm, den Weltboss und die Arena. Login, Missionen, Erfolge und „Mehr“ liegen links und rechts neben deinem Anführer.','[data-v="vAdv"]');
     else if(save.cleared>=10&&!T.vil)tip('vil','Im Dorf produzieren deine Gebäude Juwelen, Gold und Erfahrung, auch wenn du nicht spielst. Tippe sie an, um einzusammeln.','[data-v="vVil"]')}
   else if(view==='vBattle'&&sd&&phase==='player'){
     if(sd.kind==='main'&&sd.L<=3&&!T.tap)tip('tap','Tippe auf die Karte eines Helden, damit er angreift. Greifen mehrere kurz nacheinander an, entsteht eine Aetherkette: Jeder weitere Treffer macht mehr Schaden.','#party');
@@ -919,14 +919,39 @@ function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save
     <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>`;
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
-  const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges()}
-setInterval(()=>{if(view==='vHome'&&!story){hBanI++;const n=hNotes(),b=$('hBan');b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');b.textContent=n[hBanI%n.length]}},4500);
+  const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges();
+  if(typeof HHD!=='undefined'){HHS.md=1;HHS.dirty=1;HHS.tod=HHD.tod(new Date().getHours());const k0=Object.keys(save.owned)[0];HHS.id0=k0==null?-1:+k0;HHS.id=-2;
+    HHS.rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?1:0}
+  $('vHome').style.setProperty('--hh-ec',E.c)}
+setInterval(()=>{if(view==='vHome'&&!story){if(typeof HHD!=='undefined'){const t=HHD.tod(new Date().getHours());if(t!==HHS.tod){HHS.tod=t;HHS.dirty=1}}hBanI++;const n=hNotes(),b=$('hBan');b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');b.textContent=n[hBanI%n.length]}},4500);
 /* Platzierung des Anführers auf dem Startbild (ab Patch 0.6): Fußpunkt bleibt am Boden (by), die Figur passt unter die Titelleiste. */
 const HLY={sig:-1,s:1,x:0,y:0};
-function homeLay(fh,W,top,by){
-  const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,top,by,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1,0,0,0);
+function homeLay(fh,W,top,by,x0,x1,maxS){x0=x0||0;x1=x1||W;maxS=maxS||0;
+  const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,top,by,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1,x0,x1,maxS);
   if(sg===HLY.sig)return HLY;
-  HLAY.fit(HLY,HLAY.box(fh),0,top+8,W,by,{ref:HLAY.REF[m],bs:0});HLY.sig=sg;return HLY}
+  HLAY.fit(HLY,HLAY.box(fh),x0,top+8,x1,by,{ref:HLAY.REF[m],bs:0,maxS:maxS||undefined});HLY.sig=sg;return HLY}
+/* Startbild HD (§100): Zustand nur zur Laufzeit. Maße werden nur bei Änderung gelesen (renderHome, Größe, Grafikstufe, RS, Schriften), nie je Bild. */
+const HHS={cw:-1,ch:-1,q:-1,rs:-1,dpr:-1,W:0,H:0,d:1,md:1,dirty:1,acc:0,rm:0,tod:0,ri:-1,el:'hain',
+  id:-2,id0:0,ev:-1,ao:-1,pl:-1,f:null,hel:'hain',lsig:-1,s:0,x:0,y:0,px:0,ok:0,T:0,B:0,x0:0,x1:0};
+const HHIT={x:0,y:0,r:0,id:-1};          /* festes Treffer-Objekt (ersetzt hcv._hero) */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{HHS.md=1});
+function homeMeasure(){const M=HHS,v=$('vHome'),b=$('hBan'),bb=b.offsetParent?b:$('hProf'),lo=v.querySelector('.hlow'),l=v.querySelector('.hrl'),r=v.querySelector('.hrr');
+  M.T=bb.offsetTop+bb.offsetHeight;M.B=(lo?lo.offsetTop:M.H*.6)-HHD.HERO.footGap;
+  M.x0=l&&l.offsetParent?l.offsetLeft+l.offsetWidth+4:0;M.x1=r&&r.offsetParent?r.offsetLeft-4:M.W;if(M.x1-M.x0<40){M.x0=0;M.x1=M.W}M.md=0;M.lsig=-1}
+function homeHero(){const M=HHS,h=HEROES[M.id];if(!h){M.f=null;M.ok=0;return}
+  const f=M.ev?formOf(h,M.ev):Object.assign({},h);f.i=0;M.f=f;M.hel=h.el;M.lsig=-1}
+/* je Bild: nur Zahlen-Vergleiche; teure Arbeit nur bei Änderung */
+function homeCheck(q){const M=HHS,cw=hcv.clientWidth,ch=hcv.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cw!==M.cw||ch!==M.ch||q!==M.q||RS!==M.rs||dpr!==M.dpr||M.md){const d=fitD(),w=Math.round(cw*d),h=Math.round(ch*d);   /* nicht fit(): getBoundingClientRect misst während .view.enter das verkleinerte Rechteck */
+    if(hcv.width!==w)hcv.width=w;if(hcv.height!==h)hcv.height=h;hcv._d=d;M.W=cw;M.H=ch;M.d=d;M.cw=cw;M.ch=ch;M.q=q;M.rs=RS;M.dpr=dpr;homeMeasure();M.dirty=1}
+  const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));if(ri!==M.ri){M.ri=ri;M.el=REGIONS[ri][1];M.dirty=1}
+  let id=-1;const T=save.team;for(let i=0;i<T.length;i++){const x=T[i];if(x!=null&&save.owned[x]){id=x;break}}
+  if(id<0)id=M.id0;if(!(id>=0))id=-1;const o=save.owned[id],ev=o?(o.ev||0):0,ao=artOn()?1:0;
+  if(id!==M.id||ev!==M.ev||ao!==M.ao){M.id=id;M.ev=ev;M.ao=ao;homeHero();M.dirty=1}
+  if(!M.f){M.ok=0;return}
+  const pl=typeof polLv==='function'?polLv():1;if(M.lsig>=0&&pl===M.pl)return;M.pl=pl;   /* Platzierung nur nach Messung, Held- oder Politur-Wechsel (Sparsam: keine Rechnung je Bild) */
+  const L=homeLay(M.f,M.W,M.T,M.B,M.x0,M.x1,HHD.maxS(Math.min(dpr,HHD.CFG.bakeD[q>2?2:q]),typeof HSPR!=='undefined'?HSPR.K:.6));
+  if(L.sig!==M.lsig){M.lsig=L.sig;M.s=L.s;M.x=L.x;M.y=L.y;M.px=L.x+heroAnchor(M.f).fx*L.s;M.ok=L.s>=HHD.HERO.sMin?1:0;M.dirty=1}}
 /* Startbild (UI-Paket A, §99): Lichtstrahlen von oben und aufsteigende Lichtteilchen in der Farbe der Ebene.
    Nur Zeichnen: keine Objekte, keine Listen, keine Verläufe je Bild (hexA ist begrenzt zwischengespeichert), nicht auf „Sparsam“. */
 function homeRays(c,W,H,col,t){const K=UIA.HOME,cx=W*.5,cy=-H*.18;c.save();c.globalCompositeOperation='lighter';c.fillStyle=hexA(col,K.rayA);
@@ -935,24 +960,24 @@ function homeRays(c,W,H,col,t){const K=UIA.HOME,cx=W*.5,cy=-H*.18;c.save();c.glo
   c.fillStyle=hexA(col,1);for(let i=0;i<K.motes;i++){const f=(i*.618034)%1,q=(t*K.moteSpd*(1+f)+i*.37)%1,x=W*(.06+.88*f)+Math.sin(t*.9+i)*10,y=H*(.92-q*.8),s=K.moteS*(1+f);
     c.globalAlpha=K.moteA*Math.sin(q*Math.PI);c.fillRect(x-s/2,y-s/2,s,s)}
   c.restore()}
-function drawHome(dt){const {W,H,d}=fit(hcv),c=hctx;c.setTransform(d,0,0,d,0,0);const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER)),el=REGIONS[ri][1];
-  drawBg(c,time,el,ri,W,H);
-  const hr=new Date().getHours();let tint=null;
-  if(hr>=21||hr<6)tint=['#0a0f3a',.45];else if(hr>=18)tint=['#ff7a3a',.16];else if(hr<9)tint=['#ffd8a8',.1];
-  if(tint){c.fillStyle=hexA(tint[0],tint[1]);c.fillRect(0,0,W,H);
-    if(hr>=21||hr<6){c.fillStyle='#fff';for(let i=0;i<40;i++){c.globalAlpha=.35+.35*Math.sin(time*2+i);ell(c,(i*97.3)%W,(i*41.7)%(H*.35),1.2,1.2)}c.globalAlpha=1}}
+function drawHome(dt){const c=hctx,q=save.opt.q|0;GQ=q;
+  if(typeof HHDFX==='undefined')return drawHomeBase(c);
+  homeCheck(q);
+  if(q>=2&&!HHS.dirty){HHS.acc+=dt;if(HHS.acc<HHD.CFG.loStep)return}   /* Sparsam: Standbild */
+  HHS.acc=0;HHS.dirty=0;
+  const M=HHS,W=M.W,H=M.H,el=M.el,ql=M.rm?2:q;c.setTransform(M.d,0,0,M.d,0,0);
+  HHDFX.back(c,time,el,M.ri,W,H,q,M);
   if(save.opt.q<2){drawWeather(c,time,el,W,H);homeRays(c,W,H,ELEM[el].l,time)}
-  const id=leaderId();if(id==null||!HEROES[id])return;const h=HEROES[id],E=ELEM[h.el];
-  const low=$('vHome').querySelector('.hlow'),top=$('hBan').getBoundingClientRect().bottom-hcv.getBoundingClientRect().top;
-  const by=H-(low?low.offsetHeight:H*.5)-14,fhm=formOf(h,evOf(id)),HL=homeLay(fhm,W,top,by),s=HL.s,x=HL.x,y=HL.y;
-  const g=c.createRadialGradient(x,y-55*s,5,x,y-55*s,90*s);g.addColorStop(0,hexA(E.l,.45));g.addColorStop(1,hexA(E.d,0));c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();c.globalCompositeOperation='lighter';c.strokeStyle=hexA(E.l,.5);c.lineWidth=2;for(let i=0;i<2;i++){const k=(time*.5+i*.5)%1;c.globalAlpha=1-k;c.beginPath();c.ellipse(x,y,(26+k*40)*s,(7+k*10)*s,0,0,7);c.stroke()}c.restore();
-  c.fillStyle='#0006';ell(c,x,y,26*s,6*s);
-  drawHero(c,{...fhm,i:0},x,y+Math.sin(time*1.6)*2,s,time);
-  hcv._hero={x,y:y-55*s,r:55*s,name:h.name,el:h.el}}
-hcv.addEventListener('click',e=>{const H=hcv._hero;if(!H)return;const r=hcv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
-  if(Math.hypot(px-H.x,py-H.y)>H.r*1.3)return;SFX.tap();const q=Math.random()<.6?pickA(HQ[H.el]):pickA(HQA),b=$('hSay');
-  b.innerHTML=`<b>${esc(H.name)}</b>„${esc(q)}“`;b.hidden=false;b.style.top=Math.max($('hBan').offsetTop+$('hBan').offsetHeight+6,H.y-H.r-60)+'px';clearTimeout(hSayT);hSayT=setTimeout(()=>b.hidden=true,3500)});
+  if(!M.ok){HHIT.r=0;return}
+  HHDFX.under(c,time,ql,M);
+  drawHero(c,M.f,M.x,ql<2?M.y+Math.sin(time*HHD.HERO.bobSpd)*HHD.HERO.bob:M.y,M.s,ql<2?time:0);
+  HHDFX.over(c,time,ql,M);
+  HHIT.x=M.x;HHIT.y=M.y-55*M.s;HHIT.r=Math.max(HHD.HERO.hitMin,55*M.s);HHIT.id=M.id}
+function drawHomeBase(c){const {W,H,d}=fit(hcv);c.setTransform(d,0,0,d,0,0);const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));drawBg(c,time,REGIONS[ri][1],ri,W,H)}
+hcv.addEventListener('click',e=>{const H=HHIT;if(!H.r)return;const h=HEROES[H.id];if(!h)return;
+  const r=hcv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;if(Math.hypot(px-H.x,py-H.y)>H.r*1.3)return;
+  SFX.tap();const q=Math.random()<.6?pickA(HQ[h.el]):pickA(HQA),b=$('hSay');
+  b.innerHTML=`<b>${esc(h.name)}</b>„${esc(q)}“`;b.hidden=false;b.style.top=Math.max($('hBan').offsetTop+$('hBan').offsetHeight+6,H.y-H.r-60)+'px';clearTimeout(hSayT);hSayT=setTimeout(()=>b.hidden=true,3500)});
 $('hBan').addEventListener('click',()=>{SFX.tap();openSub('adv')});
 $('hNext').addEventListener('click',()=>{if(save.cleared>=MAXST)return;SFX.tap();mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));stageInfo(save.cleared+1);stageBack='vHome'});
 $('vHome').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){SFX.tap();return openSub(b.dataset.sub)}

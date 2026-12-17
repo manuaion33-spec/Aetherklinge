@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="uia.css">
+<link rel="stylesheet" href="homehd.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -23,6 +24,14 @@
         <div class="hprof" id="hProf"></div>
         <button class="hban" id="hBan" type="button"></button>
         <div class="hsay" id="hSay" hidden></div>
+        <div class="hquick hrl">
+          <button class="qb" data-q="login" type="button"><i>🎁</i>Login</button>
+          <button class="qb" data-q="mis" type="button"><i>📜</i>Missionen</button>
+        </div>
+        <div class="hquick hrr">
+          <button class="qb" data-q="ach" type="button"><i>🏆</i>Erfolge</button>
+          <button class="qb" data-q="more" type="button"><i>☰</i>Mehr</button>
+        </div>
         <div class="hlow">
           <button class="btn hnext" id="hNext" type="button"></button>
           <div class="hmain">
@@ -30,12 +39,6 @@
             <button class="hbtn" data-sub="summon" type="button" style="--hc:#7cf3ff"><i>💎</i><b>Beschwören</b><small>Neue Helden</small></button>
             <button class="hbtn" data-sub="heroes" type="button" style="--hc:#ffd34a"><i>👥</i><b>Helden</b><small>Team · Evolution</small></button>
             <button class="hbtn" data-sub="vil" type="button" style="--hc:#7be07b"><i>🏘</i><b>Dorf</b><small>Gebäude · Schmiede</small></button>
-          </div>
-          <div class="hquick">
-            <button class="qb" data-q="login" type="button"><i>🎁</i>Login</button>
-            <button class="qb" data-q="mis" type="button"><i>📜</i>Missionen</button>
-            <button class="qb" data-q="ach" type="button"><i>🏆</i>Erfolge</button>
-            <button class="qb" data-q="more" type="button"><i>☰</i>Mehr</button>
           </div>
         </div>
       </div>
@@ -253,6 +256,8 @@
 <script src="autonextui.js"></script>
 <script src="loadouts.js"></script>
 <script src="uia.js"></script>
+<script src="homehd.js"></script>
+<script src="homehdfx.js"></script>
 <script src="game.js"></script>
 <script src="sfx2.js"></script>
 <script src="skillfx.js"></script>
