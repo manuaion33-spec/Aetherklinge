@@ -1,4 +1,4 @@
-/* Helden-Roster (ab Patch 0.22): 28 Helden, 4 je Rolle (7 Rollen; ab Patch 4.2 mit dem Alchemisten). Reine Daten + Regeln, kein DOM, kein Zeichnen.
+/* Helden-Roster (ab Patch 0.22): 4 Helden je Rolle; seit Patch 4.44 sind es 40 Helden in 10 Rollen (Abyss-Magier als 10.). Reine Daten + Regeln, kein DOM, kein Zeichnen.
    Lädt nach modes.js: alle alten Helden (0–1068) sind dann erzeugt. Daraus entsteht einmal die Umwandlungs-Tabelle für alte Spielstände
    (alte id → neue id), danach wird HEROES durch die 24 ersetzt (ids 0–23). Jeder Held kann auf jeder Stufe 1–14 gezogen werden (r = 1, ev = Stufe − 1).
    Fähigkeiten sind Bausteine aus abilities.js (Muster, Twists, Passiv, Anführer), registriert über ABIL.setSpec. Neuer Held = Eintrag in DEF. */
@@ -13,10 +13,11 @@ const RST=(()=>{
     {k:'hexenmeister',n:'Hexenmeister (Flüche & DoTs)',kurz:'Hexenmeister',role:'hex',ws:['buch'],d:'Zauberbuch'},
     {k:'alchemist',n:'Alchemist (Mixturen)',kurz:'Alchemist',role:'alc',ws:['flasche'],d:'Katalysator-Gürtel'},
     {k:'fluchweber',n:'Fluchweber (Puppenspieler)',kurz:'Fluchweber',role:'flu',ws:['puppenstab'],d:'Puppenstab'},
-    {k:'berserker',n:'Berserker (Blutrausch)',kurz:'Berserker',role:'ber',ws:['doppelaxt'],d:'Doppeläxte'}].map(Object.freeze));
+    {k:'berserker',n:'Berserker (Blutrausch)',kurz:'Berserker',role:'ber',ws:['doppelaxt'],d:'Doppeläxte'},
+    {k:'abyss',n:'Abyss-Magier (Raumrisse)',kurz:'Abyss',role:'aby',ws:['rissfokus'],d:'Riss-Fokus'}].map(Object.freeze));
   const ROLE_OF=Object.fromEntries(GROUPS.map(g=>[g.role,g]));
   /* Grundwerte auf Stufe 1 je Rolle (HP, ANG, VER, Krit). Stufe 1–14 wächst über grow(ev). */
-  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12],ber:[520,88,26,.12]};
+  const BASE={tank:[640,52,48,.08],atk:[470,82,26,.12],bal:[450,76,26,.16],mag:[400,90,20,.12],spd:[420,80,22,.25],hex:[430,86,22,.12],alc:[460,74,28,.12],flu:[430,84,24,.12],ber:[520,88,26,.12],aby:[410,92,20,.14]};
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
@@ -151,7 +152,26 @@ const RST=(()=>{
     {n:'Valka',epi:'die Kriegsrufende',el:'schatten',w:'doppelaxt',f:'Team-Antrieb',t:'buff',pat:'Kriegsruf',an:'Kriegsruf',
       bonus:[{if:{foeSt:'blut'},k:.25}],extra:[{op:'gauge',v:6,to:'team'}],pas:[{op:'fx',stat:'atk',v:6,n:1,to:'team'}],
       ult:{bonus:[{if:{foeSt:'blut'},k:.4},{if:{hpLt:.5},k:.3}]},ls:.08,wut:{max:5,dmg:.06,tempo:3},
-      lead:[L('atk',12),L('dmg',12,{role:'ber'}),L('atk',10,{el:'schatten'})],look:['#d9b8c8','#a01c2c','long','#2a2238','dark','helm']}];
+      lead:[L('atk',12),L('dmg',12,{role:'ber'}),L('atk',10,{el:'schatten'})],look:['#d9b8c8','#a01c2c','long','#2a2238','dark','helm']},
+    /* Zeile 10: Abyss-Magier – Riss-Fokus (Stab mit Leerenkristall), Spezial-Schaden über Raumrisse (Patch 4.44). Raumriss (riss) ist eine Markierung ohne Schaden über Zeit,
+       der Baustein pop reißt sie auf (Zusatzschlag), Leerensog (sog) schwächt Gegner, Rüstungsbruch durch die Leere. Keine Flüche, keine DoTs, kein Schatten-Element (das legt Flüche).
+       Sprites: zur Laufzeit aus vorhandenen Helden-Bildern abgeleitet (abysprites.js, keine neuen Bilddateien). */
+    {n:'Zerath',epi:'der Leerenrufer',el:'aether',w:'rissfokus',f:'Riss-Sturm',t:'aoe',pat:'Riss-Sturm',an:'Riss-Sturm',
+      bonus:[{if:{foeSt:'riss'},k:.3},{if:{foesN:{gte:3}},k:.2}],extra:[{op:'fx',stat:'atk',v:10,n:2,to:'self',stack:{mode:'refresh',max:1}}],pas:[{op:'status',k:'riss',n:2,to:'foeHigh'}],
+      ult:{bonus:[{if:{foeSt:'riss'},k:.5},{if:{foesN:{gte:3}},k:.2}]},
+      lead:[L('dmg',10),L('atk',12,{role:'aby'}),L('atk',10,{el:'aether'})],look:['#d8c8f0','#5b3dff','long','#5cf0ff','silver','none']},
+    {n:'Kassia',epi:'die Strudelhüterin',el:'zeit',w:'rissfokus',f:'Leerenstrudel + Sog',t:'aoe',pat:'Leerenstrudel',an:'Leerenstrudel',
+      bonus:[{if:{foeSt:'sog'},k:.25},{if:{foeSt:'riss'},k:.25}],extra:[{op:'gauge',v:6,to:'team'}],pas:[{op:'status',k:'riss',n:1,to:'foeFront'}],
+      ult:{bonus:[{if:{foeSt:'sog'},k:.4},{if:{foeSt:'riss'},k:.3}]},
+      lead:[L('def',8),L('dmg',12,{role:'aby'}),L('gauge',10,{el:'zeit'})],look:['#e8d4c0','#2fc8c0','long','#1a2a3a','dark','hood']},
+    {n:'Brontis',epi:'der Weltenbrecher',el:'erde',w:'rissfokus',f:'Leerenkollaps + Rüstungsbruch',t:'single',pat:'Leerenkollaps',an:'Leerenkollaps',
+      bonus:[{if:{foeSt:'riss'},k:.4},{if:{boss:true},k:.3}],extra:[],pas:[{op:'status',k:'riss',n:2,to:'foeHigh'}],
+      ult:{bonus:[{if:{foeSt:'riss'},k:.6},{if:{foeSt:'brk'},k:.2}]},
+      lead:[L('atk',8),L('crit',6,{role:'aby'}),L('def',10,{el:'erde'})],look:['#d8b898','#8a6a3a','short','#3a2a1a','dark','none']},
+    {n:'Ysolde',epi:'die Splitterseherin',el:'sturm',w:'rissfokus',f:'Splitterhagel',t:'multi',pat:'Splitterhagel',an:'Splitterhagel',
+      bonus:[{if:{tHpLt:.5},k:.3},{if:{foeSt:'riss'},k:.3}],extra:[{op:'pop',st:'riss',k:.4,to:'foeT'}],pas:[{op:'status',k:'riss',n:1,to:'foeLow'}],
+      ult:{bonus:[{if:{foeSt:'riss'},k:.5},{if:{tHpLt:.4},k:.3}]},
+      lead:[L('crit',6),L('dmg',12,{role:'aby'}),L('crit',6,{el:'sturm'})],look:['#f0d8e8','#9a5cff','long','#7cf0ff','silver','none']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
@@ -159,7 +179,8 @@ const RST=(()=>{
     'Schattentanz','Giftpakt','Sturmlauf','Sekundenpakt','Lebensquell','Blätterwehr','Sonnensegen','Laternenschwur',
     'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband',
     'Fluchbund','Fadenzug','Eisgelübde','Zeitenband',
-    'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf'];
+    'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf',
+    'Leerenpakt','Strudelband','Bruchgelübde','Splitterschwur'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5, 15–20 aus STAGE_HI (data.js) ── */
   const grow=ev=>{const s=Math.max(1,Math.min(20,(ev|0)+1));if(s>14)return typeof STAGE_HI!=='undefined'&&STAGE_HI[s]?STAGE_HI[s].grow:2.5*(1+.4*(14-5));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};

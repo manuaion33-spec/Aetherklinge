@@ -397,7 +397,7 @@ function arcTo(h,tx,ty,ms,jh){const x0=h.ox,y0=h.oy,q={k:0};return tween(q,{k:1}
 function camPunch(x,y,z,hold){cam.tz=z;cam.tx=x;cam.ty=y;cam.hold=hold/spd()}
 function vib(ms){try{if(save.opt.vib!==false&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 const PQ=()=>[1,.7,.4][save.opt.q|0];
-const RANGED={orgel:1,angel:1,glocke:1,bogen:1,armbrust:1,stab:1,buch:1,chakram:1,faecher:1,buechse:1,harfe:1,laterne:1};
+const RANGED={orgel:1,angel:1,glocke:1,bogen:1,armbrust:1,stab:1,buch:1,chakram:1,faecher:1,buechse:1,harfe:1,laterne:1,rissfokus:1};
 const alive=a=>a.filter(x=>!x.dead);
 const scale=()=>Math.min(FW/350,FH/430);
 const HK=.56,FK=.72;// Größe der Figuren im Kampf (Helden / Gegner)
@@ -459,7 +459,7 @@ function buildParty(){
     el.querySelector('.art').addEventListener('click',e=>{if(el._sw){el._sw=0;e.stopPropagation();return}heroAct(h,bestMode(h,1))})});
 }
 const bestMode=(h,min)=>h.er>=6&&h.ug>=100?2:h.er>=5&&h.gauge>=200?3:h.gauge>=100?1:(min||0);
-const TEMPO={dolche:0,katana:40,bogen:50,schwert:90,stab:100,speer:110,armbrust:120,buch:120,sense:150,schild:170,axt:190,grossschwert:230,hammer:270,kette:160,chakram:90,peitsche:70,faecher:60,klauen:30,harfe:120,laterne:140,buechse:100,glefe:200,zwillinge:20,anker:260,schirm:170,orgel:130,angel:60,glocke:150,schluessel:110};
+const TEMPO={dolche:0,katana:40,bogen:50,schwert:90,stab:100,speer:110,armbrust:120,buch:120,sense:150,schild:170,axt:190,grossschwert:230,hammer:270,kette:160,chakram:90,peitsche:70,faecher:60,klauen:30,harfe:120,laterne:140,buechse:100,glefe:200,zwillinge:20,anker:260,schirm:170,orgel:130,angel:60,glocke:150,schluessel:110,rissfokus:110};
 const TEMPN=w=>{const t=TEMPO[w]||0;return t<=50?'sehr schnell':t<=120?'schnell':t<=190?'mittel':'langsam'};
 function heroGuard(h){if(phase!=='player'||h.dead||h.acted)return;h.acted=true;h.guard=1;SFX.guard();const q=heroPos(h);float(q.x,q.y-88*q.s,'Abwehr!','#9ad8ff',16);burst(q.x+18*q.s,q.y-34*q.s,'#9ad8ff',10,90);tone(700,.09,'triangle',.03,900);vib(12);bump('guard');syncCards();after()
 }
@@ -492,7 +492,7 @@ function strike(att,def,k,elem){
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.er>=TURBO.er)d*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
   if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
-  else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7}
+  else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7;if(att.st&&att.st.sog>0)d*=1-ABIL.sogCut()}
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m)d*=def.m.taken;
   if(def.metal)d=crit?2:1;
   return{d:Math.max(1,Math.round(d)),m,crit}}
@@ -607,6 +607,9 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
   else if(op==='cost'){const c=Math.min(h.hp-1,Math.round(h.mhp*s.v));if(c>0){h.hp-=c;const q=heroPos(h);float(q.x,q.y-80*q.s,'−'+fmt(c)+' HP','#ff7a7a',15)}}
   else if(op==='status'){const sk=s.k==='@el'?ELST[h.el]:s.k;if(!sk)return;const pw=ABIL.pwr(h.er,h.kl),dn=s.n+ABIL.durBonus(pw,sk===ELST[h.el]);for(const u of ABIL.targets(s,x)){addSt(u,sk,dn,GOODST[sk]||!h.gx?pw:pw*h.gx.dot);{const vt=VFXD.typeOfStatus(sk,!!GOODST[sk]);if(vt&&(vt==='debuff'?!u.isHero:u.isHero))vfxE(vt,h,u)}if(s.label){const q=heroPos(u);float(q.x,q.y-64*q.s,s.label,'#ffb347',15)}if(s.burst&&u.isHero){const q=heroPos(u);burst(q.x,q.y-25*q.s,s.burst,8,70)}}if(s.shake)shake=s.shake}
   else if(op==='curse'){for(const u of ABIL.targets(s,x))addCurse(h,u,s.n,s.d)}
+  /* pop: einen Zustand (s.st) aufreißen. Nur Ziele, die ihn tragen: Zustand entfernen, Zusatzschlag (k·Kunstkraft-Faktor), danach optional ein Folgezustand (then). Allgemein, kein Klassenname. */
+  else if(op==='pop'){const pw=ABIL.pwr(h.er,h.kl);for(const t of ABIL.targets(s,x)){if(!t||t.dead||!t.st||!(t.st[s.st]>0))continue;t.st[s.st]=0;if(t.sp)t.sp[s.st]=0;
+      hitFoe(h,t,(s.k+bk)*p*ABIL.popMul(pw),{nofx:1});vfxE('dmg',h,t);if(s.then&&!t.dead){const tk=s.then.k;addSt(t,tk,s.then.n+ABIL.durBonus(pw,tk===ELST[h.el]),GOODST[tk]||!h.gx?pw:pw*h.gx.dot)}if(s.gap)await wait(s.gap)}}   /* Folgezustand (then) nach denselben Regeln wie op 'status': Dauer-Synergie, Debuff-Ausrüstung */
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true;if(typeof ATKFX!=='undefined')ATKFX.revive(u)}

@@ -47,8 +47,8 @@ const SGLZ=(()=>{
      shear: Neigung des Glanzbandes, sp: Tempo-Faktor, beat: Herzschlag-Puls (Rand und Aura), card: Kartenrahmen-Motiv, n2: Name der Handschrift,
      pm: Prisma-Farben (18+) zur Klassenfarbe gezogen (0 = reines Prisma; Hexenmeister und Fluchweber gedämpft, damit nichts bunt überladen wirkt),
      rim: Rand-Charakteristik beim Vorzeichnen (m: '' keine, notch helle Runen-Kerben auf der äußeren Linie, shadow dunkler Schattensaum vor dem Lichthof
-          und schmale lange Zacken, wave wogender Lichthof und genähte äußere Linie; n Zahl der Kerben/Stiche/Wellen rundum, a Anteil), drift: seitliches Schweben der Funken (px).
-     Block 1: Tank, Krieger, Berserker. Block 2: Magier (arkan, klar, kristallin), Hexenmeister (dunkel, dämonisch-arkan, scharf), Fluchweber (fließend, verwebend, schwebend). */
+          und schmale lange Zacken, wave wogender Lichthof und genähte äußere Linie, crack gezackte Raumrisse nach außen mit hellen Bruchkanten und Leeren-Schimmer; n Zahl der Kerben/Stiche/Wellen rundum, a Anteil), drift: seitliches Schweben der Funken (px).
+     Block 1: Tank, Krieger, Berserker. Block 2: Magier (arkan, klar, kristallin), Hexenmeister (dunkel, dämonisch-arkan, scharf), Fluchweber (fließend, verwebend, schwebend). Abyss-Magier (§95): Raumrisse, Leere, gebrochenes Licht. */
   const R0=F({m:'',n:0,a:0});
   const CLS=F({
     tank:F({k:'tank',n2:'Bollwerk',motif:'shield',n:F([2,3,4,4,5,6,6]),tint:'#8fb6ff',acc:'#ffd27a',mix:.3,spark:'rivet',sheen:'h',shear:.22,sp:.8,beat:0,card:'wall',pm:0,rim:R0,drift:0,sa:1}),
@@ -63,9 +63,13 @@ const SGLZ=(()=>{
     /* Fluchweber: Fluchfäden wogen seitlich (2 → 6), genähter Bodenring, Zopf, Geisterflämmchen, Puppenkreuze mit Fäden, Fluchnetz. Magenta und Geistertürkis. */
     flu:F({k:'flu',n2:'Fluchgespinst',motif:'threads',n:F([2,2,3,4,4,5,6]),tint:'#e05cff',acc:'#7cf0ff',mix:.34,spark:'wisp',sheen:'wave',shear:.55,sp:.9,beat:0,card:'thread',pm:.42,
       rim:F({m:'wave',n:6,a:.2}),drift:5,sa:.6}),
+    /* Abyss-Magier (ab 4.44, §95): Raumrisse und Leere. Rand mit gezackten Rissen und Leeren-Schimmer (Risse werden je Stufe mehr und länger), Splitter-Funken
+       (ab 17 sechszackig), gebrochenes Glanzband, Aura: Risslinien → Splitter → geöffnete Risse → tiefere Struktur → Leeren-Strudel → Riss-Blitze und Sog → Riss-Rahmen. Indigo und Kalt-Cyan. */
+    aby:F({k:'aby',n2:'Dimensionsbruch',motif:'rift',n:F([2,2,2,4,4,4,6]),tint:'#5b3dff',acc:'#5cf0ff',mix:.38,spark:'shard',sheen:'fracture',shear:.7,sp:1.2,beat:0,card:'rift',pm:.38,
+      rim:F({m:'crack',n:10,a:.5}),drift:0,sa:.55}),
     /* Standard für alle übrigen Klassen, bis ihr Block eine eigene Handschrift einträgt: Stufen-Leiter ohne Klassen-Aura */
     base:F({k:'base',n2:'Glanz',motif:null,n:F([0,0,0,0,0,0,0]),tint:'#ffffff',acc:'#ffe9a0',mix:0,spark:'star',sheen:'d',shear:.45,sp:1,beat:0,card:'base',pm:0,rim:R0,drift:0,sa:1})});
-  const ROLE=F({tank:'tank',atk:'atk',ber:'ber',mag:'mag',hex:'hex',flu:'flu'});
+  const ROLE=F({tank:'tank',atk:'atk',ber:'ber',mag:'mag',hex:'hex',flu:'flu',aby:'aby'});
   /* Gruppe aus der Rolle (Kampf-Einheit, Held, Form) oder aus der Roster-Zeile (id>>2) */
   const kindOf=h=>{if(!h)return'base';const r=h.role;if(r&&ROLE[r])return ROLE[r];if(r)return'base';
     if(h.rst&&typeof RST!=='undefined'){const g=RST.groupOf(h);if(g&&ROLE[g.role])return ROLE[g.role]}return'base'};
@@ -75,7 +79,7 @@ const SGLZ=(()=>{
   const stageCol=r=>(typeof STAUR!=='undefined'&&STAUR.COL[r])?STAUR.COL[r]:F(['#ffd27a','#fff6d8','#ffb04a']);
   const PRISM=()=>typeof STAUR!=='undefined'?STAUR.PRISM:F(['#ff6f8e','#ffa96f','#ffe36f','#8effa3','#6fe6ff','#8e9cff','#d28eff','#ff8ee6']);
   const EDGE='#0b0716';   /* dunkle Kontur (§7: normal überblenden, dunkle Kante, satte Farben) */
-  /* Plan je (Stufe, Klasse, Grafikstufe): alle Zahlen und fertigen Farben, eingefroren, einmal gebaut (feste Tabelle, 7 × 7 × 3 = 147 Einträge). Im Bild nur Nachschlagen. */
+  /* Plan je (Stufe, Klasse, Grafikstufe): alle Zahlen und fertigen Farben, eingefroren, einmal gebaut (feste Tabelle, 7 × 8 × 3 = 168 Einträge). Im Bild nur Nachschlagen. */
   const PL={};let nPl=0;
   function build(r,k,gq){const L=LADDER[r],C=CLS[k],S=stageCol(r),q=gq|0,lo=q>=1,off=q>=2;
     const col=F({main:S[0],light:S[1],acc:S[2],core:mix(S[1],C.tint,C.mix),edge:EDGE,motif:mix(S[0],C.tint,C.mix*.35),motif2:mix(S[2],C.acc,.4),gloss:mix(S[1],C.tint,C.mix*.6),

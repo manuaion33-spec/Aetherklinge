@@ -7,7 +7,7 @@ const ATKFX=(()=>{
   const P=3,snap=v=>Math.round(v/P)*P;
   const CFG=Object.freeze({dash:.34,two:.42,flurry:.46,missile:.3,crit:.5,star:Object.freeze({d:1.25,max:6,n:3,gap:.1,t0:.25,fall:.28}),holy:Object.freeze({d:1.15,max:6}),revive:1.5,dark:Object.freeze({d:1.25,max:6,t0:.2,gap:.08,fly:.22}),stun:Object.freeze({d:8,n:3}),vortex:Object.freeze({d:1.3,max:4,n:22,t0:.15})});
   const KINDS=Object.freeze({sx_revive:1,sx_dark:1,sx_stun:1,sx_atk:1,sx_missile:1,sx_crit:1,sx_star:1,sx_holy:1,sx_vortex:1});
-  const STYLE=Object.freeze({schild:'dash',schwert:'dash',grossschwert:'two',axt:'two',dolche:'flurry',stab:'missile'});
+  const STYLE=Object.freeze({schild:'dash',schwert:'dash',grossschwert:'two',axt:'two',dolche:'flurry',stab:'missile',rissfokus:'missile'});
   const FL=Object.freeze([[-36,-30,30,26],[34,-34,-30,22],[-40,6,36,-8],[-24,-40,22,36],[30,-24,-28,30],[-38,-18,40,12],[0,-42,0,40]]);
   const ICE=Object.freeze(['#ffffff','#bfeaff','#6ad0ff','#3a8aff']),HOLY=Object.freeze(['#fff6b0','#ffe23a','#8fffc0','#ffffff']);
   const safe=f=>function(a,b,c,d,e,g,h,i){try{return f(a,b,c,d,e,g,h,i)}catch(x){return false}};   /* feste Stelligkeit statt (...a) */

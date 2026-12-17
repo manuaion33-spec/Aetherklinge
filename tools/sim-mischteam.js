@@ -24,7 +24,7 @@ let chain,buffT,buffA,critT,shield,turn,heroes,foes,mulUlt;
 const alive=a=>a.filter(u=>!u.dead);
 function strike(att,def,k){const m=mult(att.el,def.el);const crit=rnd()<(att.crit||.08)+(att.isHero&&critT>0?att.crit:0);
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1,red=att.isHero?100/(100+def.def):att.atk/(att.atk+def.def);
-  let d=att.atk*(.9+rnd()*.2)*m*cm*bf*(crit?1.5:1)*k*red;if(def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp.brk);if(!att.isHero&&shield>0){shield--;return{d:0,crit,m}}return{d,crit,m}}
+  let d=att.atk*(.9+rnd()*.2)*m*cm*bf*(crit?1.5:1)*k*red;if(!att.isHero&&att.st.sog>0)d*=1-ABIL.sogCut();if(def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp.brk);if(!att.isHero&&shield>0){shield--;return{d:0,crit,m}}return{d,crit,m}}
 function hit(h,f,k){const r=strike(h,f,k);const d=Math.min(r.d,f.hp);f.hp-=r.d;h.dmg+=d;chain++;if(f.hp<=0)f.dead=1;return r}
 function ctx(h,T){return{c:h.c,t:T,heroes,foes,turn,chain,mult,rnd}}
 function gain(h,v){if(h.dead||h.st.fluch)return;h.gauge=Math.min(h.er>=5?200:100,h.gauge+v*h.gm);if(h.er>=6)h.ug=Math.min(100,h.ug+v*h.gm*.32)}
@@ -36,6 +36,7 @@ function runStep(h,s,x,p,T,bk){const pw=h.pw;
   else if(s.op==='status'){const k=s.k==='@el'?({glut:'brand',seuche:'seuche',frost:'frost'}[h.el]||'brand'):s.k;for(const t of (s.to&&s.to.startsWith('foe')?tg(s.to):[]))if(!t.dead){t.st[k]=Math.max(t.st[k]||0,s.n);t.sp[k]=pw}
     if(s.to==='team'&&(s.k==='shld'||s.k==='kont'))for(const u of alive(heroes))u.st[s.k]=s.n}
   else if(s.op==='curse'){for(const t of tg(s.to||'foeT'))if(!t.dead){const had=ABIL.curseOf(t);t.st.fluch=Math.max(t.st.fluch||0,ABIL.POW.curse.dur);t.cs=Math.min(ABIL.POW.curse.cap,had+ABIL.curseN(pw,s.n,'art'))}}
+  else if(s.op==='pop'){for(const t of tg(s.to||'foeT'))if(!t.dead&&t.st[s.st]>0){t.st[s.st]=0;hit(h,t,(s.k+bk)*p*ABIL.popMul(pw));if(s.then&&!t.dead){t.st[s.then.k]=Math.max(t.st[s.then.k]||0,s.then.n);t.sp[s.then.k]=pw}}}   /* Abyss: Raumriss aufreißen (§95) */
   else if(s.op==='heal'){const hc=s.base+s.per*0;const amt=u=>Math.round(u.mhp*ABIL.healCalc?(ABIL.healCalc(s.base,s.per,h.er,h.kl)):u.mhp*.15);
     const tgt=s.to==='self'?[h]:s.to==='allyLow'?[alive(heroes).reduce((a,b)=>a.hp/a.mhp<b.hp/b.mhp?a:b)]:alive(heroes);if(!tgt[0])return;for(const u of tgt)u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*(s.base+(s.per||0)*(pw-1)*5)));
     if(s.cleanse)for(const u of alive(heroes))u.st={}}
@@ -58,9 +59,10 @@ function battle(team,sd,g,S,A){heroes=team.map(h=>mkHero(h,g));for(const u of he
         else if(h.er>=6&&h.ug>=100){h.ug=0;h.gauge=0;doUlt(h)}
         else if(h.gauge>=100){h.gauge-=100;doArt(h,T);gain(h,5)}
         else{cn(h,'atk');const r=hit(h,T,1);gain(h,22+(r.m>1?10:0)+(r.crit?6:0)+5)}}
-      for(const f of alive(foes)){for(const k of['brand','gift','seuche']){if(f.st[k]>0){const d=Math.max(1,Math.round(f.mhp*(f.boss?.02:.05)*ABIL.dotMul(f.sp[k])*ABIL.curseMul(ABIL.curseOf(f))));f.hp-=d;if(f.hp<=0)f.dead=1}}for(const k in f.st)if(f.st[k]>0)f.st[k]--;}
+      for(const f of alive(foes)){for(const k of['brand','gift','seuche']){if(f.st[k]>0){const d=Math.max(1,Math.round(f.mhp*(f.boss?.02:.05)*ABIL.dotMul(f.sp[k])*ABIL.curseMul(ABIL.curseOf(f))));f.hp-=d;if(f.hp<=0)f.dead=1}}for(const k in f.st)if(k!=='sog'&&f.st[k]>0)f.st[k]--;}
       for(const f of alive(foes)){const al=alive(heroes);if(!al.length)break;const tk=al.filter(u=>u.role==='tank');const t=tk.length&&rnd()<.5?tk[rnd()*tk.length|0]:al[rnd()*al.length|0];
         const r=strike(f,t,f.boss&&rnd()<.3?1.4:1);t.hp-=r.d;if(t.hp<=0)t.dead=1;gain(t,10)}
+      for(const f of foes)if(f.st.sog>0)f.st.sog--;   /* Leerensog läuft wie im Spiel erst nach dem Gegnerzug ab (tickSt am Rundenende) */
       if(buffT>0)buffT--;if(critT>0)critT--;
       if(!alive(heroes).length)return{win:0,rounds,left:0}}}
   return{win:1,rounds,left:alive(heroes).length}}
@@ -71,7 +73,7 @@ function run(L,S,A,slotHeroes){const sd=stageData(L),g=growthOf(L);let out={w:0,
 function calib(L){const ref=['atk','mag'].flatMap(roleHeroes);const TR=OPT.tr||24;let lo=.05,hi=60;
   for(let i=0;i<14;i++){const S=Math.sqrt(lo*hi);const o=run(L,S,.02,ref.slice(0,4));if(o.rounds<TR)lo=S;else hi=S}const S=Math.sqrt(lo*hi);
   let a=.02,b=40;for(let i=0;i<14;i++){const A=Math.sqrt(a*b);const o=run(L,S,A,ref.slice(0,4));if(o.win>.5)a=A;else b=A}return{S,A:Math.sqrt(a*b)}}
-const ROLES=['atk','mag','spd','alc','flu','bal','hex'];
+const ROLES=['atk','mag','spd','alc','flu','bal','hex','aby'];
 const res={};for(const L of FLOORS){const c=calib(L),S=c.S,A=c.A;res[L]={S:+S.toFixed(2),A:+A.toFixed(2),roles:{}};
   for(const r of ROLES){ubSum=0;ubN=0;ubMax=0;const o=run(L,S,A,roleHeroes(r).filter(h=>h.name!==SUP));res[L].roles[r]={win:+(o.win*100).toFixed(0),rounds:+o.rounds.toFixed(1),left:+o.left.toFixed(2),share:+(o.share*100).toFixed(0),ub:r==='flu'?+(ubSum/Math.max(1,ubN)*100).toFixed(0):undefined,ubMax:r==='flu'?+(ubMax*100).toFixed(0):undefined}}}
 if(OPT.dbg){for(const h of HEROES.filter(h=>['flu','mag','alc'].includes(h.role)&&h.id<32)){const c=CNT[h.id];console.log(h.id,h.role,h.name,JSON.stringify(c))}}

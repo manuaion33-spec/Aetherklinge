@@ -1,7 +1,7 @@
 /* Tests für Klassen-Relikte und Resonanz (Patch 4.27, CLAUDE.md §77).
    Aufruf: node tests/relikte.js <www> [Port]
    Ohne Port: Daten, Auslösung Kunst → Meister → Ultra, Ladungen, Deckel, Resonanz, Drops, Quelltext (Trennung, keine Zeichenroutine, kein Frame-Loop).
-   Mit Port (Server auf <www>, Playwright): echter Kampf je Rolle (alle neun Relikte wirken wie beschrieben), Resonanz, falsche Rolle, Auswahl-Fenster, alter Spielstand. */
+   Mit Port (Server auf <www>, Playwright): echter Kampf je Rolle (alle zehn Relikte wirken wie beschrieben), Resonanz, falsche Rolle, Auswahl-Fenster, alter Spielstand. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const W=process.argv[2]||'www',PORT=process.argv[3];
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
@@ -10,17 +10,17 @@ const ctx={};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','relics.js','gear.js'])vm.runInContext(raw(f)+'\n',ctx,{filename:f});
 vm.runInContext('this.RELIC=RELIC;this.GEAR=GEAR;this.ITEMS=ITEMS',ctx);
 const R=ctx.RELIC,G=ctx.GEAR,I=ctx.ITEMS;
-const ROLES=['tank','atk','bal','mag','spd','hex','alc','flu','ber'];
+const ROLES=['tank','atk','bal','mag','spd','hex','alc','flu','ber','aby'];
 
 /* ── Rollen und Teile ── */
 const rosterRoles=[...raw('roster.js').matchAll(/role:'(\w+)'/g)].map(m=>m[1]);
-ok(R.ROLES.join()===ROLES.join(),'neun Relikte, je eines für tank, atk, bal, mag, spd, hex, alc, flu, ber');
+ok(R.ROLES.join()===ROLES.join(),'zehn Relikte, je eines für tank, atk, bal, mag, spd, hex, alc, flu, ber, aby');
 ok(ROLES.every(r=>rosterRoles.includes(r)),'jede Relikt-Rolle gibt es im Roster ('+[...new Set(rosterRoles)].join(',')+')');
 ok(Object.isFrozen(R)&&Object.isFrozen(R.TAB)&&ROLES.every(r=>Object.isFrozen(R.TAB[r])&&Object.isFrozen(R.TAB[r].art)),'Tabelle ist eingefroren');
 ok(ROLES.every(r=>I['rl_'+r]&&I['rl_'+r].g===1&&G.NEW['rl_'+r]&&G.NEW['rl_'+r].cls===r&&G.isNew('rl_'+r)),'jede Rolle hat ein Teil rl_<rolle> in ITEMS und GEAR.NEW (neues Teil)');
-ok(new Set(ROLES.map(r=>R.TAB[r].n)).size===9,'neun verschiedene Namen: '+ROLES.map(r=>R.TAB[r].n).join(', '));
+ok(new Set(ROLES.map(r=>R.TAB[r].n)).size===ROLES.length,'zehn verschiedene Namen: '+ROLES.map(r=>R.TAB[r].n).join(', '));
 const sig=r=>['art','ms','ult'].map(k=>R.TAB[r][k].map(e=>e.slice(0,2).join(':')).join('+')).join('|');
-ok(new Set(ROLES.map(sig)).size===9,'neun verschiedene Wirkungsketten (jede Rolle hat eine eigene Identität)');
+ok(new Set(ROLES.map(sig)).size===ROLES.length,'zehn verschiedene Wirkungsketten (jede Rolle hat eine eigene Identität)');
 ok(ROLES.every(r=>['art','ms','ult'].every(k=>R.TAB[r][k].length>=1)),'jede Rolle hat Wirkungen bei Kunst, Meisterkunst und Ultra');
 ok(R.clsOf('rl_tank')==='tank'&&R.clsOf('rl_xxx')===null&&R.clsOf('atk')===null&&R.clsOf(null)===null&&R.isRelic('rl_ber')&&!R.isRelic('heal'),'clsOf/isRelic erkennen nur Relikte');
 {let mx=0,all=true;for(const r of ROLES)for(let rk=1;rk<=14;rk++){const it=G.make('rl_'+r,rk,100,5);mx=Math.max(mx,it.v);if(!(it.v>0&&it.v<=60&&it.t==='rl_'+r&&it.n.length>4))all=false}

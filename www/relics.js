@@ -28,7 +28,9 @@ const RELIC=(()=>{
     flu: {n:'Puppenfaden',   ic:'🪆',c:'#ff8ad8',g:'er',role:'Fluchweber',
       art:[['status','foeT',2,'fluch']],                    ms:[['status','foeAll',2,'fluch']],                         ult:[['burst','foeAll',.45],['shld','team',1]]},
     ber: {n:'Blutzahn',      ic:'🩸',c:'#ff5a5a',g:'er',role:'Berserker',
-      art:[['fx','self',15,'atk',2]],                       ms:[['status','foeT',2,'blut'],['heal','self',.08]],        ult:[['burst','foeAll',.55],['heal','self',.12]]}
+      art:[['fx','self',15,'atk',2]],                       ms:[['status','foeT',2,'blut'],['heal','self',.08]],        ult:[['burst','foeAll',.55],['heal','self',.12]]},
+    aby: {n:'Rissprisma',    ic:'◈',c:'#8a7cff',g:'er',role:'Abyss-Magier',   /* ab 4.44 (§95): Raumriss markieren, der Ultra schwächt mit Leerensog */
+      art:[['status','foeT',2,'riss']],                     ms:[['status','foeAll',2,'riss'],['gauge','self',8]],      ult:[['burst','foeAll',.5],['status','foeAll',2,'sog']]}
   };
   for(const k in TAB){const r=TAB[k];Object.freeze(r.art);Object.freeze(r.ms);Object.freeze(r.ult);for(const l of[r.art,r.ms,r.ult])for(const e of l)Object.freeze(e);Object.freeze(r)}
   Object.freeze(TAB);

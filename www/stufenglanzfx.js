@@ -36,13 +36,13 @@ const SGLFX=(()=>{
     if(x1<0||sn<20)return null;
     const cx=sx/sn,cy=sy/sn;
     /* Hals und Kopfspalte: Hals aus HSD (Anteil der Bildhöhe), Kopf = mittlere Spalte darüber (gemessen, gedeckelt) */
-    const hsd=typeof HSD!=='undefined'&&HSD.list&&HSD.list[id]?HSD.list[id]:null,neckY=Math.round(H*(hsd&&hsd.neck?hsd.neck:.5));
+    const hsd=typeof hsdE==='function'?hsdE(id):typeof HSD!=='undefined'&&HSD.list&&HSD.list[id]?HSD.list[id]:null,neckY=Math.round(H*(hsd&&hsd.neck?hsd.neck:.5));
     let hx=0,hn=0;for(let y=y0;y<neckY;y++)for(let x=x0;x<=x1;x++)if(px[(y*W+x)*4+3]>=A&&Math.abs(x-cx)<(x1-x0)*.3){hx+=x;hn++}
     hx=hn?hx/hn:cx;const headHalf=Math.max(4,Math.min((x1-x0)*.3,(x1-x0)*CFG.headK+3));
     const f=Math.max(CFG.fMin,Math.min(CFG.fMax,H/CFG.f0)),R=p.rim,wl=R.w*f,gap=R.gap*f,cont=.9*f,band=R.lines*wl+(R.lines-1)*gap,glow=R.glow*f,sl=R.sl*f;
     /* Rand-Charakteristik der Klasse (stufenglanz.js CLS.rim): Runen-Kerben, Schattensaum, Wogen und Stiche */
-    const RM=p.cls.rim,mod=RM.m,full=p.gq<2,shw=mod==='shadow'&&full?1.7*f:0,slk=mod==='shadow'?1.18:1,spw=mod==='shadow'?3.5:2.6,ntk=mod==='notch'&&full?1.9*f:0,wg=mod==='wave'&&full?Math.max(glow,2.6*f):glow;   /* ntk: Runen-Kerben stehen nach außen, wg: Wogen-Schein schon ab 14★; Sparsam (gq>=2): nur die Randlinie, ohne Saum, Kerben-Zacken und Schein */
-    const ext=band+cont+shw+Math.max(wg*(mod==='wave'?1.25:1),sl*slk,ntk)+1,pad=Math.ceil(ext)+1;
+    const RM=p.cls.rim,mod=RM.m,full=p.gq<2,shw=mod==='shadow'&&full?1.7*f:0,slk=mod==='shadow'?1.18:1,spw=mod==='shadow'?3.5:2.6,ntk=mod==='notch'&&full?1.9*f:0,wg=mod==='wave'&&full?Math.max(glow,2.6*f):mod==='crack'&&full?Math.max(glow,3*f)*(p.r>=19?1.7:1):glow,crk=mod==='crack'&&full?(4.2+.6*(p.r-14)+(p.r>=19?2.4:0))*f:0,cN=RM.n+2*(p.r-14)+(p.r>=19?RM.n:0);   /* ab 19 brechen die Risse deutlich weiter aus */   /* crk: Länge der Raumrisse (14 kurz → 20 lang), cN: Zahl der Risse rundum (10 → 22) */   /* ntk: Runen-Kerben stehen nach außen, wg: Wogen-Schein schon ab 14★; Sparsam (gq>=2): nur die Randlinie, ohne Saum, Kerben-Zacken und Schein */
+    const ext=band+cont+shw+Math.max(wg*(mod==='wave'?1.25:1),sl*slk,ntk,crk)+1,pad=Math.ceil(ext)+1;
     const ox=x0-pad,oy=y0-pad,cw=x1-x0+1+2*pad,ch=y1-y0+1+2*pad,N=cw*ch;
     /* Abstand zur Figur (Fasen-Abstand 1 / √2, zwei Durchläufe), in festen, nur wachsenden Puffern */
     if(!DB||DB.length<N){DB=new Float32Array(N);OB=new Uint8Array(N);QB=new Int32Array(N)}const D=DB,INF=1e6,O=OB,Q=QB;
@@ -78,9 +78,11 @@ const SGLFX=(()=>{
         else{const e=dd-band-cont-shw;
           if(spk&&gw>0){const u=ang*spk+offs,fr=u-Math.floor(u),j=Math.floor(u),L=sl*slk*(.6+.4*SGLZ.rnd(j,id))*Math.max(0,1-Math.abs(fr-.5)*2*spw);
             if(e<L){col=R.gp?prismAt(P,ang+.5,tmp):cLight;al=(L-e<1.2?.95:.85-.45*e/(sl||1))*gw;if(L-e<1.2)col=cEdge}}
+          if(!col&&crk&&gw>0&&e<crk){const u=ang*cN+offs*3,fr=u-Math.floor(u),j=Math.floor(u),L=crk*(.55+.45*SGLZ.rnd(j,id+7));   /* Abyss: gezackter Raumriss nach außen, dunkler Kern, helle Bruchkanten */
+            if(e<L){const zz=((e/(1.7*f))|0)&1?1:-1,cc=.07+zz*.022*(e/L),hw=(.05*(1-e/L)+.016)*(p.r>=19?1.35:1),df=Math.abs(fr-cc);if(df<hw){col=df<hw*.5?cEdge:cCa;al=(df<hw*.5?.92:.85)*gw}}}
           if(!col&&ntk&&gw>0&&e<ntk){const u=ang*RM.n+offs,fr=u-Math.floor(u);if(fr<RM.a*.75){col=e>ntk-.8*f?cEdge:cLight;al=.92*gw}}   /* Magier: Runen-Kerben ragen als helle Zacken nach außen */
           const gl=mod==='wave'?wg*(.55+.7*(.5+.5*Math.sin(ang*TAU*RM.n+offs*TAU))):glow;   /* Fluchweber: wogender Lichthof (ab 14★) */
-          if(!col&&gl>0&&e<gl&&gw>0){const v=1-e/gl;col=R.gp?prismAt(P,ang,tmp):mod==='shadow'&&e<gl*.35?cCa:cMain;al=(mod==='notch'?.5*v*v*v:.42*v*v)*gw}}
+          if(!col&&gl>0&&e<gl&&gw>0){const v=1-e/gl;col=R.gp?prismAt(P,ang,tmp):mod==='shadow'&&e<gl*.35?cCa:mod==='crack'&&e<gl*.5?cDeep:cMain;al=(mod==='notch'?.5*v*v*v:mod==='crack'&&e<gl*.5?.5*v:mod==='crack'&&p.r>=19?.62*v:.42*v*v)*gw}}   /* Abyss: Leeren-Schimmer (dunkles Indigo) direkt am Umriss, außen das Stufenlicht */
         if(col&&al>0){o[q]=col[0];o[q+1]=col[1];o[q+2]=col[2];o[q+3]=Math.round(255*Math.min(1,al))}}}
     g.putImageData(out,0,0);
     /* Glanz-Bild: Silhouette in der Glanzfarbe, Kopf ausgenommen; Maske für die weichen Glanzbänder */
@@ -136,14 +138,16 @@ const SGLFX=(()=>{
     const sx=dw/e.W,sy=dh/e.H,X0=dx+e.ox*sx,Y0=dy+e.oy*sy,a0=c.globalAlpha,op=c.globalCompositeOperation,C=p.col,PR=p.prism,id=h.id|0,f=e.f;
     /* Glanzbänder mit weichen Kanten, nur auf dem Körper (das Glanz-Bild hat keinen Kopf): Bänder als Maske in die Zwischenfläche, dann das Glanz-Bild hinein (source-in), einmal auf die Leinwand */
     const S=p.sheen;
-    if(S.n&&e.gl&&SBX&&SB.width>=e.cw&&SB.height>=e.ch){const w=e.cw,hh=e.ch,nb=S.n+S.cross,md=S.mode,th=md==='throb'||md==='sink',sk=md==='sink',ri=md==='rise',wv=md==='wave';let any=0;
+    if(S.n&&e.gl&&SBX&&SB.width>=e.cw&&SB.height>=e.ch){const w=e.cw,hh=e.ch,nb=S.n+S.cross,md=S.mode,th=md==='throb'||md==='sink',sk=md==='sink',ri=md==='rise',wv=md==='wave',frc=md==='fracture';let any=0;
       SBX.setTransform(1,0,0,1,0,0);SBX.globalCompositeOperation='source-over';SBX.globalAlpha=1;SBX.clearRect(0,0,w,hh);
       for(let b=0;b<nb;b++){const cr=b>=S.n,ph=((t/S.per)+b/nb*.5+(cr?.5:0)+id*.13)%1,act=md==='h'?.7:ri?.62:sk?.6:.55;if(ph>=act)continue;
         const u=ph/act,env=Math.sin(u*Math.PI);SBX.globalAlpha=env;any=1;
         if(th){const rr=Math.max(2,(sk?1-u*.82:u)*Math.max(e.bw,e.bh)*.8);SBX.setTransform(1,0,0,1,0,0);SBX.drawImage(RING,e.cx-rr,e.cy-rr,rr*2,rr*2)}   /* Puls nach außen, Hexenmeister: zieht sich zusammen */
         else if(ri&&!cr){const bw=Math.max(3,S.w*e.bh*.6),yb=e.by+e.bh*1.08,yc=yb-u*(yb-e.neck-bw*.5);SBX.setTransform(0,1,-1,0,0,yc);SBX.drawImage(BAND,-bw*.5,-(e.bx+e.bw),bw,e.bw)}   /* Magier: waagrechtes Band steigt ruhig bis zum Hals auf, nie über das Gesicht */
         else{const k=wv?(cr?-1:1)*S.shear*Math.sin(t*1.1+b*2.1):cr?-S.shear:S.shear,bw=Math.max(3,S.w*e.bw),run=e.bw*1.5+Math.abs(k)*e.bh,xc=cr?e.bx+e.bw*1.25+Math.abs(k)*e.bh-u*run:e.bx-e.bw*.25+u*run;
-          SBX.setTransform(1,0,-k,1,xc+k*e.by,0);SBX.drawImage(BAND,-bw*.5,e.by,bw,e.bh)}}
+          if(frc){const hb=e.bh*.5,sh=bw*(.55+.25*Math.sin(t*3.1+b));SBX.setTransform(1,0,-k,1,xc+k*e.by,0);SBX.drawImage(BAND,-bw*.5,e.by,bw,hb);   /* Abyss: gebrochenes Licht, die untere Hälfte des Bandes ist versetzt */
+            SBX.setTransform(1,0,k,1,xc-k*hb+sh-k*(e.by+hb),0);SBX.drawImage(BAND,-bw*.5,e.by+hb,bw,e.bh-hb)}
+          else{SBX.setTransform(1,0,-k,1,xc+k*e.by,0);SBX.drawImage(BAND,-bw*.5,e.by,bw,e.bh)}}}
       if(any){SBX.setTransform(1,0,0,1,0,0);SBX.globalAlpha=1;SBX.globalCompositeOperation='source-in';SBX.drawImage(e.gl,0,0);SBX.globalCompositeOperation='source-over';
         c.globalCompositeOperation='screen';c.globalAlpha=a0*S.a*(md==='throb'?.65+.35*Math.min(1,SGLZ.beat(t*.9)):1);c.drawImage(SB,0,0,w,hh,X0,Y0,w*sx,hh*sy);c.globalCompositeOperation=op;c.globalAlpha=a0}}
     const m=e.m;if(m<2)return;const P=e.pts,SP=p.spark,R=p.rim;
@@ -157,10 +161,11 @@ const SGLFX=(()=>{
     const shp=SP.shape,sp=p.cls.sp;
     for(let j=0;j<SP.n;j++){const per=(1.5+SGLZ.rnd(j,2)*1.4)/sp,ph=(t/per+SGLZ.rnd(j,id+3))%1;if(ph>=.42)continue;const ev=Math.sin(ph/.42*Math.PI),i=(j*7+3)%m;
       let x=X0+P[i*2]*sx,y=Y0+P[i*2+1]*sy;const z=SP.z*f*ev*sx;if(z<=0)continue;
-      const fill=SP.prism?PR[(j+Math.floor(t*2))&7]:shp==='thorn'?((j&1)?C.ca:C.light):shp==='wisp'?((j&1)?C.ca:C.core):(j%3===0?C.acc:C.light);c.globalAlpha=a0*.95;
+      const fill=SP.prism?PR[(j+Math.floor(t*2))&7]:shp==='shard'?((j&1)?C.ca:C.light):shp==='thorn'?((j&1)?C.ca:C.light):shp==='wisp'?((j&1)?C.ca:C.core):(j%3===0?C.acc:C.light);c.globalAlpha=a0*.95;
       if(shp==='ember'){y-=ph*9*f*sy;star(c,x,y,z*1.15,z*.42,SP.pts>4?6:3,-1.5708,1)}
       else if(shp==='crystal')star(c,x,y,z*1.55,z*.5,2,-1.5708,1);   /* Magier: aufrechter Kristall */
       else if(shp==='thorn')star(c,x,y,z*1.6,z*.15,SP.pts>4?5:3,t*.8+j,1);   /* Hexenmeister: scharfe Dornen */
+      else if(shp==='shard'){if(SP.pts>4)star(c,x,y,z*1.25,z*.32,6,SGLZ.rnd(j,id)*1.05,1);else star(c,x,y,z*1.7,z*.3,2,SGLZ.rnd(j,id)*3.1416,1)}   /* Abyss: Raumsplitter, ab 17 sechszackig */
       else if(shp==='wisp'){const dr=p.cls.drift*f,wx=Math.sin(t*2.3+j*1.9)*dr,wy=Math.cos(t*1.7+j*1.3)*dr*.4-ph*6*f;x+=wx*sx;y+=wy*sy;   /* Fluchweber: schwebt unruhig, zieht einen Schweif */
         for(let q=2;q>=1;q--){const zq=z*(.62-q*.14);c.globalAlpha=a0*.42/q;c.fillStyle=C.ca;c.fillRect(x-Math.cos(t*2.3+j*1.9)*dr*.35*q*sx-zq*.5,y+q*z*.95-zq*.5,zq,zq)}
         c.globalAlpha=a0*.95;star(c,x,y,z*.95,z*.5,4,.785,1)}
@@ -173,9 +178,14 @@ const SGLFX=(()=>{
         if(shp==='glint'){c.moveTo(x-L,y+L);c.lineTo(x+L,y-L)}
         else if(shp==='wisp'){const q=L*.5;c.moveTo(x-q,y-q);c.lineTo(x+q,y+q);c.moveTo(x-q,y+q);c.lineTo(x+q,y-q)}   /* Fluch-Stich (X) */
         else if(shp==='thorn'){c.moveTo(x,y-L*.5);c.lineTo(x,y+L*1.15)}   /* Dornen: ein senkrechter Stich, nach unten gezogen */
+        else if(shp==='shard'){const q=L*.55;c.moveTo(x-q,y-q*.3);c.lineTo(x-q*.2,y+q*.25);c.lineTo(x+q*.3,y-q*.2);c.lineTo(x+q,y+q*.35)}   /* Abyss: kurzer gezackter Riss durch den Splitter */
         else{c.moveTo(x-L,y);c.lineTo(x+L,y);c.moveTo(x,y-L);c.lineTo(x,y+L)}c.stroke()}}
-    /* Schwebeteilchen (19+): steigen von Randpunkten auf */
-    for(let j=0;j<SP.mote;j++){const ph=(t*.32+SGLZ.rnd(j,5))%1,i=(j*5+1)%m,z=Math.max(1,1.7*f)*sx,bx=P[i*2]+Math.sin(t*1.3+j)*3*f,by=P[i*2+1]-ph*24*f;
+    /* Schwebeteilchen (19+): steigen von Randpunkten auf; Abyss: Sog-Splitter werden von außen zum Rand gezogen, mit Schweif */
+    if(shp==='shard')for(let j=0;j<SP.mote;j++){const ph=(t*.45+SGLZ.rnd(j,5))%1,i=(j*5+1)%m,px=P[i*2],py=P[i*2+1],vx=px-e.cx,vy=py-e.cy,vl=Math.sqrt(vx*vx+vy*vy)||1,ux=vx/vl,uy=vy/vl,dd=(1-ph)*26*f,
+        bx=px+ux*dd,by=py+uy*dd;if(by<e.neck+e.hm*.3&&Math.abs(bx-e.hx)<e.hm)continue;const x=X0+bx*sx,y=Y0+by*sy,z=Math.max(1.2,2.4*f)*sx,L=8*f*sx;
+      c.globalAlpha=a0*.8*Math.min(1,ph*3);c.lineWidth=Math.max(.8,1.1*f)*sx;c.strokeStyle=C.ca;c.beginPath();c.moveTo(x,y);c.lineTo(x+ux*L,y+uy*L);c.stroke();
+      star(c,x,y,z*1.5,z*.4,2,Math.atan2(uy,ux),1);c.fillStyle=SP.prism?PR[(j*2+Math.floor(t*2))&7]:C.light;c.fill()}
+    else for(let j=0;j<SP.mote;j++){const ph=(t*.32+SGLZ.rnd(j,5))%1,i=(j*5+1)%m,z=Math.max(1,1.7*f)*sx,bx=P[i*2]+Math.sin(t*1.3+j)*3*f,by=P[i*2+1]-ph*24*f;
       if(by<e.neck+e.hm*.3&&Math.abs(bx-e.hx)<e.hm)continue;const x=X0+bx*sx,y=Y0+by*sy;   /* steigt nie in die Kopfspalte */
       c.globalAlpha=a0*.85*(1-ph);c.fillStyle=SP.prism?PR[(j*2+Math.floor(t*2))&7]:C.light;c.fillRect(x-z*.5,y-z*.5,z,z)}
     /* Apex-Stern an der Waffe (20) */
@@ -197,6 +207,12 @@ const SGLFX=(()=>{
   function diamond(c,x,y,w,L){c.beginPath();c.moveTo(x,y-L);c.lineTo(x+w,y);c.lineTo(x,y+L*.8);c.lineTo(x-w,y);c.closePath()}
   /* Dorn vom Boden (bx,by) nach oben, Spitze um dx nach außen gebogen */
   function thornP(c,bx,by,bw,H,dx){c.beginPath();c.moveTo(bx-bw,by);c.quadraticCurveTo(bx-bw*.3,by-H*.62,bx+dx,by-H);c.quadraticCurveTo(bx+bw*1.1,by-H*.42,bx+bw,by);c.closePath()}
+  /* Abyss: gezackte Linie (nS Abschnitte, seitlicher Versatz bis amp, fester Keim sd) und gezackte Riss-Linse (Mitte x,y, halbe Breite w, halbe Höhe h) */
+  function zig(c,x0,y0,x1,y1,nS,amp,sd){const dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/L,ny=dx/L;c.moveTo(x0,y0);
+    for(let k=1;k<nS;k++){const f=k/nS,o=(SGLZ.rnd(k,sd)-.5)*2*amp;c.lineTo(x0+dx*f+nx*o,y0+dy*f+ny*o)}c.lineTo(x1,y1)}
+  function lens(c,x,y,w,h,sd){c.beginPath();c.moveTo(x,y-h);
+    for(let k=1;k<6;k++){const f=k/6,o=Math.sin(f*Math.PI)*w*(.75+.5*SGLZ.rnd(k,sd));c.lineTo(x-o,y-h+2*h*f)}c.lineTo(x,y+h);
+    for(let k=5;k>0;k--){const f=k/6,o=Math.sin(f*Math.PI)*w*(.75+.5*SGLZ.rnd(k+9,sd));c.lineTo(x+o,y-h+2*h*f)}c.closePath()}
   /* Punkt auf einer kubischen Kurve (eine Achse), reine Zahl */
   function bez(u,a,b,d,e){const v=1-u;return v*v*v*a+3*v*v*u*b+3*v*u*u*d+u*u*u*e}
   function under(c,u,x,y,s,t,wm){
@@ -316,6 +332,35 @@ const SGLFX=(()=>{
         if(lv>=4){const uu=(tm*.35+j*.31)%1,fx=bez(uu,x0,x1+w1,x2+w2,x3),fy=bez(uu,y0,y1,y2,y3);c.globalAlpha=a0*M.a*(1-uu)*.9;flame(c,fx,fy+R*.05,R*.045,R*.14,Math.sin(tm*4+j)*R*.02);c.fillStyle=C.ca;c.fill();c.lineWidth=lw*.8;c.strokeStyle=C.edge;c.stroke()}
         const kz=R*.045;c.globalAlpha=a0*M.a;c.beginPath();c.arc(x3,y3,kz,0,TAU);c.fillStyle=thc;c.fill();c.lineWidth=lw*1.2;c.strokeStyle=C.edge;c.stroke();
         c.lineWidth=lw;c.strokeStyle=C.light;c.beginPath();c.moveTo(x3-kz*.6,y3-kz*.6);c.lineTo(x3+kz*.6,y3+kz*.6);c.moveTo(x3-kz*.6,y3+kz*.6);c.lineTo(x3+kz*.6,y3-kz*.6);c.stroke()}}
+    else if(M.kind==='rift'){
+      /* Dimensionsbruch (Abyss-Magier): dunkle Raumrisse seitlich, Leere am Boden, gebrochenes Licht. 1 feine Risslinien und Leeren-Schimmer am Boden,
+         2 kräftigere Risse und schwebende Raumsplitter, 3 geöffnete Risse (dunkle Linse mit hellen Bruchkanten), 4 tiefere Struktur (innerer Riss, Seitenäste),
+         5 Leeren-Strudel unter der Figur, Prisma an den Risskanten, 6 Riss-Blitze in den Rissen und Sog-Funken in den Strudel, 7 mehrschichtiger Riss-Rahmen, Gold */
+      const per=Math.ceil(n/2),sid=(u.id|0)*13+5,edc=lv>=7?C.main:C.motif;
+      if(lv>=5){c.globalAlpha=a0*M.a*.6;c.fillStyle=C.deep;c.beginPath();c.ellipse(ax,gy,R*.86,R*.24,0,0,TAU);c.fill()}   /* Strudel-Grund */
+      else{c.globalAlpha=a0*M.a*.75;c.lineWidth=lw*1.1;c.strokeStyle=C.ca;c.beginPath();   /* Leeren-Schimmer am Boden: zerbrochener Ring aus Bruchstücken (keine Fläche) */
+        for(let q=0;q<9;q++){const a=q*.698+ph+tm*.08,b=a+.42;c.moveTo(ax+Math.cos(a)*R*.72,gy+Math.sin(a)*R*.2);c.lineTo(ax+Math.cos((a+b)*.5)*R*.76,gy+Math.sin((a+b)*.5)*R*.215);c.lineTo(ax+Math.cos(b)*R*.72,gy+Math.sin(b)*R*.2)}c.stroke()}
+      if(lv>=5){for(let k=0;k<3;k++){const a1=tm*(.9+.15*k)+k*2.094+ph;c.globalAlpha=a0*M.a*.85;c.lineWidth=lw*(k?1.3:2);c.strokeStyle=k?C.motif2:PR[(k+Math.floor(tm*1.3))&7];   /* Strudel-Arme drehen sich nach innen */
+          c.beginPath();for(let q=0;q<=10;q++){const f=q/10,a=a1+f*3.4,rr=R*(.84-.62*f);if(q)c.lineTo(ax+Math.cos(a)*rr,gy+Math.sin(a)*rr*.27);else c.moveTo(ax+Math.cos(a)*rr,gy+Math.sin(a)*rr*.27)}c.stroke()}
+        c.globalAlpha=a0*M.a;c.fillStyle=C.edge;c.beginPath();c.ellipse(ax,gy,R*.14,R*.045,0,0,TAU);c.fill()}
+      if(lv>=6){for(let k=0;k<6;k++){const uu=(tm*.45+k/6)%1,a=k*1.0472+uu*3.2+ph,rr=R*.95*(1-uu),z=Math.max(1,R*.03*(1-uu*.5));   /* Sog-Funken ziehen in den Strudel */
+          c.globalAlpha=a0*M.a*(1-uu);c.fillStyle=k&1?C.ca:C.light;c.fillRect(ax+Math.cos(a)*rr-z*.5,gy+Math.sin(a)*rr*.27-z*.5,z,z)}}
+      for(let j=0;j<n;j++){const side=j&1?-1:1,q=per>1?(j>>1)/(per-1):0,rx=ax+side*R*(.88+.1*q),yc=cy+R*(-.12+.42*q),h=R*(.4-.1*q)*(lv>=6?1.18:1),sd=sid+j*7,wo=R*(.055+.015*Math.min(lv-3,3));   /* ab 19 reißen die Risse weiter auf */
+        if(lv>=3){lens(c,rx,yc,wo,h,sd);c.globalAlpha=a0*M.a*.92;c.fillStyle=C.edge;c.fill();c.lineWidth=lw*2.6;c.strokeStyle=C.edge;c.stroke();   /* geöffneter Riss: Blick in die Leere */
+          c.lineWidth=lw*1.3;c.strokeStyle=lv>=5&&lv<7?PR[(j*3+Math.floor(tm*1.2))&7]:edc;c.stroke();
+          c.globalAlpha=a0*M.a;c.lineWidth=lw;c.strokeStyle=C.light;c.beginPath();   /* gebrochene Lichtkanten: kurze helle Splitter quer aus dem Rand */
+          for(let k=0;k<3;k++){const f=.25+.25*k,yy=yc-h+2*h*f,o=Math.sin(f*Math.PI)*wo,dd=R*(.035+.025*SGLZ.rnd(k,sd)),sg=k&1?-1:1;c.moveTo(rx+sg*o,yy);c.lineTo(rx+sg*(o+dd),yy-dd*.5)}c.stroke();
+          if(lv>=4){c.globalAlpha=a0*M.a*.9;c.beginPath();zig(c,rx,yc-h*.8,rx,yc+h*.8,6,wo*.4,sd+3);c.lineWidth=lw;c.strokeStyle=C.motif2;c.stroke();   /* innerer Riss */
+            c.beginPath();zig(c,rx+side*wo*.6,yc+h*.2,rx+side*(wo+R*.05),yc+h*.55,3,R*.02,sd+5);c.lineWidth=lw*2;c.strokeStyle=C.edge;c.stroke();c.lineWidth=lw*.8;c.strokeStyle=C.ca;c.stroke()}   /* Seitenast nach außen */
+          if(lv>=6){const fl=(tm*3.3+j*.37)%1;if(fl<.6){c.globalAlpha=a0*M.a*(1-fl/.6);c.beginPath();zig(c,rx,yc-h*.9,rx,yc+h*.9,7,wo*.7,sd+(Math.floor(tm*8)&15));c.lineWidth=lw*1.2;c.strokeStyle=C.light;c.stroke()}}}   /* Riss-Blitz */
+        else{c.beginPath();zig(c,rx,yc-h,rx+side*R*.04,yc+h,6,R*.05,sd);c.globalAlpha=a0*M.a;c.lineWidth=lw*(lv>=2?3:2.2);c.strokeStyle=C.edge;c.stroke();
+          c.lineWidth=lw*(lv>=2?1.25:.85);c.strokeStyle=lv>=2?C.motif:C.ca;c.stroke()}}   /* feine Risslinie */
+      if(lv>=2){const ns=lv>=4?6:lv>=3?4:2;for(let k=0;k<ns;k++){const side=k&1?-1:1,r1=SGLZ.rnd(k,sid),r2=SGLZ.rnd(k,sid+1),x=ax+side*R*(.5+.42*r1),y=cy-R*.35+R*1.05*r2+Math.sin(tm*1.4+k*1.9)*R*.04,z=R*(.035+.015*r2);   /* schwebende Raumsplitter */
+          c.globalAlpha=a0*M.a;diamond(c,x,y,z*.55,z*1.5);c.fillStyle=k%3?C.ca:C.light;c.fill();c.lineWidth=lw*.8;c.strokeStyle=C.edge;c.stroke()}}
+      if(lv>=7){for(let ly=0;ly<2;ly++){const sc=ly?.95:1.07,fx=ax,fy=cy+R*.12;c.globalAlpha=a0*M.a*(ly?.7:1);c.beginPath();   /* Riss-Rahmen: zwei gezackte Schichten an den Seiten und unten, nie über dem Kopf */
+          let pen=0;for(let q=0;q<=36;q++){const a=q/36*TAU,ca=Math.cos(a),sa=Math.sin(a);if(sa<0&&Math.abs(ca)<.55){pen=0;continue}const o=1+(SGLZ.rnd(q,sid+ly)-.5)*.06,px=fx+ca*R*sc*o,py=fy+sa*R*.92*sc*o;
+            if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=1}}
+          c.lineWidth=lw*(ly?2:3);c.strokeStyle=C.edge;c.stroke();c.lineWidth=lw*(ly?.8:1.3);c.strokeStyle=ly?C.ca:C.main;c.stroke()}}}
     c.globalAlpha=a0;c.globalCompositeOperation=op}
   /* ---- ENDE BILD-SCHLEIFE ---- */
 
@@ -325,7 +370,7 @@ const SGLFX=(()=>{
      → 18 Prisma-Bänder → 19 vier Prisma-Bänder + Außenring → 20 fünf Bänder, Goldlinie, Apex-Ecken). Außenleuchten am Behälter selbst
      (Kachel, Kampfkarte, Beschwörung), weil .tile/.card/.pull überlaufende Teile abschneiden. Nur Deckkraft wird animiert. */
   function tag(er,h){er=SGLZ.clampR(er);if(!er)return'';return'<i class="gz g'+er+' k'+SGLZ.kindOf(h)+'" aria-hidden="true"></i>'}
-  const CK=Object.freeze(['tank','atk','ber','mag','hex','flu']);
+  const CK=Object.freeze(['tank','atk','ber','mag','hex','flu','aby']);
   function ringOf(r,L,C,PR){const sh=[];let w=0;const band=(px,col)=>{w+=px;sh.push('inset 0 0 0 '+w+'px '+col)};
     if(r>=18){const nb=r===18?3:r===19?4:5;if(r===20)band(1,C.main);for(let i=0;i<nb;i++)band(1,PR[(i*2+(r-18))%PR.length]);band(1,SGLZ.EDGE)}
     else{band(L.bw-(L.ring>2?1:0),C.main);if(L.ring>1)band(1,SGLZ.EDGE);if(r>=16)band(1,C.light+'cc')}
@@ -352,6 +397,7 @@ const SGLFX=(()=>{
         /* Block 2: Magier ruhig und kühl, Hexenmeister atmet langsam und drückend, Fluchweber flackert unruhig */
         '.gz.kmag.g'+r+'::after{box-shadow:inset 0 0 '+(8+L.glow*.6).toFixed(1)+'px '+SGLZ.plan(r,'mag',0).col.core+'aa;animation:gzp '+(3.8-(r-15)*.18).toFixed(2)+'s ease-in-out infinite}'+
         '.gz.khex.g'+r+'::after{box-shadow:inset 0 0 '+(9+L.glow*.55).toFixed(1)+'px '+SGLZ.plan(r,'hex',0).col.deep+'cc,inset 0 0 3px '+SGLZ.plan(r,'hex',0).col.ca+'aa;animation:gzh '+(4.2-(r-15)*.2).toFixed(2)+'s ease-in-out infinite}'+
+        '.gz.kaby.g'+r+'::after{box-shadow:inset 0 0 '+(9+L.glow*.55).toFixed(1)+'px '+SGLZ.plan(r,'aby',0).col.deep+'dd,inset 0 0 2px '+SGLZ.plan(r,'aby',0).col.ca+'cc;animation:gzr '+(3.4-(r-15)*.16).toFixed(2)+'s steps(1,end) infinite}'+   /* Abyss: Riss-Aufblitzen in harten Schritten */
         '.gz.kflu.g'+r+'::after{box-shadow:inset 0 0 '+(8+L.glow*.6).toFixed(1)+'px '+SGLZ.plan(r,'flu',0).col.ca+'aa;animation:gzf '+(2.9-(r-15)*.12).toFixed(2)+'s linear infinite}';
       /* Apex (20): goldene Innenlinie mit Abstand */
       if(L.crest)s+='.gz.g'+r+'{outline:1px solid '+C.main+';outline-offset:-7px}';
@@ -408,6 +454,21 @@ const SGLFX=(()=>{
             add(xa,'8px 8px',Ir+' '+Ip);add(xb,'8px 8px',Ir+' '+Ip);add(xa,'8px 8px',Ip+' '+Ir);add(xb,'8px 8px',Ip+' '+Ir)}
           if(lv>=6){const s2='repeating-linear-gradient(-45deg,'+Q.motif2+' 0 1.2px,transparent 1.2px 5px)';add(s2,'14px 14px',Ir+' '+Ip);add(s2,'14px 14px',Ip+' '+Ir)}
           if(lv>=7)add('linear-gradient(0deg,'+Q.core+'44,transparent 20%)','100% 100%','0 0')}
+        else if(k==='aby'){/* Dimensionsbruch: Leeren-Schimmer an den Seiten und ein feiner Riss oben rechts, ab 15 auch oben links, ab 16 Seitenrisse auf halber Höhe mit hellen Bruchsplittern,
+            ab 17 Risse mit Zweitast, ab 18 Prisma-Risse und Leeren-Wirbel oben, ab 19 gezackte Seitenrisse, 20 Gold. Alles innerhalb des Innenrings (I) */
+          const Q=P.col,cc=r===20?C.main:lv>=5?P.prism[(r*3+1)%8]:Q.ca,w=lv>=2?1.6:1.1;
+          const seg=deg=>'linear-gradient('+deg+'deg,transparent calc(50% - '+w+'px),'+SGLZ.EDGE+' calc(50% - '+w+'px),'+cc+' calc(50% - '+(w*.45).toFixed(2)+'px) calc(50% + '+(w*.45).toFixed(2)+'px),'+SGLZ.EDGE+' calc(50% + '+w+'px),transparent calc(50% + '+w+'px))';
+          const at=(rt,o)=>rt?'calc(100% - '+(I+o)+'px)':(I+o)+'px';
+          const crack=(rt,bt)=>{const m=a=>{let d=rt?-a:a;if(bt)d=180-d;return d};const len=lv>=4?3:2;
+            add(seg(m(45)),'10px 10px',at(rt,0)+' '+at(bt,0));add(seg(m(160)),'6px 10px',at(rt,8)+' '+at(bt,8));if(len>2)add(seg(m(60)),'9px 8px',at(rt,12)+' '+at(bt,16));
+            if(lv>=4)add(seg(m(100)),'9px 5px',at(rt,8)+' '+at(bt,3))};
+          add('linear-gradient(90deg,'+Q.deep+(lv>=4?'cc':'99')+',transparent 11%)','100% 100%','0 0');add('linear-gradient(270deg,'+Q.deep+(lv>=4?'cc':'99')+',transparent 11%)','100% 100%','0 0');   /* Leeren-Schimmer nur am Rand */
+          /* Risse nur oben und an den Seiten: unten liegen Sterne, Name und (im Kampf) die Leisten */
+          const side=rt=>{const m=a=>rt?-a:a;add(seg(m(160)),'6px 11px',at(rt,0)+' 40%');add(seg(m(20)),'6px 10px',at(rt,3)+' calc(40% + 10px)');if(lv>=4)add(seg(m(120)),'8px 6px',at(rt,4)+' calc(40% + 4px)')};
+          crack(1,0);if(lv>=2)crack(0,0);if(lv>=3){side(0);side(1);
+            const sp=(x,y)=>add('radial-gradient(circle,'+Q.light+' 0 1px,'+cc+' 1.1px 1.7px,transparent 1.8px)','5px 5px',x+' '+y);sp(at(0,20),at(0,4));sp(at(1,20),at(1,4));sp(at(0,4),'34%');sp(at(1,4),'56%')}
+          if(lv>=5)add('radial-gradient(ellipse at 50% 0,'+Q.edge+'aa 0 9%,'+cc+'88 10% 13%,'+Q.deep+'66 14%,transparent 34%)','100% 100%','0 0');   /* Leeren-Wirbel oben */
+          if(lv>=6){const sr=deg=>'repeating-linear-gradient('+deg+'deg,transparent 0 5px,'+cc+' 5px 6.5px,transparent 6.5px 9px)';add(sr(60),'3px 46%',(I+1)+'px 50%');add(sr(120),'3px 46%','calc(100% - '+(I+1)+'px) 50%')}}
         s+='.gz.k'+k+'.g'+r+'{background-image:'+lay.join(',')+';background-size:'+sz.join(',')+';background-position:'+pos.join(',')+'}'}}
     /* Kampfkarten 14–20: Zustände (bereit, Meisterkunst, Abwehr, K.O.) bleiben sichtbar (tierCss überdeckte sie) */
     for(let r=SGLZ.MINR;r<=SGLZ.MAXR;r++){const c='#party .card[id].tp'+r;
@@ -418,6 +479,7 @@ const SGLFX=(()=>{
       '@keyframes gzb{0%,100%{opacity:.12}8%{opacity:.95}18%{opacity:.3}27%{opacity:.75}40%{opacity:.14}}'+
       '@keyframes gzh{0%,100%{opacity:.1}55%{opacity:.62}70%{opacity:.5}}'+
       '@keyframes gzf{0%,100%{opacity:.18}11%{opacity:.62}17%{opacity:.24}33%{opacity:.55}49%{opacity:.14}66%{opacity:.5}81%{opacity:.3}}'+
+      '@keyframes gzr{0%{opacity:.2}38%{opacity:.7}41%{opacity:.25}64%{opacity:.55}67%{opacity:.18}}'+
       '@media(prefers-reduced-motion:reduce){.gz::before,.gz::after{animation:none!important}}';
     let el=document.getElementById('glzCss');if(!el){el=document.createElement('style');el.id='glzCss';document.head.appendChild(el)}el.textContent=s}
   function countE(){let n=0;for(const S of RIMC.values())for(let j=0;j<S.length;j++)if(S[j])n++;return n}
