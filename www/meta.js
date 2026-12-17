@@ -398,16 +398,16 @@ async function openSaveCode(){store();let code='';try{code=await packSave()}catc
 
 /* Sternenstaub-Laden */
 function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held nach Wahl',120],['book','Kunstbuch (Kunst-Stufe +1)',40],['ess','10 Essenzen nach Wahl',30],['gems','5 Juwelen',50]];
-  modal(`<h2>Sternenstaub-Laden</h2><p class="sub">Jede Beschwörung gibt Sternenstaub. Du hast <b style="color:#fff">✦ ${save.star}</b> und <i class="coin"></i>${fmt(save.gold)}.</p>
-    <div class="ilist">${it.map(([k,n,c])=>`<button class="irow" type="button" data-a="b" data-k="${k}" ${save.star<c?'disabled':''}><span><b>${n}</b><small>✦ ${c}</small></span></button>`).join('')}
-      <button class="irow" type="button" data-a="g" ${save.gold<4000?'disabled':''}><span><b>8 Essenzen nach Wahl</b><small><i class="coin"></i>4.000</small></span></button></div>
-    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+  modal(`<h2>Sternenstaub-Laden</h2><p class="sub">Jede Beschwörung gibt Sternenstaub. Du hast <b class="nw" style="color:#fff">✦ ${save.star}</b> und <b class="nw"><i class="coin"></i>${fmt(save.gold)}</b>.</p>
+    <div class="ilist shopl">${it.map(([k,n,c])=>`<button class="irow" type="button" data-a="b" data-k="${k}" ${save.star<c?'disabled':''}><span><b>${n}</b><small>✦ ${c}</small></span>${save.star<c?`<em class="lackn">fehlt ✦ ${UID.lack(save.star,c)}</em>`:''}</button>`).join('')}
+      <button class="irow" type="button" data-a="g" ${save.gold<4000?'disabled':''}><span><b>8 Essenzen nach Wahl</b><small><i class="coin"></i>4.000</small></span>${save.gold<4000?`<em class="lackn">fehlt ${fmt(UID.lack(save.gold,4000))}</em>`:''}</button></div>
+    <div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
       if(k==='h5'||k==='h4')return pickHero(k==='h5'?5:4,c);if(k==='ess')return pickEss(10,()=>{save.star-=c});
       save.star-=c;if(k==='book')save.books++;if(k==='gems')save.gems+=5;store();updGems();SFX.coin();openShop();renderSummon()},
      g:()=>{if(save.gold<4000)return;pickEss(8,()=>{save.gold-=4000})}})}
 function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet ✦ ${c}. Besitzt du ihn schon, erwacht er.</p>
-  <div class="grid dgrid">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}${save.owned[h.id]?' ✓':''}</span></button>`).join('')}</div>
+  <div class="grid dgrid pick">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st pel" style="--ec:${ELEM[h.el].c}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}</span>${save.owned[h.id]?'<span class="tm">Hast du</span>':''}</button>`).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
   {back:openShop,p:b=>{if(save.star<c)return;const h=HEROES[+b.dataset.h];save.star-=c;const lab=gainHero(h);store();SFX.reveal(r);renderSummon();
     modal(`<h2>${esc(h.name)}</h2><img class="bigicon" src="${portraitURL(fm(h),true)}" alt=""><p class="sub">${stars(h.r)} · ${lab}</p><div class="acts"><button class="btn" data-a="see" type="button">Ansehen</button><button class="btn alt" data-a="x" type="button">OK</button></div>`,{see:()=>openDetail(h)})}});lazyPortraits($('sheet').querySelector('.dgrid'))}
@@ -504,9 +504,11 @@ function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]|
 /* Schmiede: Talismane und Alchemie */
 function bestEss(){return ELS.reduce((a,e)=>save.ess[e]>save.ess[a]?e:a,ELS[0])}
 function renderTalGear(){const be=bestEss();$('tN').textContent=save.tals.length;$('fT').disabled=save.dust<120||save.ess[be]<3;
-  $('tgrid').innerHTML=save.tals.slice().sort((a,b)=>b.r-a.r).map(t=>`<button class="tile tal" type="button" data-t="${t.u}" style="--rc:${RAR[t.r].c}"><span class="tic">${TAL[t.e].ic}</span><span class="st">${stars(t.r)}</span><span class="tn">${TAL[t.e].s(t.v)}</span>${talOwner(t.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Talismane. Wächter-Bosse lassen sie fallen, oder du fertigst hier einen.</p>';
+  {const ld=UID.lack(save.dust,120),le=UID.lack(save.ess[be],3);$('wfT').textContent=ld?`Es fehlen ${ld} Staub`:le?`Es fehlen ${le} Essenzen`:''}   /* Grund (UI-Paket D, §104) */
+  $('tgrid').innerHTML=save.tals.slice().sort((a,b)=>b.r-a.r).map(t=>`<button class="tile tal" type="button" data-t="${t.u}" style="--rc:${RAR[t.r].c}"><span class="tic">${TAL[t.e].ic}</span><span class="st">${stars(t.r)}</span><span class="tn">${UID.nb(TAL[t.e].s(t.v))}</span>${talOwner(t.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Talismane. Wächter-Bosse lassen sie fallen, oder du fertigst hier einen.</p>';
   $('alist').innerHTML=Object.keys(BIT).map(k=>{const B=BIT[k],cost=B.g?`<i class="coin"></i>${fmt(B.g)}`:`✦ ${B.s}`,ok=B.g?save.gold>=B.g:save.star>=B.s;
-    return`<div class="arow"><i>${B.ic}</i><span><b>${B.n} <em>×${save.bag[k]||0}</em></b><small>${B.d}</small></span><button class="btn sm" type="button" data-buy="${k}" ${ok?'':'disabled'}>${cost}</button></div>`}).join('')}
+    const miss=ok?'':`<small class="lackn">fehlt ${B.g?fmt(UID.lack(save.gold,B.g)):'✦ '+UID.lack(save.star,B.s)}</small>`;
+    return`<div class="arow"><i>${B.ic}</i><span><b>${B.n} <em>×${save.bag[k]||0}</em></b><small>${B.d}</small></span><button class="btn sm${ok?'':' lack'}" type="button" data-buy="${k}" ${ok?'':'disabled'}>${cost}${miss}</button></div>`}).join('')}
 $('alist').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;const k=b.dataset.buy,B=BIT[k];
   if(B.g){if(save.gold<B.g)return;save.gold-=B.g}else{if(save.star<B.s)return;save.star-=B.s}save.bag[k]=(save.bag[k]||0)+1;store();updGems();SFX.coin();renderTalGear()});
 $('fT').addEventListener('click',()=>{const e=bestEss();if(save.dust<120||save.ess[e]<3)return;save.dust-=120;save.ess[e]-=3;const t=makeTal(talR((save.vil.forge-1)*3));t.u=++save.tu;save.tals.push(t);store();renderGear();
@@ -514,7 +516,7 @@ $('fT').addEventListener('click',()=>{const e=bestEss();if(save.dust<120||save.e
   modal(`<h2>${t.r>=4?'Meisterwerk!':'Talisman gefertigt!'}</h2><div class="talbig" style="--rc:${RAR[t.r].c}">${TAL[t.e].ic}</div><p style="color:${RAR[t.r].c};font-weight:900;margin:8px 0 2px">${stars(t.r)} Talisman: ${TAL[t.e].n}</p><p class="sub">${TAL[t.e].s(t.v)}<br>Verbraucht: 120 Aetherstaub und 3 ${ESSN[e]}en</p><div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`)});
 $('tgrid').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=getTal(+b.dataset.t),ow=talOwner(t.u),dv=t.r*t.r*4;
   modal(`<h2>Talisman: ${TAL[t.e].n}</h2><div class="talbig" style="--rc:${RAR[t.r].c}">${TAL[t.e].ic}</div><p style="color:${RAR[t.r].c};font-weight:900;margin:8px 0 2px">${stars(t.r)}</p><p class="sub">${TAL[t.e].s(t.v)}${ow!=null?`<br>angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
-    <div class="acts"><button class="btn alt" data-a="dis" type="button">Zerlegen (+${dv} Staub)</button><button class="btn" data-a="x" type="button">Schließen</button></div>`,
+    <div class="acts stick"><button class="btn alt" data-a="dis" type="button">${ow!=null?'Ablegen und zerlegen':'Zerlegen'} (+${dv} Staub)</button><button class="btn" data-a="x" data-focus type="button">Schließen</button></div>`,
     {dis:()=>{if(ow!=null)save.owned[ow].tal=null;save.tals=save.tals.filter(x=>x.u!==t.u);save.dust+=dv;store();closeModal();renderGear()}})});
 /* Detailseite */
 function talSlotHTML(h){const t=getTal(save.owned[h.id].tal);return`<button class="sk eqs" type="button" data-tal="1" style="--ec:${t?RAR[t.r].c:'#3a3f6a'}">${t?`<i class="tic">${TAL[t.e].ic}</i><span>${TAL[t.e].n}<small>${TAL[t.e].s(t.v)}</small></span>`:'<i class="empty"></i>Talisman'}</button>`}

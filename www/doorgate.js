@@ -37,7 +37,7 @@ const DOOR=(()=>{
   /* Zeiten in Sekunden je Muster: aufladen, Spannungs-Pause, öffnen, Ausklang bis zur Enthüllung */
   const TIME=F([F({ch:.9,hold:0,op:.7,out:.7}),F({ch:1.1,hold:0,op:.8,out:.8}),F({ch:1.3,hold:0,op:.9,out:.9}),F({ch:1.5,hold:.3,op:1,out:1}),F({ch:1.7,hold:.9,op:1.1,out:1.4})]);
   /* Grafikstufen: 0 Hoch, 1 Mittel, 2 Sparsam (das Nötigste: Bodenkreis, Torflügel, Spalt, Risse; keine Teilchen, kein Wackeln, gedämpfter Blitz) */
-  const Q=F([F({part:1,shake:1,flash:1,stars:1,bolt:1}),F({part:.6,shake:.6,flash:.85,stars:.6,bolt:1}),F({part:0,shake:0,flash:.35,stars:0,bolt:0})]);
+  const Q=F([F({part:1,shake:1,flash:1,stars:1,bolt:1}),F({part:.6,shake:.6,flash:.85,stars:.6,bolt:1}),F({part:0,shake:0,flash:0,stars:0,bolt:0})]);
   const POOL=160;   // feste Teilchenzahl in doorgatefx.js; die Mengen unten passen immer hinein
 
   function mk(t,q){const i=t-MIN,s=stageOf(t),S=STAGE[s],T=TIME[s],G=Q[q],pm=G.part;

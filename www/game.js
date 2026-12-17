@@ -149,7 +149,7 @@ function bgm(){if(story)return;let m='theme';
 
 /* Dialog */
 let mAct={};
-function modal(html,acts){$('sheet').innerHTML=html;mAct=acts||{};$('modal').hidden=false;$('sheet').scrollTop=0;$('sheet').querySelector('button')?.focus({preventScroll:true});AUN.hook(mAct)}
+function modal(html,acts){$('sheet').innerHTML=html;mAct=acts||{};$('modal').hidden=false;$('sheet').scrollTop=0;($('sheet').querySelector('[data-focus]')||$('sheet').querySelector('button'))?.focus({preventScroll:true});AUN.hook(mAct)}   /* data-focus: sichere Taste zuerst (UI-Paket D, §104) */
 const closeModal=()=>{AN.stop('close');$('modal').hidden=true};
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=mAct[b.dataset.a];if(f)f(b);else closeModal()});
 const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="acts"><button class="btn" data-a="x" type="button">OK</button></div>`);
@@ -345,20 +345,31 @@ const BYR=[null,1,2,3,4,5].map(r=>r&&HEROES.filter(h=>!h.ex&&!h.cat));   /* Rost
    Hier nur Anzeige und Aufnahme ins Inventar. Die Übersicht der 24 Helden wird einmal gebaut (Signatur), danach nur Zahlen und Knöpfe. */
 let gateSig='';
 function gateInfo(){const G=RST.GROUPS;
-  return`<p class="mut small c">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von ${stars(1)} bis ${stars(14)}, selten durch Lichtbruch oder Riss-Zug bis ${stars(20)} · Doppelte stärken den Helden.</p>
+  const own=gatePool().filter(h=>save.owned[h.id]).length;
+  return`<p class="mut small c gintro">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von 1★ bis ${stars(14)}, selten durch Lichtbruch oder Riss-Zug bis ${stars(20)} · Doppelte stärken den Helden.<br><b class="gown">Gesammelt: ${own} / ${gatePool().length}</b></p>
     <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h,0)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
 /* Ratentabelle: Sonder-Züge 20★–15★ (Lichtbruch/Riss-Zug, rates.js SUMMON.RIFT) über den regulären Stufen 14★–1★. Einmal gebaut. */
 const pctTxt=v=>v>=1?v.toFixed(2):v.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');   /* 0.0025 bleibt 0.0025, nicht 0.003 */
-function rateRows(){const R=SUMMON.RIFT,row=(r,v,x)=>`<tr${x?' class="rr"':''}><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}${x?' · '+x:''}</small></td><td style="white-space:nowrap">${pctTxt(v)} %</td><td>${RAR[r].max} · bis ${stars(maxTop(r))}</td></tr>`;
+function rateRows(){const R=SUMMON.RIFT,row=(r,v,x)=>`<tr${x?' class="rr"':''}><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}${x?' · '+x:''}</small></td><td style="white-space:nowrap">${pctTxt(v)} %</td><td>${RAR[r].max}</td></tr>`;
   return(R.on?`<tr class="rh"><td colspan="3">✦ Sonder-Zug: ${pctTxt(R.trigger/1e4)} % je Zug · Lichtbruch ${stars(15)}–${stars(R.lightMax)} · Riss-Zug ${stars(R.lightMax+1)}–${stars(20)}</td></tr>`+[20,19,18,17,16,15].map(r=>row(r,riftPct(r),riftName(r))).join(''):'')
     +[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>row(r,ratePct(r)*(R.on?1-R.trigger/1e6:1))).join('')}
 function renderSummon(){const G=SUMMON.GATE,day=today();
   const sg=Object.keys(save.owned).length+'|'+gatePool().length;if(sg!==gateSig){gateSig=sg;$('bInfo').innerHTML=gateInfo();if(typeof lazyPortraits==='function')lazyPortraits($('bInfo'))}
   $('c1').textContent=G.c1;$('c10').textContent=G.c10;
-  $('s1').disabled=!gateCan(save,1,false,day);$('s10').disabled=!gateCan(save,10,false,day);$('sFree').hidden=!gateCan(save,1,true,day);
-  $('starN').textContent=save.star;
+  /* Gesperrte Knöpfe nennen ihren Grund in der reservierten Zeile (UI-Paket D, §104); die Gratis-Taste bleibt sichtbar (kein Sprung des Ladens) */
+  const fr=stockFree(save),c1=gateCan(save,1,false,day),c10=gateCan(save,10,false,day),cF=gateCan(save,1,true,day);
+  $('s1').disabled=!c1;$('s10').disabled=!c10;$('sFree').disabled=!cF;$('sFree').hidden=false;
+  $('w1').textContent=c1?'':UID.gateWhy(fr,1,false,0,save.gems,G.c1);$('w10').textContent=c10?'':UID.gateWhy(fr,10,false,0,save.gems,G.c10);
+  $('wF').textContent=cF?'1× täglich':UID.gateWhy(fr,1,true,save.free===day,0,0)||'Morgen wieder';
+  $('starN').textContent=save.star;$('tenMin').textContent=SUMMON.ten.std;
   if(!$('rates').childElementCount)$('rates').innerHTML=rateRows();
-  {const fr=stockFree(save);$('pity').textContent=`Garantie: Spätestens nach ${Math.max(0,SUMMON.pityAfter-(save.pity|0))} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden. Lager: ${stockUsed(save)} / ${STOCK.cap}`+(fr<1?' – voll, räume es im Team-Menü (Sammlung).':fr<10?` – für ein 10er fehlen ${10-fr} Plätze, räume das Lager im Team-Menü.`:'.')}if(typeof portalRefresh==='function')portalRefresh()}
+  $('pity').innerHTML=pityHTML(fr);if(typeof portalRefresh==='function')portalRefresh()}
+/* Garantie und Lager als Leisten fester Länge (UI-Paket D): nur die Füllung und die Zahlen ändern sich, die Zeilenzahl bleibt gleich */
+function pityHTML(fr){const P=UID.pity(save.pity|0,SUMMON.pityAfter),K=UID.stock(stockUsed(save),STOCK.cap,10),
+    bar=f=>`<span class="udbar" aria-hidden="true"><u style="transform:scaleX(${f.toFixed(3)})"></u></span>`;
+  return`<div class="pr go"><span class="plb">Garantie</span>${bar(P.f)}<b>noch ${P.left}</b></div><p class="pt">Spätestens nach ${P.left} weiteren Beschwörungen erhältst du sicher mindestens einen ${SUMMON.pityMin}★-Helden.</p>
+    <div class="pr ${K.st}"><span class="plb">Lager</span>${bar(K.f)}<b>${K.used} / ${K.cap}</b>${UIA.bdg(K.st==='go'?'go':'lock',K.st==='go'?'Platz':K.st==='warn'?'Knapp':'Voll')}</div>
+    <p class="pt ${K.st}">${fr<1?'Lager voll – räume es im Team-Menü (Sammlung).':fr<10?`Für ein 10er fehlen ${10-fr} Plätze – räume das Lager im Team-Menü.`:`Noch ${fr} Plätze frei.`}</p>`}
 $('bInfo').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(h)showDex(HEROES[+h.dataset.h])});
 let altarFlash=0,gate=null,gateTimer=0,gateShow=null;
 /* Tor-Öffnung (ab Patch 4.45, doorgate.js/doorgatefx.js): ab 7★ gestaffelt nach der höchsten Stufe des Zugs. Die Helden sind beim Start
@@ -380,15 +391,15 @@ function summon(n,free){if(gate)return;
   gate={t:0,best,door,pal:pres&&!door?TIERS.cfg(best).pal:null,tier:pres?best:0};altarFlash=.6;SFX.summonCharge();if(best>=5)tone(80,1.2,'sawtooth',.05,40,.6);
   if(door){const P=DOOR.plan(best,q),cue=[],ck=[];if(P.hold)for(let i=0;i<3;i++){cue.push(P.ch+P.hold*(i+.5)/3);ck.push(0)}   /* Herzschläge in der Spannung (20★) */
     if(best>=15){cue.push(P.tb-.05);ck.push(1)}if(P.lens){cue.push(P.tb);ck.push(2)}gate.cue=cue;gate.ck=ck;gate.ci=0}
-  $('s1').disabled=$('s10').disabled=true;$('sFree').hidden=true;
+  $('s1').disabled=$('s10').disabled=$('sFree').disabled=true;
   const rk=res.reduce((a,x)=>x.tier>a.tier?x:a,res[0]).rift,rname=rk?SUMMON.RIFT.name[rk]:'';
   gateShow=()=>{gate=null;altarFlash=1;
     const els=[...new Set(res.map(x=>x.h.el))],grp=[...new Set(res.map(x=>RST.groupOf(x.h).kurz))];
     modal(`<h2>${rname?rname+' · ':''}${best>=5?rn(best)+'!':best>=4?'Großartig!':'Beschwörung'}</h2><p class="sub">Tippe einen Helden an, um ihn dir anzusehen. +${n} Sternenstaub</p>
       <div class="pulls ${n===1?'one':''}">${res.map((x,i)=>`<button class="pull r${x.tier}${x.rift?' sx '+x.rift:''}" type="button" data-a="see" data-h="${x.h.id}" style="--rc:${RAR[x.tier].c};--d:${(i*.2).toFixed(2)}s;padding:0 0 6px;color:inherit;font:inherit;cursor:pointer">${gzTag(x.tier,x.h)}
         <img src="${portraitURL(formOf(x.h,tierEv(x.h,x.tier)))}" alt=""><span class="st">${stars(x.tier)}</span>${x.rift?`<i class="rbadge">${SUMMON.RIFT.name[x.rift]}</i>`:''}<b>${esc(x.h.name)}</b><em><i class="edot" style="--ec:${ELEM[x.h.el].c}"></i>${ELEM[x.h.el].n} · ${RST.groupOf(x.h).kurz}</em><em>${rn(x.tier)} · ${x.lab}</em></button>`).join('')}</div>
-      ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · ${grp.join(', ')}</p>`:''}
-      <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
+      ${n>1?`<p class="sub c">${els.length} Element${els.length>1?'e':''} · Rollen: ${grp.join(', ')}</p>`:''}
+      <div class="acts stick"><button class="btn" data-a="x" data-focus type="button">Weiter</button></div>`,{see:b=>openDetail(HEROES[+b.dataset.h])});
     SFX.summonPop(best);res.forEach((x,i)=>setTimeout(()=>{SFX.reveal(x.tier);if(x.tier>=10&&typeof TFX!=='undefined')TFX.sound(x.tier)},i*200+300));renderSummon()};
   gateTimer=setTimeout(gateFinish,door?doorSafe(DOOR.plan(best,q).T):best>=10?3400:best>=5?2600:1900);
 }
@@ -1097,48 +1108,50 @@ const GATEC=[null,'#b08a66','#b08a66','#dfe6f0','#ffd34a','rainbow'];
 const GATE69={6:'#ff9a4a',7:'#ff7a5a',8:'#ff5a8a',9:'#e85aff'};
 /* hexA() in draw.js versteht nur #rrggbb: Regenbogenfarben deshalb als Hex ausgeben (Farbton in 24 Stufen, damit der hexA-Zwischenspeicher klein bleibt) */
 function hslHex(h,sa,l){h=((Math.round(h/15)*15)%360+360)%360;sa/=100;l/=100;const k=n=>(n+h/30)%12,a=sa*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))),x=v=>Math.round(v*255).toString(16).padStart(2,'0');return'#'+x(f(0))+x(f(8))+x(f(4))}
-function gateCol(b){if(b>=10&&typeof TIERS!=='undefined')return b===14?hslHex(time*90,70,88):TIERS.main(b);const g=b>=6?GATE69[b]:GATEC[b];return g==='rainbow'?hslHex(time*240,90,65):(g||'#ffd34a')}
-function drawAltar(dt){const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,0);altarFlash=Math.max(0,altarFlash-dt*.9);
+function gateCol(b,t){if(t==null)t=time;if(b>=10&&typeof TIERS!=='undefined')return b===14?hslHex(t*90,70,88):TIERS.main(b);const g=b>=6?GATE69[b]:GATEC[b];return g==='rainbow'?hslHex(t*240,90,65):(g||'#ffd34a')}   /* t: Sparsam übergibt die eingefrorene Zeit (§104) */
+function drawAltar(dt){GQ=save.opt.q|0;const {W,H,d}=fit(altar),c=actx;c.setTransform(d,0,0,d,0,0);altarFlash=Math.max(0,altarFlash-dt*.9);
+  /* Sparsam (UI-Paket D, §104): Standbild ohne Wackeln, Vollflächen-Blitz, Leuchtschatten, Funken und Drehung; tt ist die eingefrorene Zeit */
+  const lo=GQ>=2,tt=lo?0:time;
   const g=c.createRadialGradient(W/2,H*.55,10,W/2,H*.55,W*.7);g.addColorStop(0,'#3a2a6e');g.addColorStop(1,'#0a0818');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();if(gate&&gate.best>=5&&!gate.door){c.translate((Math.random()-.5)*6,(Math.random()-.5)*6)}
-  c.save();c.translate(W/2,H*.5);c.rotate(time*.2*(gate?4:1));c.strokeStyle='#e8c46a55';c.lineWidth=1.5;for(const r of[60,78,96]){c.beginPath();c.arc(0,0,r*H/260,0,7);c.stroke()}
+  c.save();if(gate&&gate.best>=5&&!gate.door&&!lo){c.translate((Math.random()-.5)*6,(Math.random()-.5)*6)}
+  c.save();c.translate(W/2,H*.5);c.rotate(tt*.2*(gate?4:1));c.strokeStyle='#e8c46a55';c.lineWidth=1.5;for(const r of[60,78,96]){c.beginPath();c.arc(0,0,r*H/260,0,7);c.stroke()}
   for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle='#e8c46a88';c.fillRect(-1.5,-96*H/260,3,8)}c.restore();
   const k=H/260,cx=W/2;
-  {const pc=gate?gateCol(gate.best):(typeof portalCol==='function'&&portalCol())||ELEM[ELS[Math.floor(time/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(time*1.7);
+  {const pc=gate?gateCol(gate.best,tt):(typeof portalCol==='function'&&portalCol())||ELEM[ELS[Math.floor(tt/2)%ELS.length]].c,py=H*.5,pw=62*k,ph=118*k,pf=gate?1+Math.min(1,gate.t):.55+.1*Math.sin(tt*1.7);
    // Nebel am Boden
-   for(let i=0;i<3;i++){const x=cx+Math.sin(time*.4+i*2)*40*k,y=H*(.84+i*.02);c.fillStyle=hexA(pc,.1);ell(c,x,y,110*k,13*k)}
+   for(let i=0;i<3;i++){const x=cx+Math.sin(tt*.4+i*2)*40*k,y=H*(.84+i*.02);c.fillStyle=hexA(pc,.1);ell(c,x,y,110*k,13*k)}
    // Energiewirbel im Bogen
    c.save();c.beginPath();c.moveTo(cx-pw,py+ph*.5);c.lineTo(cx-pw,py-ph*.2);c.quadraticCurveTo(cx-pw,py-ph*.62,cx,py-ph*.62);c.quadraticCurveTo(cx+pw,py-ph*.62,cx+pw,py-ph*.2);c.lineTo(cx+pw,py+ph*.5);c.closePath();c.clip();
    const g=c.createRadialGradient(cx,py,4,cx,py,ph*.7);g.addColorStop(0,hexA('#ffffff',.55*pf));g.addColorStop(.35,hexA(pc,.5*pf));g.addColorStop(1,hexA(pc,.06));c.fillStyle=g;c.fillRect(cx-pw,py-ph,pw*2,ph*2);
-   c.globalCompositeOperation='lighter';c.translate(cx,py);for(let i=0;i<5;i++){c.rotate(time*(gate?2.4:.7)+i*1.2566);c.strokeStyle=hexA(pc,.35*pf+.1);c.lineWidth=2.2*k;c.beginPath();for(let a=0;a<4.6;a+=.2){const r=a*13*k;a?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*1.5):c.moveTo(0,0)}c.stroke()}c.restore();
+   c.globalCompositeOperation='lighter';c.translate(cx,py);for(let i=0;i<5;i++){c.rotate(tt*(gate?2.4:.7)+i*1.2566);c.strokeStyle=hexA(pc,.35*pf+.1);c.lineWidth=2.2*k;c.beginPath();for(let a=0;a<4.6;a+=.2){const r=a*13*k;a?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*1.5):c.moveTo(0,0)}c.stroke()}c.restore();
    // Steinsäulen und Bogen
    const stone=lg(c,cx-pw-16*k,0,cx-pw+4*k,0,['#2a2440','#6a5f8a','#2a2440']);
    for(const sd of[-1,1]){const x=cx+sd*(pw+8*k);c.fillStyle=lg(c,x-9*k,0,x+9*k,0,['#1a1530','#5a4f7a','#1a1530']);c.fillRect(x-9*k,py-ph*.25,18*k,ph*.78);c.strokeStyle='#e8c46a99';c.lineWidth=1.4;c.strokeRect(x-9*k,py-ph*.25,18*k,ph*.78);
-     for(let i=0;i<5;i++){const y=py-ph*.15+i*ph*.14;c.fillStyle=hexA(pc,.35+.55*Math.max(0,Math.sin(time*2.2+i+sd)));c.font=`bold ${10*k}px serif`;c.textAlign='center';c.fillText('ᚠᚢᚦᚨᚱ'[i],x,y+4*k)}
+     for(let i=0;i<5;i++){const y=py-ph*.15+i*ph*.14;c.fillStyle=hexA(pc,.35+.55*Math.max(0,Math.sin(tt*2.2+i+sd)));c.font=`bold ${10*k}px serif`;c.textAlign='center';c.fillText('ᚠᚢᚦᚨᚱ'[i],x,y+4*k)}
      c.fillStyle='#e8c46a';c.fillRect(x-12*k,py+ph*.5,24*k,5*k);c.fillRect(x-12*k,py-ph*.27,24*k,4*k)}
    c.strokeStyle='#e8c46a';c.lineWidth=5*k;c.lineCap='round';c.beginPath();c.moveTo(cx-pw-8*k,py-ph*.2);c.quadraticCurveTo(cx-pw-8*k,py-ph*.7,cx,py-ph*.7);c.quadraticCurveTo(cx+pw+8*k,py-ph*.7,cx+pw+8*k,py-ph*.2);c.stroke();
-   c.strokeStyle=hexA(pc,.8);c.lineWidth=1.6*k;c.shadowColor=pc;c.shadowBlur=14;c.stroke();c.shadowBlur=0;
+   c.strokeStyle=hexA(pc,.8);c.lineWidth=1.6*k;c.shadowColor=pc;c.shadowBlur=lo?0:14;c.stroke();c.shadowBlur=0;
    c.fillStyle=lg(c,0,py-ph*.78,0,py-ph*.62,['#ffe9a0','#9a6a18']);poly(c,[[cx-9*k,py-ph*.64],[cx,py-ph*.8],[cx+9*k,py-ph*.64],[cx,py-ph*.58]]);c.fill();c.fillStyle=pc;ell(c,cx,py-ph*.68,2.6*k,2.6*k);
    // aufsteigende Funken
-   c.save();c.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const u=(time*.25+i*.0556)%1,x=cx+Math.sin(i*5.1+time)*pw*.9,y=py+ph*.5-u*ph*1.1;c.globalAlpha=Math.sin(u*3.14)*.9;c.fillStyle=i%3?pc:'#fff';c.fillRect(x,y,2*k,2*k)}c.restore()}
+   if(!lo){c.save();c.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const u=(time*.25+i*.0556)%1,x=cx+Math.sin(i*5.1+time)*pw*.9,y=py+ph*.5-u*ph*1.1;c.globalAlpha=Math.sin(u*3.14)*.9;c.fillStyle=i%3?pc:'#fff';c.fillRect(x,y,2*k,2*k)}c.restore()}}
   if(gate&&gate.door){gate.t+=dt;DOORFX.draw(c,W,H,dt);gateCue(true);if(DOORFX.left()===0)gateFinish()}   /* Tor-Öffnung 7★–20★ (doorgatefx.js) */
-  else if(gate){gate.t+=dt;const gt=gate.t,col=gateCol(gate.best),op=Math.min(1,Math.max(0,(gt-.5)/.9));
-    const gw=70*k,gh=110*k,gy=H*.5;c.save();c.shadowColor=col;c.shadowBlur=30+op*40;c.fillStyle=col;c.globalAlpha=.25+op*.75;c.fillRect(cx-gw,gy-gh/2,gw*2,gh);c.restore();
+  else if(gate){gate.t+=dt;const gt=gate.t,col=gateCol(gate.best,tt),op=Math.min(1,Math.max(0,(gt-.5)/.9));
+    const gw=70*k,gh=110*k,gy=H*.5;c.save();c.shadowColor=col;c.shadowBlur=lo?0:30+op*40;c.fillStyle=col;c.globalAlpha=.25+op*.75;c.fillRect(cx-gw,gy-gh/2,gw*2,gh);c.restore();
     c.fillStyle='#fff';c.globalAlpha=op;c.fillRect(cx-gw*op*.9,gy-gh/2+4,gw*op*1.8,gh-8);c.globalAlpha=1;
     for(const sg of[-1,1]){c.save();c.translate(cx+sg*gw*(1+op*.9),gy);c.fillStyle=lg(c,-gw/2,0,gw/2,0,['#2a2040','#4a3a70','#2a2040']);c.fillRect(sg>0?0:-gw,-gh/2,gw,gh);
       c.strokeStyle=col;c.lineWidth=2;c.strokeRect(sg>0?0:-gw,-gh/2,gw,gh);c.restore()}
     poly(c,[[cx-gw-8,gy-gh/2],[cx,gy-gh/2-30*k],[cx+gw+8,gy-gh/2]]);F(c,lg(c,0,gy-gh/2-30*k,0,gy-gh/2,['#ffe9a0','#7a5410']),1.5);
-    for(let i=0;i<16;i++){const a=time*2+i*.4,r=(60+gt*90)*k;star4(c,cx+Math.cos(a)*r,gy+Math.sin(a)*r*.6,3*k,col)}
+    if(!lo)for(let i=0;i<16;i++){const a=time*2+i*.4,r=(60+gt*90)*k;star4(c,cx+Math.cos(a)*r,gy+Math.sin(a)*r*.6,3*k,col)}
     if(gate.pal)TFX.altarOverlay(c,W,H,gate,time);
-    else if(gate.best>=5&&gt>1.4){c.globalAlpha=Math.min(.7,(gt-1.4));c.fillStyle=`hsl(${(time*300)%360},90%,70%)`;c.fillRect(0,0,W,H);c.globalAlpha=1}}
-  else{const cy=H*.5+Math.sin(time*1.5)*4*k,E=ELEM[ELS[Math.floor(time/2)%ELS.length]];
+    else if(gate.best>=5&&gt>1.4&&!lo){c.globalAlpha=Math.min(.7,(gt-1.4));c.fillStyle=`hsl(${(time*300)%360},90%,70%)`;c.fillRect(0,0,W,H);c.globalAlpha=1}}
+  else{const cy=H*.5+Math.sin(tt*1.5)*4*k,E=ELEM[ELS[Math.floor(tt/2)%ELS.length]];
     c.fillStyle='#e8c46a';ell(c,cx,H*.9,74*k,11*k);c.fillStyle='#7a5410';ell(c,cx,H*.915,64*k,7*k);
-    c.save();c.shadowColor=E.c;c.shadowBlur=30+altarFlash*60;
+    c.save();c.shadowColor=E.c;c.shadowBlur=lo?0:30+altarFlash*60;
     poly(c,[[cx,cy-62*k],[cx+30*k,cy-20*k],[cx+22*k,cy+38*k],[cx,cy+56*k],[cx-22*k,cy+38*k],[cx-30*k,cy-20*k]]);F(c,lg(c,cx-30*k,cy-60*k,cx+30*k,cy+56*k,['#ffffff',E.c,E.d]),1.5);c.restore();
     c.strokeStyle='#ffffff99';c.lineWidth=1.2;c.beginPath();c.moveTo(cx,cy-62*k);c.lineTo(cx,cy+56*k);c.moveTo(cx-30*k,cy-20*k);c.lineTo(cx+30*k,cy-20*k);c.stroke();
-    for(let i=0;i<10;i++){const a=time*.8+i*.628,r=(80+Math.sin(time+i)*8)*k;star4(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r*.45,(2+Math.sin(time*3+i)*1.5)*k,'#fff')}}
+    if(!lo)for(let i=0;i<10;i++){const a=time*.8+i*.628,r=(80+Math.sin(time+i)*8)*k;star4(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r*.45,(2+Math.sin(time*3+i)*1.5)*k,'#fff')}}
   c.restore();
-  if(altarFlash>0){c.fillStyle=`rgba(255,255,255,${altarFlash*.8})`;c.fillRect(0,0,W,H)}}
+  if(altarFlash>0&&!lo){c.fillStyle=`rgba(255,255,255,${altarFlash*.8})`;c.fillRect(0,0,W,H)}}
 const dcv=$('dcv'),dctx=dcv.getContext('2d'),DASC={asc:0,el:'glut',i:0,ovT:0,id:0,rst:0};
 const DRI={hain:0,glut:1,flut:2,sturm:3,licht:4,schatten:5,frost:6,erde:7,zeit:8,aether:9,seuche:10};
 /* Platzierung des Helden auf der Heldenseite (ab Patch 0.6): die ganze Figur (Krone, Flügel, Waffe) passt zwischen Namenszeile/Formenleiste oben und Bänder unten.
@@ -1179,12 +1192,16 @@ function drawDetail(dt){GQ=save.opt.q|0;const {W,H,d}=fit(dcv),c=dctx,h=det,E=EL
 
 /* Schmiede und Ausrüstung */
 let gfilt='alle';
-function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${save.items.length}/300 · ◆ ${save.twr.tsp} Turm-Splitter`;$('f1').disabled=save.dust<60;$('f2').disabled=save.gems<15;
+function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${save.items.length}/300`;$('tspN').textContent=save.twr.tsp;
+  /* UI-Paket D (§104): gesperrte Knöpfe nennen ihren Grund, volles Inventar sperrt das Schmieden (forge() lehnte es schon ab) */
+  const full=save.items.length>=300,l1=UID.lack(save.dust,60),l2=UID.lack(save.gems,15);
+  $('f1').disabled=full||l1>0;$('f2').disabled=full||l2>0;$('wf1').textContent=full?'Inventar voll':l1?`Es fehlen ${l1} Staub`:'';$('wf2').textContent=full?'Inventar voll':l2?`Es fehlen ${l2} Juwelen`:'';
+  $('gBulk').disabled=!save.items.some(it=>itemOwner(it.u)==null);
   $('bromP').src=portraitURL(CAST.brom.h);$('fLv').textContent=save.vil.forge;
   $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt'],['leg','Legendär+'],['pr','Prestige 10–14']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
   const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='leg'?it.r>=5:gfilt==='pr'?it.r>=10:(gfilt==='frei')===(itemOwner(it.u)==null))).sort((a,b)=>b.r-a.r||b.v-a.v);
   $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}" type="button" data-u="${it.u}" title="${esc(itemName(it))} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
-    <span class="tn">${GEAR.short(it)}</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||'<p class="mut">Noch keine Ausrüstung. Besiege Gegner oder lass Brom etwas schmieden.</p>';
+    <span class="tn">${UID.nb(GEAR.short(it))}</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||`<p class="mut">${UID.gearEmpty(gfilt,save.items.length)}</p>`;
   if(typeof renderTalGear==='function')renderTalGear()}
 $('gchips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){gfilt=b.dataset.g;renderGear()}});
 $('gBack').addEventListener('click',()=>show('vVil'));
@@ -1193,14 +1210,14 @@ function forge(gem){const L=Math.max(1,save.cleared),fb=(save.vil.forge-1)*3;let
   if(gem){if(save.gems<15)return;save.gems-=15;r=Math.max(3,rollItemR(L,20+fb))}else{if(save.dust<60)return;save.dust-=60;r=Math.max(2,rollItemR(L,8+fb))}
   const it=makeItem(L+save.vil.forge*5,r,++save.iu);save.items.push(it);store();updGems();renderGear();tone(500,.15,'square',.04,900);tone(900,.3,'triangle',.04,1400,.12);
   modal(`<h2>${r>=4?'Meisterwerk!':'Geschmiedet!'}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[r].c};font-weight:900;margin:8px 0 2px">${stars(r)} ${esc(itemName(it))}</p><p class="sub">${itemDesc(it)}</p>
-    <div class="acts"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
+    <div class="acts stick"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
 $('f1').addEventListener('click',()=>forge(false));$('f2').addEventListener('click',()=>forge(true));
 $('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=SALV.dust(it);
   const up=GEAR.upgraded(it),uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&save.twr.tsp>=uc&&save.dust>=ud;
   modal(`<h2 style="font-size:24px">${esc(itemName(it))}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
     <p class="sub">${itemDesc(it)}<br>Gefunden auf Stufe ${it.L}${ow!=null?` · angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
     ${up?`<p class="upline">Aufwerten auf <b style="color:${RAR[up.r].c}">${GEAR.label(up.r)}</b>: ${GEAR.short(it)} → <b>${GEAR.short(up)}</b><br><small>Kosten: ◆ ${uc} Turm-Splitter (du hast ${save.twr.tsp}) · ${ud} Aetherstaub</small></p>`:'<p class="upline"><small>Höchste Stufe erreicht.</small></p>'}
-    <div class="acts">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    <div class="acts stick">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" data-focus type="button">Schließen</button></div>`,
     {up:()=>{if(!canUp)return;save.twr.tsp-=uc;save.dust-=ud;Object.assign(it,GEAR.upgraded(it));store();SFX.tap();closeModal();renderGear();tone(700,.15,'triangle',.04,1200);tone(1100,.25,'sine',.04,1600,.1)},
      off:()=>{const e=save.owned[ow].eq;e[e.indexOf(it.u)]=null;store();closeModal();renderGear()},
      sal:()=>{save.items=save.items.filter(x=>x.u!==it.u);save.dust+=dv;store();closeModal();renderGear();dustNote(dv,1);tone(300,.2,'square',.04,120)}})});
@@ -1210,13 +1227,13 @@ let dgT=0;function dustNote(d,n){const e=$('dustGain');if(!e)return;e.textConten
 let bulkSel={};
 function openBulk(confirm){const worn=u=>itemOwner(u)!=null,gs=SALV.groups(save.items,worn),sel={};for(const g of gs)if(bulkSel[g.r])sel[g.r]=true;bulkSel=sel;
   const list=SALV.pick(save.items,worn,sel),sum=SALV.total(list),risk=SALV.risky(sel);
-  const rows=gs.map(g=>`<button type="button" class="brow${sel[g.r]?' on':''}${SALV.prot(g.r)?' prot':''}" data-a="tg" data-r="${g.r}" aria-pressed="${!!sel[g.r]}" style="--rc:${RAR[Math.min(g.r,5)].c}"><b>${sel[g.r]?'☑':'☐'} ${GEAR.label(g.r)}</b><span>${g.n}× · +${fmt(g.dust)}</span></button>`).join('');
-  if(confirm&&list.length){modal(`<h2>Wirklich zerlegen?</h2><p class="sub">${list.length} Teile, darunter <b>Legendär oder höher</b>, werden unwiderruflich zu <b>+${fmt(sum)} Staub</b>.</p><div class="acts"><button class="btn" data-a="go2" type="button">Ja, zerlegen</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
+  const rows=gs.map(g=>`<button type="button" class="brow${sel[g.r]?' on':''}${SALV.prot(g.r)?' prot':''}" data-a="tg" data-r="${g.r}" aria-pressed="${!!sel[g.r]}" style="--rc:${RAR[g.r].c}"><b>${sel[g.r]?'☑':'☐'} ${GEAR.label(g.r)}</b><span>${g.n}× · +${fmt(g.dust)}</span></button>`).join('');
+  if(confirm&&list.length){modal(`<h2>Wirklich zerlegen?</h2><p class="sub">${list.length} Teile, darunter <b>Legendär oder höher</b>, werden unwiderruflich zu <b>+${fmt(sum)} Staub</b>.</p><div class="acts"><button class="btn" data-a="go2" type="button">Ja, zerlegen</button><button class="btn alt" data-a="back" data-focus type="button">Zurück</button></div>`,
     {go2:()=>bulkDo(list),back:()=>openBulk(0)});return}
   modal(`<h2>Massen-Zerlegen</h2><p class="sub">Nur Teile, die kein Held trägt. Wähle die Seltenheiten, die weg sollen.</p>
     <div class="bulk">${rows||'<p class="mut">Keine freien Teile.</p>'}</div>
-    <p class="bsum">${list.length?`Auswahl: <b>${list.length} Teile</b> · <b>+${fmt(sum)} Staub</b> (danach ${fmt(save.dust+sum)})`:'Noch nichts gewählt.'}${risk?'<br><small class="warn">Enthält Legendär oder höher: wird noch einmal nachgefragt.</small>':''}</p>
-    <div class="acts"><button class="btn" data-a="go" type="button" ${list.length?'':'disabled'}>Zerlegen</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    <p class="bsum" aria-live="polite"><span class="bs1">${list.length?`Auswahl: <b>${list.length} Teile</b> · <b>+${fmt(sum)} Staub</b> (danach ${fmt(save.dust+sum)})`:'Noch nichts gewählt.'}</span><small class="warn">${risk?'Enthält Legendär oder höher: wird noch einmal nachgefragt.':''}</small></p>
+    <div class="acts stick"><button class="btn" data-a="go" type="button" ${list.length?'':'disabled'}>Zerlegen</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {tg:b=>{const r=+b.dataset.r;bulkSel[r]=!bulkSel[r];openBulk(0)},go:()=>{if(!list.length)return;if(risk)openBulk(1);else bulkDo(list)}})}
 function bulkDo(list){const worn=u=>itemOwner(u)!=null,ids=new Set(),keep=[];let d=0,n=0;
   for(const it of list)if(!worn(it.u)){ids.add(it.u);d+=SALV.dust(it);n++}

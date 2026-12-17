@@ -41,13 +41,14 @@ const DOORFX=(()=>{
     c.restore()}
   /* Hauptzeichner: c ist auf Bildschirmmaße gesetzt (W×H), dt in Sekunden */
   function draw(c,W,H,dt){if(!ST.on)return;const p=ST.p;ST.t+=dt>.1?.1:dt;const t=ST.t,O=DOOR.at(p,t);fonts(H);
+    const lo=p.q>=2,hb=lo?.6:O[6];   /* Sparsam (§104): kein Herzschlag-Puls, kein Flackern, keine Strahlen und Druckwellen; Tor, Spalt, Risse und Bodenkreis bleiben */
     const k=H/260,cx=W/2,py=H*.5,pw=62*k,ph=118*k,gY=H*.86,rx=Math.min(W*.44,108*k),ry=rx*.2,act=O[0];
     const amp=p.shake*k*(act===1?.35+.65*O[6]:act===2?.4+.6*O[3]:O[4]),sx=amp*Math.sin(t*53.1),sy=amp*Math.cos(t*41.7)*.6;
     c.save();c.translate(sx,sy);
     /* 1 Abdunkeln (beim mythischen Riss in der Spannung noch tiefer) */
     c.globalAlpha=Math.min(.92,p.dark*O[7]+(p.lens?.18*O[2]*(1-O[5]):0));c.fillStyle=p.col.deep;c.fillRect(-12,-12,W+24,H+24);
     /* 2 Bodenkreis */
-    ground(c,p,O,cx,gY,rx,ry,t,k);
+    ground(c,p,O,cx,gY,rx,ry,lo?0:t,k);   /* Sparsam: Bodenkreis steht (keine Drehung, kein Runen-Puls) */
     c.globalCompositeOperation='lighter';
     /* 3 Wirbel (Dimensionsriss): ziehen sich zur Tormitte, kreisen in der Spannung, fliegen beim Durchbruch nach außen */
     for(let j=0;j<ST.n;j++){if(KD[j]!==2)continue;const age=t-PB[j];if(age<0)continue;
@@ -62,18 +63,18 @@ const DOORFX=(()=>{
     c.globalAlpha=la*.32;c.fillStyle=p.col.main;c.fillRect(cx-gap,py-ph,gap*2,ph*2);   /* weiches Licht: breit und schwach, Kern schmal */
     c.globalAlpha=la*.3;c.fillRect(cx-gap*.6,py-ph,gap*1.2,ph*2);
     if(!p.lens){c.globalAlpha=la*.45;c.fillStyle=p.col.glow;c.fillRect(cx-gap*.22,py-ph,gap*.44,ph*2)}
-    if(act===1||(act===0&&p.lens)){c.globalAlpha=(.3+.7*O[6])*O[1];c.fillStyle=p.col.glow;c.fillRect(cx-1.2*k,py-ph,2.4*k,ph*2)}   /* Naht pulst im Herzschlag */
+    if(act===1||(act===0&&p.lens)){c.globalAlpha=(.3+.7*hb)*O[1];c.fillStyle=p.col.glow;c.fillRect(cx-1.2*k,py-ph,2.4*k,ph*2)}   /* Naht pulst im Herzschlag */
     /* 5 Leeren-Blick (nur 20★): dunkle Linse mit Sternen, gebrochene Prisma-Kante */
-    if(p.lens&&(act>=1)){const lw=pw*(.08+.86*O[3])*(1+.04*O[6]),lh=ph*.5;
+    if(p.lens&&(act>=1)){const lw=pw*(.08+.86*O[3])*(lo?1:1+.04*O[6]),lh=ph*.5;
       c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=p.col.deep;c.beginPath();c.ellipse(cx,py,lw,lh,0,0,TAU);c.fill();
       c.globalCompositeOperation='lighter';
       for(let j=0;j<ST.n;j++){if(KD[j]!==3)continue;const age=t-PB[j];if(age<0)continue;const sx2=cx+PA[j]*lw*.9,sy2=py+PR[j]*lh*.9,st=O[5]*22*k;
-        c.globalAlpha=Math.min(1,age*2)*(.5+.5*Math.sin(t*4+j));c.strokeStyle=PRISMC[PC[j]];c.lineWidth=PZ[j]*k*.8;c.beginPath();c.moveTo(sx2,sy2);c.lineTo(sx2+PA[j]*st,sy2+PR[j]*st);c.stroke();
+        c.globalAlpha=Math.min(1,age*2)*(lo?.7:.5+.5*Math.sin(t*4+j));c.strokeStyle=PRISMC[PC[j]];c.lineWidth=PZ[j]*k*.8;c.beginPath();c.moveTo(sx2,sy2);c.lineTo(sx2+PA[j]*st,sy2+PR[j]*st);c.stroke();
         c.fillStyle='#ffffff';c.fillRect(sx2-PZ[j]*.6*k,sy2-PZ[j]*.6*k,PZ[j]*1.2*k,PZ[j]*1.2*k)}
-      for(let s=0;s<6;s++){c.strokeStyle=PRISMC[s];c.globalAlpha=.8;c.lineWidth=2.2*k;c.beginPath();c.ellipse(cx,py,lw+1.5*k,lh+1.5*k,0,s*TAU/6+t*.8,s*TAU/6+t*.8+TAU/7);c.stroke()}
+      for(let s=0;s<6;s++){c.strokeStyle=PRISMC[s];c.globalAlpha=.8;c.lineWidth=2.2*k;c.beginPath();c.ellipse(cx,py,lw+1.5*k,lh+1.5*k,0,s*TAU/6+(lo?0:t*.8),s*TAU/6+(lo?0:t*.8)+TAU/7);c.stroke()}
       c.strokeStyle=p.col.main;c.globalAlpha=.9;c.lineWidth=1.2*k;c.beginPath();c.ellipse(cx,py,lw+4*k,lh+4*k,0,0,TAU);c.stroke()}
     c.restore();
-    if(p.rays){const L=(40+150*O[3]+60*O[4])*k,a0=t*.15,r0=p.lens?pw*(.08+.86*O[3]):0;c.fillStyle=p.col.glow;   // Strahlen fächern aus dem Spalt (beim Leeren-Blick erst ab dessen Rand)
+    if(p.rays&&!lo){const L=(40+150*O[3]+60*O[4])*k,a0=t*.15,r0=p.lens?pw*(.08+.86*O[3]):0;c.fillStyle=p.col.glow;   // Strahlen fächern aus dem Spalt (beim Leeren-Blick erst ab dessen Rand)
       for(let j=0;j<p.rays;j++){const a=a0+j*TAU/p.rays,w=.035+.02*Math.sin(t*2+j),l=r0+L*(.7+.3*DOOR.rnd(j,9)),ca=Math.cos(a),sa=Math.sin(a);
         c.globalAlpha=(.1+.32*O[3])*(1-.7*O[5]);c.beginPath();c.moveTo(cx+ca*r0,py+sa*r0*.8);c.lineTo(cx+Math.cos(a-w)*l,py+Math.sin(a-w)*l*.8);c.lineTo(cx+Math.cos(a+w)*l,py+Math.sin(a+w)*l*.8);c.closePath();c.fill()}}
     c.globalCompositeOperation='source-over';
@@ -86,10 +87,10 @@ const DOORFX=(()=>{
         const mx=x0+wv*.5;c.strokeStyle=p.acc;c.lineWidth=1.2*k;c.globalAlpha=.35+.6*O[1];
         if(p.panel>=2){c.beginPath();c.moveTo(mx,py-ph*.32);c.lineTo(mx+wv*.28,py-ph*.1);c.lineTo(mx,py+ph*.12);c.lineTo(mx-wv*.28,py-ph*.1);c.closePath();c.stroke()}
         if(p.panel>=3)for(let b=0;b<3;b++){const y=py+ph*(.2+b*.09);c.beginPath();c.moveTo(x0+5*k,y);c.lineTo(x0+wv-5*k,y);c.stroke()}
-        if(p.panel>=4){c.strokeStyle=p.col.glow;c.globalAlpha=.5+.5*Math.sin(t*6);c.beginPath();zig(c,mx,py-ph*.5,1.57,ph*.95,5,wv*.4,sd+3,7);c.stroke()}}
+        if(p.panel>=4){c.strokeStyle=p.col.glow;c.globalAlpha=lo?.7:.5+.5*Math.sin(t*6);c.beginPath();zig(c,mx,py-ph*.5,1.57,ph*.95,5,wv*.4,sd+3,7);c.stroke()}}
       c.restore()}
     /* 7 Risse mit dunklem Kern und hellen Bruchkanten (ab Dimensionsriss), Riss-Blitze (ab 19) */
-    if(p.crack){const g=Math.min(1,Math.max(0,(O[1]-.25)/.6)+O[3]),pulse=.7+.3*O[6];
+    if(p.crack){const g=Math.min(1,Math.max(0,(O[1]-.25)/.6)+O[3]),pulse=.7+.3*hb;
       for(let i=0;i<p.crack;i++){const a=i*TAU/p.crack+.3*DOOR.rnd(i,3),L=(55+55*DOOR.rnd(i,4))*k*(g+.4*O[4]);if(L<1)continue;
         c.strokeStyle=p.col.deep;c.globalAlpha=.9;c.lineWidth=3.4*k;c.beginPath();zig(c,cx,py,a,L,6,14*k,i,11);c.stroke();
         c.strokeStyle=i%2?p.col.glow:p.col.edge;c.globalAlpha=(.55+.45*O[4])*pulse;c.lineWidth=1.3*k;c.beginPath();zig(c,cx,py,a,L,6,14*k,i,11);c.stroke()}
@@ -110,7 +111,7 @@ const DOORFX=(()=>{
         c.globalAlpha=1-u;c.fillStyle=p.prism?PRISMC[PC[j]]:p.col.glow;c.beginPath();c.moveTo(x+Math.cos(r)*z*1.6,y+Math.sin(r)*z*1.6);c.lineTo(x+Math.cos(r+1.57)*z*.6,y+Math.sin(r+1.57)*z*.6);
         c.lineTo(x-Math.cos(r)*z*1.6,y-Math.sin(r)*z*1.6);c.lineTo(x-Math.cos(r+1.57)*z*.6,y-Math.sin(r+1.57)*z*.6);c.closePath();c.fill()}}
     /* 10 Druckwellen beim Durchbruch */
-    if(act>=3)for(let w=0;w<p.waves;w++){const u=Math.max(0,O[5]*1.3-w*.18);if(u<=0||u>=1)continue;c.strokeStyle=w?p.acc:p.col.glow;c.globalAlpha=(1-u)*.8;c.lineWidth=(3-w*.6)*k;
+    if(act>=3&&!lo)for(let w=0;w<p.waves;w++){const u=Math.max(0,O[5]*1.3-w*.18);if(u<=0||u>=1)continue;c.strokeStyle=w?p.acc:p.col.glow;c.globalAlpha=(1-u)*.8;c.lineWidth=(3-w*.6)*k;
       c.beginPath();c.ellipse(cx,py,(20+170*u)*k,(20+170*u)*k*.62,0,0,TAU);c.stroke()}
     c.globalCompositeOperation='source-over';
     /* 11 Name des Musters (ab 13★): nach dem Durchbruch, oben über dem Tor, innerhalb der Fläche */
@@ -118,7 +119,7 @@ const DOORFX=(()=>{
       c.lineWidth=4*k;c.strokeStyle='#0a0614';c.strokeText(p.label,cx,H*.12);c.fillStyle=p.k==='wake'?p.col.main:p.col.edge;c.fillText(p.label,cx,H*.12);
       if(p.sub){c.font=ST.fontS;c.strokeText(p.sub,cx,H*.12+15*k);c.fillStyle='#ffffff';c.fillText(p.sub,cx,H*.12+15*k)}}
     c.restore();
-    /* 12 Blitz beim Durchbruch (Sparsam gedämpft) */
+    /* 12 Blitz beim Durchbruch (Sparsam: keiner, p.flash = 0) */
     if(O[4]>0&&p.flash>0){c.globalAlpha=p.flash*O[4];c.fillStyle='#ffffff';c.fillRect(0,0,W,H)}
     c.globalAlpha=1;
     if(t>=p.T+.4)ST.on=0}   /* Sicherheitsende, falls der Zeitgeber ausbleibt */
