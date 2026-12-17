@@ -310,7 +310,9 @@ function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.queryS
    Nur Anzeige: ändert nichts am Spielstand, Bilder erst beim Sichtbarwerden (lazyPortraits, data-p / data-fo). */
 function cdxCounts(){return{h:[Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,MODES.NSTD],f:[Object.keys(save.fdex).filter(k=>FOES[k]&&save.fdex[k]>0).length,Object.keys(FOES).length]}}
 const cdxActs=o=>Object.assign({th:()=>openDex(),tf:()=>openFDex(),tw:()=>openWheel()},o);
-const cdxWrap=(tab,body,acts)=>modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
+const cdxWrap=(tab,body,acts)=>{modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
+  /* Fokus bleibt auf dem gewählten Reiter (modal() setzt ihn sonst auf den ersten Knopf = „Helden“) */
+  const sel=$('sheet').querySelector('[role=tab][aria-selected=true]');if(sel)try{sel.focus({preventScroll:true})}catch(e){}};
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
   cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
     <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
@@ -881,7 +883,7 @@ function runBench(manual){return new Promise(res=>{if(window.__benchOn||ARTWAIT(
   const oldQ=save.opt.q,oldGQ=GQ,oldRS=RS,oldA=AURAK,oldF=FXSLOT;save.opt.q=0;RS=1;GQ=0;AURAK=.6;FXSLOT=0;
   const forms=ids.slice(0,5).map(id=>formOf(HEROES[id],2));let n=0,last=0,sum=0,t=0;
   const fin=()=>{const ms=sum/Math.max(1,n-14),q=ms<22?0:ms<38?1:2;save.opt.q=oldQ;RS=oldRS;GQ=oldGQ;AURAK=oldA;FXSLOT=oldF;ov.remove();window.__benchOn=0;
-    save.opt.bench={ms,q,at:Date.now()};if(manual||!save.opt.qMan){save.opt.q=q;save.opt.qMan=0}store();
+    save.opt.bench={ms,q,at:Date.now()};if(manual||!save.opt.qMan){save.opt.q=q;save.opt.qMan=0}store();if(typeof syncQ==='function')syncQ();
     info('Gerät getestet',`${ms.toFixed(0)} ms pro Bild im Test. Grafik: ${['Hoch','Mittel','Sparsam'][q]}${manual||!save.opt.qMan?' (automatisch gewählt)':''}. Du kannst das jederzeit unter ⚙ ändern.`);res({ms,q})};
   const step=now=>{if(!last){last=now;requestAnimationFrame(step);return}const dt=now-last;last=now;n++;if(n>14)sum+=dt;t+=dt/1000;
     const {W,H,d}=fit(cb);g.setTransform(d,0,0,d,0,0);drawBg(g,t,'flut',1,W,H);const s=W/150;
@@ -913,7 +915,7 @@ function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[
 let hBanI=0;
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
   const LY=UIA.layer(R[1]),E=ELEM[R[1]];   /* Wappen mit Ebene der aktuellen Region (UI-Paket A, §99) */
-  $('hProf').innerHTML=`<i class="hcrest" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
+  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
     <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>`;
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;

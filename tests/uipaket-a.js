@@ -44,7 +44,7 @@ const nh=A.nodesHTML(81,87,20);
 ok((nh.match(/<button /g)||[]).length===20&&(nh.match(/class="node done/g)||[]).length===7&&(nh.match(/class="node cur/g)||[]).length===1&&(nh.match(/ disabled/g)||[]).length===12,'20 Knoten: 7 geschafft, 1 nächster, 12 gesperrt');
 ok(/data-l="90"[^>]*aria-label="Stufe 90 · Boss · Gegnerstärke ×/.test(nh)&&/data-l="85"[^>]*aria-label="Stufe 85 · Elite · /.test(nh)&&/class="node lock boss"/.test(nh),'Boss und Elite mit Gegnerstärke im Vorlesetext');
 ok(A.danger(1)===1&&A.danger(100)===Math.round(ctx.growth(100)*10)/10,'Gegnerstärke wie stageData (growth)');
-ok(A.rangeTxt(81,20)===`Gegnerstärke ×${A.danger(81).toFixed(1)} – ×${A.danger(100).toFixed(1)}`,'Kopf nennt die Gegnerstärke der Region');
+ok(A.rangeTxt(81,20)===`Gegnerstärke ×${A.danger(81).toFixed(1).replace('.',',')} – ×${A.danger(100).toFixed(1).replace('.',',')}`,'Kopf nennt die Gegnerstärke der Region (mit Komma)');
 ok(ELS.every(e=>A.atmoHTML(e).includes('a-'+A.layer(e).fx)&&(A.atmoHTML(e).match(/<i /g)||[]).length===3),'Atmosphäre: drei feste Schichten je Ebene');
 const ch=A.cdxHead('f',{h:[3,40],f:[5,10]});
 ok((ch.match(/role="tab"/g)||[]).length===3&&/aria-selected="true" class="on" data-a="tf"/.test(ch)&&/3\/40/.test(ch)&&/5\/10/.test(ch)&&/width:50%/.test(ch),'Lexikon-Kopf: drei Reiter, gewählter markiert, Zähler und Balken');
@@ -54,16 +54,19 @@ ok(/class="cdr"><b>K<\/b><p>T<\/p>/.test(A.cdl([['K','T']])),'Detailzeile: Titel
 
 /* 3) Anbindung und Regeln im Spielcode */
 const G=strip(game),M=strip(meta),W3=strip(w3);
+const SW=/save(\.[a-zA-Z_$][\w$]*|\[[^\]]+\])+\s*(=[^=]|\+=|-=|\+\+|--)|\bdelete\s+save\b|Object\.assign\(\s*save\b/;
 const rm=G.slice(G.indexOf('function renderMap(){'),G.indexOf("$('rPrev').addEventListener"));
 ok(/UIA\.pathSVG\(PER,Rg\)/.test(rm)&&/UIA\.nodesHTML\(first,save\.cleared,PER\)/.test(rm)&&/UIA\.atmoHTML\(el\)/.test(rm)&&/mapArt\(el,mapReg,PW,H,pts2\)/.test(rm),'renderMap baut Weg, Knoten und Atmosphäre aus uia.js, die gemalte Karte bleibt');
-ok(!/save\.[a-zA-Z.]+\s*(=[^=]|\+=|-=)/.test(rm),'renderMap schreibt nichts in den Spielstand');
-ok(/app\.classList\.toggle\('qlo',\(save\.opt\.q\|0\)>=2\)/.test(G.slice(G.indexOf('function show(v)'),G.indexOf('function show(v)')+2500))&&(G.match(/classList\.toggle\('qlo'/g)||[]).length===2,'Sparsam-Klasse in show() und beim Wechsel der Grafikstufe');
+ok(!SW.test(rm),'renderMap schreibt nichts in den Spielstand');
+const sq=G.slice(G.indexOf('function syncQ('),G.indexOf('function show(v)'));
+ok(/app\.classList\.toggle\('qlo',\(save\.opt\.q\|0\)>=2\)/.test(sq)&&(G.match(/classList\.toggle\('qlo'/g)||[]).length===1,'Sparsam-Klasse an einer Stelle (syncQ)');
+ok(/syncQ\(\)/.test(G.slice(G.indexOf('function show(v)'),G.indexOf('function show(v)')+2500))&&/save\.opt\.q=\+e\.target\.value;[^}]*syncQ\(\)/.test(G)&&/save\.opt\.q=\(save\.opt\.q\|0\)\+1;store\(\);syncQ\(\)/.test(G)&&/save\.opt\.q=q;[^\n]*syncQ\(\)/.test(M),'syncQ nach jeder Änderung der Grafikstufe (Ansicht, Einstellung, Gerätetest, automatische Anpassung)');
 const hr=M.slice(M.indexOf('function homeRays('),M.indexOf('function drawHome('));
 ok(hr.length>50&&!/\bnew\b|=>|create(Linear|Radial)Gradient|\.(push|map|filter|slice|concat)\(|\[|`|'\s*\+|\+\s*'/.test(hr),'homeRays ohne Objekte, Listen, Verläufe und Texte je Bild');
 ok(/c\.save\(\)/.test(hr)&&/c\.restore\(\)/.test(hr),'homeRays setzt den Zeichenzustand zurück');
 ok(/if\(save\.opt\.q<2\)\{drawWeather\(c,time,el,W,H\);homeRays\(c,W,H,ELEM\[el\]\.l,time\)\}/.test(M),'Lichtstrahlen nur außerhalb von „Sparsam“');
 const cdx=M.slice(M.indexOf('function cdxCounts('),M.indexOf('const FCACHE=new Map();'))+M.slice(M.indexOf('const foeImg='),M.indexOf('async function packSave'))+W3.slice(W3.indexOf('function openWheel('),W3.indexOf('const VXT='));
-ok(cdx.length>500&&!/save\.[a-zA-Z.]+\s*(=[^=]|\+=|-=)/.test(cdx.replace(/dexF=b\.dataset\.f/,'')),'Lexikon schreibt nichts in den Spielstand');
+ok(cdx.length>500&&!SW.test(cdx.replace(/dexF=b\.dataset\.f/,'')),'Lexikon schreibt nichts in den Spielstand');
 ok(/cdxWrap\('h'/.test(M)&&/cdxWrap\('f'/.test(M)&&/cdxWrap\('w'/.test(W3),'Helden, Gegner und Elementrad sind Reiter eines Fensters');
 ok(/img\[data-p\],img\[data-fo\]/.test(M)&&/data-fo="\$\{t\}"/.test(M),'Gegnerbilder werden erst beim Sichtbarwerden gezeichnet');
 ok(/\(\{mis:openMissions,ach:openAch,login:\(\)=>showLogin\(false\),tower:openTower,dex:openDex,fdex:openFDex,code:openSaveCode\}\)\[g\]\(\)/.test(M),'Einstiege der Übersicht unverändert');
@@ -76,6 +79,7 @@ ok(/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*\.atmo \.a2,\.atmo \.a3\{dis
 const kf=[...C.matchAll(/@keyframes (\w+)\{([\s\S]*?\})\}/g)];
 ok(kf.length>=8&&kf.every(k=>[...k[2].matchAll(/([a-z-]+):/g)].every(p=>['transform','opacity','stroke-dashoffset'].includes(p[1]))),'Animationen nur über transform, opacity (und den Strich des Wegs)');
 ok(!/url\(/.test(C),'keine Bilder: alles aus Verläufen');
+ok(!/\.hcrest\b/.test(C)&&/class="hwap"/.test(meta),'Startmenü-Wappen hat eine eigene Klasse (das Wappen der Heldenseite .hcrest bleibt unberührt)');
 ok(/\.maphead\{position:sticky/.test(C)&&/\.path\{overflow:clip\}/.test(C)&&/\.atmo\{position:sticky/.test(C),'Kopf und Atmosphäre haften am Bildschirm');
 
 if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
@@ -92,7 +96,7 @@ if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen besta
   await prep(87);await pg.evaluate(()=>show('vHome'));await pg.waitForTimeout(700);
   const hm=await pg.evaluate(rect=>{const R=eval(rect),q=s=>[...document.querySelectorAll(s)].map(R);
     const nav=document.querySelector('.nav').getBoundingClientRect();
-    return{prof:R(document.getElementById('hProf')),next:R(document.getElementById('hNext')),ban:R(document.getElementById('hBan')),hb:q('#vHome .hbtn'),qb:q('#vHome .qb'),crest:R(document.querySelector('.hcrest')),navT:nav.top,
+    return{prof:R(document.getElementById('hProf')),next:R(document.getElementById('hNext')),ban:R(document.getElementById('hBan')),hb:q('#vHome .hbtn'),qb:q('#vHome .qb'),crest:R(document.querySelector('.hwap')),navT:nav.top,
       layer:(document.querySelector('.hlayer')||{}).textContent,want:UIA.layer(REGIONS[Math.floor(__ae.save.cleared/PER)][1]).n,sw:document.documentElement.scrollWidth,
       clip:[...document.querySelectorAll('#hProf b,#hProf span,#hProf em,#vHome .hbtn b,#vHome .qb')].filter(e=>{const c=getComputedStyle(e);return e.scrollWidth>e.clientWidth+1&&c.overflowX!=='visible'&&c.textOverflow!=='ellipsis'}).map(e=>e.textContent)}},rect);
   const all=[hm.prof,hm.ban,hm.next,...hm.hb,...hm.qb];
@@ -128,8 +132,8 @@ if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen besta
   ok(mp.st>0&&mp.head.t>=mp.vm.t-1&&mp.head.b<=mp.vm.t+170,'Kopf haftet oben, während der nächste Knoten in der Mitte steht (Höhe '+Math.round(mp.head.h)+' px)');
   ok(mp.curR&&mp.curR.t>=mp.head.b-2&&mp.curR.b<=mp.vm.b,'nächster Knoten sichtbar unter dem Kopf');
   ok(mp.btn.every(h=>h>=44),'Kopf-Knöpfe mindestens 44 px');
-  ok(mp.prog==='35%'&&/^Gegnerstärke ×\d+\.\d – ×\d+\.\d$/.test(mp.danger)&&mp.mlead,'Fortschritt 35 %, Gegnerstärke, Anführer am Weg');
-  ok(/Stufe 88 · Gegnerstärke ×\d+\.\d · als Nächstes/.test(mp.label),'Vorlesetext des Knotens: '+mp.label);
+  ok(mp.prog==='35%'&&/^Gegnerstärke ×\d+,\d – ×\d+,\d$/.test(mp.danger)&&mp.mlead,'Fortschritt 35 %, Gegnerstärke, Anführer am Weg');
+  ok(/Stufe 88 · Gegnerstärke ×\d+,\d · als Nächstes/.test(mp.label),'Vorlesetext des Knotens: '+mp.label);
   await pg.evaluate(()=>document.querySelector('#path .node.cur').click());await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>!document.getElementById('modal').hidden&&/Stufe 88/.test(document.getElementById('sheet').textContent)),'Tippen auf den nächsten Knoten öffnet Stufe 88');
   await pg.evaluate(()=>closeModal());
@@ -147,6 +151,10 @@ if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen besta
   ok(lo.sheen==='none'&&lo.bar==='none'&&lo.hnA==='none','Sparsam: kein Glanz-Wischen und kein Pulsieren im Startmenü');
   ok(lo.head==='sticky'&&lo.node==='50%','Sparsam: Rahmen, Kopf und Knoten bleiben');
   ok(!lo.qhi&&lo.sheenHi!=='none','Hoch: Klasse wieder entfernt, Glanz läuft');
+  const bq=await pg.evaluate(async()=>{const S=__ae.save,raf=window.requestAnimationFrame;let now=1000;S.opt.q=0;S.opt.qMan=0;show('vHome');const before=app.classList.contains('qlo');
+    window.requestAnimationFrame=f=>setTimeout(()=>f(now+=60),0);let r=null;try{r=await runBench(false)}finally{window.requestAnimationFrame=raf}
+    const after=app.classList.contains('qlo');closeModal();S.opt.q=0;syncQ();return {before,after,q:r&&r.q,opt:S.opt.q}});
+  ok(!bq.before&&bq.q===2&&bq.after,'Gerätetest wählt Sparsam: Klasse sofort gesetzt, ohne Ansichtswechsel '+JSON.stringify(bq));
 
   /* Lexikon */
   await prep(87);await pg.evaluate(()=>{const S=__ae.save;for(const k of Object.keys(FOES).slice(0,25))S.fdex[k]=2;for(let i=0;i<12;i++)S.dex[i]=1;show('vHome');openDex()});await pg.waitForTimeout(500);
@@ -165,7 +173,8 @@ if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen besta
   /* Gegner, Bilder erst beim Sichtbarwerden */
   await pg.evaluate(()=>{FCACHE.clear()});await pg.click('#sheet .cdxt [data-a="tf"]');await pg.waitForTimeout(150);
   const fd=await pg.evaluate(()=>({rows:document.querySelectorAll('#sheet .irow').length,imgs:document.querySelectorAll('#sheet .irow img').length,foes:Object.keys(FOES).length,wait:document.querySelectorAll('#sheet img[data-fo]').length,fc:FCACHE.size,
-    btn:document.querySelectorAll('#sheet button.irow').length,known:Object.keys(FOES).filter(k=>__ae.save.fdex[k]>0).length,sel:document.querySelector('#sheet .cdxt [aria-selected="true"]').textContent}));
+    btn:document.querySelectorAll('#sheet button.irow').length,known:Object.keys(FOES).filter(k=>__ae.save.fdex[k]>0).length,sel:document.querySelector('#sheet .cdxt [aria-selected="true"]').textContent,foc:(document.activeElement||{}).getAttribute&&document.activeElement.getAttribute('aria-selected')}));
+  ok(fd.foc==='true','Reiterwechsel: Fokus bleibt auf dem gewählten Reiter');
   ok(fd.rows===fd.foes&&fd.imgs===fd.foes&&/^Gegner/.test(fd.sel),'Gegner-Reiter: '+fd.rows+' Einträge, je ein Bild');
   ok(fd.btn===fd.known,'nur besiegte Gegner sind antippbar ('+fd.btn+')');
   ok(fd.wait>0&&fd.fc<fd.foes/2,'Gegnerbilder nicht alle beim Öffnen gezeichnet (wartend '+fd.wait+', gezeichnet '+fd.fc+')');
@@ -186,9 +195,26 @@ if(!PORT){console.log(`UI-Paket A (ohne Browser): ${n-bad}/${n} Prüfungen besta
   ok(wh.n===3&&wh.txt===11&&/^Elementrad/.test(wh.sel),'Elementrad-Reiter: drei Kreise, 11 Elemente');
   ok(wh.hit===0&&wh.out===0,'Elementrad: Beschriftung liegt nicht auf den Kreisen und bleibt im Bild ('+wh.hit+'/'+wh.out+')');
   ok(await pg.evaluate(()=>{closeModal();openWheel();return!!document.querySelector('#sheet .cdxt [aria-selected="true"]')&&document.querySelectorAll('#sheet svg.wheel').length===3}),'openWheel (Sammlung) öffnet den Reiter direkt');
+  const cr=await pg.evaluate(()=>{closeModal();const h=HEROES.find(x=>__ae.save.owned[x.id]);openDetail(h);const e=document.querySelector('#dHud .hcrest');const c=e&&getComputedStyle(e);const r=c?{cp:c.clipPath,disp:c.display}:null;if(typeof closeDetail==='function')closeDetail();else $('detail').hidden=true;show('vHome');const w=getComputedStyle(document.querySelector('#hProf .hwap'));return{r,wa:w.animationName}});
+  ok(cr.r&&cr.r.cp==='none'&&cr.r.disp!=='grid'&&cr.wa==='none','Wappen der Heldenseite unverändert, Startmenü-Wappen ohne Animation '+JSON.stringify(cr));
   /* Untermenüs */
   const sub=await pg.evaluate(rect=>{const R=eval(rect);closeModal();openSub('heroes');const t=[...document.querySelectorAll('#sheet .stile')].map(R);const s=R(document.getElementById('sheet'));closeModal();return{t,s}},rect);
   ok(sub.t.length>=8&&sub.t.every(x=>x.h>=44&&x.b<=sub.s.b+1),'Untermenü „Helden“: alle Kacheln mindestens 44 px und im Fenster');
+  /* Schmale Bildschirme (320 und 360): lange Texte bleiben lesbar statt abgeschnitten */
+  for(const [W,H] of [[320,568],[360,640]]){await pg.setViewportSize({width:W,height:H});await prep(87);
+    const nr=await pg.evaluate(async()=>{const S=__ae.save,oldT=S.title,out={name:[],word:[],sh:[]};show('vMap');
+      for(let i=0;i<REGIONS.length;i++){mapReg=i;renderMap();const n=document.getElementById('rName'),sh=document.getElementById('shards');
+        if(n.scrollWidth>n.clientWidth+1)out.name.push(i);const lh=parseFloat(getComputedStyle(n).lineHeight)||20;if(!/\s/.test(n.textContent)&&n.getBoundingClientRect().height>lh*1.5)out.word.push(n.textContent);
+        if(sh.scrollWidth>sh.clientWidth+1||getComputedStyle(sh).textOverflow==='ellipsis')out.sh.push(i)}
+      S.title='Unbezwingbarer Schlachtenmeister';show('vHome');await new Promise(r=>setTimeout(r,60));const t=document.querySelector('#hProf .hmp1 b');out.tt=[t.scrollWidth<=t.clientWidth+1,getComputedStyle(t).textOverflow,t.textContent];S.title=oldT;
+      openDex();await new Promise(r=>setTimeout(r,60));out.tab=[...document.querySelectorAll('#sheet .cdxt button')].map(bt=>{const rg=document.createRange();rg.selectNodeContents(bt.querySelector('b'));const a=rg.getBoundingClientRect(),c=bt.getBoundingClientRect();return a.left>=c.left+2&&a.right<=c.right-2&&rg.getClientRects().length===1});
+      const st=document.querySelector('#sheet .acts.stick'),sb=getComputedStyle(st).backgroundImage;out.dots=(sb.match(/radial-gradient/g)||[]).length;closeModal();mapReg=Math.floor(S.cleared/PER);return out});
+    ok(!nr.name.length&&!nr.word.length,W+' px: Regionsnamen nie abgeschnitten, ein Wort nie getrennt '+JSON.stringify([nr.name,nr.word]));
+    ok(!nr.sh.length,W+' px: Splitter- und Wächterzeile ganz lesbar '+JSON.stringify(nr.sh));
+    ok(nr.tt[0]&&nr.tt[1]!=='ellipsis',W+' px: langer Titel im Profil bricht um statt abgeschnitten '+JSON.stringify(nr.tt));
+    ok(nr.tab.length===3&&nr.tab.every(Boolean),W+' px: Reiter-Beschriftung einzeilig im Reiter '+JSON.stringify(nr.tab));
+    ok(nr.dots===2,W+' px: Aktionsleiste trägt die unteren Eckpunkte ('+nr.dots+')')}
+  await pg.setViewportSize({width:360,height:640});
   ok(errs.length===0,'keine Seitenfehler '+JSON.stringify(errs.slice(0,3)));
   }catch(e){ok(false,'Browser-Teil: '+e.message)}
   await b.close();console.log(`UI-Paket A: ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)})();

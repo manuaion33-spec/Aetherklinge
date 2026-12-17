@@ -36,14 +36,16 @@ const UIA=(()=>{
     if(R.end>0)s+=`<polyline class="tr2" points="${pts(0,R.end)}"/><polyline class="tr3" points="${pts(0,R.end)}"/>`;
     if(R.cur>0)s+=`<polyline class="tr4" points="${pts(R.cur-1,R.cur)}"/>`;
     return s+'</svg>'}
+  /* Zahlen mit Komma wie im übrigen Spiel */
+  const f1=v=>v.toFixed(1).replace('.',',');
   function nodesHTML(first,cleared,per){let s='';
     for(let i=0;i<per;i++){const L=first+i,k=kindOf(L),done=L<=cleared,cur=L===cleared+1,lock=L>cleared+1,st=done?'done':cur?'cur':'lock';
-      s+=`<button class="node ${st}${k?' '+k:''}" type="button" data-l="${L}"${lock?' disabled':''} style="left:${nx(i)}%;top:${ny(i)}px" aria-label="Stufe ${L}${k?' · '+KN[k]:''} · Gegnerstärke ×${danger(L).toFixed(1)}${done?' · geschafft':lock?' · gesperrt':' · als Nächstes'}"><span class="nn">${L}</span>${st==='done'?'<i class="nk" aria-hidden="true"></i>':st==='lock'?'<i class="nk lk" aria-hidden="true"></i>':''}</button>`}
+      s+=`<button class="node ${st}${k?' '+k:''}" type="button" data-l="${L}"${lock?' disabled':''} style="left:${nx(i)}%;top:${ny(i)}px" aria-label="Stufe ${L}${k?' · '+KN[k]:''} · Gegnerstärke ×${f1(danger(L))}${done?' · geschafft':lock?' · gesperrt':' · als Nächstes'}"><span class="nn">${L}</span>${st==='done'?'<i class="nk" aria-hidden="true"></i>':st==='lock'?'<i class="nk lk" aria-hidden="true"></i>':''}</button>`}
     return s}
   /* Atmosphäre: drei feste Schichten je Karte (CSS-Animation nur über transform/opacity, Sparsam statisch) */
   const atmoHTML=el=>`<div class="atmo a-${layer(el).fx}" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>`;
   /* Kopf: Ebenen-Name, Gegnerstärke der Region */
-  const rangeTxt=(first,per)=>`Gegnerstärke ×${danger(first).toFixed(1)} – ×${danger(first+per-1).toFixed(1)}`;
+  const rangeTxt=(first,per)=>`Gegnerstärke ×${f1(danger(first))} – ×${f1(danger(first+per-1))}`;
 
   /* Startbild: Lichtstrahlen und Schwebeteilchen (nur Zahlen; gezeichnet in drawHome, Sparsam aus) */
   const HOME=Object.freeze({rays:5,rayA:.06,raySpd:.35,rayW:.07,motes:14,moteA:.55,moteSpd:.045,moteS:2});
@@ -52,7 +54,7 @@ const UIA=(()=>{
   const TABS=Object.freeze([Object.freeze({k:'h',a:'th',n:'Helden'}),Object.freeze({k:'f',a:'tf',n:'Gegner'}),Object.freeze({k:'w',a:'tw',n:'Elementrad'})]);
   const pct=(a,b)=>b>0?Math.max(0,Math.min(100,Math.round(a/b*100))):0;
   /* cnt: {h:[gesehen,alle], f:[gesehen,alle]}; esc kommt vom Aufrufer nicht nötig: nur Zahlen und feste Texte */
-  function cdxHead(tab,cnt){return`<div class="cdxh"><span class="cdxk">Kodex der Aetherklingen</span><h2>Lexikon</h2></div><div class="cdxt" role="tablist">`+
+  function cdxHead(tab,cnt){return`<div class="cdxh"><span class="cdxk">Kodex der Aetherklingen</span><h2>Lexikon</h2></div><div class="cdxt" role="tablist" aria-label="Lexikon">`+
     TABS.map(T=>{const c=cnt[T.k],on=T.k===tab;return`<button type="button" role="tab" aria-selected="${on}" class="${on?'on':''}" data-a="${T.a}"><b>${T.n}</b><small>${c?c[0]+'/'+c[1]:'3 Kreise'}</small><i class="cbar"><i style="width:${c?pct(c[0],c[1]):100}%"></i></i></button>`}).join('')+'</div>'}
   /* Detail-Zeilen: Titel über dem Text (kein Überlappen bei langen Texten) */
   const cdl=rows=>`<div class="cdl">${rows.map(r=>`<div class="cdr"><b>${r[0]}</b><p>${r[1]}</p></div>`).join('')}</div>`;

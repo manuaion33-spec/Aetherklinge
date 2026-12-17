@@ -38,12 +38,12 @@
 .hprof::before{left:3px;top:3px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
 .hprof::after{right:3px;bottom:3px;border-left:0;border-top:0;border-radius:0 0 6px 0}
 .hpc{flex:1;min-width:0}
-.hprof .hmp1{flex-wrap:nowrap;min-width:0}.hprof .hmp1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.hprof .hmp1 span{flex:none;white-space:nowrap;font-size:11.5px}
+.hprof .hmp1{flex-wrap:wrap;row-gap:1px;min-width:0}.hprof .hmp1 b{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.2}.hprof .hmp1 span{flex:none;white-space:nowrap;font-size:11.5px}
 .hprof .hmbar{margin-top:3px}
-.hcrest{flex:none;width:44px;height:48px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 16%,100% 64%,50% 100%,0 64%,0 16%);
+.hwap{flex:none;width:44px;height:48px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 16%,100% 64%,50% 100%,0 64%,0 16%);
   background:linear-gradient(#fff3c4,#c9921a 55%,#6a4a10);position:relative}
-.hcrest::before{content:"";position:absolute;inset:3px;clip-path:inherit;background:radial-gradient(circle at 40% 30%,var(--el),var(--ec) 45%,#0c0820 100%)}
-.hcrest b{position:relative;font:900 17px/1 Cinzel,serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000}
+.hwap::before{content:"";position:absolute;inset:3px;clip-path:inherit;background:radial-gradient(circle at 40% 30%,var(--el),var(--ec) 45%,#0c0820 100%)}
+.hwap b{position:relative;font:900 17px/1 Cinzel,serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000}
 .hmbar{background:linear-gradient(#05060f,#14122c);border-color:#5a4a2a;box-shadow:inset 0 1px 3px #000}
 .hmbar i{background:linear-gradient(#fff3b0,#ffd34a 45%,#c9921a 55%,#8a5a10);overflow:hidden}
 .hmbar i::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,#fff0,#fff8,#fff0);animation:uaSheen 4.5s ease-in-out infinite}
@@ -60,13 +60,13 @@
 .qb{background:linear-gradient(#352a66,#120c28);box-shadow:inset 0 0 0 1px #000a,inset 0 1px 0 #fff3,0 2px 0 #000a}
 .qb i{filter:drop-shadow(0 0 5px #e8c46a88)}
 @media(max-width:400px){.hbtn i{width:38px;height:38px}}
-@media(max-height:700px){.hcrest{width:38px;height:42px}.hcrest b{font-size:15px}.hbtn i{width:36px;height:36px}}
+@media(max-height:700px){.hwap{width:38px;height:42px}.hwap b{font-size:15px}.hbtn i{width:36px;height:36px}}
 
 /* ───────── Story-Karte (vMap) ───────── */
 .maphead{position:sticky;top:-14px;z-index:7;margin:-14px -12px 10px;padding:10px 12px 8px;
   background:linear-gradient(#271d52f5,#140e2cf2);border-bottom:2px solid var(--ua-g3);box-shadow:0 1px 0 #000,0 6px 14px #000b,inset 0 2px 0 color-mix(in srgb,var(--ec,#e8c46a) 70%,#0000)}
 .maphead .regbar{margin-bottom:4px}
-.maphead .regname b{font-size:19px;background:linear-gradient(#fff6d0,#e8c46a 55%,#b8913a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+.maphead .regname b{display:block;max-width:100%;font-size:clamp(14px,5vw,19px);line-height:1.15;overflow-wrap:break-word;background:linear-gradient(#fff6d0,#e8c46a 55%,#b8913a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
 .maphead .regname small{display:block;font-size:12px;line-height:1.25}
 .rlayer{display:inline-block;margin-bottom:2px;padding:1px 8px;border-radius:9px;font:900 10px/1.5 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;
   color:#fff;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--ec,#e8c46a) 55%,#0000),#0000);text-shadow:0 1px 2px #000}
@@ -74,7 +74,7 @@
 .rprog{position:relative;height:7px;margin:2px 4px 6px;border-radius:4px;background:#05060f;border:1px solid #5a4a2a;overflow:hidden;box-shadow:inset 0 1px 2px #000}
 .rprog i{position:absolute;inset:0 auto 0 0;width:0;border-radius:3px;background:linear-gradient(90deg,var(--ec,#c9921a),var(--el,#ffe27a));box-shadow:0 0 8px var(--el,#ffe27a)}
 .maphead .maptools{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;margin:0;align-items:center}
-.maphead .maptools #shards{grid-column:1;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.maphead .maptools #shards{grid-column:1;grid-row:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .maphead .rdanger{grid-column:1;grid-row:2;font:800 11.5px Nunito,sans-serif;color:color-mix(in srgb,var(--el,#ffd34a) 70%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .maphead #chron{grid-column:2;grid-row:1/3;min-height:44px}
 
@@ -149,7 +149,9 @@
 .cdxt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 10px}
 .cdxt button{position:relative;min-height:50px;padding:5px 4px 8px;border-radius:10px;border:2px solid #6a5430;background:linear-gradient(#211a40,#120d26);color:#d8d0f0;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 1px 0 #fff2,0 2px 0 #0009}
-.cdxt button b{font:900 13px Cinzel,serif;color:#e8d8a8}
+.cdxt button b{display:block;font:900 13px Cinzel,serif;color:#e8d8a8;overflow-wrap:anywhere}
+@media(max-width:380px){.cdxt button{padding:5px 2px 8px}.cdxt button b{font-size:11px;letter-spacing:0}}
+@media(max-width:340px){.cdxt button b{font-size:10px}}
 .cdxt button small{font:800 11px Nunito,sans-serif;color:#a8a0c8}
 .cdxt button.on{border-color:#ffe9a8;background:linear-gradient(#4a3a86,#21184a);box-shadow:inset 0 1px 0 #fff4,0 0 12px #e8c46a66,0 2px 0 #0009}
 .cdxt button.on b{color:#fff3c4}.cdxt button.on small{color:#ffe9a8}
@@ -178,6 +180,15 @@ button.irow.fd{font:inherit}
 .cdx .wheel{background:radial-gradient(circle at 50% 45%,#231a4a,#0b0920);border-color:#6a5430}
 @media(max-width:420px){.cdx .wblock.two{grid-template-columns:1fr}}
 @media(max-height:700px){.cdxt button{min-height:46px}.cdx .ilist{max-height:44vh}.cfoe img{width:120px;height:120px}}
+
+.sheet .acts.stick{background:
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left bottom/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right bottom/18px 18px no-repeat,
+  linear-gradient(#0e0a2200,#0e0a22 28%)}
+.sheet:has(.cdx) .acts.stick{background:
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left bottom/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right bottom/18px 18px no-repeat,
+  linear-gradient(#0d0a1e00,#0d0a1e 28%)}
 
 /* ───────── Sparsam und ruhige Bewegung ───────── */
 .qlo .atmo .a2,.qlo .atmo .a3,.qlo .mp,.qlo .mcloud{display:none}
