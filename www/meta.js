@@ -295,39 +295,55 @@ const PXL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAE
 /* Porträts, die sichtbar werden, werden nicht alle auf einmal, sondern mit Zeitbudget pro Bild erzeugt (sonst blockiert ein Bild 0,5 s). */
 const LPQ=[];let LPT=0;
 function lazyPump(){LPT=0;const t0=performance.now();
-  while(LPQ.length){const im=LPQ.shift();if(!im.isConnected||!im.dataset.p)continue;
+  while(LPQ.length){const im=LPQ.shift();if(!im.isConnected||!(im.dataset.p||im.dataset.fo))continue;
+    if(im.dataset.fo){const t=im.dataset.fo;delete im.dataset.fo;try{im.src=foeURL(t)}catch(e){}if(performance.now()-t0>=9)break;continue}   /* Gegner-Lexikon (§99): Bild erst beim Sichtbarwerden */
     const h=HEROES[+im.dataset.p],ev=im.dataset.e;delete im.dataset.p;try{im.src=portraitURL(ev!=null&&ev!==''?formOf(h,+ev):h)}catch(e){}
     if(performance.now()-t0>=9)break}
   if(LPQ.length)LPT=requestAnimationFrame(lazyPump)}
-function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.querySelectorAll('img[data-p]')].filter(im=>!im._o);if(!imgs.length)return;imgs.forEach(im=>{im._o=1});
+function lazyPortraits(root,viewport){if(!root)return;const imgs=[...root.querySelectorAll('img[data-p],img[data-fo]')].filter(im=>!im._o);if(!imgs.length)return;imgs.forEach(im=>{im._o=1});
   /* data-e (Entwicklungsstufe) gesetzt = Porträt der entwickelten Form (Sammlung); sonst Grundform (Lexikon) */
   const load=im=>{LPQ.push(im);if(!LPT)LPT=requestAnimationFrame(lazyPump)};
   if(!('IntersectionObserver' in window)){imgs.forEach(load);return}
   const io=root._io||(root._io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);load(e.target)}},{root:viewport?null:root,rootMargin:'160px'}));
   imgs.forEach(im=>io.observe(im))}
+/* Lexikon als Kodex (UI-Paket A, §99): ein Fenster mit drei Reitern (Helden, Gegner, Elementrad), Detailansichten mit Zurück.
+   Nur Anzeige: ändert nichts am Spielstand, Bilder erst beim Sichtbarwerden (lazyPortraits, data-p / data-fo). */
+function cdxCounts(){return{h:[Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,MODES.NSTD],f:[Object.keys(save.fdex).filter(k=>FOES[k]&&save.fdex[k]>0).length,Object.keys(FOES).length]}}
+const cdxActs=o=>Object.assign({th:()=>openDex(),tf:()=>openFDex(),tw:()=>openWheel()},o);
+const cdxWrap=(tab,body,acts)=>modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
 function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
-  modal(`<h2>Helden-Lexikon</h2><p class="sub">${Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length}/${MODES.NSTD} entdeckt${dexF==='sonder'?` · Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length}`:''}. Unbekannte Helden erscheinen als Schatten.</p>
-    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':ELEM[e].n}</button>`).join('')}</div>
-    <div class="grid dgrid"></div>
-    <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
+    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
+    <div class="grid dgrid"></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
-  /* 866 Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
+  /* Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
   fillChunked($('sheet').querySelector('.dgrid'),list.map(h=>{const s=save.dex[h.id];return`<button class="tile${s?'':' unk'}" type="button" data-a="h" data-h="${h.id}" style="--rc:${s?RAR[h.r].c:'#333'}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st">${s?stars(h.r):'?'}</span><span class="tn">${s?esc(h.name):'???'}</span></button>`}))}
-function showDex(h,fromDex){const top=formOf(h,maxEv(h));
-  modal(`<h2>${esc(h.name)}</h2><p class="sub">${h.epi?esc(h.epi)+' · ':''}<b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b> · ${ELEM[h.el].n} · ${WK[h.w].n} · ${SND.isSonder(h)?'Sonder · '+SND.archName(h):ROLEN[h.role]}${h.ex?' · Event-Held':''}</p>
-    <div class="evo2"><img src="${portraitURL(h,true)}" alt="Grundform"><span>➜</span><img src="${portraitURL(top,true)}" alt="Höchste Form"></div>
-    <ul><li><span>Kunst: ${esc(h.art.n)}</span><span class="mut">${artDesc(h)}</span></li><li><span>Anführer</span><span class="mut">${leadDesc(h)}</span></li>
-      <li><span>Seelenband: ${soulOf(h).n}</span><span class="mut">${soulOf(h).d}</span></li><li><span>Grundwerte</span><span class="mut">HP ${h.hp} · ANG ${h.atk} · VER ${h.def}</span></li></ul>
-    <div class="acts">${save.owned[h.id]?'<button class="btn" data-a="see" type="button">Zum Helden</button>':''}${fromDex?'<button class="btn alt" data-a="back" type="button">Zurück</button>':''}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+function showDex(h,fromDex){const top=formOf(h,maxEv(h)),E=ELEM[h.el],sd=soulOf(h);
+  modal(`<div class="cdx det"><span class="cdxk">Kodex · Heldenakte</span><h2>${esc(h.name)}</h2>${h.epi?`<p class="sub">${esc(h.epi)}</p>`:''}
+    <div class="cchips"><span style="--ec:${E.c}"><i class="edot" style="--ec:${E.c}"></i>${E.n}</span><span>${WK[h.w].n}</span><span>${SND.isSonder(h)?'Sonder · '+SND.archName(h):ROLEN[h.role]}</span><span><b style="color:${RAR[h.r].c}">${stars(h.r)}</b> bis <b style="color:${RAR[top.r].c}">${stars(top.r)}</b></span>${h.ex?'<span>Event-Held</span>':''}</div>
+    <div class="evo2 cevo" style="--ec:${E.c}"><figure><img src="${portraitURL(h,true)}" alt="Grundform"><figcaption>Grundform</figcaption></figure><span>➜</span><figure><img src="${portraitURL(top,true)}" alt="Höchste Form"><figcaption>Höchste Form</figcaption></figure></div>
+    ${UIA.cdl([['Kunst: '+esc(h.art.n),artDesc(h)],['Anführer',leadDesc(h)],['Seelenband: '+sd.n,sd.d],['Grundwerte',`HP ${h.hp} · ANG ${h.atk} · VER ${h.def}`]])}</div>
+    <div class="acts stick">${save.owned[h.id]?'<button class="btn" data-a="see" type="button">Zum Helden</button>':''}${fromDex?'<button class="btn alt" data-a="back" type="button">‹ Lexikon</button>':''}<button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {see:()=>openDetail(h),back:()=>openDex()})}
 const FCACHE=new Map();
 function foeURL(t){if(typeof SBOSS!=='undefined'&&SBOSS.has(t)&&SBOSS.DEF[t].spr.single)return SBOSS.DEF[t].spr.src;   /* Bild-Bosse: Bilddatei direkt, keine Leinwand */
   if(FCACHE.has(t))return FCACHE.get(t);const S=150,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d'),B=FOES[t],el=t==='glim'?'licht':'schatten';
   const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S*.7);g.addColorStop(0,'#3a3a5a');g.addColorStop(1,'#101020');c.fillStyle=g;c.fillRect(0,0,S,S);
   drawFoe(c,{type:t,el,alpha:1,flash:0,i:0,r:B.r},S/2,S*.86,S/(B.r*2.6),1);const u=cv.toDataURL();if(!(typeof SBR!=='undefined'&&SBR.has(t)&&!SBR.ready(t)))FCACHE.set(t,u);return u}   /* Sprite-Boss erst nach dem Laden zwischenspeichern */
-function openFDex(){modal(`<h2>Gegner-Lexikon</h2><p class="sub">Was du besiegt hast, wird hier festgehalten.</p>
-  <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return`<div class="irow fd${k?'':' unk'}"><img src="${foeURL(t)}" alt="" loading="lazy"><span><b>${k?esc(FOES[t].nf||FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1)):'???'}</b><small>${k?FLORE[t]+' · '+fmt(k)+' besiegt':'Noch nicht besiegt'}</small></span></div>`}).join('')}</div>
-  <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`)}
+/* Gegner: Bilddatei oder schon erzeugtes Porträt sofort, sonst Platzhalter und erst beim Sichtbarwerden zeichnen (data-fo) */
+const foeImg=t=>{const u=typeof SBOSS!=='undefined'&&SBOSS.has(t)&&SBOSS.DEF[t].spr.single?SBOSS.DEF[t].spr.src:FCACHE.get(t);return u?`<img src="${u}" alt="" loading="lazy">`:`<img src="${PXL}" data-fo="${t}" alt="">`};
+const foeName=t=>FOES[t].nf||FOES[t].n[0].toUpperCase()+FOES[t].n.slice(1);
+function openFDex(){
+  cdxWrap('f',`<p class="sub">Was du besiegt hast, wird hier festgehalten. Tippe einen Eintrag für die Akte.</p>
+  <div class="ilist">${Object.keys(FOES).map(t=>{const k=save.fdex[t]||0;return k?`<button type="button" class="irow fd" data-a="fo" data-t="${t}">${foeImg(t)}<span><b>${esc(foeName(t))}</b><small>${FLORE[t]||''}</small></span><em>${fmt(k)}×</em></button>`:`<div class="irow fd unk">${foeImg(t)}<span><b>???</b><small>Noch nicht besiegt</small></span></div>`}).join('')}</div>`,
+  {fo:b=>showFoe(b.dataset.t)});
+  lazyPortraits($('sheet').querySelector('.ilist'))}
+function showFoe(t){const F=FOES[t],k=save.fdex[t]||0;if(!F||!k)return;
+  modal(`<div class="cdx det"><span class="cdxk">Kodex · Gegnerakte</span><h2>${esc(foeName(t))}</h2><p class="sub">${fmt(k)}× besiegt</p>
+    <div class="cfoe"><img src="${foeURL(t)}" alt=""></div>
+    ${UIA.cdl([['Überlieferung',FLORE[t]||'Über dieses Wesen ist wenig bekannt.'],].concat(F.hp!=null?[['Grundwerte',`HP ${F.hp} · ANG ${F.atk} · VER ${F.def}`]]:[]))}</div>
+    <div class="acts stick"><button class="btn alt" data-a="back" type="button">‹ Lexikon</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
+    {back:()=>openFDex()})}
 
 /* Spielstand-Code */
 async function packSave(){const j=JSON.stringify(save);
@@ -896,8 +912,9 @@ function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[
   return m}
 let hBanI=0;
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
-  $('hProf').innerHTML=`<div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
-    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div>`;
+  const LY=UIA.layer(R[1]),E=ELEM[R[1]];   /* Wappen mit Ebene der aktuellen Region (UI-Paket A, §99) */
+  $('hProf').innerHTML=`<i class="hcrest" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
+    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>`;
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
   const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges()}
@@ -908,13 +925,21 @@ function homeLay(fh,W,top,by){
   const m=HLAY.mode(),sg=HLAY.sig(fh.id,fh.r,fh.path?fh.path.length:0,W,top,by,m,typeof GQ!=='undefined'?GQ:0,typeof polLv==='function'?polLv():1,0,0,0);
   if(sg===HLY.sig)return HLY;
   HLAY.fit(HLY,HLAY.box(fh),0,top+8,W,by,{ref:HLAY.REF[m],bs:0});HLY.sig=sg;return HLY}
+/* Startbild (UI-Paket A, §99): Lichtstrahlen von oben und aufsteigende Lichtteilchen in der Farbe der Ebene.
+   Nur Zeichnen: keine Objekte, keine Listen, keine Verläufe je Bild (hexA ist begrenzt zwischengespeichert), nicht auf „Sparsam“. */
+function homeRays(c,W,H,col,t){const K=UIA.HOME,cx=W*.5,cy=-H*.18;c.save();c.globalCompositeOperation='lighter';c.fillStyle=hexA(col,K.rayA);
+  for(let i=0;i<K.rays;i++){const a=Math.PI*.5+(i-(K.rays-1)/2)*.2+Math.sin(t*K.raySpd+i*1.7)*.05,w=K.rayW*(1+.4*Math.sin(t*.6+i)),L=H*1.25;
+    c.globalAlpha=.55+.45*Math.sin(t*.8+i*2.1);c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a-w)*L,cy+Math.sin(a-w)*L);c.lineTo(cx+Math.cos(a+w)*L,cy+Math.sin(a+w)*L);c.closePath();c.fill()}
+  c.fillStyle=hexA(col,1);for(let i=0;i<K.motes;i++){const f=(i*.618034)%1,q=(t*K.moteSpd*(1+f)+i*.37)%1,x=W*(.06+.88*f)+Math.sin(t*.9+i)*10,y=H*(.92-q*.8),s=K.moteS*(1+f);
+    c.globalAlpha=K.moteA*Math.sin(q*Math.PI);c.fillRect(x-s/2,y-s/2,s,s)}
+  c.restore()}
 function drawHome(dt){const {W,H,d}=fit(hcv),c=hctx;c.setTransform(d,0,0,d,0,0);const ri=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER)),el=REGIONS[ri][1];
   drawBg(c,time,el,ri,W,H);
   const hr=new Date().getHours();let tint=null;
   if(hr>=21||hr<6)tint=['#0a0f3a',.45];else if(hr>=18)tint=['#ff7a3a',.16];else if(hr<9)tint=['#ffd8a8',.1];
   if(tint){c.fillStyle=hexA(tint[0],tint[1]);c.fillRect(0,0,W,H);
     if(hr>=21||hr<6){c.fillStyle='#fff';for(let i=0;i<40;i++){c.globalAlpha=.35+.35*Math.sin(time*2+i);ell(c,(i*97.3)%W,(i*41.7)%(H*.35),1.2,1.2)}c.globalAlpha=1}}
-  if(save.opt.q<2)drawWeather(c,time,el,W,H);
+  if(save.opt.q<2){drawWeather(c,time,el,W,H);homeRays(c,W,H,ELEM[el].l,time)}
   const id=leaderId();if(id==null||!HEROES[id])return;const h=HEROES[id],E=ELEM[h.el];
   const low=$('vHome').querySelector('.hlow'),top=$('hBan').getBoundingClientRect().bottom-hcv.getBoundingClientRect().top;
   const by=H-(low?low.offsetHeight:H*.5)-14,fhm=formOf(h,evOf(id)),HL=homeLay(fhm,W,top,by),s=HL.s,x=HL.x,y=HL.y;

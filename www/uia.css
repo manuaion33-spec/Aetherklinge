@@ -1,0 +1,189 @@
+/* uia.css · UI-Paket A (Patch 4.48, CLAUDE.md §99): Startmenü, Story-Karte mit Elementar-Ebenen, Lexikon als Kodex.
+   Eigenes Stylesheet nach style.css, damit die Kopfleisten-Regel am Ende von style.css (§79, tests/kopfleiste.js) unberührt bleibt.
+   Bewegung nur über transform und opacity. „Sparsam“ (#app.qlo, gesetzt in show()) und prefers-reduced-motion: keine Teilchen,
+   kein Glanz-Wischen, keine Blitze; Rahmen, Kontraste und Lesbarkeit bleiben. Keine Bilder: alles aus Verläufen gezeichnet. */
+:root{--ua-g1:#fff3c4;--ua-g2:#e8c46a;--ua-g3:#b8913a;--ua-g4:#6a4a10;--ua-p1:#2a2052;--ua-p2:#150f2e}
+
+/* ───────── Gemeinsam: Glanz und Rahmen ───────── */
+@keyframes uaSheen{0%,62%{transform:translateX(-140%) skewX(-20deg)}100%{transform:translateX(260%) skewX(-20deg)}}
+@keyframes uaPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes uaRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes uaDash{to{stroke-dashoffset:-28}}
+@keyframes uaRise{from{transform:translateY(0)}to{transform:translateY(-200px)}}
+@keyframes uaFall{from{transform:translateY(0)}to{transform:translateY(200px)}}
+@keyframes uaDrift{0%{transform:translateX(-30px)}100%{transform:translateX(30px)}}
+@keyframes uaSpin{to{transform:rotate(360deg)}}
+@keyframes uaFlash{0%,90%,94%,97%,100%{opacity:0}91%{opacity:.38}95%{opacity:.22}}
+
+/* Fenster: Eckzier aus Verläufen (bleibt an den Ecken des Fensters, scrollt nicht mit) */
+.sheet{background:
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left top/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right top/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left bottom/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right bottom/18px 18px no-repeat,
+  radial-gradient(120% 40% at 50% 0,#4a3a8a55,#0000 70%),
+  linear-gradient(170deg,var(--ua-p1),var(--ua-p2) 45%,#0e0a22)}
+
+/* Kacheln der Untermenüs (Abenteuer, Helden, Dorf, Mehr, Übersicht): Glanzkante oben, Medaillon */
+.stile{background:linear-gradient(160deg,#30265e,#16102e 70%);box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #e8c46a1f,inset 0 1px 0 #fff3,0 3px 0 #0009}
+.stile::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:42%;border-radius:9px 9px 40% 40%/9px 9px 14px 14px;background:linear-gradient(#ffffff1c,#fff0);pointer-events:none}
+.stile i{background:radial-gradient(circle at 38% 30%,#5a4a9a,#1a1238 70%);box-shadow:0 0 0 1px #000a,0 0 12px #e8c46a55,inset 0 1px 0 #fff4}
+.stile b{background:linear-gradient(#fff6d0,#e8c46a 60%,#c9921a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stile.hot{border-color:#ff7a6a;box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #ff7a6a33,0 3px 0 #0009,0 0 12px #ff5a4a55}
+
+/* ───────── Startmenü (vHome) ───────── */
+.hprof{position:relative;display:flex;gap:9px;align-items:center;background:linear-gradient(160deg,#2c2260f2,#120d2cee 70%);border:2px solid var(--ua-g3);
+  box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #e8c46a1a,inset 0 1px 0 #fff3,0 3px 0 #000a,0 6px 16px #0008}
+.hprof::before,.hprof::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--ua-g2);pointer-events:none}
+.hprof::before{left:3px;top:3px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.hprof::after{right:3px;bottom:3px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.hpc{flex:1;min-width:0}
+.hprof .hmp1{flex-wrap:nowrap;min-width:0}.hprof .hmp1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.hprof .hmp1 span{flex:none;white-space:nowrap;font-size:11.5px}
+.hprof .hmbar{margin-top:3px}
+.hcrest{flex:none;width:44px;height:48px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 16%,100% 64%,50% 100%,0 64%,0 16%);
+  background:linear-gradient(#fff3c4,#c9921a 55%,#6a4a10);position:relative}
+.hcrest::before{content:"";position:absolute;inset:3px;clip-path:inherit;background:radial-gradient(circle at 40% 30%,var(--el),var(--ec) 45%,#0c0820 100%)}
+.hcrest b{position:relative;font:900 17px/1 Cinzel,serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000}
+.hmbar{background:linear-gradient(#05060f,#14122c);border-color:#5a4a2a;box-shadow:inset 0 1px 3px #000}
+.hmbar i{background:linear-gradient(#fff3b0,#ffd34a 45%,#c9921a 55%,#8a5a10);overflow:hidden}
+.hmbar i::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,#fff0,#fff8,#fff0);animation:uaSheen 4.5s ease-in-out infinite}
+.hlayer{display:block;margin-top:3px;font:800 10.5px/1.1 Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--ec) 60%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hban{position:relative;background:linear-gradient(90deg,#6a1a44f0,#2a1a6af0);border:1px solid #e8c46a55;border-left:4px solid #ffd34a;box-shadow:inset 0 1px 0 #fff2,0 3px 8px #0007}
+.hnext{position:relative;overflow:hidden;border:2px solid #fff0b0;background:linear-gradient(#fff6c8,#ffd34a 44%,#e0a020 56%,#a8701a);
+  box-shadow:0 4px 0 #6a4408,0 0 18px #ffd34a66,inset 0 1px 0 #fff,inset 0 -3px 6px #7a4a0855;text-shadow:0 1px 0 #fff8}
+.hnext::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:34%;background:linear-gradient(90deg,#fff0,#fffc,#fff0);pointer-events:none;animation:uaSheen 3.6s ease-in-out infinite}
+.hnext:disabled::after{display:none}
+.hbtn::before{content:"";position:absolute;left:2px;right:2px;top:2px;height:46%;border-radius:11px 11px 45% 45%/11px 11px 16px 16px;background:linear-gradient(#ffffff26,#fff0);pointer-events:none}
+.hbtn i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 38% 30%,color-mix(in srgb,var(--hc) 55%,#fff),color-mix(in srgb,var(--hc) 40%,#120c2a) 55%,#0c0820);
+  box-shadow:0 0 0 2px #e8c46a,0 0 0 3px #000a,0 0 14px color-mix(in srgb,var(--hc) 55%,#0000),inset 0 2px 2px #fff6}
+.hbtn b{background:linear-gradient(#fff,#ffe9a8 60%,#e8c46a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #000)}
+.qb{background:linear-gradient(#352a66,#120c28);box-shadow:inset 0 0 0 1px #000a,inset 0 1px 0 #fff3,0 2px 0 #000a}
+.qb i{filter:drop-shadow(0 0 5px #e8c46a88)}
+@media(max-width:400px){.hbtn i{width:38px;height:38px}}
+@media(max-height:700px){.hcrest{width:38px;height:42px}.hcrest b{font-size:15px}.hbtn i{width:36px;height:36px}}
+
+/* ───────── Story-Karte (vMap) ───────── */
+.maphead{position:sticky;top:-14px;z-index:7;margin:-14px -12px 10px;padding:10px 12px 8px;
+  background:linear-gradient(#271d52f5,#140e2cf2);border-bottom:2px solid var(--ua-g3);box-shadow:0 1px 0 #000,0 6px 14px #000b,inset 0 2px 0 color-mix(in srgb,var(--ec,#e8c46a) 70%,#0000)}
+.maphead .regbar{margin-bottom:4px}
+.maphead .regname b{font-size:19px;background:linear-gradient(#fff6d0,#e8c46a 55%,#b8913a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+.maphead .regname small{display:block;font-size:12px;line-height:1.25}
+.rlayer{display:inline-block;margin-bottom:2px;padding:1px 8px;border-radius:9px;font:900 10px/1.5 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  color:#fff;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--ec,#e8c46a) 55%,#0000),#0000);text-shadow:0 1px 2px #000}
+.maphead .ib{min-width:44px;min-height:44px}
+.rprog{position:relative;height:7px;margin:2px 4px 6px;border-radius:4px;background:#05060f;border:1px solid #5a4a2a;overflow:hidden;box-shadow:inset 0 1px 2px #000}
+.rprog i{position:absolute;inset:0 auto 0 0;width:0;border-radius:3px;background:linear-gradient(90deg,var(--ec,#c9921a),var(--el,#ffe27a));box-shadow:0 0 8px var(--el,#ffe27a)}
+.maphead .maptools{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;margin:0;align-items:center}
+.maphead .maptools #shards{grid-column:1;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.maphead .rdanger{grid-column:1;grid-row:2;font:800 11.5px Nunito,sans-serif;color:color-mix(in srgb,var(--el,#ffd34a) 70%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maphead #chron{grid-column:2;grid-row:1/3;min-height:44px}
+
+.path{overflow:clip}   /* clip statt hidden: kein eigener Scroll-Bereich, damit die Atmosphäre am Bildschirm haften kann */
+.path .trail{z-index:1}
+.trail polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.trail .tr0{stroke:#0000008c;stroke-width:12}
+.trail .tr1{stroke:#f6e2a877;stroke-width:3;stroke-dasharray:2 9}
+.trail .tr2{stroke:color-mix(in srgb,var(--el,#ffe27a) 55%,#0000);stroke-width:10}
+.trail .tr3{stroke:#ffe9a8;stroke-width:4}
+.trail .tr4{stroke:#fff;stroke-width:3;stroke-dasharray:4 10;animation:uaDash 1.1s linear infinite}
+.node .nn{position:relative;z-index:1}
+.node.lock{filter:saturate(.35) brightness(.8)}
+.node:disabled{opacity:.62}
+.node .nk{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9dffb0,#1f9a46);box-shadow:0 0 0 2px #0c2a14,0 2px 3px #000a;z-index:2}
+.node .nk::before{content:"";position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #06280f;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.node .nk.lk{background:linear-gradient(#8a8aa8,#4a4a66);border-radius:3px;width:13px;height:10px;right:-1px;bottom:-1px;box-shadow:0 0 0 2px #0a0a18}
+.node .nk.lk::before{left:2px;top:-6px;width:5px;height:5px;border:2px solid #9a9ab8;border-bottom:0;border-radius:5px 5px 0 0;transform:none}
+.node.cur::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid #bfeaff;box-shadow:0 0 12px #9fe0ff;animation:uaRing 1.6s ease-out infinite;pointer-events:none}
+
+/* Atmosphäre je Elementar-Ebene: haftet am Bildschirm (sticky), drei Schichten, Muster aus Verläufen */
+.atmo{position:sticky;top:0;display:block;width:100%;height:100vh;z-index:1;pointer-events:none;overflow:hidden}
+.atmo i{position:absolute;inset:0;display:block}
+.atmo .a2{inset:-200px 0 0 0}
+.atmo.a-lava .a1{background:radial-gradient(140% 45% at 50% 105%,#ff4a0a66,#0000 70%),linear-gradient(#1a0805aa,#0000 30%);animation:uaPulse 4s ease-in-out infinite}
+.atmo.a-lava .a2{background:radial-gradient(circle,#ffb35a 0 1.6px,#0000 2.6px) 0 0/90px 200px,radial-gradient(circle,#ff6a1a 0 1.2px,#0000 2.2px) 45px 110px/90px 200px;animation:uaRise 9s linear infinite}
+.atmo.a-lava .a3{background:radial-gradient(60% 20% at 80% 60%,#ff7a2a22,#0000 70%),radial-gradient(50% 18% at 15% 30%,#ff5a1a1c,#0000 70%)}
+.atmo.a-sea .a1{background:linear-gradient(#0a2a4a66,#0000 35%,#0000 65%,#06305a77)}
+.atmo.a-sea .a2{background:radial-gradient(circle,#0000 0 2px,#cdf4ffaa 2.4px 3.2px,#0000 3.6px) 0 0/80px 200px,radial-gradient(circle,#0000 0 1.2px,#cdf4ff88 1.6px 2.2px,#0000 2.6px) 40px 100px/80px 200px;animation:uaRise 11s linear infinite}
+.atmo.a-sea .a3{inset:0 -40px;background:repeating-linear-gradient(115deg,#bff4ff12 0 16px,#0000 16px 58px);animation:uaDrift 7s ease-in-out infinite alternate}
+.atmo.a-swamp .a1{background:linear-gradient(#0000 40%,#3a5a1a66),linear-gradient(#1a2a0a77,#0000 25%)}
+.atmo.a-swamp .a2{background:radial-gradient(circle,#b4ff6a 0 1.6px,#0000 2.6px) 0 0/100px 200px,radial-gradient(circle,#7ad84a 0 1.2px,#0000 2.2px) 50px 90px/100px 200px;animation:uaRise 14s linear infinite;opacity:.8}
+.atmo.a-swamp .a3{inset:0 -40px;background:radial-gradient(45% 14% at 30% 40%,#9aba6a30,#0000 70%),radial-gradient(50% 16% at 70% 75%,#9aba6a2a,#0000 70%),radial-gradient(40% 12% at 50% 12%,#9aba6a22,#0000 70%);animation:uaDrift 9s ease-in-out infinite alternate}
+.atmo.a-forest .a1{background:radial-gradient(90% 50% at 15% 0,#ffe9a833,#0000 70%),linear-gradient(#0000 60%,#0a2a1255)}
+.atmo.a-forest .a2{background:radial-gradient(circle,#fff79a 0 1.6px,#fff79a44 2.4px,#0000 4px) 0 0/110px 200px,radial-gradient(circle,#d8ff8a 0 1.2px,#0000 3px) 55px 120px/110px 200px;animation:uaRise 16s linear infinite}
+.atmo.a-forest .a3{background:repeating-linear-gradient(105deg,#fff5c00c 0 22px,#0000 22px 90px);animation:uaPulse 6s ease-in-out infinite}
+.atmo.a-storm .a1{background:linear-gradient(#0c0a2acc,#0000 40%),radial-gradient(80% 30% at 50% 0,#6a5aff33,#0000 70%)}
+.atmo.a-storm .a2{background:repeating-linear-gradient(100deg,#d8e2ff26 0 1px,#0000 1px 13px);animation:uaFall .9s linear infinite;opacity:.7}
+.atmo.a-storm .a3{background:#eef2ff;opacity:0;animation:uaFlash 8s linear infinite}
+.atmo.a-sun .a1{background:radial-gradient(100% 45% at 50% -5%,#fff2b866,#0000 70%)}
+.atmo.a-sun .a2{background:radial-gradient(circle,#fff 0 1.2px,#fff8 2px,#0000 3.4px) 0 0/95px 200px,radial-gradient(circle,#fff6c0 0 1px,#0000 2.6px) 47px 100px/95px 200px;animation:uaRise 18s linear infinite}
+.atmo.a-sun .a3{inset:-20% -30%;background:repeating-conic-gradient(from 0deg at 50% 0,#fff4c214 0 4deg,#0000 4deg 13deg);animation:uaDrift 12s ease-in-out infinite alternate}
+.atmo.a-shade .a1{background:radial-gradient(120% 70% at 50% 50%,#0000 40%,#0a0418bb),linear-gradient(#14082a88,#0000 30%)}
+.atmo.a-shade .a2{background:radial-gradient(circle,#c9a6ff 0 1.8px,#a07aff55 3px,#0000 5px) 0 0/120px 200px,radial-gradient(circle,#e0c8ff 0 1.2px,#0000 3px) 60px 110px/120px 200px;animation:uaRise 15s linear infinite}
+.atmo.a-shade .a3{inset:0 -40px;background:radial-gradient(50% 15% at 25% 30%,#6a4a9a33,#0000 70%),radial-gradient(45% 14% at 75% 70%,#6a4a9a2a,#0000 70%);animation:uaDrift 10s ease-in-out infinite alternate}
+.atmo.a-snow .a1{background:linear-gradient(#cfeaff33,#0000 35%),radial-gradient(120% 60% at 50% 110%,#e8f6ff33,#0000 70%)}
+.atmo.a-snow .a2{inset:-200px 0 0 0;background:radial-gradient(circle,#fff 0 1.6px,#0000 2.4px) 0 0/70px 200px,radial-gradient(circle,#fff 0 1.1px,#0000 1.9px) 35px 100px/70px 200px;animation:uaFall 8s linear infinite}
+.atmo.a-snow .a3{inset:-200px 0 0 0;background:radial-gradient(circle,#ffffffcc 0 2.4px,#0000 3.4px) 20px 40px/130px 200px;animation:uaFall 13s linear infinite}
+.atmo.a-dust .a1{background:linear-gradient(#3a240e66,#0000 30%,#0000 70%,#2a1a0a88)}
+.atmo.a-dust .a2{inset:0 -40px;background:radial-gradient(circle,#e8c08a 0 1.2px,#0000 2.2px) 0 0/60px 90px,radial-gradient(circle,#c89a5a 0 .9px,#0000 1.8px) 30px 45px/60px 90px;animation:uaDrift 6s ease-in-out infinite alternate;opacity:.7}
+.atmo.a-dust .a3{background:radial-gradient(70% 20% at 50% 100%,#8a5a2a44,#0000 70%)}
+.atmo.a-clock .a1{background:radial-gradient(80% 50% at 50% 40%,#26d9c022,#0000 70%)}
+.atmo.a-clock .a2{inset:auto;left:50%;top:38%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;
+  background:repeating-conic-gradient(#9af4e622 0 1.2deg,#0000 1.2deg 30deg),radial-gradient(circle,#0000 58%,#9af4e61c 59% 60%,#0000 61% 78%,#9af4e618 79% 80%,#0000 81%);animation:uaSpin 60s linear infinite}
+.atmo.a-clock .a3{background:radial-gradient(circle,#e8fff6 0 1.1px,#0000 2.6px) 0 0/90px 140px;animation:uaPulse 3s ease-in-out infinite}
+.atmo.a-stars .a1{background:radial-gradient(90% 40% at 50% 0,#c040d833,#0000 70%),linear-gradient(#0000 70%,#1a0430aa)}
+.atmo.a-stars .a2{background:radial-gradient(circle,#fff 0 1px,#0000 1.8px) 0 0/53px 200px,radial-gradient(circle,#f0d0ff 0 1.3px,#0000 2.3px) 26px 90px/53px 200px;animation:uaRise 26s linear infinite}
+.atmo.a-stars .a3{background:radial-gradient(circle,#fff 0 1.4px,#fff6 2.4px,#0000 4px) 10px 30px/110px 150px;animation:uaPulse 2.6s ease-in-out infinite}
+
+/* ───────── Lexikon (Kodex) ───────── */
+.sheet:has(.cdx){background:
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left top/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right top/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) left bottom/18px 18px no-repeat,
+  radial-gradient(circle at 9px 9px,#ffe9a8 0 2.2px,#0000 3px) right bottom/18px 18px no-repeat,
+  repeating-linear-gradient(#0000 0 27px,#e8c46a08 27px 28px),
+  radial-gradient(120% 35% at 50% 0,#5a3a1a40,#0000 70%),
+  linear-gradient(175deg,#251c44,#140f28 50%,#0d0a1e)}
+.cdx{text-align:center}
+.cdxk{display:block;margin-top:4px;font:900 10.5px/1.3 Cinzel,serif;letter-spacing:.16em;text-transform:uppercase;color:#c9a96a}
+.cdx h2{margin-top:0}
+.cdxt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 10px}
+.cdxt button{position:relative;min-height:50px;padding:5px 4px 8px;border-radius:10px;border:2px solid #6a5430;background:linear-gradient(#211a40,#120d26);color:#d8d0f0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 1px 0 #fff2,0 2px 0 #0009}
+.cdxt button b{font:900 13px Cinzel,serif;color:#e8d8a8}
+.cdxt button small{font:800 11px Nunito,sans-serif;color:#a8a0c8}
+.cdxt button.on{border-color:#ffe9a8;background:linear-gradient(#4a3a86,#21184a);box-shadow:inset 0 1px 0 #fff4,0 0 12px #e8c46a66,0 2px 0 #0009}
+.cdxt button.on b{color:#fff3c4}.cdxt button.on small{color:#ffe9a8}
+.cdxt .cbar{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:#0008;overflow:hidden}
+.cdxt .cbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#c9921a,#ffe27a)}
+.cdx .chips{margin-bottom:4px}
+.cdx .ilist{max-height:48vh}
+.cdx .irow.fd{border-color:#4a3a6a;background:linear-gradient(90deg,#1a1434,#0e0b20)}
+button.irow.fd{font:inherit}
+.cdx .irow.fd img{border-radius:10px;background:radial-gradient(circle,#3a3060,#0c0a1e);box-shadow:0 0 0 2px #6a5430}
+.cdx .irow.fd small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cdx.det h2{margin-bottom:2px}
+.cchips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:4px 0 8px}
+.cchips span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:10px;border:1px solid #6a5430;background:#0c0a1ecc;font:800 12px Nunito,sans-serif;color:#e8e2f8}
+.cevo{gap:8px}.cevo figure{margin:0;width:42%;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cevo figure img{width:100%;border-radius:14px;border:2px solid #e8c46a;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ec) 45%,#2a2050),#0c0a1e 75%);box-shadow:0 0 14px color-mix(in srgb,var(--ec) 45%,#0000),inset 0 0 0 1px #000}
+.cevo figcaption{font:800 11px Nunito,sans-serif;color:#c9a96a;letter-spacing:.04em}
+.cevo>span{color:#e8c46a;font-size:20px}
+.cdl{display:grid;gap:7px;margin:8px 0 6px;text-align:left}
+.cdr{border:1px solid #3a2e5a;border-left:3px solid #e8c46a;border-radius:8px;padding:6px 9px;background:linear-gradient(90deg,#ffffff0a,#fff0)}
+.cdr>b{display:block;font:900 13px Cinzel,serif;color:#ffe9a8}
+.cdr p b{color:#fff3c4}
+.cdr p{margin:2px 0 0;font:600 13px/1.4 Nunito,sans-serif;color:#dcd6ee;overflow-wrap:anywhere}
+.cfoe{display:flex;justify-content:center;margin:4px 0}
+.cfoe img{width:150px;height:150px;border-radius:50%;border:3px solid #e8c46a;background:radial-gradient(circle,#3a3060,#0c0a1e);box-shadow:0 0 0 3px #000a,0 0 18px #e8c46a55}
+.cdx .wheel{background:radial-gradient(circle at 50% 45%,#231a4a,#0b0920);border-color:#6a5430}
+@media(max-width:420px){.cdx .wblock.two{grid-template-columns:1fr}}
+@media(max-height:700px){.cdxt button{min-height:46px}.cdx .ilist{max-height:44vh}.cfoe img{width:120px;height:120px}}
+
+/* ───────── Sparsam und ruhige Bewegung ───────── */
+.qlo .atmo .a2,.qlo .atmo .a3,.qlo .mp,.qlo .mcloud{display:none}
+.qlo .atmo i,.qlo .hnext,.qlo .hnext::after,.qlo .hmbar i::after,.qlo .trail .tr4,.qlo .node.cur,.qlo .node.cur::before,.qlo .node.boss,.qlo .mboss,.qlo .mlead,.qlo .hban.roll{animation:none!important}
+.qlo .hnext::after,.qlo .hmbar i::after,.qlo .node.cur::before{display:none}
+@media(prefers-reduced-motion:reduce){
+  .atmo .a2,.atmo .a3{display:none}
+  .atmo i,.hnext::after,.hmbar i::after,.trail .tr4,.node.cur::before{animation:none!important}
+  .hnext::after,.hmbar i::after,.node.cur::before{display:none}}

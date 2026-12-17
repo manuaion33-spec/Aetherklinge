@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Aetherklingen ist ein rundenbasiertes Fantasy-Rollenspiel für Handy und Browser mit Chibi-Anime-Helden. Man beschwört mit Juwelen zufällig neue Helden von 1 bis 5 Sternen aus 360 Figuren mit sechs Elementen und dreizehn Waffenarten, stellt ein Team aus fünf zusammen und kämpft sich über eine Weltkarte mit 500 Stufen und 25 Wächter-Bossen. Dazu kommen eine Story mit Dialogen, Ausrüstung, Evolutionen bis 7★ mit sichtbarer Verwandlung, Ultra-Künste, Dungeons, ein Turm, Weltboss, Arena, ein Dorf zum Ausbauen, Missionen, Erfolge und ein Lexikon. Im Kampf tippt man Helden zum Angreifen an, baut Ketten auf und setzt Spezialkünste ein. Ein Gacha-artiges Mobile-RPG im Stil klassischer Tipp-Kampf-Spiele.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="uia.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -41,12 +42,15 @@
     </section>
 
     <section class="view" id="vMap">
-      <div class="regbar">
-        <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
-        <div class="regname"><b id="rName"></b><small id="rInfo"></small></div>
-        <button class="ib" id="rNext" type="button" aria-label="Nächste Region">›</button>
+      <div class="maphead" id="mapHead">
+        <div class="regbar">
+          <button class="ib" id="rPrev" type="button" aria-label="Vorherige Region">‹</button>
+          <div class="regname"><span class="rlayer" id="rLayer"></span><b id="rName"></b><small id="rInfo"></small></div>
+          <button class="ib" id="rNext" type="button" aria-label="Nächste Region">›</button>
+        </div>
+        <div class="rprog" id="rProg"><i></i></div>
+        <div class="maptools"><span id="shards"></span><small class="rdanger" id="rDanger"></small><button class="ib" id="chron" type="button">Chronik</button></div>
       </div>
-      <div class="maptools"><span id="shards"></span><button class="ib" id="chron" type="button">Chronik</button></div>
       <div class="path" id="path"></div>
     </section>
 
@@ -248,6 +252,7 @@
 <script src="autonext.js"></script>
 <script src="autonextui.js"></script>
 <script src="loadouts.js"></script>
+<script src="uia.js"></script>
 <script src="game.js"></script>
 <script src="sfx2.js"></script>
 <script src="skillfx.js"></script>
