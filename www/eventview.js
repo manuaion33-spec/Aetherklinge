@@ -19,25 +19,32 @@ const EVV=(()=>{
     return MODES.islOpen(w).map(I=>{const h=HEROES[I.hero],p=(st&&st[I.k])||0,done=p>=N,can=done||MODES.islCanRun(p,cleared),lk=!can&&MODES.islMilestone(p+1);
       return{k:I.k,n:I.n,el:I.el,hero:h,p,N,done,can,need:lk?lk.need:0,left,
         ms:MODES.ISL.ms.map(m=>chip(m,h,p)),label:done?'Wiederholen':'Etappe '+(p+1),disabled:left<=0||!can}})}
+  /* UI-Paket C (§103): Zustand (rein). Wochen-Event: ['new','Läuft'] / ['win','Abgeschlossen'];
+     Insel: abgeschlossen vor gesperrt vor „heute erledigt“ vor bereit */
+  const wkSt=W=>W.done?['win','Abgeschlossen']:['new','Läuft'];
+  const islSt=I=>I.done?['win','Abgeschlossen']:!I.can?['lock','Gesperrt']:I.left<=0?['done','Heute erledigt']:['go','Bereit'];
+  /* Fortschritt als Leiste mit fester Breite (inline, keine eigene Zeile, keine zusätzliche Höhe) */
+  const pb=(a,b,t)=>`<i class="evpb" role="img" aria-label="${t}: ${a} von ${b}"><s style="width:${Math.round(Math.max(0,Math.min(1,a/b))*100)}%"></s></i>`;
   /* ---- Anzeige ---- */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
+  const bd=k=>typeof UIA!=='undefined'?UIA.bdg(k[0],k[1]):'';
   const hms=ms=>`<div class="hms">${ms.map(m=>`<span class="${m.on?'on':''}">${m.at}<small>${m.txt}</small></span>`).join('')}</div>`;
   function render(){const bot=$('evBot');if(!bot)return;
     const ev=evInfo(),W=weekly(ev),L=islands(islState(),save.cleared,weekNo(),dayCount('isl')),left=L.length?L[0].left:0,Ec=ELEM[W.el];
-    bot.innerHTML=`<div class="evwk" style="--ec:${Ec.c}"><img class="evh" src="${portraitURL(fm(W.hero))}" alt="">
-        <div><b>Event-Insel: ${E(W.epi)}</b><small>Noch ${W.left} Tag${W.left>1?'e':''} · ${W.c}/${W.stages} Stufen</small>
+    bot.innerHTML=`<div class="evwk ${W.done?'done':'go'}" style="--ec:${Ec.c}"><img class="evh" src="${portraitURL(fm(W.hero))}" alt="">
+        <div><b>Event-Insel: ${E(W.epi)} ${bd(wkSt(W))}</b><small>Noch ${W.left} Tag${W.left>1?'e':''} · ${W.c}/${W.stages} Stufen ${pb(W.c,W.stages,'Stufen')}</small>
         <small>Belohnung: ${E(W.name)} (5★, nur hier)</small></div>
         <button class="btn twgo" data-ev="week" type="button">${W.label.toUpperCase()}</button></div>
-      ${L.map(I=>{const Ei=ELEM[I.el];
-        return`<div class="islrow" style="--ec:${Ei.c}"><img class="evh" src="${portraitURL(fm(I.hero))}" alt=""><div><b>${E(I.n)}</b>
-          <small><i class="edot" style="--ec:${Ei.c}"></i>${E(I.hero.name)} · ${Ei.n} · ${I.p}/${I.N}${I.need?` · 🔒 ab Stufe ${I.need}`:''}</small>
-          ${hms(I.ms)}<button class="btn sm" data-ev="isl" data-i="${I.k}" type="button" ${I.disabled?'disabled':''}>${I.label}</button></div></div>`}).join('')}
-      <p class="small mut evft">Heute noch ${left}/${MODES.ISL.perDay} Inselkämpfe · die Inseln wechseln wöchentlich, der Fortschritt bleibt</p>`}
+      ${L.map(I=>{const Ei=ELEM[I.el],S=islSt(I);
+        return`<div class="islrow ${S[0]}" style="--ec:${Ei.c}"><img class="evh" src="${portraitURL(fm(I.hero))}" alt=""><div><b>${E(I.n)} ${bd(S)}</b>
+          <small><i class="edot" style="--ec:${Ei.c}"></i>${E(I.hero.name)} · ${Ei.n} · ${I.p}/${I.N} ${pb(I.p,I.N,'Etappen')}</small>
+          ${hms(I.ms)}<button class="btn sm" data-ev="isl" data-i="${I.k}" type="button" ${I.disabled?'disabled':''}>${I.label}${I.need?`<small>🔒 ab Stufe ${I.need}</small>`:''}</button></div></div>`}).join('')}
+      <p class="small mut evft">${typeof UIA!=='undefined'?UIA.att(left,MODES.ISL.perDay)+' ':''}Heute noch ${left}/${MODES.ISL.perDay} Inselkämpfe · die Inseln wechseln wöchentlich, der Fortschritt bleibt</p>`}
   function act(a,b){
     if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='week'){runEvent();return}
     if(a==='isl')runIsland(b.dataset.i)}
   function init(){const v=$('vEvent');if(!v)return;
     v.addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(!b||b.disabled)return;SFX.tap();act(b.dataset.ev,b)})}
-  return Object.freeze({CFG,weekly,islands,render,init})})();
+  return Object.freeze({CFG,weekly,islands,wkSt,islSt,render,init})})();
 if(typeof document!=='undefined')EVV.init();
