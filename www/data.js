@@ -159,7 +159,8 @@ function itemName0(t,r){const I=ITEMS[t];return r>=1&&r<=IPRE.length?`${IPRE[r-1
 const BADTXT=/\b(undefined|null|NaN)\b/;
 /* Anzeigename eines Teils: nie leer und nie „undefined“, auch wenn ein alter Spielstand einen kaputten Namen trägt */
 function itemName(it){const n=it&&it.n;if(typeof n==='string'&&n.trim()&&!BADTXT.test(n))return n;return it&&ITEMS[it.t]?itemName0(it.t,it.r|0):'Ausrüstung'}
-function rollItemR(L,bonus){const b=Math.min(25,L/20)+(bonus||0),x=Math.random()*100;return x<1+b*.2?5:x<6+b*.6?4:x<20+b?3:x<50+b?2:1}
+/* Seltenheit eines Teils: Schwellen stehen in loot.js (LOOT.DEF.ITEM_R), gleiche Formel wie bis 4.45 */
+function rollItemR(L,bonus){return LOOT.itemR(L,bonus,Math.random)}
 const itemDesc0=it=>typeof GEAR!=='undefined'&&GEAR.isNew(it.t)?GEAR.desc(it):it.t==='duo'?`ANG +${it.v} % und HP +${it.v} %`:it.t==='crit'?`Kritische Trefferchance +${it.v} %`:it.t==='gauge'?`Kunstleiste lädt ${it.v} % schneller`:`${ITEMS[it.t].k} +${it.v} %`;
 const itemDesc=it=>itemDesc0(it)+(typeof setLine==='function'&&it.u?' · '+setLine(it):'');
 

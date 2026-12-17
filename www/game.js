@@ -803,12 +803,13 @@ async function victory(){
   for(let i=0;i<70;i++)parts.push({x:Math.random()*FW,y:-10-Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,l:2+Math.random(),col:['#ffe27a','#ff8fd0','#7cf3ff','#8fffc0','#fff'][i%5],r:2.4,conf:1});
   Music.want('victory');await wait(1200);if(seq!==bseq)return;
   bump('stages');const Rw={gems:0,gold:sd.goldGain+Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
-  if(sd.kind==='main'){const first=sd.L>save.cleared;Rw.gems=(first?sd.gems:0)+(Math.random()<.15?1:0);
-    const nd=sd.named?2:sd.boss?1:Math.random()<.45?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,sd.named?25:sd.boss?12:0),0));
-    if(Math.random()<.3||sd.boss)Rw.ess[sd.el]=sd.boss?3:1;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
+  if(sd.kind==='main'){const first=sd.L>save.cleared,S=LOOT.cfg().STORY,rb=LOOT.rbOf('story',sd.lootMods);Rw.gems=(first?sd.gems:0)+(LOOT.hit(S.gem,Math.random)?S.gemN:0);   /* Chancen: loot.js (STORY) */
+    const nd=sd.named?S.item.named:sd.boss?S.item.boss:LOOT.hit(S.item.p,Math.random)?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,(sd.named?S.itemB.named:sd.boss?S.itemB.boss:S.itemB.norm)+rb),0));
+    if(LOOT.hit(S.ess,Math.random)||sd.boss)Rw.ess[sd.el]=sd.boss?S.essN.boss:S.essN.norm;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
     if(sd.named&&first){Rw.lines.push(`<b style="color:#fff">${sd.ri>=25?'Epilog '+(sd.ri-24)+'/'+(REGIONS.length-25):'Splitter '+(sd.ri+1)+'/25'}</b>`);store();await wait(500);await playStory(`r${sd.ri}.win`,sd.ri)}
     const L=sd.L;if(L<MAXST)Rw.next=()=>startStage(L+1);Rw.again=()=>startStage(L)}
   else if(sd.win)sd.win(Rw);
+  if(typeof lootFinish==='function')lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);   /* Zugewinn und Zusatz-Drops (loot.js) */
   TSO.boost(Rw,save.twr.buf,Date.now());if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`);
   battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();
   Music.want('victory');

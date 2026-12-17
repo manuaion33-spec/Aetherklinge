@@ -123,6 +123,7 @@ function runFestBoss(diff){
   diff=FESTD.clamp(diff);if(!FESTD.open(diff,save.cleared))return;
   const D=FESTD.list[diff],el=festEl(),w=wkNo3(),L=FESTD.L(diff,lvBase()),
     sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${D.n})`,xp:FESTD.xp(L),back:'vAdv'});
+  sd.src='fest';   /* Beute-Quelle (loot.js): das Wochenfest läuft über kind 'vortex' */
   sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});const F=FESTD.first(diff);
     if(!f.done){f.done=1;R.gems+=F.gems;R.star+=F.star;R.ess[el]=(R.ess[el]||0)+F.ess;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
     else{const A=FESTD.again(diff,L);R.gold+=A.gold;R.ess[el]=(R.ess[el]||0)+A.ess;R.lines.push('Festwächter erneut besiegt')}

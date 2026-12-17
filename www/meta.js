@@ -114,7 +114,7 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
-  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};grant(Rw);store();updGems();Music.want('defeat');
+  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
@@ -436,20 +436,39 @@ const TAL={boss:{n:'Drachentöter',ic:'🐲',s:v=>`+${v} % Schaden gegen Bosse`}
   start:{n:'Morgenröte',ic:'🌅',s:v=>`Kunstleiste startet bei ${v} %`},weak:{n:'Elementauge',ic:'🔥',s:v=>`+${v} % Schaden bei Schwächetreffern`},guard:{n:'Wächterstein',ic:'🪨',s:v=>`nimmt ${v} % weniger Schaden`},
   orb:{n:'Kugelseele',ic:'🔮',s:v=>`Aetherkugeln laden ${v} % mehr`}};
 const TALV={boss:[10,15,20,30],regen:[2,3,4,6],crit:[15,25,35,50],start:[20,30,40,60],weak:[10,15,20,30],guard:[5,8,12,16],orb:[20,35,50,75]};
-const talR=b=>{const x=Math.random()*100;return x<5+b/2?5:x<20+b?4:x<55+b?3:2};
+const talR=b=>LOOT.talR(b,Math.random);   /* Schwellen in loot.js (LOOT.DEF.TAL_R) */
 const makeTal=r=>{const e=pickA(Object.keys(TAL));return{e,r,v:TALV[e][r-2]}};
 const getTal=u=>u==null?null:save.tals.find(t=>t.u===u)||null;
 function talOwner(u){for(const id in save.owned)if(save.owned[id].tal===u)return +id;return null}
 const ALT2={aoe:'single',single:'aoe',multi:'aoe',heal:'buff',guard:'heal',buff:'guard'},ART2N={single:'Durchbruch',aoe:'Weitschlag',heal:'Lebensquell',guard:'Bollwerk',buff:'Kampfruf'};
 const art2=a=>{const t=ALT2[a.t]||'single';return{...a,t,n:ART2N[t],alt:1}};
 
-function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]||0)+n,tr=()=>pickA(['tHP','tATK','tDEF']);
-  if(sd.kind==='main'){if(sd.boss){if(Math.random()<.5)add(tr(),1);if(!sd.named&&Math.random()<.06)(Rw.tals=Rw.tals||[]).push(makeTal(talR(0)))}
-    if(sd.named){(Rw.tals=Rw.tals||[]).push(makeTal(Math.max(3,talR(10))));add(tr(),1)}if(Math.random()<.08)add('kris',1)}
-  else{if(Math.random()<.18)add(tr(),1);if(Math.random()<.12)add('kris',1)}
+/* Zugewinn und Zusatz-Drops (loot.js) an einem Belohnungsobjekt: einmal je Kampfende, vor grant. Quelle = sd.src || sd.kind,
+   mods = sd.lootMods (später z. B. ein Schwierigkeitsgrad). Standardwerte: nichts ändert sich. Rückgabe: die gezogenen Drops. */
+const LOOTN={item:'Ausrüstung',tal:'Talisman',mat:'Turm-Material',trophy:'Trophäe',kris:'Kristall',gems:'Juwelen',gold:'Gold',star:'Sternenstaub',ess:'Essenz',book:'Kunstbuch',akern:'Aufstiegskern'};
+function lootMake(Rw,d,L,el){const n=d.n,bag=(k,m)=>{Rw.bag=Rw.bag||{};Rw.bag[k]=(Rw.bag[k]||0)+m};
+  switch(d.k){
+    case'item':for(let i=0;i<n;i++)Rw.items.push(GEAR.make(GEAR.rollType(d.r,Math.random),d.r,LOOT.itemL(L),0,el));return`${LOOTN.item} ${GEAR.label(d.r)}${n>1?' ×'+n:''}`;
+    case'tal':{Rw.tals=Rw.tals||[];for(let i=0;i<n;i++)Rw.tals.push(makeTal(Math.max(2,Math.min(5,d.r))));return`${LOOTN.tal} ${'★'.repeat(d.r)}${n>1?' ×'+n:''}`}
+    case'mat':{const M=TMAT.find(m=>m.st===d.r);if(!M)return'';bag(M.k,n);return`${M.ic} +${n} ${M.n}`}
+    case'trophy':for(let i=0;i<n;i++)bag(pickA(['tHP','tATK','tDEF']),1);return`+${n} ${LOOTN.trophy}`;
+    case'kris':bag('kris',n);return`+${n} ${LOOTN.kris}`;
+    case'gems':case'gold':case'star':case'akern':Rw[d.k]=(Rw[d.k]||0)+n;return`+${fmt(n)} ${LOOTN[d.k]}`;
+    case'book':Rw.book=(Rw.book||0)+n;return`+${n} ${LOOTN.book}`;
+    case'ess':{const e=ELS.includes(d.el)?d.el:ELS.includes(el)?el:pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+n;return`+${n} ${ESSN[e]}`}}
+  return''}
+function lootFinish(Rw,src,mods,L,el){if(!Rw||typeof LOOT==='undefined')return[];Rw.ess=Rw.ess||{};Rw.items=Rw.items||[];Rw.lines=Rw.lines||[];
+  LOOT.gainR(Rw,src,mods);const D=LOOT.roll(src,mods,Math.random),t=[];
+  for(const d of D){const s=lootMake(Rw,d,L,el);if(s)t.push(s)}
+  if(t.length)Rw.lines.push(`<b style="color:#ffe08a">Zusatz-Beute: ${t.join(' · ')}</b>`);return D}
+/* Kampfbeute nach jedem Sieg. Chancen und Mengen: loot.js (LOOT.cfg().BATTLE), hier nur Ziehen und Eintragen. */
+function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]||0)+n,tr=()=>pickA(['tHP','tATK','tDEF']),B=LOOT.cfg().BATTLE,hit=p=>LOOT.hit(p,Math.random);
+  if(sd.kind==='main'){const A=B.main;if(sd.boss){if(hit(A.trophyBoss))add(tr(),1);if(!sd.named&&hit(A.talBoss))(Rw.tals=Rw.tals||[]).push(makeTal(talR(A.talBossB)))}
+    if(sd.named){(Rw.tals=Rw.tals||[]).push(makeTal(Math.max(A.talNamedMin,talR(A.talNamedB))));add(tr(),1)}if(hit(A.kris))add('kris',1)}
+  else{if(hit(B.other.trophy))add(tr(),1);if(hit(B.other.kris))add('kris',1)}
   for(const k in Rw.bag)if(!Rw.bag[k])delete Rw.bag[k];if(!Object.keys(Rw.bag).length)delete Rw.bag;
-  const k=sd.named?3:sd.boss?2:1,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=7){sp[id]=k*(effR(H)-6);n++}}
-  if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte für ${n} Held${n>1?'en':''} ab 7★`)}}
+  const P=B.sp,k=sd.named?P.named:sd.boss?P.boss:P.norm,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=P.from){sp[id]=k*(effR(H)-(P.from-1));n++}}
+  if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte für ${n} Held${n>1?'en':''} ab ${P.from}★`)}}
 /* Schmiede: Talismane und Alchemie */
 function bestEss(){return ELS.reduce((a,e)=>save.ess[e]>save.ess[a]?e:a,ELS[0])}
 function renderTalGear(){const be=bestEss();$('tN').textContent=save.tals.length;$('fT').disabled=save.dust<120||save.ess[be]<3;
@@ -745,7 +764,7 @@ function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
-  grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}
@@ -769,7 +788,7 @@ function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.f
   H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
   const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
   while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
-  grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}${huntListHTML(H)}
