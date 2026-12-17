@@ -23,7 +23,7 @@ ok(D.TIERS.filter(t=>t.ae).map(t=>t.k).join()==='aether'&&D.isAe('aether')&&!D.i
 ok(Object.isFrozen(D)&&Object.isFrozen(D.MOD.aether.drops[0].r)&&Object.isFrozen(D.TIERS[5])&&Object.isFrozen(D.AE),'alles eingefroren (tief)');
 for(const k of Object.keys(D.MOD))ok(L.checkMod(D.MOD[k],k).length===0,'Ebene '+k+' besteht LOOT.checkMod');
 ok(D.AE.er===20&&D.AE.maxLv===1&&D.AE.minTeam===1,'Äther: 20★, Max-Level, mindestens ein Held');
-const MODES4=['ess','vortex','fest','wb'];
+const MODES4=['ess','glim','gold','vortex','fest','wb'];
 for(const m of MODES4){
   ok(['leicht','mittel','schwer'].every(k=>D.mods(k,m)===null),m+': Leicht bis Schwer ohne Ebene (alles wie bisher)');
   ok(['extrem','ultra','aether'].every(k=>{const x=D.mods(k,m);return x&&x.length===2&&x[0]===D.MOD[k]&&x[1].dp===D.MODE_DP[m]&&Object.isFrozen(x)}),m+': Extrem, Ultra, Äther liefern [Grad, Anteil '+D.MODE_DP[m]+' %]');
@@ -59,7 +59,7 @@ for(const m of MODES4){const src=m;
 
 console.log('3) Modus-Tabellen');
 const B=300,lvL=(T)=>r=>M.dL(T,T.indexOf(r),B);
-for(const [name,T,lv] of [['Weltboss',M.WB_DIFF,r=>M.wbL(300,1,r)],['Tages-Dungeon',M.ESS_DIFF,lvL(M.ESS_DIFF)],['Wirbel-Tore',M.VX_DIFF,lvL(M.VX_DIFF)],['Wochenfest',F.list,r=>F.L(F.list.indexOf(r),B)]]){
+for(const [name,T,lv] of [['Weltboss',M.WB_DIFF,r=>M.wbL(300,1,r)],['Tages-Dungeon',M.ESS_DIFF,lvL(M.ESS_DIFF)],['Glimmerling-Höhle',M.GLIM_DIFF,lvL(M.GLIM_DIFF)],['Schatzkammer',M.GOLD_DIFF,lvL(M.GOLD_DIFF)],['Wirbel-Tore',M.VX_DIFF,lvL(M.VX_DIFF)],['Wochenfest',F.list,r=>F.L(F.list.indexOf(r),B)]]){
   ok(T.map(r=>r.t).join()==='leicht,mittel,schwer,extrem,ultra,aether',name+': alle sechs Grade');
   ok(D.rowsCheck(T,lv).length===0,name+': Reihenfolge, Äther-Kennzeichen und steigende Gegnerstufe ('+D.rowsCheck(T,lv).join()+')');
   ok(T.filter(r=>r.ae).length===1&&T[5].ae&&T[5].need===0,name+': Äther hängt an den Helden, nicht an der Story-Stufe');
@@ -69,6 +69,12 @@ for(const B0 of[4,50,300,600]){
   ok([0,1,2].every(i=>M.dL(M.VX_DIFF,i,B0)===[.5,.8,1.05][i]*B0+[2,6,12][i]),'Wirbel-Tore Leicht–Schwer: Gegnerstufe wie bisher (B='+B0+')');
   ok([0,1,2].every(i=>F.L(i,B0)===[.5,.8,1.05][i]*B0+[2,6,12][i]),'Wochenfest Leicht–Schwer: Gegnerstufe wie bisher (B='+B0+')');
   ok(M.dL(M.ESS_DIFF,5,B0)>=900&&M.dL(M.VX_DIFF,5,B0)>=900&&F.L(5,B0)>=900,'Äther: Gegnerstufe mindestens 900 (B='+B0+')')}
+for(const B0 of[4,50,137,300,600]){
+  ok(M.dL(M.GLIM_DIFF,1,B0)===B0&&M.dL(M.GOLD_DIFF,1,B0)===B0*.9+4,'Höhle/Schatzkammer Mittel = bisherige Gegnerstufe (B, 0,9·B+4; B='+B0+')');
+  ok(M.dL(M.GLIM_DIFF,5,B0)>=900&&M.dL(M.GOLD_DIFF,5,B0)>=900,'Höhle/Schatzkammer Äther: mindestens 900 (B='+B0+')')}
+{const G=M.GLIM_DIFF,O=M.GOLD_DIFF;ok(G[1].x===1&&G[1].kr===1&&O[1].g===1,'Höhle/Schatzkammer Mittel: Erfahrung, Kristalle und Gold ×1 wie bisher');
+  ok(G.every((r,i)=>!i||(r.x>G[i-1].x&&r.kr>G[i-1].kr))&&O.every((r,i)=>!i||r.g>O[i-1].g),'Höhle/Schatzkammer: Belohnung steigt mit jedem Grad');
+  ok([G,O].every(T=>T[3].need===120&&T[4].need===250&&T[5].min===900),'Höhle/Schatzkammer: Extrem 120, Ultra 250, Äther Mindeststufe 900')}
 ok(M.ESS_DIFF.slice(0,3).map(r=>r.ess).join()==='4,7,12'&&M.ESS_X.p===.3&&M.ESS_X.n===2,'Tages-Dungeon: Essenzen 4/7/12 und zweite Essenz 30 % wie bisher');
 ok(M.VX_DIFF.slice(0,3).map(r=>[r.m,r.tal,r.tal2,r.gear,r.gb].join()).join('|')==='1,0,0,1,0|1.7,12,0,2,4|2.6,24,0.5,3,8','Wirbel-Tore Leicht–Schwer: Faktor, Talisman, zweiter Talisman, Teile, Bonus wie bisher');
 ok(['m','tal','tal2','gear','gb'].every(k=>M.VX_DIFF.every((r,i)=>!i||r[k]>=M.VX_DIFF[i-1][k])),'Wirbel-Tore: Belohnungen fallen nie mit dem Grad');
@@ -95,7 +101,7 @@ const h=(id,er,lv,max)=>({id,n:'H'+id,er,lv,max});
 console.log('5) Quelltext');
 const meta=noCom(rd('meta.js')),w3=noCom(rd('world3.js')),game=noCom(rd('game.js')),dj=noCom(rd('diff.js')),dv=noCom(rd('diffview.js')),html=rd('index.html');
 const fn=(s,name)=>{const i=s.indexOf('function '+name+'(');if(i<0)return'';let d=0,j=s.indexOf('{',i);for(let k=j;k<s.length;k++){if(s[k]==='{')d++;else if(s[k]==='}'){d--;if(!d)return s.slice(i,k+1)}}return''};
-for(const [s,name,mode] of [[meta,'runEss','ess'],[meta,'runWB','wb'],[w3,'runVortex','vortex'],[w3,'runFestBoss','fest']]){const f=fn(s,name);
+for(const [s,name,mode] of [[meta,'runEss','ess'],[meta,'runGlim','glim'],[meta,'runGold','gold'],[meta,'runWB','wb'],[w3,'runVortex','vortex'],[w3,'runFestBoss','fest']]){const f=fn(s,name);
   ok(new RegExp("diffStage\\([^;]*'"+mode+"'\\)").test(f),name+': setzt Grad und sd.lootMods über diffStage(…,\''+mode+'\')');
   const g=f.indexOf('aeGuard()'),u=f.search(/useDay\(|startBattle\(|customStage\(/);ok(g>0&&g<u,name+': prüft die Äther-Voraussetzung vor Versuch und Kampf')}
 ok(/function diffStage\(sd,t,mode\)\{sd\.dt=t;sd\.lootMods=/.test(meta),'diffStage setzt nur sd.dt und sd.lootMods');
@@ -122,13 +128,13 @@ console.log('6) Browser 360×640');
     return{n:c.length,on:c.findIndex(x=>x.classList.contains('on')),lock:c.map(x=>x.classList.contains('lock')?1:0).join(''),ae:!!e.querySelector('.dfc.ae'),go:!!e.querySelector('[data-dg="ess"]:not([disabled])'),aei:!!e.querySelector('[data-aei]'),
       hint:(e.querySelector('.dfhint')||{}).textContent||'',minH:Math.min(...c.map(x=>r(x).height)),out:c.filter(x=>r(x).right>innerWidth+.5||r(x).left<-.5).length,
       hintOver:(()=>{const h=e.querySelector('.dfhint');return h?r(h).right>innerWidth+.5:1})(),lo:!!e.querySelector('.dfchips.lo'),anim:getComputedStyle(e.querySelector('.dfc.ae')).animationName}});
-  await setTeam(0,100);await pg.evaluate(()=>{DFV.set('ess',0);goView('vDungeon')});await pg.waitForTimeout(400);
+  await setTeam(0,100);await pg.evaluate(()=>{DFV.set('dun',0);goView('vDungeon')});await pg.waitForTimeout(400);
   let s=await dg();
   ok(s.n===6&&s.on===0&&s.lock==='000111'&&s.ae&&s.go,'Tages-Dungeon bei Story 100: sechs Chips, Extrem/Ultra (Story) und Äther (Team) gesperrt, Leicht wählbar ('+s.lock+')');
   ok(s.minH>=30&&s.out===0&&!s.hintOver,'360×640: Chips mindestens 30 px hoch, nichts ragt über den Rand');
-  ok(/Gegnerstufe/.test(s.hint),'Hinweiszeile zeigt die Gegnerstufe ('+s.hint+')');
+  ok(/^Leicht · Grundbelohnung/.test(s.hint)&&await pg.evaluate(()=>[...document.querySelectorAll('#vDungeon .dgh em')].every(e=>/^Lv [\d.]+ · \d\/\d$/.test(e.textContent))),'Hinweiszeile nennt den Grad, jede Karte ihre Gegnerstufe ('+s.hint+')');
   await tap('#vDungeon [data-dfc="3"]');await pg.waitForTimeout(200);s=await dg();
-  ok(s.on===3&&!s.go&&/ab Story-Stufe 120/.test(s.hint)&&await pg.evaluate(()=>!!document.querySelector('#vDungeon .dfrun button[disabled]')),'Extrem bei Story 100: gesperrter Knopf, Hinweis „ab Story-Stufe 120“');
+  ok(s.on===3&&!s.go&&/ab Story-Stufe 120/.test(s.hint)&&await pg.evaluate(()=>[...document.querySelectorAll('#vDungeon .dgbtn button[disabled]')].filter(b=>/ab Stufe 120/.test(b.textContent)).length===3),'Extrem bei Story 100: alle drei Dungeons gesperrt („🔒 ab Stufe 120“), Hinweis „ab Story-Stufe 120“');
   await tap('#vDungeon [data-dfc="5"]');await pg.waitForTimeout(200);s=await dg();
   ok(s.on===5&&!s.go&&s.aei&&/20★ auf Max-Level/.test(s.hint),'Äther mit normalem Team: „Voraussetzung“ statt Betreten, Hinweis „20★ auf Max-Level“');
   await tap('#vDungeon [data-aei]');await pg.waitForTimeout(300);
@@ -155,12 +161,35 @@ console.log('6) Browser 360×640');
   ok(win.ak>=1&&win.bag&&/Zusatz-Beute/.test(win.txt),'Sieg im Äther: Zusatz-Beute (Aufstiegskern, Turm-Material) wird gutgeschrieben und angezeigt');
   await pg.waitForTimeout(400);await pg.evaluate(()=>{closeModal();show('vDungeon')});await pg.waitForTimeout(600);
   /* Mittel bleibt ohne Ebene */
-  await pg.evaluate(()=>{DFV.set('ess',1);goView('vDungeon')});await pg.waitForTimeout(300);await tap('#vDungeon [data-dg="ess"]');await pg.waitForTimeout(1500);
+  await pg.evaluate(()=>{DFV.set('dun',1);goView('vDungeon')});await pg.waitForTimeout(300);await tap('#vDungeon [data-dg="ess"]');await pg.waitForTimeout(1500);
   ok(await pg.evaluate(()=>view==='vBattle'&&sd.dt==='mittel'&&sd.lootMods===null),'Mittel: sd.lootMods ist null (Beute wie bisher)');
   await pg.evaluate(()=>{bseq++;phase='idle';show('vDungeon')});await pg.waitForTimeout(300);
   /* Team wird nach der Freigabe wieder unpassend */
-  await pg.evaluate(()=>{const S=__ae.save;S.owned[S.team[1]].ev=0;S.dun={d:today()};DFV.set('ess',5);goView('vDungeon')});await pg.waitForTimeout(300);s=await dg();
+  await pg.evaluate(()=>{const S=__ae.save;S.owned[S.team[1]].ev=0;S.dun={d:today()};DFV.set('dun',5);goView('vDungeon')});await pg.waitForTimeout(300);s=await dg();
   ok(!s.go&&s.aei,'Team wird geändert (ein Held unter 20★): Äther sofort wieder gesperrt');
+  /* Glimmerling-Höhle und Schatzkammer */
+  await setTeam(0,100);await pg.evaluate(()=>{DFV.set('dun',1);goView('vDungeon')});await pg.waitForTimeout(300);
+  const md=await pg.evaluate(()=>({btn:document.querySelectorAll('#vDungeon [data-dg][data-dd="1"]:not([disabled])').length,on:document.querySelector('#vDungeon .dfc.on').textContent}));
+  ok(md.btn===3&&md.on==='Mittel','Grundeinstellung Mittel: alle drei Dungeons mit derselben Auswahl');
+  await tap('#vDungeon [data-dg="glim"]');await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(()=>view==='vBattle'&&sd.kind==='glim'&&sd.dt==='mittel'&&sd.lootMods===null&&sd.L===lvBase()&&sd.title==='Glimmerling-Höhle'),'Höhle Mittel = bisherige Höhle (Stufe, Titel, keine Ebene)');
+  await pg.evaluate(()=>{bseq++;phase='idle';show('vDungeon')});await pg.waitForTimeout(200);
+  ok(await pg.evaluate(()=>{const g=dayCount('gold'),h=dayCount('glim');runGold(3);runGlim(4);return view==='vDungeon'&&dayCount('gold')===g&&dayCount('glim')===h}),'Story 100: Schatzkammer Extrem und Höhle Ultra starten nicht');
+  ok(await pg.evaluate(()=>{const c=dayCount('glim'),c2=dayCount('gold');runGlim(5);const m1=!document.getElementById('modal').hidden&&/Äther-Schwierigkeit/.test(document.getElementById('sheet').innerText);closeModal();runGold(5);const m2=!document.getElementById('modal').hidden;closeModal();return m1&&m2&&view==='vDungeon'&&dayCount('glim')===c&&dayCount('gold')===c2}),'Äther in Höhle/Schatzkammer mit unpassendem Team: Erklärfenster, kein Kampf, kein Versuch');
+  await setTeam(0,300);await pg.evaluate(()=>{DFV.set('dun',3);goView('vDungeon')});await pg.waitForTimeout(300);await tap('#vDungeon [data-dg="gold"]');await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(()=>view==='vBattle'&&sd.kind==='gold'&&sd.dt==='extrem'&&sd.lootMods===DIFF.mods('extrem','gold')&&Math.abs(sd.L-MODES.dL(MODES.GOLD_DIFF,3,lvBase()))<1e-9&&/Extrem/.test(sd.title)),'Schatzkammer Extrem (Story 300): sd.lootMods (extrem, gold), Gegnerstufe aus GOLD_DIFF');
+  const gw=await pg.evaluate(async()=>{const S=__ae.save,g=S.gold,L0=sd.L;victory();await new Promise(r=>setTimeout(r,2600));return{d:S.gold-g,min:Math.round(Math.round((1500+L0*45)*1.9)*1.1),again:!!document.querySelector('#sheet [data-a="again"]')}});
+  ok(gw.d>=gw.min&&gw.again,'Sieg in der Schatzkammer Extrem: Gold ×1,9 (Grad) ×1,1 (Zugewinn) mindestens '+gw.min+' ('+gw.d+'), „Nochmal“ da');
+  await pg.evaluate(()=>{closeModal();show('vDungeon')});
+  await setTeam(1,100);await pg.evaluate(()=>{DFV.set('dun',5);goView('vDungeon')});await pg.waitForTimeout(300);
+  ok(await pg.evaluate(()=>document.querySelectorAll('#vDungeon [data-dg][data-dd="5"]:not([disabled])').length===3&&!document.querySelector('#vDungeon [data-aei]')),'passendes Team: Äther in allen drei Dungeons frei');
+  await tap('#vDungeon [data-dg="glim"]');await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(()=>view==='vBattle'&&sd.kind==='glim'&&sd.dt==='aether'&&sd.lootMods===DIFF.mods('aether','glim')&&sd.L>=900),'Höhle Äther startet: sd.lootMods (aether, glim), Gegnerstufe ≥ 900');
+  await pg.evaluate(()=>{bseq++;phase='idle';show('vDungeon')});await pg.waitForTimeout(200);
+  /* Tag mit freier Elementwahl (elf Element-Chips): alles bleibt über der Navigation */
+  const fr=await pg.evaluate(async()=>{const D0=Date.prototype.getDay,i=WDAY.indexOf('alle');Date.prototype.getDay=function(){return i};goView('vDungeon');await new Promise(r=>setTimeout(r,300));
+    const bt=[...document.querySelectorAll('#vDungeon [data-dg]')].map(x=>x.getBoundingClientRect()),r={el:document.querySelectorAll('#vDungeon [data-dgel]').length,maxB:Math.max(...bt.map(x=>x.bottom)),minH:Math.min(...bt.map(x=>x.height)),navT:document.querySelector('.nav').getBoundingClientRect().top};Date.prototype.getDay=D0;goView('vDungeon');return r});
+  ok(fr.el===11&&fr.maxB<=fr.navT&&fr.minH>=44,'360×640 an Tagen mit freier Wahl: Knöpfe ≥ 44 px, alles über der Navigation ('+Math.round(fr.maxB)+' ≤ '+Math.round(fr.navT)+')');
   /* Weltboss */
   await setTeam(0,400);await pg.evaluate(()=>{__ae.save.dun={d:today()};goView('vWBoss')});await pg.waitForTimeout(400);
   const wb=await pg.evaluate(()=>{const e=document.getElementById('vWBoss'),rows=[...e.querySelectorAll('.wbrow')],l=e.querySelector('.wbl');l.scrollTop=l.scrollHeight;const a=e.querySelector('.wbrow.ae [data-aei]'),r=a&&a.getBoundingClientRect(),p=document.getElementById('wbBot').getBoundingClientRect();

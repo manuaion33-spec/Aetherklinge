@@ -40,7 +40,7 @@ const DIFF=(()=>{
       {k:'gems',p:200000,n:20},
       {k:'star',p:350000,n:150}]}});
   /* 3) Anteil der Zusatz-Chancen je Modus in Prozent (wird als eigene Ebene {dp} angehängt) */
-  const MODE_DP=fz({ess:60,vortex:50,fest:20,wb:100});
+  const MODE_DP=fz({ess:60,glim:50,gold:50,vortex:50,fest:20,wb:100});
   /* 4) Äther-Voraussetzung: jeder Held im Team mindestens er★ und (maxLv) auf seinem Max-Level, mindestens minTeam Helden */
   const AE=fz({er:20,maxLv:1,minTeam:1});
 

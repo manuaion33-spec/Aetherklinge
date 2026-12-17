@@ -72,11 +72,14 @@ function runEss(diff){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[di
   const sd=diffStage(customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess');
   sd.win=R=>{R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+MODES.ESS_X.n;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
   sd.again=()=>runEss(diff);startBattle(sd)}
-function runGlim(){const L=lvBase(),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:'Glimmerling-Höhle',n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
-  sd.win=R=>{const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k/2);R.xp=k*Math.round(300+L*30);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?runGlim:null};
-  sd.again=runGlim;startBattle(sd)}
-function runGold(){const L=lvBase()*.9+4,sd=customStage({L,el:'sturm',kind:'gold',back:'vDungeon',title:'Schatzkammer',pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true});
-  sd.win=R=>{R.gold+=Math.round(1500+L*45);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?runGold:null};sd.again=runGold;startBattle(sd)}
+function runGlim(diff){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const L=MODES.dL(T,diff,lvBase()),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
+  diffStage(sd,D.t,'glim');
+  sd.win=R=>{const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k*D.kr/2);R.xp=k*Math.round((300+L*30)*D.x);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?()=>runGlim(diff):null};
+  sd.again=()=>runGlim(diff);startBattle(sd)}
+function runGold(diff){const T=MODES.GOLD_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const L=MODES.dL(T,diff,lvBase()),sd=diffStage(customStage({L,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');
+  sd.win=R=>{R.gold+=Math.round((1500+L*45)*D.g);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?()=>runGold(diff):null};sd.again=()=>runGold(diff);startBattle(sd)}
 /* Endloser Turm (Patch 0.13): Regeln in tower.js, hier nur Start, Belohnung und Anzeige */
 const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 /* twLast: Etage des letzten Turmkampfs (für das Äther-Tor: es öffnet sich nur beim Betreten, nicht bei „Nochmal“ oder innerhalb des Äthers) */

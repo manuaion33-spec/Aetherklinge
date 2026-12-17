@@ -3,7 +3,7 @@
    (modes.js, festdiff.js), Beute in loot.js. Gebaut wird nur beim Öffnen einer Ansicht und nach einer Aktion, nie im Bild.
    Die Auswahl je Modus (sel) ist reine Anzeige und wird nicht gespeichert. Kein Canvas, kein Zwischenspeicher. */
 const DFV=(()=>{
-  const sel={ess:0,vortex:0};
+  const sel={dun:1,vortex:0};   /* dun = eine Auswahl für Tages-Dungeon, Höhle und Schatzkammer; Mittel = bisheriger Wert der Höhle und Schatzkammer */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   const num=v=>String(Math.round(v*10)/10).replace('.',',');
   const get=m=>sel[m]|0;
@@ -21,8 +21,9 @@ const DFV=(()=>{
     return`<div class="dfchips${lo}" role="radiogroup" aria-label="Schwierigkeit">${rows.map((r,i)=>{const s=state(r);
       return`<button type="button" class="dfc${i===cur?' on':''}${s.lock?' lock':''}${s.ae?' ae':''}" style="--tc:${s.t.c}" data-dfm="${mode}" data-dfc="${i}" role="radio" aria-checked="${i===cur}" title="${E(r.n+(s.lock==='need'?' · ab Story-Stufe '+r.need:s.lock==='ae'?' · '+aeShort():''))}">${E(r.n)}</button>`}).join('')}</div>`}
   /* Hinweiszeile zum gewählten Grad */
+  /* L = null: ohne Gegnerstufe (sie steht dann je Karte), stattdessen der Grad selbst */
   function hint(mode,row,L){const s=state(row),full=perkTxt(row.t,mode);
-    const txt=s.lock==='need'?`🔒 ${row.n} ab Story-Stufe ${row.need}`:s.lock==='ae'?`${aeShort()} · Team passt nicht`:`Gegnerstufe ${fmt(Math.round(L))}${full?' · '+full:''}`;
+    const txt=s.lock==='need'?`🔒 ${row.n} ab Story-Stufe ${row.need}`:s.lock==='ae'?`${aeShort()} · Team passt nicht`:`${L==null?row.n+(full?'':' · Grundbelohnung'):'Gegnerstufe '+fmt(Math.round(L))}${full?' · '+full:''}`;
     return`<small class="dfhint${s.lock?' lock':''}" style="--tc:${s.t.c}" title="${E(full||txt)}">${E(txt)}</small>`}
   /* Start-Knopf: gesperrt (Story) oder „Voraussetzung“ (Äther, Team passt nicht) statt des Kampfs */
   function btn(row,label,attrs){const s=state(row);

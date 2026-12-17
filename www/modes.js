@@ -85,6 +85,15 @@ const MODES=(()=>{
   const VX_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.5,a:2,m:1,tal:0,tal2:0,gear:1,gb:0,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:.8,a:6,m:1.7,tal:12,tal2:0,gear:2,gb:4,need:0},
     {k:'schwer',n:'Schwer',t:'schwer',f:1.05,a:12,m:2.6,tal:24,tal2:.5,gear:3,gb:8,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.3,a:20,m:3.6,tal:36,tal2:.7,gear:3,gb:12,need:120},
     {k:'ultra',n:'Ultra',t:'ultra',f:1.6,a:32,m:4.8,tal:48,tal2:.9,gear:4,gb:16,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,m:6.5,tal:60,tal2:1,gear:4,gb:20,need:0,ae:1}].map(Object.freeze);
+  /* Glimmerling-Höhle und Schatzkammer (Nachtrag 4.47, §98): bisher ohne Grad, ihr bisheriger Wert ist jetzt „Mittel“ (exakt gleich).
+       GLIM: Gegnerstufe f·B + a, Erfahrung je Glimmerling ×x, Kristalle ×kr (Mittel: ⌈k/2⌉ wie bisher).
+       GOLD: Gegnerstufe f·B + a, Gold (1500 + 45·L) ×g. need/min/ae wie oben. */
+  const GLIM_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.7,a:0,x:.7,kr:.5,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:1,a:0,x:1,kr:1,need:0},
+    {k:'schwer',n:'Schwer',t:'schwer',f:1.25,a:6,x:1.4,kr:1.5,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.5,a:14,x:1.9,kr:2,need:120},
+    {k:'ultra',n:'Ultra',t:'ultra',f:1.8,a:24,x:2.5,kr:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.4,a:50,min:900,x:3.4,kr:3.5,need:0,ae:1}].map(Object.freeze);
+  const GOLD_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.65,a:2,g:.7,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:.9,a:4,g:1,need:0},
+    {k:'schwer',n:'Schwer',t:'schwer',f:1.15,a:10,g:1.4,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.4,a:18,g:1.9,need:120},
+    {k:'ultra',n:'Ultra',t:'ultra',f:1.7,a:30,g:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,g:3.4,need:0,ae:1}].map(Object.freeze);
   const dOk=(T,d)=>(d|0)>=0&&(d|0)<T.length?d|0:0;
   const dL=(T,d,B)=>{const D=T[dOk(T,d)],x=D.f*B+D.a;return D.min?Math.max(D.min,x):x};
   const dOpen=(D,cleared)=>!!D&&cleared>=(D.need|0);
@@ -118,4 +127,4 @@ const MODES=(()=>{
   const giantNewMs=(msDone,best)=>{const out=[];for(let i=msDone;i<GIANT.ms.length&&best>=GIANT.ms[i];i++)out.push({i,pts:GIANT.ms[i],gems:GIANT.msGems[i]});return out};
 
   return{EVD,NEWEV,EVALL,get NSTD(){return HEROES.filter(h=>!h.cat).length},islHero,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
-    BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,ESS_DIFF,ESS_X,VX_DIFF,dOk,dL,dOpen,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();
+    BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,ESS_DIFF,ESS_X,VX_DIFF,GLIM_DIFF,GOLD_DIFF,dOk,dL,dOpen,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();

@@ -968,6 +968,8 @@ button.profc{outline:none}
 .dfae{border-color:#7cf3ff88!important}
 .vxdiff{padding:6px 8px;border-radius:10px;background:#0b0e1ccc}
 .vxbtn.one{grid-template-columns:1fr}
+.dgdiff{padding:6px 8px 2px;border-radius:12px;background:#10142eee;border:2px solid #2a3260}.dgdiff .dfhint{margin-bottom:2px}
+.dgh em{white-space:nowrap}
 .wbrow.lock.ae{opacity:.85}
 .wbrow.ae b,.frow.ae .fh b{color:#7cf3ff;text-shadow:0 0 6px #7cf3ff66}
 .wbrow b{color:var(--tc,inherit)}
@@ -977,7 +979,7 @@ button.profc{outline:none}
 .aer{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff14}
 .aer span{flex:1;min-width:0}.aer b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aer small{color:#b8c2dc;font:700 11.5px Nunito}
 .aer em{font:800 11px Nunito;font-style:normal;color:#9fff9a;white-space:nowrap}.aer.no em{color:#ff8a7a}
-@media (max-height:700px){.dfc{min-height:30px;font-size:10.5px}.dfhint{font-size:10.5px;margin:1px 0 3px}.vxdiff{padding:4px 6px}}
+@media (max-height:700px){.dfc{min-height:30px;font-size:10.5px}.dfhint{font-size:10.5px;margin:1px 0 3px}.vxdiff,.dgdiff{padding:4px 6px 1px}}
 @media (max-width:340px){.dfchips{grid-template-columns:repeat(3,1fr)}}
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}

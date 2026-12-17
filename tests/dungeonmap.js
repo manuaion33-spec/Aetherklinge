@@ -25,8 +25,9 @@ ok(/@media \(max-height:700px\)\{\.view\.dungeon/.test(css),'Regeln für kleine 
 const MD=require('./lib/helfer').loadGame(W,['data.js','abilities.js','rates.js','sonder.js','modes.js'],['MODES']).MODES,ED=MD.ESS_DIFF;
 ok(ED.slice(0,3).map(d=>[d.f,d.a,d.ess,d.need].join()).join('|')==='0.5,2,4,0|0.85,8,7,0|1.1,16,12,0'&&MD.ESS_X.p===.3&&MD.ESS_X.n===2&&[0,1,2].every(i=>MD.dL(ED,i,100)===[.5,.85,1.1][i]*100+[2,8,16][i])&&
   /MODES\.dL\(T,diff,lvBase\(\)\)/.test(meta)&&/R\.ess\[el\]=\(R\.ess\[el\]\|\|0\)\+D\.ess\+Math\.floor\(Math\.random\(\)\*3\)/.test(meta)&&/useDay\('ess'\)/.test(meta)&&/dayCount\('ess'\)<5/.test(meta),'Tages-Dungeon Leicht/Mittel/Schwer (Stärke, Essenzen, 5 pro Tag) unverändert, jetzt als Tabelle ESS_DIFF (§98)');
-ok(/R\.xp=k\*Math\.round\(300\+L\*30\)/.test(meta)&&/useDay\('glim'\)/.test(meta)&&/dayCount\('glim'\)<3/.test(meta),'Glimmerling-Höhle (Erfahrung, 3 pro Tag) unverändert');
-ok(/R\.gold\+=Math\.round\(1500\+L\*45\)/.test(meta)&&/useDay\('gold'\)/.test(meta)&&/dayCount\('gold'\)<3/.test(meta),'Schatzkammer (Gold, 3 pro Tag) unverändert');
+{const G1=MD.GLIM_DIFF[1],O1=MD.GOLD_DIFF[1];ok(G1.t==='mittel'&&G1.x===1&&G1.kr===1&&MD.dL(MD.GLIM_DIFF,1,137)===137&&O1.g===1&&MD.dL(MD.GOLD_DIFF,1,137)===137*.9+4,'Höhle und Schatzkammer: bisheriger Wert ist „Mittel“ (Stufe B bzw. 0,9·B+4, Belohnung ×1)')}
+ok(/R\.xp=k\*Math\.round\(\(300\+L\*30\)\*D\.x\)/.test(meta)&&/Math\.ceil\(k\*D\.kr\/2\)/.test(meta)&&/useDay\('glim'\)/.test(meta)&&/dayCount\('glim'\)<3/.test(meta),'Glimmerling-Höhle (Erfahrung, 3 pro Tag) unverändert');
+ok(/R\.gold\+=Math\.round\(\(1500\+L\*45\)\*D\.g\)/.test(meta)&&/useDay\('gold'\)/.test(meta)&&/dayCount\('gold'\)<3/.test(meta),'Schatzkammer (Gold, 3 pro Tag) unverändert');
 ok((meta.match(/back:'vDungeon'/g)||[]).length===3,'einzige Änderung an den drei Kämpfen: sie kehren in die Map zurück (back:vDungeon)');
 ok(/function setDunEl\(e\)\{if\(ELS\.includes\(e\)&&WDAY\[new Date\(\)\.getDay\(\)\]==='alle'\)\{save\.dunEl=e;store\(\)\}\}/.test(meta),'die Elementwahl geht über setDunEl in der Logik, nur bei freier Wahl');
 ok(!/save\.(dun|dunEl|gems|gold|ess)\s*(=[^=]|\+=|-=|\+\+)/.test(dgv),'dungeonview.js verändert keinen Spielstand');
@@ -89,7 +90,7 @@ if(!PORT){console.log(`Tages-Dungeon-Map (ohne Browser): ${n-bad}/${n} Prüfunge
   if(v.wd==='alle'){await pg.click('#vDungeon [data-dgel="frost"]');await pg.waitForTimeout(250);
     ok(await pg.evaluate(()=>__ae.save.dunEl==='frost'&&document.querySelector('#vDungeon [data-dgel="frost"]').classList.contains('on')),'Elementwahl wird gespeichert und hervorgehoben')}
   /* Kämpfe */
-  for(const [sel,kind] of [['[data-dg="ess"][data-dd="0"]','ess'],['[data-dg="glim"]','glim'],['[data-dg="gold"]','gold']]){
+  for(const [sel,kind] of [['[data-dg="ess"][data-dd="1"]','ess'],['[data-dg="glim"]','glim'],['[data-dg="gold"]','gold']]){
     await reset([0,0,0]);await pg.waitForTimeout(300);
     await pg.click('#vDungeon '+sel);await pg.waitForTimeout(1500);
     const f=await pg.evaluate(()=>({view,kind:sd&&sd.kind,back:sd&&sd.back,title:sd&&sd.title}));

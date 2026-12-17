@@ -5,7 +5,7 @@
    Gezeichnet wird nur beim Öffnen und nach einer Aktion (show('vDungeon') → DGV.render), nie im Bild.
    Hintergrund: ein statisches WebP (img/dungeon_map.webp, per CSS), kein Canvas, kein Zwischenspeicher. */
 const DGV=(()=>{
-  const CFG=Object.freeze({ess:5,glim:3,gold:3,diff:Object.freeze(MODES.ESS_DIFF.map(d=>d.n))});   /* Grade: modes.js ESS_DIFF (§98) */
+  const CFG=Object.freeze({ess:5,glim:3,gold:3,diff:Object.freeze(MODES.ESS_DIFF.map(d=>d.n))});   /* Grade: modes.js ESS_DIFF, GLIM_DIFF, GOLD_DIFF (§98) */
   /* ---- reine Daten (kein DOM, kein save) ---- */
   /* wd = Wochentags-Element ('alle' = freie Wahl), pick = gewähltes Element bei freier Wahl, used = heute gespielte Versuche */
   function info(wd,pick,used){const free=wd==='alle',el=free?(pick||'glut'):wd,left=k=>Math.max(0,CFG[k]-Math.max(0,used[k]|0));
@@ -15,26 +15,30 @@ const DGV=(()=>{
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   function render(){const bot=$('dgBot');if(!bot)return;
     const wd=WDAY[new Date().getDay()],V=info(wd,save.dunEl,{ess:dayCount('ess'),glim:dayCount('glim'),gold:dayCount('gold')}),X=ELEM[V.el];
+    const i=MODES.dOk(TAB.ess,DFV.get('dun'));
     bot.innerHTML=`<div class="dgsum"><b>Heute noch ${V.left}/${V.total} Versuche</b><small>Die Zähler setzen sich täglich zurück</small></div>
-      <div class="dgcard" style="--ec:${X.c}"><div class="dgh"><b>Tages-Dungeon: ${V.free?'Freie Wahl':E(X.n)}</b><em>${V.ess.left}/${V.ess.max}</em></div>
+      <div class="dgdiff">${DFV.chips('dun',TAB.ess,i)}${DFV.hint('ess',TAB.ess[i],null)}</div>
+      <div class="dgcard" style="--ec:${X.c}"><div class="dgh"><b>Tages-Dungeon: ${V.free?'Freie Wahl':E(X.n)}</b>${lvc('ess',i,V.ess)}</div>
         <small class="dgd">Bringt ${V.free?'Essenzen deiner Wahl':E(ESSN[V.el])+'en'} für Evolutionen</small>
         ${V.free?`<div class="dgchips">${ELS.map(e=>`<button type="button" data-dgel="${e}" class="${V.el===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${E(ELEM[e].n)}</button>`).join('')}</div>`:''}
-        ${dsel(V)}</div>
-      <div class="dgcard" style="--ec:#dfe6f0"><div class="dgh"><b>Glimmerling-Höhle</b><em>${V.glim.left}/${V.glim.max}</em></div>
+        ${go('ess',i,V.ess)}</div>
+      <div class="dgcard" style="--ec:#dfe6f0"><div class="dgh"><b>Glimmerling-Höhle</b>${lvc('glim',i,V.glim)}</div>
         <small class="dgd">Glänzende Wesen mit riesiger Erfahrung. Sie fliehen nach 3 Runden</small>
-        <div class="dgbtn one"><button class="btn" data-dg="glim" type="button" ${V.glim.full?'disabled':''}>Betreten</button></div></div>
-      <div class="dgcard" style="--ec:#ffd34a"><div class="dgh"><b>Schatzkammer</b><em>${V.gold.left}/${V.gold.max}</em></div>
+        ${go('glim',i,V.glim)}</div>
+      <div class="dgcard" style="--ec:#ffd34a"><div class="dgh"><b>Schatzkammer</b>${lvc('gold',i,V.gold)}</div>
         <small class="dgd">Viel Gold für Evolution, Fusion und das Dorf</small>
-        <div class="dgbtn one"><button class="btn" data-dg="gold" type="button" ${V.gold.full?'disabled':''}>Betreten</button></div></div>`}
-  /* Grad-Auswahl des Tages-Dungeons (diffview.js): Chips, Hinweis, ein Start-Knopf */
-  function dsel(V){const T=MODES.ESS_DIFF,i=MODES.dOk(T,DFV.get('ess')),D=T[i];
-    return`${DFV.chips('ess',T,i)}<div class="dfrun">${DFV.hint('ess',D,MODES.dL(T,i,lvBase()))}${V.ess.full?`<button class="btn" type="button" data-dg="ess" data-dd="${i}" disabled>Betreten</button>`:DFV.btn(D,'Betreten',`data-dg="ess" data-dd="${i}"`)}</div>`}
+        ${go('gold',i,V.gold)}</div>`}
+  /* Grade (§98): eine Auswahl für alle drei Dungeons (diffview.js, Schlüssel 'dun'); Gegnerstufe und Belohnung je Dungeon aus modes.js */
+  const TAB={get ess(){return MODES.ESS_DIFF},get glim(){return MODES.GLIM_DIFF},get gold(){return MODES.GOLD_DIFF}};
+  const lvc=(k,i,v)=>`<em>Lv ${fmt(Math.round(MODES.dL(TAB[k],i,lvBase())))} · ${v.left}/${v.max}</em>`;
+  function go(k,i,v){const at=`data-dg="${k}" data-dd="${i}"`;
+    return`<div class="dgbtn one">${v.full?`<button class="btn" type="button" ${at} disabled>Betreten</button>`:DFV.btn(TAB[k][i],'Betreten',at)}</div>`}
   function act(b){
-    if(b.dataset.dfc!=null){DFV.set('ess',+b.dataset.dfc);render();return}
+    if(b.dataset.dfc!=null){DFV.set('dun',+b.dataset.dfc);render();return}
     if(b.dataset.dgv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.dgel){setDunEl(b.dataset.dgel);render();return}
     const g=b.dataset.dg;
-    if(g==='ess')runEss(+b.dataset.dd);else if(g==='glim')runGlim();else if(g==='gold')runGold()}
+    const d=+b.dataset.dd;if(g==='ess')runEss(d);else if(g==='glim')runGlim(d);else if(g==='gold')runGold(d)}
   function init(){const v=$('vDungeon');if(!v)return;
     v.addEventListener('click',e=>{const b=e.target.closest('[data-dgv],[data-dgel],[data-dg],[data-dfc]');if(!b||b.disabled)return;SFX.tap();act(b)})}
   return Object.freeze({CFG,info,render,init})})();
