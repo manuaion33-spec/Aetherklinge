@@ -17,7 +17,7 @@ ok(!/#aDaily/.test(w3)&&!/_renderAdv3/.test(w3)&&/subTile\('fest'/.test(meta),'d
 ok(/subTile\('dun'/.test(meta)&&/dun:\(\)=>goView\('vDungeon'\)/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Dungeons“ und öffnet die Map');
 ok(/\|\|v==='vDungeon'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vDungeon „Abenteuer“ hervor');
 ok(/v==='vDungeon'&&typeof DGV!=='undefined'\)DGV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vDungeon'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vDungeon'[^)]*\)m='map'/.test(game)||/\bvDungeon:'map'/.test(src('audioslots.js')),'in der Map läuft die Kartenmusik');   /* ab §105 steht die Zuordnung Ansicht → Musik in audioslots.js (AUD.VIEW) */
 ok(/\.view\.dungeon\{[^}]*img\/dungeon_map\.webp/.test(css)&&/\.view\.dungeon\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/dungeon_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.dungeon/.test(css),'Regeln für kleine Bildschirme sind da');
 

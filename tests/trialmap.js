@@ -16,7 +16,7 @@ ok(!/card\('aTrial'/.test(meta)&&!/function trialHTML/.test(meta)&&!/trial:\(\)=
 ok(/subTile\('trial'/.test(meta)&&/trial:\(\)=>goView\('vTrial'\)/.test(meta)&&!/#aTrial/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Wächterprüfungen“ und öffnet die Map');
 ok(/\|\|v==='vTrial'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vTrial „Abenteuer“ hervor');
 ok(/v==='vTrial'&&typeof TRV!=='undefined'\)TRV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vTrial'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vTrial'[^)]*\)m='map'/.test(game)||/\bvTrial:'map'/.test(src('audioslots.js')),'in der Map läuft die Kartenmusik');   /* ab §105 steht die Zuordnung Ansicht → Musik in audioslots.js (AUD.VIEW) */
 ok(/\.view\.trial\{[^}]*img\/trial_map\.webp/.test(css)&&/\.view\.trial\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/trial_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.trial/.test(css),'Regeln für kleine Bildschirme sind da');
 

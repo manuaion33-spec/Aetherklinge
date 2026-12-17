@@ -17,7 +17,7 @@ ok(/runFestBoss/.test(w3)&&/subTile\('fest'/.test(meta),'das Wochenfest (Festwä
 ok(/subTile\('vortex'/.test(meta)&&/vortex:\(\)=>goView\('vVortex'\)/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Wirbel-Tore“ und öffnet die Map');
 ok(/\|\|v==='vVortex'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vVortex „Abenteuer“ hervor');
 ok(/v==='vVortex'&&typeof VXV!=='undefined'\)VXV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vVortex'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vVortex'[^)]*\)m='map'/.test(game)||/\bvVortex:'map'/.test(src('audioslots.js')),'in der Map läuft die Kartenmusik');   /* ab §105 steht die Zuordnung Ansicht → Musik in audioslots.js (AUD.VIEW) */
 ok(/\.view\.vortex\{[^}]*img\/wirbel_map\.webp/.test(css)&&/\.view\.vortex\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/wirbel_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.vortex/.test(css),'Regeln für kleine Bildschirme sind da');
 

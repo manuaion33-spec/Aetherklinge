@@ -1,10 +1,13 @@
 /* Klangbibliothek: erweitert SFX um Menü-, Kampf- und Belohnungsklänge.
-   Alles wird live aus Tönen und gefiltertem Rauschen erzeugt, es gibt keine Audiodateien. */
+   Platzhalter: alles wird live aus Tönen und gefiltertem Rauschen erzeugt. Eine Datei im Slot (AUD.SFX[name].src, audioslots.js) ersetzt einen Klang.
+   Jeder Klang läuft über Music.fire (CLAUDE.md §105): aus/stumm, Mindestabstand, Kanal-Grenzen (ui, hit, skill, boss, fx), Musik kurz absenken. */
 let NZB=null;
-function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=Music.ctx(),t=a.currentTime+(delay||0);
+function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.ok()||!Music.voice(d+(delay||0)))return;try{const a=Music.ctx(),t=a.currentTime+(delay||0);
   if(!NZB){NZB=a.createBuffer(1,a.sampleRate,a.sampleRate);const b=NZB.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
-  const s=a.createBufferSource();s.buffer=NZB;s.loop=true;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+d);fl.Q.value=q||1;
-  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(atk||Math.min(.06,d*.3)));g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(Music.sfx());s.start(t);s.stop(t+d+.05)}catch(e){}}
+  const lean=Music.lean(),s=a.createBufferSource();s.buffer=NZB;s.loop=true;if(lean)v*=.45;   /* Sparsam: Rauschen ohne Filter, leiser */
+  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(atk||Math.min(.06,d*.3)));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(lean)s.connect(g);else{const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+d);fl.Q.value=q||1;s.connect(fl).connect(g)}
+  g.connect(Music.sfx());s.start(t);s.stop(t+d+.05)}catch(e){}}
 (()=>{
   const R=Math.random;let lastUI=0,lastHit=0;const now=()=>performance.now();
   const seq=(fs,d,type,v,gap,f2)=>fs.forEach((f,i)=>tone(f,d,type,v,f2?f*f2:0,i*gap));
@@ -79,8 +82,16 @@ function noise(d,v,type,f0,f1,delay,q,atk){if(!Music.cfg.sfx)return;try{const a=
     summonCharge(){tone(120,1.4,'sawtooth',.05,520);tone(240,1.4,'sine',.04,1040);noise(1.4,.06,'bandpass',300,3500,0,.7)},
     summonPop(r){const n=Math.max(1,Math.min(5,r|0));seq([523,659,784,1046,1318,1568].slice(0,n+1),.35,'triangle',.05,.09);if(n>=4){noise(.8,.06,'highpass',2500,8000,.1);tone(80,.6,'sine',.12,40)}},
     evo(){tone(220,1,'sawtooth',.05,880);seq([523,659,784,1046,1568],.4,'triangle',.05,.12);noise(1,.05,'highpass',2000,8000,.3)},
-    fuse(){tone(300,.9,'square',.035,900);seq([392,523,784],.3,'triangle',.05,.2);noise(.6,.05,'bandpass',800,4000,0,.8)}
+    fuse(){tone(300,.9,'square',.035,900);seq([392,523,784],.3,'triangle',.05,.2);noise(.6,.05,'bandpass',800,4000,0,.8)},
+    /* Akzente für stärkere Fähigkeiten und Boss-Aktionen (§105): Meisterkunst heller und breiter als Kunst, Boss tief und metallisch */
+    master(){tone(330,.55,'sawtooth',.045,1320);tone(660,.45,'triangle',.04,1980,.08);seq([784,988,1318,1568],.22,'triangle',.035,.06);noise(.5,.04,'highpass',3000,8000,.15)},
+    bossSkill(){tone(73,.75,'sawtooth',.075,46);tone(110,.6,'square',.035,82,.04);noise(.6,.09,'lowpass',700,110,.02,.8);tone(1400,.16,'triangle',.025,700,.06)},
+    bossPhase(pi){const n=Math.max(1,Math.min(3,(pi|0)+1));tone(55,1.1,'sawtooth',.085,30);noise(1,.12,'lowpass',600,70,0,.8);
+      for(let i=0;i<n;i++)tone(220+i*55,.32,'square',.03,440+i*110,.25+i*.18)}
   });
+  /* Kanäle und Begrenzung (§105): jeder Klang (auch später ergänzte) läuft über Music.fire; tone()/noise() gehen bis Music.done in seinen Kanal */
+  for(const k of Object.keys(SFX)){const f=SFX[k];if(typeof f!=='function'||f.__aud)continue;
+    const w=function(a,b){const t=Music.fire(k);if(!t)return;try{return f.call(this,a,b)}finally{Music.done(t)}};w.__aud=1;SFX[k]=w}
   /* globale Menü-Klänge */
   document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const b=t.closest('button,.btn,[data-a],.nav button,.hbtn,.bt');if(!b)return;
     if(typeof view!=='undefined'&&view==='vBattle'&&!b.closest('#modal')&&!b.closest('.nav'))return;

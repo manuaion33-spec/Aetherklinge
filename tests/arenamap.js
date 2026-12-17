@@ -18,7 +18,7 @@ ok(/function openArena\(\)\{arenaOpp\(\);goView\('vArena'\)\}/.test(meta)&&!/mod
 ok(/arena:\(\)=>\{closeModal\(\);openArena\(\)\}/.test(meta),'die Kachel „Arena“ im Untermenü führt weiter in die Arena');
 ok(/\|\|v==='vArena'[^?]*\?'vAdv'/.test(game),'die Navigation hebt bei vArena „Abenteuer“ hervor');
 ok(/v==='vArena'&&typeof ARV!=='undefined'\)ARV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vArena'[^)]*\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vArena'[^)]*\)m='map'/.test(game)||/\bvArena:'map'/.test(src('audioslots.js')),'in der Map läuft die Kartenmusik');   /* ab §105 steht die Zuordnung Ansicht → Musik in audioslots.js (AUD.VIEW) */
 
 /* ── Logik bleibt: Gegner, Kampf, Punkte und Belohnung stehen weiter in meta.js ── */
 for(const f of['oppTeam','runArena','arenaOpp','rankOf'])ok(new RegExp('(function '+f+'\\(|const '+f+'=)').test(meta),f+' steht weiter in meta.js');

@@ -16,7 +16,7 @@ ok(!/card\('aWB'/.test(meta)&&!/function wbHTML/.test(meta)&&!/wb:\(\)=>runWB\(b
 ok(/subTile\('wb'/.test(meta)&&/wb:\(\)=>goView\('vWBoss'\)/.test(meta)&&!/#aWB/.test(meta),'Untermenü „Abenteuer“ hat den Eintrag „Weltboss“ und öffnet die Map');
 ok(/\|\|v==='vWBoss'\?'vAdv'/.test(game),'die Navigation hebt bei vWBoss „Abenteuer“ hervor');
 ok(/v==='vWBoss'&&typeof WBV!=='undefined'\)WBV\.render\(\)/.test(game),'show() zeichnet die Map beim Öffnen');
-ok(/\|\|view==='vWBoss'\)m='map'/.test(game),'in der Map läuft die Kartenmusik');
+ok(/\|\|view==='vWBoss'\)m='map'/.test(game)||/\bvWBoss:'map'/.test(src('audioslots.js')),'in der Map läuft die Kartenmusik');   /* ab §105 steht die Zuordnung Ansicht → Musik in audioslots.js (AUD.VIEW) */
 ok(/\.view\.wboss\{[^}]*img\/worldboss_map\.webp/.test(css)&&/\.view\.wboss\[hidden\]\{display:none/.test(css),'Hintergrund per CSS aus img/worldboss_map.webp, versteckt ist wirklich versteckt');
 ok(/@media \(max-height:700px\)\{\.view\.wboss/.test(css),'Regeln für kleine Bildschirme sind da');
 

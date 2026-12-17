@@ -110,7 +110,7 @@ function stockSpend(id){let n=0;const d=save.dup||{};for(const k of(id==null?Obj
 
 /* Ton */
 let ac=null;
-function tone(f,d,type,v,f2,delay){if(!Music.cfg.sfx)return;try{ac=Music.ctx();
+function tone(f,d,type,v,f2,delay){if(!Music.ok()||!Music.voice(d+(delay||0)))return;try{ac=Music.ctx();   /* aus/stumm, Freigabe und Stimmen-Budget (§105) */
   const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t);
   if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g).connect(Music.sfx());o.start(t);o.stop(t+d+.02)}catch(e){}}
@@ -125,6 +125,8 @@ const SFX={hit:()=>tone(180,.12,'square',.05,70),crit:()=>{tone(520,.1,'square',
   coin:()=>{tone(1400,.08,'square',.025);tone(1900,.12,'square',.025,0,.06)}};
 $('mute').addEventListener('click',()=>{const c=Music.cfg;
   modal(`<h2>Einstellungen</h2><p class="sub">Eigene Musik für Karte, Dorf, Kampf, Bosse, Story und Beschwörung.${window.AE_BUILD?` · App-Version: Build ${window.AE_BUILD}`:''}</p><div class="opts">
+    <label class="opt"><span>Ton aus (alles stumm)</span><input type="checkbox" id="oMu" ${c.mute?'checked':''}></label>
+    <label class="opt"><span>Gesamtlautstärke <b class="vp" id="oVop">${Math.round(c.vol*100)} %</b></span><input type="range" id="oVo" min="0" max="1" step="0.05" value="${c.vol}"></label>
     <label class="opt"><span>Musik</span><input type="checkbox" id="oM" ${c.music?'checked':''}></label>
     <label class="opt"><span>Lautstärke Musik <b class="vp" id="oMVp">${Math.round(c.mv*100)} %</b></span><input type="range" id="oMV" min="0" max="1" step="0.05" value="${c.mv}"></label>
     <label class="opt"><span>Soundeffekte</span><input type="checkbox" id="oS" ${c.sfx?'checked':''}></label>
@@ -141,11 +143,17 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
     <label class="opt"><span>Vibration</span><input type="checkbox" id="oV" ${save.opt.vib!==false?'checked':''}></label></div>
     <div class="acts"><button class="btn alt" data-a="code" type="button">Spielstand sichern</button><button class="btn alt" data-a="tut" type="button">Tipps erneut zeigen</button><button class="btn alt" data-a="upd" type="button">Nach Updates suchen</button><button class="btn alt" data-a="perf" type="button">Leistungsbericht</button><button class="btn alt" data-a="bench" type="button">Gerät testen</button><button class="btn" data-a="x" type="button">Fertig</button></div>`,{perf:()=>openPerf(),bench:()=>{closeModal();runBench(true)},code:()=>openSaveCode(),tut:()=>{save.tut={};store();closeModal();info('Tipps','Die Einführungs-Tipps werden wieder angezeigt.')},upd:()=>{closeModal();checkUpdate(true)}});
   $('oAN').addEventListener('change',e=>{save.opt.an=e.target.checked?1:0;store();if(!e.target.checked)AN.stop('off')});$('oQ').addEventListener('change',e=>{save.opt.q=+e.target.value;save.opt.qMan=1;store();syncQ()});$('oV').addEventListener('change',e=>{save.opt.vib=e.target.checked;store();if(e.target.checked)vib(30)});$('oRS').addEventListener('change',e=>{save.opt.rs=+e.target.value;if(save.opt.rs===1)RS=1;store()});$('oLG').addEventListener('change',e=>{save.opt.leg=+e.target.value;store()});$('oFX').addEventListener('change',e=>{save.opt.fxs=+e.target.value;FXS=save.opt.fxs;fxFlush();store();try{show(view)}catch(_){}});$('oHG').addEventListener('change',e=>{save.opt.hg=+e.target.value;if(save.opt.hg===1)loadArt();PCACHE.clear();store();try{show(view)}catch(_){}});$('oPol').addEventListener('change',e=>{save.opt.pol=+e.target.value;store();HVAR.clear();PCACHE.clear();SPR.clear();onArtReady&&onArtReady()});$('oPB').addEventListener('change',e=>{save.opt.pbg=e.target.checked?1:0;store()});$('oPF').addEventListener('change',e=>{save.opt.pf=e.target.checked;store()});
+  $('oMu').addEventListener('change',e=>{Music.mute(e.target.checked);sndMark();if(!e.target.checked){bgm();SFX.tap()}});$('oVo').addEventListener('input',e=>{Music.set('vol',+e.target.value);$('oVop').textContent=Math.round(e.target.value*100)+' %'});$('oVo').addEventListener('change',()=>SFX.tap());
   $('oM').addEventListener('change',e=>{Music.set('music',e.target.checked);if(e.target.checked)bgm()});$('oS').addEventListener('change',e=>Music.set('sfx',e.target.checked));
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
-function bgm(){if(story)return;let m='theme';
-  if(view==='vBattle'&&sd)m=sd.music&&sd.music!=='dungeon'?sd.music:sd.kind==='arena'?'arena':sd.kind==='tower'?'tower':sd.music||(sd.boss?'boss':'battle');else if(view==='vSummon')m='mystic';else if(view==='vMap'||view==='vAdv'||view==='vEvent'||view==='vHunt'||view==='vArena'||view==='vVortex'||view==='vDungeon'||view==='vTrial'||view==='vWBoss')m='map';else if(view==='vTower')m='tower';else if(view==='vVil'||view==='vGear')m='village';else if(view==='vHome')m='home';
-  Music.want(m)}
+/* Hintergrundmusik: Szene und Stimmung (menu, battle, boss) aus audioslots.js; im Kampf Boss-Stimmung nur, solange ein Boss in der aktuellen Welle steht.
+   bseq als Kennung: ein neuer Kampf setzt die Boss-Steigerung zurück (§105). */
+function bgm(){if(story)return;const B=view==='vBattle'&&sd;
+  Music.want(AUD.sceneOf({view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)}),B?bseq:undefined)}
+/* Stumm-Anzeige am Einstellungs-Knopf: nur eine Klasse (Abzeichen per CSS, keine Größenänderung) und der Vorlesetext */
+function sndMark(){const b=$('mute'),cb=$('oMu');if(cb)cb.checked=!!Music.cfg.mute;if(!b)return;const m=!!Music.cfg.mute;b.classList.toggle('sndoff',m);b.setAttribute('aria-label',m?'Einstellungen (Ton aus)':'Einstellungen')}
+sndMark();
+document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){Music.mute();sndMark();if(!Music.cfg.mute)bgm()}});
 
 /* Dialog */
 let mAct={};
@@ -156,7 +164,7 @@ const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="act
 
 /* Ansichten */
 let view='vHome',stageBack='vMap';
-function syncQ(){app.classList.toggle('qlo',(save.opt.q|0)>=2)}
+function syncQ(){app.classList.toggle('qlo',(save.opt.q|0)>=2);Music.q(save.opt.q|0)}   /* Audio folgt der Grafikstufe (Sparsam: ohne Hall/Filter, weniger Stimmen, §105) */
 function show(v){const chg=view!==v;if(chg&&view==='vSummon'&&gate&&typeof gateFinish==='function')gateFinish();view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
   const nv=v==='vGear'?'vVil':v==='vMap'||v==='vTower'||v==='vEvent'||v==='vHunt'||v==='vArena'||v==='vVortex'||v==='vDungeon'||v==='vTrial'||v==='vWBoss'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');syncQ();
   if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vTower'&&typeof TWV!=='undefined')TWV.render();if(v==='vEvent'&&typeof EVV!=='undefined')EVV.render();if(v==='vHunt'&&typeof HTV!=='undefined')HTV.render();if(v==='vArena'&&typeof ARV!=='undefined')ARV.render();if(v==='vVortex'&&typeof VXV!=='undefined')VXV.render();if(v==='vDungeon'&&typeof DGV!=='undefined')DGV.render();if(v==='vTrial'&&typeof TRV!=='undefined')TRV.render();if(v==='vWBoss'&&typeof WBV!=='undefined')WBV.render();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
@@ -556,7 +564,7 @@ function hitFoe(h,f,k,o){o=o||{};
   if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*.5){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
     if(!f.ends&&f.hp<f.mhp*.25){f.ends=1;f.endPend=1;banner('Endschlag naht!','#5a0010');tone(60,1,'sawtooth',.05,40)}}
   if(f.imm&&h.el===f.imm&&f.hp>0)float(p.x-26,p.y-(f.r*1.6+36)*p.s,'Immun!','#c8c8d8',13);
-  if(f.boss&&!f.rage&&f.hp>0&&f.hp<f.mhp*.5){f.rage=1;f.atk*=1.3;if(f.cdM){f.cdM=Math.max(2,f.cdM-1);f.cd=Math.min(f.cd,f.cdM)}banner(f.name.replace('★ ','')+' wird wütend!','#8a1020');shake=Math.max(shake,12);tone(90,.8,'sawtooth',.05,60);burst(p.x,p.y-40*p.s,'#ff3a3a',30,220)}const kb=ANIM.kick(SKX.kind(),r.crit)*p.s*(f.boss?.4:1);f.kx=kb;tween(f,{kx:0},240);
+  if(f.boss&&!f.rage&&f.hp>0&&f.hp<f.mhp*.5){f.rage=1;Music.boost(2);f.atk*=1.3;if(f.cdM){f.cdM=Math.max(2,f.cdM-1);f.cd=Math.min(f.cd,f.cdM)}banner(f.name.replace('★ ','')+' wird wütend!','#8a1020');shake=Math.max(shake,12);tone(90,.8,'sawtooth',.05,60);burst(p.x,p.y-40*p.s,'#ff3a3a',30,220)}const kb=ANIM.kick(SKX.kind(),r.crit)*p.s*(f.boss?.4:1);f.kx=kb;tween(f,{kx:0},240);
   const hk=HF.kindOfHit(r),pl=HF.plan(hk,ANIM.hit(SKX.kind(),r.crit),ANIM.shake(SKX.kind(),r.crit),chain);if(pl.zoom>1)camPunch(p.x,p.y-40*p.s,pl.zoom,pl.punch);if(pl.vib)vib(pl.vib);if(chain>(save.stat.chain||0))save.stat.chain=chain;
   if(!o.nofx&&!SKX.slash(h,f,p,r.crit))fx.push({slash:1,x:p.x,y:p.y-30*p.s,col:E.c,t:0,a:Math.random()*3});burst(p.x,p.y-30*p.s,E.c,r.crit?10:6,140);
   float(p.x+(Math.random()-.5)*34,p.y-(f.r*1.6+20)*p.s,fmt(r.d),HF.NCOL[hk],pl.size);
@@ -565,7 +573,7 @@ function hitFoe(h,f,k,o){o=o||{};
   SFX.hitW(h.w,r.crit);SKX.hit(f,p,r.crit);hitstop=HF.stopAdd(hitstop,pl.stop);shake=HF.shakeAdd(shake,pl.shake);
   if(!f.metal&&f.hp>0)for(let i=0;i<(r.crit?2:1)+Math.min(3,Math.floor(chain/6));i++)spawnOrb(p.x,p.y-30*p.s,Math.random()<.78?'bc':'hc');
   if(o.st&&f.hp>0&&Math.random()<.4){addSt(f,o.st,2);vfxE('debuff',h,f)}
-  if(f.boss&&!f.ph2&&f.hp>0&&f.hp<=f.mhp*.5&&!sd.wb){f.ph2=1;f.atk*=1.35;banner(f.name.replace('★ ','')+' erzürnt!','#8a1020');shake=12;burst(p.x,p.y-40*p.s,'#ff3a3a',40,240);
+  if(f.boss&&!f.ph2&&f.hp>0&&f.hp<=f.mhp*.5&&!sd.wb){f.ph2=1;Music.boost(2);f.atk*=1.35;banner(f.name.replace('★ ','')+' erzürnt!','#8a1020');shake=12;burst(p.x,p.y-40*p.s,'#ff3a3a',40,240);
     if(f.named&&foes.length<4){const pool=POOL.slice(0,5),nf=mkFoe({t:pool[Math.random()*pool.length|0],el:f.el},foes.length);nf.mhp=nf.hp=Math.round(nf.mhp*1.3);foes.push(nf);tween(nf,{alpha:1,oy:0},450)}}
   if(f.hp<=0)killFoe(f,p,E.l);
   return r}
@@ -579,7 +587,7 @@ async function heroAct(h,mode){
   h.acted=true;acting++;if(h.wutOn)gainWut(h);syncCards();const hp0=heroPos(h);
   if((h.st.lahm||h.st.frier||h.st.verz)&&Math.random()<.5){float(hp0.x,hp0.y-88*hp0.s,h.st.frier?'Eingefroren!':h.st.verz?'Zeitriss!':'Gelähmt!',h.st.frier?'#9ad8ff':h.st.verz?'#5ee8d0':'#ffe066',15);await wait(260)}
   else if(mode===2){h.ug=0;bump('arts');await doUlt(h)}
-  else if(mode===3){h.gauge-=200;bump('arts');bump('master');SFX.art();await doArt(h,1)}
+  else if(mode===3){h.gauge-=200;bump('arts');bump('master');SFX.master();await doArt(h,1)}
   else if(mode===1){h.gauge-=100;bump('arts');SFX.art();await doArt(h)}
   else{const f=pickTarget();if(f){const fp=foePos(f),b0=heroPos(h),s=b0.s,rg=RANGED[h.w];
     if(rg){ANIM.start(h,1);h.lean=-.12;await tween(h,{ox:14*s},110);const fp2=foePos(f);fx.push({k:'proj',w:h.w,x0:b0.x+24*s,y0:b0.y-44*s,x1:fp2.x,y1:fp2.y-f.r*.9*fp2.s,col:ELEM[h.el].c,t:0,d:.17});h.lean=.1;await wait(160)}
@@ -694,7 +702,7 @@ async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
-    if(wave<sd.waves.length-1){wave++;turn=1;chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});banner(sd.boss&&wave===sd.waves.length-1?'Bosswelle!':'Welle '+(wave+1),'#b0322a');
+    if(wave<sd.waves.length-1){wave++;bgm();turn=1;chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});banner(sd.boss&&wave===sd.waves.length-1?'Bosswelle!':'Welle '+(wave+1),'#b0322a');
       await wait(500);if(seq!==bseq)return;spawnWave();phase='player';syncCards()}else victory();return}
   if(alive(heroes).every(h=>h.acted))enemyTurn()}
 function foeAttack(f,h,k){const r=strike(f,h,k);dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
@@ -766,7 +774,7 @@ function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=h
     let tg=null;if(k==='atk'||k==='strong')tg=tanks.length&&Math.random()<.5?tanks[Math.random()*tanks.length|0]:hs[Math.random()*hs.length|0];
     f.intent={k,tg}}}
 const BSK={golem:['Erdbeben','quake'],titan:['Meteorschauer','meteor'],drache:['Feueratem','breath'],hydra:['Giftregen','acid'],ritter:['Klingensturm','blades'],daemon:['Höllenfeuer','hellfire'],kraken:['Flutwelle','tide']};
-async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?BSK[f.type]:null,def=sg?null:BSKL.SK[key],n=sg?sg[0]:def.n,k=sg?sg[1]:def.fx,fp=foePos(f),col=(f.pal||ELEM[f.el]).c,seq=bseq;f.skN=(f.skN|0)+1;banner(n,(f.pal||ELEM[f.el]).d,1);tone(110,.6,'sawtooth',.05,180);
+async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?BSK[f.type]:null,def=sg?null:BSKL.SK[key],n=sg?sg[0]:def.n,k=sg?sg[1]:def.fx,fp=foePos(f),col=(f.pal||ELEM[f.el]).c,seq=bseq;f.skN=(f.skN|0)+1;banner(n,(f.pal||ELEM[f.el]).d,1);SFX.bossSkill();
   float(fp.x,fp.y-120*fp.s,n,'#ffd27a',17);
   await tween(f,{oy:-18*fp.s,ox:8*fp.s},260);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;const al=alive(heroes),ps=al.map(heroPos),gy=Math.max(...ps.map(p=>p.y)),ti=def?BSKL.targets(def.tg,al,Math.random()):null;camPunch(FW*.3,FH*.7,1.08,.5);
   if(k==='quake'){fx.push({k:'quake',col,t:0,d:.9,big:1.2,y:gy+6,x0:0,span:.45});shake=18}
@@ -781,7 +789,7 @@ async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?B
     if(def){if(def.st&&!h.dead)addSt(h,def.st,def.stT);if(def.drain&&!h.dead){h.gauge=BSKL.drain(h.gauge,def.drain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}}}
   shake=Math.max(shake,def&&def.big>1.8?18:14);await tween(f,{oy:0,ox:0},260)}
 /* Phasen-Angriff (Patch 4.34): beim Unterschreiten von 75/50/25 % einmal je Boss, trifft alle Helden und nimmt Kunstleiste (Regeln: bskill.js) */
-async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]||'Phase';banner(pn,(f.pal||ELEM[f.el]).d,2);tone(90,.7,'sawtooth',.06,160);float(fp.x,fp.y-120*fp.s,pn,f.ae?'#7cf3ff':'#ff9a5a',18);flashW=.45;
+async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]||'Phase';banner(pn,(f.pal||ELEM[f.el]).d,2);SFX.bossPhase(pi);Music.boost(pi+1);float(fp.x,fp.y-120*fp.s,pn,f.ae?'#7cf3ff':'#ff9a5a',18);flashW=.45;
   if(f.ae&&typeof AEFX!=='undefined'){flashC='150,110,255';AEFX.burst(fp.x,fp.y,fp.s,f.aeS)}camPunch(FW*.3,FH*.7,1.1,.55);   /* Äther-Boss: eigener Phasenname, Stoß in Äther-Farben (aether.js, aetherfx.js) */
   await tween(f,{oy:-22*fp.s},240);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;
   for(const h of al){if(h.dead)continue;foeAttack(f,h,(f.aeP||1)*BSKL.CFG.phaseMul*(1-(h.pw||0)));if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}

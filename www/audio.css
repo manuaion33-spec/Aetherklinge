@@ -1,0 +1,6 @@
+/* Audio-Anzeige (CLAUDE.md §105): Stumm-Abzeichen am Einstellungs-Knopf.
+   Nur ein absolut gesetztes Abzeichen: Größe und Lage des Knopfes und der Kopfleiste ändern sich nicht (360×640, 320×568). */
+#mute{position:relative}
+#mute.sndoff::after{content:'';position:absolute;right:-5px;top:-5px;width:15px;height:15px;border-radius:50%;pointer-events:none;
+  border:2px solid #f4d68a;box-sizing:border-box;
+  background:linear-gradient(45deg,transparent 42%,#fff 42%,#fff 58%,transparent 58%),#b0322a;box-shadow:0 1px 0 #000a}

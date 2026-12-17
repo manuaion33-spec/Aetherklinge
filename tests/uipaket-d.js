@@ -83,7 +83,9 @@ ok(meds.includes('@media(max-width:340px)')&&meds.includes('@media(max-height:60
 {const d=git('diff --name-only '+BASE+' -- . ../tests ../android ../tools');
   if(d!==null){const ch=d.trim().split('\n').filter(Boolean);
     const allowed=/^(www\/(index\.html|uid\.css|uid\.js|game\.js|meta\.js|portal3\.js|doorgate\.js|doorgatefx\.js)|tests\/(uipaket-d\.js|uipaket-c\.js|schnell\.sh))$/;
-    ok(ch.every(f=>allowed.test(f)),'nur Beschwörung/Ausrüstung, Tor-Zeichner, index.html, uid.* und die Tests geändert '+JSON.stringify(ch.filter(f=>!allowed.test(f))));
+    /* Datei-Liste nur für den eigenen Schritt (bis zum Commit von Paket D, 7e01c0c); spätere Patches (z. B. Musik und Klang, §105) ändern andere Dateien */
+    const own=git('diff --name-only '+BASE+' 7e01c0c -- . ../tests ../android ../tools'),cho=own!==null?own.trim().split('\n').filter(Boolean):ch;
+    ok(cho.every(f=>allowed.test(f)),'nur Beschwörung/Ausrüstung, Tor-Zeichner, index.html, uid.* und die Tests geändert (Paket D) '+JSON.stringify(cho.filter(f=>!allowed.test(f))));
     ok(!ch.some(f=>/www\/(style|uia|homehd|uib|uic)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, uib.css, uic.css, guard.js und www/img unverändert seit '+BASE);
     ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');

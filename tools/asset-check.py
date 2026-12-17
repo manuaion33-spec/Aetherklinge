@@ -62,6 +62,11 @@ CFG = {
     'approvals': 'assets/FREIGABEN.json',
     'baseline': 'tools/asset-baseline.json',
     'crown': r'crown|krone',                       # CLAUDE.md: strikt keine Krone über dem Kopf
+    'audio': 'www/audio',                          # Audio-Slots (CLAUDE.md §105): bgm/ und sfx/
+    'audio_ext': ('.ogg', '.opus', '.oga', '.m4a', '.aac', '.mp3', '.wav', '.webm'),
+    'audio_keep': ('.gitkeep',),                   # Platzhalter für leere Slot-Ordner
+    'max_audio_kb': {'bgm': 3072, 'sfx': 256},     # größte Datei je Ordner (Musik als Stream, Effekte werden dekodiert)
+    'max_audio_total_kb': 16384,                   # Gesamtgröße von www/audio
 }
 ORDER = {'fehler': 0, 'warnung': 1, 'hinweis': 2}
 
@@ -431,6 +436,49 @@ def check_images(c, reg):
 
 
 # ---------------------------------------------------------------- Ablauf
+# ---------------------------------------------------------------- 7. Audio-Slots (CLAUDE.md §105)
+RE_AUD = re.compile(r"""['"](audio/[A-Za-z0-9_./-]+\.(?:ogg|opus|oga|m4a|aac|mp3|wav|webm))['"]""")
+
+
+def check_audio(c):
+    www = c.p(CFG['www'])
+    used = set()
+    for src in www_sources(c):
+        text = read(src)
+        name = c.rel(src)
+        if src.endswith(('.js', '.css')):
+            # Beispiele in Kommentaren (z. B. S(...,'audio/sfx/hit.ogg')) sind keine Verweise
+            text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+            text = re.sub(r'(^|[\s;{}(,])//[^\n]*', r'\1', text)
+        for lit in set(RE_AUD.findall(text)):
+            used.add(lit)
+            if not os.path.isfile(os.path.join(www, lit)):
+                c.add('ref', 'fehler', name + '>' + lit, 'Totes Audio: %s verweist auf %s, die Datei fehlt (Slot leeren oder Datei ablegen).' % (name, lit), [name])
+    base = c.p(CFG['audio'])
+    n = tot = 0
+    if os.path.isdir(base):
+        files = [c.rel(f) for f in walk(base)]
+        for rel in files:
+            b = os.path.basename(rel)
+            if b in CFG['audio_keep']:
+                continue
+            if not rel.lower().endswith(CFG['audio_ext']):
+                c.add('format', 'fehler', rel, 'Keine Audiodatei im Audio-Ordner: %s (erlaubt: %s).' % (rel, ', '.join(CFG['audio_ext'])), [rel])
+                continue
+            n += 1
+            check_names(c, [rel])
+            kb = os.path.getsize(c.p(rel)) / 1024
+            tot += kb
+            part = 'sfx' if '/sfx/' in rel else 'bgm'
+            if kb > CFG['max_audio_kb'][part]:
+                c.add('groesse', 'fehler', rel, 'Audiodatei %s hat %.0f KB, erlaubt sind %d KB (%s).' % (rel, kb, CFG['max_audio_kb'][part], part), [rel])
+            if rel[len(CFG['www']) + 1:] not in used:
+                c.add('audio-frei', 'hinweis', rel, 'Audiodatei %s ist in keinem Slot eingetragen (audioslots.js).' % rel, [rel])
+        if tot > CFG['max_audio_total_kb']:
+            c.add('groesse', 'fehler', 'audio-gesamt', 'www/audio belegt %.0f KB, erlaubt sind %d KB.' % (tot, CFG['max_audio_total_kb']), [CFG['audio']])
+    c.stats['Audiodateien'] = n
+
+
 def run(root):
     c = Ctx(root)
     files = img_files(c)
@@ -444,6 +492,7 @@ def run(root):
     check_unwired_sources(c)
     check_foreign(c)
     check_images(c, reg)
+    check_audio(c)
     return c
 
 
@@ -591,6 +640,30 @@ def selbsttest():
         ok('fehlt.woff2' in txt, 'tote Datei in CSS wird gemeldet')
         os.remove(os.path.join(tmp, 'www', 'game.js'))
         os.remove(os.path.join(tmp, 'www', 'style.css'))
+
+        # Audio-Slots: tote Verweise, fremde Dateien, Größen (CLAUDE.md §105)
+        for d in ('bgm', 'sfx'):
+            os.makedirs(os.path.join(tmp, 'www', 'audio', d), exist_ok=True)
+            open(os.path.join(tmp, 'www', 'audio', d, '.gitkeep'), 'w').close()
+        ok(not [f for f in go()[2] if f['stufe'] == 'fehler'], 'leere Audio-Slots (.gitkeep) ohne Fehler')
+        open(os.path.join(tmp, 'www', 'audioslots.js'), 'w').write("menu:{src:['audio/bgm/menu.ogg']},hit:{src:'audio/sfx/hit.ogg'}")
+        txt = ' '.join(f['text'] for f in go()[2] if f['regel'] == 'ref')
+        ok('menu.ogg' in txt and 'hit.ogg' in txt, 'toter Audio-Verweis wird gemeldet')
+        open(os.path.join(tmp, 'www', 'audioslots.js'), 'w').write("/* Beispiel: 'audio/sfx/bsp.ogg' */\n// 'audio/bgm/bsp2.ogg'\nmenu:{src:['audio/bgm/menu.ogg']},hit:{src:'audio/sfx/hit.ogg'}")
+        txt = ' '.join(f['text'] for f in go()[2] if f['regel'] == 'ref')
+        ok('menu.ogg' in txt and 'bsp.ogg' not in txt and 'bsp2.ogg' not in txt, 'Beispiele in Kommentaren sind keine Verweise')
+        open(os.path.join(tmp, 'www', 'audio', 'bgm', 'menu.ogg'), 'wb').write(b'OggS' + bytes(64))
+        open(os.path.join(tmp, 'www', 'audio', 'sfx', 'hit.ogg'), 'wb').write(b'OggS' + bytes(65))
+        ok(not [f for f in go()[2] if f['stufe'] == 'fehler'], 'vorhandene Audiodateien: kein Fehler')
+        open(os.path.join(tmp, 'www', 'audio', 'sfx', 'notiz.txt'), 'w').write('x')
+        open(os.path.join(tmp, 'www', 'audio', 'sfx', 'gross.wav'), 'wb').write(bytes(300 * 1024))
+        finds = go()[2]
+        ok(any(f['regel'] == 'format' and 'notiz.txt' in f['text'] for f in finds), 'fremde Datei im Audio-Ordner wird gemeldet')
+        ok(any(f['regel'] == 'groesse' and 'gross.wav' in f['text'] for f in finds), 'zu große Effekt-Datei wird gemeldet')
+        ok(any(f['regel'] == 'audio-frei' and f['stufe'] == 'hinweis' for f in finds), 'nicht eingetragene Audiodatei ist ein Hinweis')
+        for f in ('sfx/notiz.txt', 'sfx/gross.wav', 'bgm/menu.ogg', 'sfx/hit.ogg'):
+            os.remove(os.path.join(tmp, 'www', 'audio', f))
+        os.remove(os.path.join(tmp, 'www', 'audioslots.js'))
         open(os.path.join(tmp, 'www', 'heldsprites.js'), 'w').write('const HSD={"w":30,"h":30,"list":[{"f":"img/hero/hero_01.webp"},{"f":"img/hero/hero_02.webp"}]}')
         c, rules, finds = go()
         ok(any('heldsprites' in f['id'] and 'hero_02' in f['id'] for f in finds), 'Heldenregister mit fehlender Datei wird gemeldet')
