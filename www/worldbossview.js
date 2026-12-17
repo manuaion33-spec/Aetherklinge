@@ -10,15 +10,16 @@ const WBV=(()=>{
   /* diffs = WB_DIFF, peek(k) = Stand des Bosses ({lv,hp,mhp}), bossOf(lv) = wbBoss, cleared = Story-Stufe, left = heutige Rest-Versuche */
   function info(diffs,peek,bossOf,cleared,left){const l=Math.max(0,Math.min(CFG.perDay,left|0)),
     items=diffs.map(d=>{const S=peek(d.k)||{lv:1,hp:0,mhp:0},w=bossOf(S.lv),open=cleared>=d.need;
-      return{k:d.k,n:d.n,rw:d.rw,need:d.need,lv:S.lv,boss:w.n,el:w.el,open,pct:S.mhp?Math.max(0,Math.min(100,Math.round((S.hp||S.mhp)/S.mhp*100))):100,can:open&&l>0}});
+      return{k:d.k,n:d.n,t:d.t,ae:!!d.ae,rw:d.rw,need:d.need,lv:S.lv,boss:w.n,el:w.el,open,pct:S.mhp?Math.max(0,Math.min(100,Math.round((S.hp||S.mhp)/S.mhp*100))):100,can:open&&l>0}});
     return{items,left:l,max:CFG.perDay}}
   /* ---- Anzeige ---- */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   function render(){const bot=$('wbBot');if(!bot)return;
     const V=info(MODES.WB_DIFF,wbPeek,MODES.wbBoss,save.cleared,MODES.WB.tries-dayCount('wb'));
     bot.innerHTML=`<div class="wbsum"><b>Heute noch ${V.left}/${V.max} Versuche</b><small>Für alle Schwierigkeitsgrade zusammen · die HP des Bosses bleiben zwischen den Versuchen erhalten · ${E(MODES.BOSS.hint)}: Kampf bis zum Sieg, zur Niederlage oder zum Rückzug</small></div>
-      <div class="wbl">${V.items.map(x=>`<div class="wbrow${x.open?'':' lock'}"><span><b>${E(x.n)}</b><small><i class="edot" style="--ec:${ELEM[x.el].c}"></i>${E(x.boss)} · Lv ${x.lv}${x.open?` · Belohnung ×${String(x.rw).replace('.',',')}`:` · 🔒 ab Stufe ${x.need}`}</small><div class="wbbar"><i style="width:${x.pct}%"></i></div></span>
-        <button class="btn sm${x.k==='normal'?'':' alt'}" type="button" data-wbd="${x.k}" ${x.can?'':'disabled'}>Angreifen</button></div>`).join('')}</div>`}
+      <div class="wbl">${V.items.map(x=>{const aeNo=x.ae&&x.open&&!aeState().ok,pk=typeof DFV!=='undefined'?DFV.perkTxt(x.t,'wb'):'',tc=typeof DIFF!=='undefined'?DIFF.tier(x.t).c:'#fff';
+        return`<div class="wbrow${x.open&&!aeNo?'':' lock'}${x.ae?' ae':''}" style="--tc:${tc}"><span><b>${E(x.n)}</b><small title="${E(pk)}"><i class="edot" style="--ec:${ELEM[x.el].c}"></i>${E(x.boss)} · Lv ${x.lv}${!x.open?` · 🔒 ab Stufe ${x.need}`:aeNo?` · ✦ nur ${DIFF.AE.er}★ auf Max-Level`:` · Belohnung ×${String(x.rw).replace('.',',')}${pk?' · Zusatz-Beute':''}`}</small><div class="wbbar"><i style="width:${x.pct}%"></i></div></span>
+        ${aeNo?'<button class="btn sm alt dfae" type="button" data-aei="1">Voraussetzung</button>':`<button class="btn sm${x.k==='normal'?'':' alt'}" type="button" data-wbd="${x.k}" ${x.can?'':'disabled'}>Angreifen</button>`}</div>`}).join('')}</div>`}
   function act(b){
     if(b.dataset.wbv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.wbd)runWB(b.dataset.wbd)}

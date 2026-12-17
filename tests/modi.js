@@ -53,8 +53,8 @@ ok(M.islBoss(4)&&M.islBoss(9)&&!M.islBoss(0),'Boss auf Etappe 5 und 10');
 ok(M.islRepeat(9).gems>M.islRepeat(3).gems,'Wiederholung der letzten Etappe lohnt mehr');
 
 /* 3b) Weltbosse: Schwierigkeitsgrade (ab Patch 0.10) */
-const D=M.WB_DIFF;ok(D.length===4&&D.map(d=>d.k).join()==='leicht,normal,schwer,albtraum','vier Schwierigkeitsgrade');
-for(let i=1;i<D.length;i++){ok(D[i].L>D[i-1].L&&D[i].hp>D[i-1].hp&&D[i].rw>D[i-1].rw,'Grad '+D[i].n+': stärker, mehr HP, mehr Belohnung');ok(D[i].need>=D[i-1].need,'Freischaltung steigt')}
+const D=M.WB_DIFF;ok(D.length===6&&D.map(d=>d.k).join()==='leicht,normal,schwer,albtraum,ultra,aether','sechs Schwierigkeitsgrade (ab 4.47 mit Ultra und Äther, §98)');
+for(let i=1;i<D.length;i++){ok(D[i].L>D[i-1].L&&D[i].hp>D[i-1].hp&&D[i].rw>D[i-1].rw,'Grad '+D[i].n+': stärker, mehr HP, mehr Belohnung');ok(D[i].ae||D[i].need>=D[i-1].need,'Freischaltung steigt (Äther: Helden-Voraussetzung statt Story-Stufe)')}
 const N=M.wbDiff('normal');ok(N.L===1&&N.hp===1&&N.rw===1&&N.need===0,'Normal = bisheriger Weltboss');ok(M.wbDiff('gibtsnicht')===N,'unbekannter Grad = Normal');
 /* Normal rechnet exakt wie vorher */
 for(const [cl,lv] of [[0,1],[50,2],[300,7]])ok(M.wbL(cl,lv,N)===Math.max(15,cl*1.05)+lv*6,'Normal: Stufe wie bisher');

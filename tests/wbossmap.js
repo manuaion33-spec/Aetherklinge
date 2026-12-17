@@ -22,7 +22,7 @@ ok(/@media \(max-height:700px\)\{\.view\.wboss/.test(css),'Regeln für kleine Bi
 
 /* ── Logik bleibt ── */
 ok(/const WB=\{tries:3,minL:15,Lk:1\.05,Lperlv:6,hpMin:20000,hpK:20,hpPerLv:\.25,atkK:1\.1,/.test(modes)&&/gold:\{per:8,cap:20000\},star:\{base:5,cap:15,k:60\},kill:\{gems:20,star:40,itemR:5,itemMin:50\}\}/.test(modes),'Weltboss-Werte (3 Versuche, Stärke, HP, Belohnungen) unverändert in modes.js');
-ok(/\{k:'leicht',n:'Leicht',L:\.75,hp:\.6,rw:\.6,need:0\}/.test(modes)&&/\{k:'schwer',n:'Schwer',L:1\.3,hp:1\.8,rw:1\.8,need:80\}/.test(modes)&&/\{k:'albtraum',n:'Albtraum',L:1\.65,hp:3,rw:3,need:200,tal:1\}/.test(modes),'vier Schwierigkeiten mit Freischaltung 0 / 0 / 80 / 200 unverändert');
+ok(/\{k:'leicht',n:'Leicht',t:'leicht',L:\.75,hp:\.6,rw:\.6,need:0\}/.test(modes)&&/\{k:'schwer',n:'Schwer',t:'schwer',L:1\.3,hp:1\.8,rw:1\.8,need:80\}/.test(modes)&&/\{k:'albtraum',n:'Albtraum',t:'extrem',L:1\.65,hp:3,rw:3,need:200,tal:1\}/.test(modes),'die vier alten Schwierigkeiten mit Freischaltung 0 / 0 / 80 / 200 unverändert (ab 4.47 mit Grad t, §98)');
 ok(/function runWB\(k\)\{k=k\|\|'normal'/.test(meta)&&/dayCount\('wb'\)>=MODES\.WB\.tries/.test(meta)&&/useDay\('wb'\)/.test(meta)&&/retreat:true/.test(meta)&&/MODES\.wbReward\(Math\.round\(dmgDone\),S\.mhp,d\)/.test(meta)&&/S\.lv\+\+;S\.hp=0;S\.mhp=0/.test(meta),'runWB (Zähler, Rückzug, Belohnung, Sieg erhöht die Stufe) unverändert in meta.js');
 ok((meta.match(/back:'vWBoss'/g)||[]).length===1&&/kind:'wb',back:'vWBoss',title:/.test(meta)&&/\{back:\(\)=>\{closeModal\(\);show\('vWBoss'\)\}\}/.test(meta),'einzige Änderung am Kampf: er und das Ende-Fenster kehren in die Map zurück (back:vWBoss)');
 ok(!/save\.(dun|wb|wbs|gems|gold)\s*(=[^=]|\+=|-=|\+\+)/.test(wbv)&&!/useDay|store\(\)/.test(wbv),'worldbossview.js verändert keinen Spielstand');
@@ -76,11 +76,11 @@ if(!PORT){console.log(`Weltboss-Map (ohne Browser): ${n-bad}/${n} Prüfungen bes
   const v=await pg.evaluate(()=>{const e=document.getElementById('vWBoss'),q=s=>document.querySelector(s).getBoundingClientRect(),btn=[...e.querySelectorAll('[data-wbd]')];
     return{vis:!e.hidden&&getComputedStyle(e).display!=='none',others:[...document.querySelectorAll('.view')].filter(x=>x!==e&&!x.hidden&&getComputedStyle(x).display!=='none').length,txt:e.innerText,bg:getComputedStyle(e).backgroundImage,
       nb:btn.length,dis:btn.filter(x=>x.disabled).length,minH:Math.min(...btn.map(x=>x.getBoundingClientRect().height)),over:btn.filter(x=>{const r=x.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).length,
-      nav:[...document.querySelectorAll('.nav button.on')].map(x=>x.dataset.v).join(),rows:e.querySelectorAll('.wbrow').length,bar:document.querySelectorAll('#wbBot .wbrow')[1].querySelector('.wbbar i').style.width,botB:q('#wbBot').bottom,navT:q('.nav').top}});
+      nav:[...document.querySelectorAll('.nav button.on')].map(x=>x.dataset.v).join(),rows:e.querySelectorAll('.wbrow').length,ae:e.querySelectorAll('.wbrow.ae [data-aei]').length,bar:document.querySelectorAll('#wbBot .wbrow')[1].querySelector('.wbbar i').style.width,botB:q('#wbBot').bottom,navT:q('.nav').top}});
   ok(v.vis&&v.others===0,'die Weltboss-Map ist die einzige sichtbare Ansicht');
-  ok(/WELTBOSSE/.test(v.txt)&&/Heute noch 2\/3 Versuche/.test(v.txt)&&/Leicht/.test(v.txt)&&/Normal/.test(v.txt)&&/Schwer/.test(v.txt)&&/Albtraum/.test(v.txt),'zeigt Titel, alle vier Schwierigkeiten und „Heute noch 2/3 Versuche“ bei einem gespielten Versuch');
+  ok(/WELTBOSSE/.test(v.txt)&&/Heute noch 2\/3 Versuche/.test(v.txt)&&/Leicht/.test(v.txt)&&/Normal/.test(v.txt)&&/Schwer/.test(v.txt)&&/Albtraum/.test(v.txt)&&/Ultra/.test(v.txt)&&/Äther/.test(v.txt),'zeigt Titel, alle sechs Schwierigkeiten und „Heute noch 2/3 Versuche“ bei einem gespielten Versuch');
   ok(/worldboss_map\.webp/.test(v.bg),'Hintergrundbild ist das Weltboss-Bild');
-  ok(v.rows===4&&v.nb===4&&v.dis===1&&/🔒 ab Stufe 200/.test(v.txt),'vier Zeilen mit je einem Knopf, bei Stufe 100 ist nur Albtraum gesperrt („🔒 ab Stufe 200“)');
+  ok(v.rows===6&&v.nb===5&&v.dis===2&&v.ae===1&&/🔒 ab Stufe 200/.test(v.txt)&&/🔒 ab Stufe 350/.test(v.txt),'sechs Zeilen: bei Stufe 100 sind Albtraum und Ultra gesperrt, Äther zeigt „Voraussetzung“ (Team ohne 20★)');
   ok(/Lv 3/.test(v.txt)&&v.bar==='25%','Normal zeigt Stufe 3 und die Boss-HP-Leiste 250/1000 = 25 % ('+v.bar+')');
   ok(v.minH>=44&&v.over===0,'alle Knöpfe mindestens 44 px hoch und nicht seitlich abgeschnitten (kleinster '+v.minH+')');
   ok(v.nav==='vAdv'&&v.botB<=v.navT,'Navigation zeigt „Abenteuer“, das Feld endet über der Navigation ('+Math.round(v.botB)+' ≤ '+Math.round(v.navT)+')');
@@ -103,8 +103,8 @@ if(!PORT){console.log(`Weltboss-Map (ohne Browser): ${n-bad}/${n} Prüfungen bes
   ok(await pg.evaluate(()=>view==='vWBoss'&&/Lv 2/.test(document.getElementById('vWBoss').innerText)),'Rückweg nach dem Sieg führt in die Map, sie zeigt den stärkeren Boss (Lv 2)');
   /* Tagesgrenze */
   await reset(3,300);await pg.waitForTimeout(300);
-  const d=await pg.evaluate(()=>({dis:[...document.querySelectorAll('#vWBoss [data-wbd]')].filter(x=>x.disabled).length,t:document.getElementById('vWBoss').innerText}));
-  ok(d.dis===4&&/Heute noch 0\/3/.test(d.t),'Tagesgrenze: bei 3/3 sind alle vier Knöpfe gesperrt (Heute noch 0/3)');
+  const d=await pg.evaluate(()=>({nb:document.querySelectorAll('#vWBoss [data-wbd]').length,dis:[...document.querySelectorAll('#vWBoss [data-wbd]')].filter(x=>x.disabled).length,t:document.getElementById('vWBoss').innerText}));
+  ok(d.dis===d.nb&&d.nb===5&&/Heute noch 0\/3/.test(d.t),'Tagesgrenze: bei 3/3 sind alle Angriffs-Knöpfe gesperrt (Heute noch 0/3)');
   /* Zurück */
   await pg.click('#vWBoss [data-wbv="back"]');await pg.waitForTimeout(300);ok(await pg.evaluate(()=>view==='vAdv'),'Zurück führt ins Abenteuer-Menü');
   /* alter Spielstand ohne dun/wbs */

@@ -77,6 +77,9 @@ const LOOT=(()=>{
     const B=c.BATTLE;if(!B||!isP(B.main.trophyBoss)||!isP(B.main.talBoss)||!isP(B.main.kris)||!isP(B.other.trophy)||!isP(B.other.kris))err.push('BATTLE Chancen');
     return err}
 
+  /* Prüfung einer einzelnen Ebene (z. B. eines Schwierigkeitsgrads aus diff.js), leer = in Ordnung */
+  const checkMod=(m,where)=>{const err=[];chkMod(m,where||'mod',err);return err};
+
   /* ── Konfiguration zum Feinabstimmen (nicht gespeichert): use(teil) mischt in die Standardwerte, prüft und schaltet um ── */
   function merge(base,p){const o=JSON.parse(JSON.stringify(base));if(!p)return o;
     for(const k of['GAIN','ITEM_L','ITEM_R','TAL_R','STORY','BATTLE'])if(p[k])o[k]=Object.assign(o[k],JSON.parse(JSON.stringify(p[k])));
@@ -115,4 +118,4 @@ const LOOT=(()=>{
   const talR=(b,rnd)=>stepR(C.TAL_R,b,rnd);
   const itemL=L=>Math.max(C.ITEM_L.min,Math.min(C.ITEM_L.max,Math.round(+L||0)));
 
-  return Object.freeze({M,RES,KINDS,RANGE,SOURCES,DEF,cfg,use,reset,check,srcOf,hit,pct,gain,gainR,dpOf,rbOf,chanceOf,pickW,roll,odds,itemR,talR,itemL})})();
+  return Object.freeze({M,RES,KINDS,RANGE,SOURCES,DEF,cfg,use,reset,check,checkMod,srcOf,hit,pct,gain,gainR,dpOf,rbOf,chanceOf,pickW,roll,odds,itemR,talR,itemL})})();

@@ -104,15 +104,16 @@ const dayNo3=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e
 const wkNo3=()=>Math.floor((dayNo3()+3)/7);
 const festEl=()=>ELS[wkNo3()%ELS.length];
 const vxToday=()=>{const d=dayNo3();return[0,1,2].map(k=>({...VXT[(d*3+k)%VXT.length],id:k,el:ELS[(d+k*4)%ELS.length],el2:ELS[(d*2+k*5+1)%ELS.length]}))};
-const VXDIFF=['Leicht','Mittel','Schwer'];
-function runVortex(k,diff){
-  const g=vxToday()[k],fe=festEl(),L=[.5,.8,1.05][diff]*lvBase()+[2,6,12][diff],m=[1,1.7,2.6][diff]*(g.el===fe||g.el2===fe?1.25:1);
-  const sd=customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'});
+/* Schwierigkeiten der Wirbel-Tore: modes.js (MODES.VX_DIFF, §98). Leicht/Mittel/Schwer rechnen exakt wie bisher. */
+const VXDIFF=MODES.VX_DIFF.map(d=>d.n);
+function runVortex(k,diff){const T=MODES.VX_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const g=vxToday()[k],fe=festEl(),L=MODES.dL(T,diff,lvBase()),m=D.m*(g.el===fe||g.el2===fe?1.25:1);
+  const sd=diffStage(customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'}),D.t,'vortex');
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
     else if(g.k==='gold')R.gold+=Math.round((2600+L*60)*m);
-    else if(g.k==='tal'){(R.tals=R.tals||[]).push(makeTal(talR(diff*12)));if(diff===2&&Math.random()<.5)R.tals.push(makeTal(talR(8)))}
-    else if(g.k==='gear'){const n=1+diff;for(let i=0;i<n;i++)R.items.push(makeItem(L*2,rollItemR(L*2,diff*4),0))}
+    else if(g.k==='tal'){(R.tals=R.tals||[]).push(makeTal(talR(D.tal)));if(D.tal2&&Math.random()<D.tal2)R.tals.push(makeTal(talR(8)))}
+    else if(g.k==='gear'){const n=D.gear;for(let i=0;i<n;i++)R.items.push(makeItem(L*2,rollItemR(L*2,D.gb),0))}
     else if(g.k==='gem')R.gems+=Math.round(6*m);
     else if(g.k==='book')R.book+=Math.max(1,Math.round(m));
     R.gold+=300;useDay('vx'+k);bump('dungeon');
@@ -120,10 +121,10 @@ function runVortex(k,diff){
     R.again=dayCount('vx'+k)<3?()=>runVortex(k,diff):null};
   sd.again=()=>runVortex(k,diff);startBattle(sd)}
 function runFestBoss(diff){
-  diff=FESTD.clamp(diff);if(!FESTD.open(diff,save.cleared))return;
+  diff=FESTD.clamp(diff);if(!FESTD.open(diff,save.cleared)||(FESTD.isAe(diff)&&!aeGuard()))return;
   const D=FESTD.list[diff],el=festEl(),w=wkNo3(),L=FESTD.L(diff,lvBase()),
     sd=customStage({L,el,kind:'vortex',boss:true,n:3,mixed:false,nm:`Fest-Wächter der ${ELEM[el].n}woche`,bossT:'titan',title:`Festwächter · ${ELEM[el].n}woche (${D.n})`,xp:FESTD.xp(L),back:'vAdv'});
-  sd.src='fest';   /* Beute-Quelle (loot.js): das Wochenfest läuft über kind 'vortex' */
+  sd.src='fest';diffStage(sd,D.t,'fest');   /* Beute-Quelle (loot.js): das Wochenfest läuft über kind 'vortex' */
   sd.win=R=>{const f=save.fest&&save.fest.w===w?save.fest:(save.fest={w,done:0});const F=FESTD.first(diff);
     if(!f.done){f.done=1;R.gems+=F.gems;R.star+=F.star;R.ess[el]=(R.ess[el]||0)+F.ess;R.items.push(makeItem(Math.max(80,save.cleared),5,0));(R.tals=R.tals||[]).push(makeTal(Math.max(4,talR(20))));R.lines.push(`Erster Sieg der ${ELEM[el].n}woche!`)}
     else{const A=FESTD.again(diff,L);R.gold+=A.gold;R.ess[el]=(R.ess[el]||0)+A.ess;R.lines.push('Festwächter erneut besiegt')}

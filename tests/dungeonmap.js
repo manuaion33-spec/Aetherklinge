@@ -22,7 +22,9 @@ ok(/\.view\.dungeon\{[^}]*img\/dungeon_map\.webp/.test(css)&&/\.view\.dungeon\[h
 ok(/@media \(max-height:700px\)\{\.view\.dungeon/.test(css),'Regeln für kleine Bildschirme sind da');
 
 /* ── Logik bleibt ── */
-ok(/\[\.5,\.85,1\.1\]\[diff\]\*lvBase\(\)\+\[2,8,16\]\[diff\]/.test(meta)&&/R\.ess\[el\]=\(R\.ess\[el\]\|\|0\)\+\[4,7,12\]\[diff\]\+Math\.floor\(Math\.random\(\)\*3\)/.test(meta)&&/useDay\('ess'\)/.test(meta)&&/dayCount\('ess'\)<5/.test(meta),'Tages-Dungeon (Stärke, Essenzen, 5 pro Tag) unverändert');
+const MD=require('./lib/helfer').loadGame(W,['data.js','abilities.js','rates.js','sonder.js','modes.js'],['MODES']).MODES,ED=MD.ESS_DIFF;
+ok(ED.slice(0,3).map(d=>[d.f,d.a,d.ess,d.need].join()).join('|')==='0.5,2,4,0|0.85,8,7,0|1.1,16,12,0'&&MD.ESS_X.p===.3&&MD.ESS_X.n===2&&[0,1,2].every(i=>MD.dL(ED,i,100)===[.5,.85,1.1][i]*100+[2,8,16][i])&&
+  /MODES\.dL\(T,diff,lvBase\(\)\)/.test(meta)&&/R\.ess\[el\]=\(R\.ess\[el\]\|\|0\)\+D\.ess\+Math\.floor\(Math\.random\(\)\*3\)/.test(meta)&&/useDay\('ess'\)/.test(meta)&&/dayCount\('ess'\)<5/.test(meta),'Tages-Dungeon Leicht/Mittel/Schwer (Stärke, Essenzen, 5 pro Tag) unverändert, jetzt als Tabelle ESS_DIFF (§98)');
 ok(/R\.xp=k\*Math\.round\(300\+L\*30\)/.test(meta)&&/useDay\('glim'\)/.test(meta)&&/dayCount\('glim'\)<3/.test(meta),'Glimmerling-Höhle (Erfahrung, 3 pro Tag) unverändert');
 ok(/R\.gold\+=Math\.round\(1500\+L\*45\)/.test(meta)&&/useDay\('gold'\)/.test(meta)&&/dayCount\('gold'\)<3/.test(meta),'Schatzkammer (Gold, 3 pro Tag) unverändert');
 ok((meta.match(/back:'vDungeon'/g)||[]).length===3,'einzige Änderung an den drei Kämpfen: sie kehren in die Map zurück (back:vDungeon)');
@@ -31,7 +33,7 @@ ok(!/save\.(dun|dunEl|gems|gold|ess)\s*(=[^=]|\+=|-=|\+\+)/.test(dgv),'dungeonvi
 ok(!/requestAnimationFrame|setInterval|getContext|new Image|createElement\('canvas'\)|new Map|new Float32Array/.test(dgv),'dungeonview.js zeichnet nicht im Bild und hält keinen Zwischenspeicher (§36)');
 
 /* ── Daten (reine Funktion) ── */
-const ctx={console,Math,Object};vm.createContext(ctx);
+const ctx={console,Math,Object,MODES:MD};vm.createContext(ctx);
 vm.runInContext(dgv.replace("if(typeof document!=='undefined')DGV.init();",'')+'\nthis.__D=DGV',ctx);
 const D=ctx.__D;
 {const a=D.info('alle','frost',{ess:2,glim:3,gold:0});
@@ -40,7 +42,7 @@ const D=ctx.__D;
   const b=D.info('hain','frost',{});
   ok(!b.free&&b.el==='hain'&&b.left===11,'Wochentags-Element gewinnt, die Wahl zählt dann nicht; ohne Zähler 11/11');
   ok(D.info('alle',undefined,{}).el==='glut','ohne Wahl: Glut wie in runEss');
-  ok(D.CFG.ess===5&&D.CFG.glim===3&&D.CFG.gold===3&&D.CFG.diff.join()==='Leicht,Mittel,Schwer','5 / 3 / 3 Versuche und drei Schwierigkeiten wie in der Logik');
+  ok(D.CFG.ess===5&&D.CFG.glim===3&&D.CFG.gold===3&&D.CFG.diff.join()==='Leicht,Mittel,Schwer,Extrem,Ultra,Äther','5 / 3 / 3 Versuche und sechs Schwierigkeiten (ab 4.47, §98) wie in der Logik');
   ok(D.info('glut','',{ess:99,glim:99,gold:99}).left===0&&D.info('glut','',{ess:-4,glim:0,gold:0}).ess.left===5,'Tagesgrenze nie negativ, nie über dem Höchstwert')}
 
 /* ── Bild und Freigabe ── */
@@ -76,11 +78,11 @@ if(!PORT){console.log(`Tages-Dungeon-Map (ohne Browser): ${n-bad}/${n} Prüfunge
     return{vis:!e.hidden&&getComputedStyle(e).display!=='none',others:[...document.querySelectorAll('.view')].filter(x=>x!==e&&!x.hidden&&getComputedStyle(x).display!=='none').length,txt:e.innerText,bg:getComputedStyle(e).backgroundImage,
       nb:btn.length,minH:Math.min(...btn.map(x=>x.getBoundingClientRect().height)),over:btn.filter(x=>{const r=x.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).length,
       nav:[...document.querySelectorAll('.nav button.on')].map(x=>x.dataset.v).join(),cards:e.querySelectorAll('.dgcard').length,dis:btn.filter(x=>x.disabled).length,
-      chips:e.querySelectorAll('[data-dgel]').length,wd:WDAY[new Date().getDay()],botB:q('#dgBot').bottom,navT:q('.nav').top}});
+      chips:e.querySelectorAll('[data-dgel]').length,dfc:e.querySelectorAll('[data-dfc]').length,wd:WDAY[new Date().getDay()],botB:q('#dgBot').bottom,navT:q('.nav').top}});
   ok(v.vis&&v.others===0,'die Dungeon-Map ist die einzige sichtbare Ansicht');
   ok(/TAGES-DUNGEONS/.test(v.txt)&&/Heute noch 10\/11 Versuche/.test(v.txt)&&/Glimmerling-Höhle/.test(v.txt)&&/Schatzkammer/.test(v.txt),'zeigt Titel, alle drei Dungeons und „Heute noch 10/11 Versuche“ bei einem gespielten Versuch');
   ok(/dungeon_map\.webp/.test(v.bg),'Hintergrundbild ist das Dungeon-Bild');
-  ok(v.cards===3&&v.nb===5&&v.dis===0,'drei Dungeons: drei Schwierigkeiten plus zwei Eingänge, nichts gesperrt');
+  ok(v.cards===3&&v.nb===3&&v.dis===0&&v.dfc===6,'drei Dungeons: Tages-Dungeon mit sechs Grad-Chips und einem Eingang, dazu zwei Eingänge, nichts gesperrt');
   ok((v.wd==='alle')===(v.chips===11),'Elementwahl (11 Elemente) erscheint genau am Tag der freien Wahl ('+v.wd+', '+v.chips+')');
   ok(v.minH>=44&&v.over===0,'alle Knöpfe mindestens 44 px hoch und im Bild (kleinster '+v.minH+')');
   ok(v.nav==='vAdv'&&v.botB<=v.navT,'Navigation zeigt „Abenteuer“, das Feld endet über der Navigation ('+Math.round(v.botB)+' ≤ '+Math.round(v.navT)+')');
@@ -105,7 +107,7 @@ if(!PORT){console.log(`Tages-Dungeon-Map (ohne Browser): ${n-bad}/${n} Prüfunge
   /* Tagesgrenze */
   await reset([5,3,2]);await pg.waitForTimeout(300);
   const d=await pg.evaluate(()=>{const b=[...document.querySelectorAll('#vDungeon [data-dg]')];return{ess:b.filter(x=>x.dataset.dg==='ess'&&x.disabled).length,glim:b.filter(x=>x.dataset.dg==='glim'&&x.disabled).length,gold:b.filter(x=>x.dataset.dg==='gold'&&x.disabled).length,t:document.getElementById('vDungeon').innerText}});
-  ok(d.ess===3&&d.glim===1&&d.gold===0&&/Heute noch 1\/11/.test(d.t),'Tagesgrenze: Tages-Dungeon (5/5) und Höhle (3/3) gesperrt, Schatzkammer nicht (Heute noch 1/11)');
+  ok(d.ess===1&&d.glim===1&&d.gold===0&&/Heute noch 1\/11/.test(d.t),'Tagesgrenze: Tages-Dungeon (5/5) und Höhle (3/3) gesperrt, Schatzkammer nicht (Heute noch 1/11)');
   /* Zurück */
   await pg.click('#vDungeon [data-dgv="back"]');await pg.waitForTimeout(300);ok(await pg.evaluate(()=>view==='vAdv'),'Zurück führt ins Abenteuer-Menü');
   /* alter Spielstand ohne dun */

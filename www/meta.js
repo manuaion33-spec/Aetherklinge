@@ -60,9 +60,17 @@ $('advList').addEventListener('click',e=>{
 
 /* Dungeons (Anzeige und Bedienung: dungeonview.js, Bildschirm #vDungeon) */
 function setDunEl(e){if(ELS.includes(e)&&WDAY[new Date().getDay()]==='alle'){save.dunEl=e;store()}}
-function runEss(diff){const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=[.5,.85,1.1][diff]*lvBase()+[2,8,16][diff];
-  const sd=customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${['Leicht','Mittel','Schwer'][diff]})`});
-  sd.win=R=>{R.ess[el]=(R.ess[el]||0)+[4,7,12][diff]+Math.floor(Math.random()*3);if(Math.random()<.3)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+2;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
+/* Schwierigkeitsgrade (diff.js, §98): Äther-Voraussetzung und Beute-Ebene. Gegnerstufe und Modus-Belohnung stehen in den Modus-Tabellen. */
+function aeTeamList(){return(save.team||[]).filter(id=>id!=null&&HEROES[id]&&save.owned[id]).map(id=>{const h=HEROES[id];return{id,n:h.name,er:effR(h),lv:save.owned[id].lv|0,max:maxLv(h)}})}
+const aeState=()=>DIFF.aeCheck(aeTeamList());
+/* Vor jedem Start eines Äther-Grads: passt das Team nicht, erklärt ein Fenster warum, und der Kampf startet nicht */
+function aeGuard(){const s=aeState();if(s.ok)return true;if(typeof DFV!=='undefined')DFV.aeInfo(s);return false}
+/* Grad an die Kampfstufe hängen: sd.dt (Anzeige), sd.lootMods (loot.js: Zugewinn und Zusatz-Drops). Einmal beim Start, nie im Bild. */
+function diffStage(sd,t,mode){sd.dt=t;sd.lootMods=typeof DIFF!=='undefined'?DIFF.mods(t,mode):null;return sd}
+function runEss(diff){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase());
+  const sd=diffStage(customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess');
+  sd.win=R=>{R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+MODES.ESS_X.n;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
   sd.again=()=>runEss(diff);startBattle(sd)}
 function runGlim(){const L=lvBase(),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:'Glimmerling-Höhle',n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
   sd.win=R=>{const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k/2);R.xp=k*Math.round(300+L*30);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?runGlim:null};
@@ -107,11 +115,11 @@ function openTowerCP(F){const fl=TOWER.floor(F+1);
 function claimTowerMs(){const T=save.twr,R={gems:0,gold:0,items:[],ess:{},lines:[]};
   for(const f of TOWER.pendingMs(T)){const d=TOWER.claim(T,f,twMk);if(!d)continue;R.gems+=d.gems;R.items.push(d.item);R.lines.push(`${floorName(f)}: ${GEAR.label(d.tier)} · ◆ +${d.tsp}`)}
   grant(R);store();updGems();modal(`<h2>Meilensteine</h2>${rewardHTML(R)}<ul>${R.lines.map(l=>`<li>${l}</li>`).join('')}</ul><div class="acts"><button class="btn" data-a="tw" type="button">Zum Turm</button></div>`,{tw:()=>{closeModal();openTower()}})}
-function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES.WB.tries||!MODES.wbOpen(d,save.cleared))return;
+function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES.WB.tries||!MODES.wbOpen(d,save.cleared))return;if(d.ae&&!aeGuard())return;
   const S=wbState(d.k),w=MODES.wbBoss(S.lv),L=MODES.wbL(save.cleared,S.lv,d);
   if(!S.hp||!S.mhp){S.mhp=MODES.wbMHP(teamPower(),S.lv,d);S.hp=S.mhp}
   useDay('wb');store();const tag=d.k==='normal'?'':` (${d.n})`;
-  const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});
+  const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});diffStage(sd,d.t||'mittel','wb');
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
   sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
@@ -119,7 +127,7 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
   sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
-    if(K.tal)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
+    for(let i=0;i<K.tal;i++)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
 function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);

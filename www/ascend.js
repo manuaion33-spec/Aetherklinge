@@ -20,7 +20,7 @@ const ASC=(()=>{
     ovGauge:[0,0,0,0,0,20]               /* Leiste beim Eintritt (Rang V) */
   };
   /* Aufstiegskerne aus Endgame-Inhalten */
-  const SRC={towerFrom:100,towerPer:100,wb:{leicht:[0,0],normal:[0,0],schwer:[1,2],albtraum:[2,4]},wbMinShare:.05,hunt:1,giantTier:3};
+  const SRC={towerFrom:100,towerPer:100,wb:{leicht:[0,0],normal:[0,0],schwer:[1,2],albtraum:[2,4],ultra:[3,6],aether:[4,8]},wbMinShare:.05,hunt:1,giantTier:3};
   const clamp=n=>Math.max(0,Math.min(MAX,n|0));
   /* wirksamer Rang: nur auf Stufe 14 (sonst 0, gespeicherter Wert bleibt erhalten) */
   const rankOf=(o,er)=>o&&er>=NEED_ER?clamp(o.asc||0):0;

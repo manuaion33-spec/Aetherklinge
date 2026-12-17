@@ -953,6 +953,32 @@ button.profc{outline:none}
 .bulk{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:42vh;overflow-y:auto;overscroll-behavior:contain}.brow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border:2px solid var(--rc,#888);border-radius:10px;background:#1a1536;color:#fff;font:800 14px Nunito;text-align:left;cursor:pointer}
 .brow.on{background:#2a2147;box-shadow:0 0 0 2px var(--rc,#e8c46a) inset}.brow.prot b{color:#ffd88a}.brow span{font-weight:700;font-size:13px;color:#cfd3e8;text-align:right;white-space:nowrap}
 .bsum{margin:6px 0;font:700 14px Nunito}.bsum .warn{color:#ffb070}.dustline .dgain{color:#8fffc0;font-weight:900}
+/* §98 Schwierigkeitsgrade: Grad-Chips, Hinweis, Äther-Voraussetzung (diffview.js). Keine Bilder, nur beim Aufbau gerendert. */
+.dfchips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 2px}
+.dfc{min-height:32px;padding:2px 1px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--tc) 55%,#000);background:#0f1222cc;color:var(--tc);font:800 11px/1.1 Nunito,sans-serif;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dfc.on{background:color-mix(in srgb,var(--tc) 30%,#101326);color:#fff;border-color:var(--tc);box-shadow:0 0 0 1px var(--tc) inset}
+.dfc.lock{opacity:.5;border-style:dashed}.dfc.lock.on{opacity:.85}
+.dfc.ae{background-image:linear-gradient(110deg,transparent 30%,#7cf3ff33 50%,transparent 70%);background-size:220% 100%;animation:dfsh 3.2s linear infinite}
+.dfchips.lo .dfc.ae{animation:none;background-image:none}
+@keyframes dfsh{from{background-position:120% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.dfc.ae{animation:none}}
+.dfhint{display:block;color:color-mix(in srgb,var(--tc) 70%,#dde3f0);font:700 11.5px/1.3 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 4px}
+.dfhint.lock{color:#c9cbd8}
+.dfrun{display:block}.dfrun .btn{width:100%;min-height:44px}
+.dfae{border-color:#7cf3ff88!important}
+.vxdiff{padding:6px 8px;border-radius:10px;background:#0b0e1ccc}
+.vxbtn.one{grid-template-columns:1fr}
+.wbrow.lock.ae{opacity:.85}
+.wbrow.ae b,.frow.ae .fh b{color:#7cf3ff;text-shadow:0 0 6px #7cf3ff66}
+.wbrow b{color:var(--tc,inherit)}
+.frow small.fg{color:color-mix(in srgb,var(--tc) 70%,#dde3f0)}
+.frow .btn{grid-row:1/span 6}
+.sheet ul.aelist{list-style:none;margin:6px 0;padding:0}
+.aer{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff14}
+.aer span{flex:1;min-width:0}.aer b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aer small{color:#b8c2dc;font:700 11.5px Nunito}
+.aer em{font:800 11px Nunito;font-style:normal;color:#9fff9a;white-space:nowrap}.aer.no em{color:#ff8a7a}
+@media (max-height:700px){.dfc{min-height:30px;font-size:10.5px}.dfhint{font-size:10.5px;margin:1px 0 3px}.vxdiff{padding:4px 6px}}
+@media (max-width:340px){.dfchips{grid-template-columns:repeat(3,1fr)}}
 /* Kopfleiste der Heldenansicht (Patch 4.29): seitlicher Innenabstand mit Safe-Area, Spalten dürfen schrumpfen, lange Zahlen und Beschriftungen werden nie abgeschnitten */
 .dhud{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .dhud .hp1{min-width:0}
