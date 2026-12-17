@@ -17,8 +17,9 @@ const VXV=(()=>{
     const V=info(vxToday(),festEl(),[0,1,2].map(k=>dayCount('vx'+k))),F=ELEM[V.fe];
     bot.innerHTML=`<div class="vxfest" style="--ec:${F.c}"><b>Wochenfest: ${E(F.n)}woche</b><small>Tore mit ${E(F.n)} geben ×${String(V.bonusMul).replace('.',',')} · heute noch ${V.left}/${V.total} Versuche</small></div>
       <div class="vxdiff">${(()=>{const T=MODES.VX_DIFF,i=MODES.dOk(T,DFV.get('vortex'));return DFV.chips('vortex',T,i)+DFV.hint('vortex',T[i],MODES.dL(T,i,lvBase()))})()}</div>
-      ${V.gates.map(g=>`<div class="vxgate${g.bonus?' bon':''}" style="--ec:${g.c}">
+      ${V.gates.map(g=>`<div class="vxgate${g.bonus?' bon':''} ${UIA.stOf(g.left)}" style="--ec:${g.c}">
         <div class="vxh"><b>${E(g.n)}</b><span><i class="edot" style="--ec:${ELEM[g.el].c}"></i>${E(ELEM[g.el].n)}${g.bonus?' · Festbonus':''}</span><em>${g.left}/${CFG.perGate}</em></div>
+        <div class="vxm">${g.full?UIA.bdg('done','Erschöpft'):UIA.bdg('go','Bereit')}${g.bonus?UIA.bdg('bon','×'+String(V.bonusMul).replace('.',',')+' Fest'):''}${UIA.att(g.left,CFG.perGate)}</div>
         <small class="vxd">${E(g.d)}</small>
         <div class="vxbtn one">${(()=>{const T=MODES.VX_DIFF,i=MODES.dOk(T,DFV.get('vortex'));return g.full?`<button class="btn" type="button" data-vx="${g.id}" data-vd="${i}" disabled>Betreten</button>`:DFV.btn(T[i],'Betreten · '+T[i].n,`data-vx="${g.id}" data-vd="${i}"`)})()}</div></div>`).join('')}`}
   function act(b){

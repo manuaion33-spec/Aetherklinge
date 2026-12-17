@@ -65,5 +65,14 @@ const UIA=(()=>{
   /* Selbstprüfung (Tests): Ebenen vollständig und eindeutig */
   function check(els){const e=[],ns={},fx={};let nf=0;for(const k of els){const l=LAYER[k];if(!l){e.push('keine Ebene: '+k);continue}if(ns[l.n])e.push('Name doppelt: '+l.n);ns[l.n]=1;if(!fx[l.fx]){fx[l.fx]=1;nf++}}
     if(nf!==els.length)e.push('Atmosphäre nicht eindeutig');return e}
-  return Object.freeze({LAYER,layer,MAP,nx,ny,mapH,region,pts,danger,kindOf,pathSVG,nodesHTML,atmoHTML,rangeTxt,HOME,TABS,pct,cdxHead,cdl,lblPos,check})
+  /* UI-Paket B Teil 3/4 (§102): Status-Badge und Versuchs-Leiste für Dorf, Dungeons und Modus-Übersichten. Rein HTML, keine Uhr, kein Spielstand.
+     k: 'go' (verfügbar), 'done' (heute erledigt), 'lock' (gesperrt), 'new' (Erstbelohnung offen), 'win' (bestanden), 'rw' (Belohnung), 'bon' (Bonus) */
+  const BDG=Object.freeze(['go','done','lock','new','win','rw','bon']);
+  const ATT_MAX=5;   /* höchstens 5 Segmente; mehr Versuche werden anteilig gefüllt */
+  function bdg(k,txt){return`<em class="ubdg ${BDG.indexOf(k)<0?'rw':k}">${txt}</em>`}
+  function att(left,max){max=Math.max(1,max|0);left=Math.max(0,Math.min(max,left|0));const n=Math.min(ATT_MAX,max),f=Math.round(left/max*n);let s='';for(let i=0;i<n;i++)s+=`<i${i<f?' class="on"':''}></i>`;
+    return`<span class="ubatt" role="img" aria-label="Noch ${left} von ${max} Versuchen">${s}</span>`}
+  /* Zustand eines Modus nach Rest-Versuchen: 'go', 'done' */
+  const stOf=left=>left>0?'go':'done';
+  return Object.freeze({BDG,ATT_MAX,bdg,att,stOf,LAYER,layer,MAP,nx,ny,mapH,region,pts,danger,kindOf,pathSVG,nodesHTML,atmoHTML,rangeTxt,HOME,TABS,pct,cdxHead,cdl,lblPos,check})
 })();

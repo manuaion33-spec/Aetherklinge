@@ -12,7 +12,7 @@ ok(M.indexOf('class="gem"')<M.indexOf('class="coin"',M.indexOf("$('vilBar').inne
 ok(/data-a="all"/.test(M)&&/\$\('vilBar'\)\.addEventListener\('click'/.test(M),'Ein Zuhörer an der Leiste (kein neuer je Neuaufbau)');
 ok(!/save\.vil\.(all|ready|alles)/.test(M)&&!/vil\.\w+=\{/.test(M.slice(M.indexOf('function collectAll'),M.indexOf('function collectAll')+400)),'kein neues Feld in save.vil');
 ok(/RLAB\[i\]=q>=1\?'bereit: '/.test(V)&&/if\(RDYN\[i\]!==q\)/.test(V),'„bereit: X“ wird nur bei geänderter Menge neu gebaut (keine Zeichenkette je Bild)');
-ok(/RLAB\[i\]\)\{const o=L\.r\[i\];c\.strokeText\(RLAB\[i\]/.test(V),'„bereit: X“ unter dem Namen gezeichnet');
+ok(/RLAB\[i\]\)\{const o=L\.r\[i\];[^}]*c\.(strokeText|fillText)\(RLAB\[i\],o\.lx,o\.ly\+1\d(\.\d)?\)/.test(V),'„bereit: X“ unter dem Namen gezeichnet (seit §102 als Plakette)');
 ok(/\.vilbar \.vcol\{/.test(C),'Stil der Schaltfläche vorhanden');
 ok(C.indexOf('.vilbar .vcol')<C.indexOf('/* Kopfleiste der Heldenansicht (Patch 4.29)'),'CSS vor dem letzten Block (Kopfleisten-Regel bleibt zuletzt)');
 if(!PORT){console.log(`\nDorf-Komfort (Quelltext): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}

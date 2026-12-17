@@ -16,21 +16,24 @@ const DGV=(()=>{
   function render(){const bot=$('dgBot');if(!bot)return;
     const wd=WDAY[new Date().getDay()],V=info(wd,save.dunEl,{ess:dayCount('ess'),glim:dayCount('glim'),gold:dayCount('gold')}),X=ELEM[V.el];
     const i=MODES.dOk(TAB.ess,DFV.get('dun'));
-    bot.innerHTML=`<div class="dgsum"><b>Heute noch ${V.left}/${V.total} Versuche</b><small>Die Zähler setzen sich täglich zurück</small></div>
+    bot.innerHTML=`<div class="dgsum ${UIA.stOf(V.left)}"><b>Heute noch ${V.left}/${V.total} Versuche</b>${UIA.att(V.left,V.total)}<small>Die Zähler setzen sich täglich zurück</small></div>
       <div class="dgdiff">${DFV.chips('dun',TAB.ess,i)}${DFV.hint('ess',TAB.ess[i],null)}</div>
-      <div class="dgcard" style="--ec:${X.c}"><div class="dgh"><b>Tages-Dungeon: ${V.free?'Freie Wahl':E(X.n)}</b>${lvc('ess',i,V.ess)}</div>
+      <div class="dgcard ${UIA.stOf(V.ess.left)}" style="--ec:${X.c}"><div class="dgh"><b>Tages-Dungeon: ${V.free?'Freie Wahl':E(X.n)}</b>${lvc('ess',i,V.ess)}</div>${meta(V.ess,`<i class="edot" style="--ec:${X.c}"></i>Essenzen`)}
         <small class="dgd">Bringt ${V.free?'Essenzen deiner Wahl':E(ESSN[V.el])+'en'} für Evolutionen</small>
         ${V.free?`<div class="dgchips">${ELS.map(e=>`<button type="button" data-dgel="${e}" class="${V.el===e?'on':''}"><i class="edot" style="--ec:${ELEM[e].c}"></i>${E(ELEM[e].n)}</button>`).join('')}</div>`:''}
         ${go('ess',i,V.ess)}</div>
-      <div class="dgcard" style="--ec:#dfe6f0"><div class="dgh"><b>Glimmerling-Höhle</b>${lvc('glim',i,V.glim)}</div>
+      <div class="dgcard ${UIA.stOf(V.glim.left)}" style="--ec:#dfe6f0"><div class="dgh"><b>Glimmerling-Höhle</b>${lvc('glim',i,V.glim)}</div>${meta(V.glim,'✦ Viel EP')}
         <small class="dgd">Glänzende Wesen mit riesiger Erfahrung. Sie fliehen nach 3 Runden</small>
         ${go('glim',i,V.glim)}</div>
-      <div class="dgcard" style="--ec:#ffd34a"><div class="dgh"><b>Schatzkammer</b>${lvc('gold',i,V.gold)}</div>
+      <div class="dgcard ${UIA.stOf(V.gold.left)}" style="--ec:#ffd34a"><div class="dgh"><b>Schatzkammer</b>${lvc('gold',i,V.gold)}</div>${meta(V.gold,'<i class="coin"></i>Viel Gold')}
         <small class="dgd">Viel Gold für Evolution, Fusion und das Dorf</small>
         ${go('gold',i,V.gold)}</div>`}
   /* Grade (§98): eine Auswahl für alle drei Dungeons (diffview.js, Schlüssel 'dun'); Gegnerstufe und Belohnung je Dungeon aus modes.js */
   const TAB={get ess(){return MODES.ESS_DIFF},get glim(){return MODES.GLIM_DIFF},get gold(){return MODES.GOLD_DIFF}};
   const lvc=(k,i,v)=>`<em>Lv ${fmt(Math.round(MODES.dL(TAB[k],i,lvBase())))} · ${v.left}/${v.max}</em>`;
+  /* UI-Paket B Teil 3 (§102): Status-Badge, Belohnungs-Hinweis und Versuchs-Leiste je Karte (nur Anzeige) */
+  const stb=v=>v.full?UIA.bdg('done','Erschöpft'):UIA.bdg('go','Bereit');
+  const meta=(v,rw)=>`<div class="dgm">${stb(v)}${UIA.bdg('rw',rw)}${UIA.att(v.left,v.max)}</div>`;   /* Spalte neben dem Knopf: die Karte wird nicht höher */
   function go(k,i,v){const at=`data-dg="${k}" data-dd="${i}"`;
     return`<div class="dgbtn one">${v.full?`<button class="btn" type="button" ${at} disabled>Betreten</button>`:DFV.btn(TAB[k][i],'Betreten',at)}</div>`}
   function act(b){

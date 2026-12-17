@@ -30,7 +30,8 @@ const MENUV=(()=>{
       const bonus=bn?`<small class="fb${gotB?' got':''}">${gotB?'✓ ':''}Wochenbonus: ${bn.gems} Juwelen, ${bn.star} Sternenstaub, ${bn.ess} Essenz, Ausrüstung Stufe ${bn.itemR}</small>`:'';
       const aeNo=open&&D.ae&&!aeState().ok,pk=typeof DFV!=='undefined'?DFV.perkTxt(D.t,'fest'):'',tc=typeof DIFF!=='undefined'?DIFF.tier(D.t).c:'#fff';
       A['go'+i]=()=>{if(open){closeModal();runFestBoss(i)}};A['ae'+i]=()=>DFV.aeInfo();
-      return`<li class="frow${open&&!aeNo?'':' lock'}${D.ae?' ae':''}" style="--tc:${tc}"><div class="fh"><b>${D.n}</b><span>Gegnerstufe ${L}</span></div><small>${rw}</small>${bonus}${pk?`<small class="fg">Grad-Bonus: ${pk}</small>`:''}${D.ae?`<small class="fg">✦ Nur mit ${DIFF.AE.er}★ auf Max-Level</small>`:''}
+      const sb=!open?UIA.bdg('lock','Gesperrt'):aeNo?UIA.bdg('lock','Voraussetzung'):done?UIA.bdg('done','Wiederholung'):UIA.bdg('new','Erstsieg offen');   /* UI-Paket B Teil 4 (§102) */
+      return`<li class="frow${open&&!aeNo?' go':' lock'}${D.ae?' ae':''}" style="--tc:${tc}"><div class="fh"><b>${D.n}</b><span>Gegnerstufe ${L}</span></div><div class="fst">${sb}${bn&&open&&!aeNo&&!gotB?UIA.bdg('bon','Wochenbonus offen'):''}</div><small>${rw}</small>${bonus}${pk?`<small class="fg">Grad-Bonus: ${pk}</small>`:''}${D.ae?`<small class="fg">✦ Nur mit ${DIFF.AE.er}★ auf Max-Level</small>`:''}
         ${aeNo?`<button class="btn sm alt" data-a="ae${i}" type="button">Voraussetzung</button>`:`<button class="btn sm${i?' alt':''}" data-a="go${i}" type="button"${open?'':' disabled'}>${open?'Kämpfen':'🔒 ab Stufe '+D.need}</button>`}</li>`}).join('');
     A.back=()=>openSub('adv');
     modal(`<h2>Wochenfest</h2><p class="sub">${E.n}woche · noch ${days} Tag${days>1?'e':''} · Tore mit ${E.n}: Belohnungen ×1,25</p>

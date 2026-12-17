@@ -59,6 +59,8 @@ if(!PORT){console.log(`Wirbel-Tor-Map (ohne Browser): ${n-bad}/${n} Prüfungen b
   const pg=await(await b.newContext({viewport:{width:412,height:915},deviceScaleFactor:1})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(2000);
   await pg.evaluate(()=>{const s=document.getElementById('sSkip');if(s)s.click()});await pg.waitForTimeout(300);
+  /* Kampf-Tutorials als erledigt markieren: ein Hinweisfenster würde sonst je nach Kartenhöhe über einem Knopf liegen (seit §102 sind die Tor-Karten höher) */
+  await pg.evaluate(()=>{const S=__ae.save;S.tut=Object.assign(S.tut||{},{tap:1,art:1,target:1,intent:1,team:1,adv:1,vil:1,auto:1,guard:1,master:1,map:1,summon:1,detail:1})});
   const reset=(used)=>pg.evaluate((u)=>{closeModal();const S=__ae.save;S.cleared=150;S.dun={d:today(),vx0:u[0],vx1:u[1],vx2:u[2]};goView('vVortex')},used);
   /* Abenteuer-Menü: keine Karte mehr, Untermenü hat den Eintrag */
   await pg.evaluate(()=>{closeModal();goView('vAdv')});await pg.waitForTimeout(300);

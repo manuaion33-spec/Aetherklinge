@@ -25,7 +25,7 @@ const rules=[],kfs=[];
 (function walk(s){let i=0;while(i<s.length){const o=s.indexOf('{',i);if(o<0)break;const head=s.slice(i,o).trim();let d=1,j=o+1;for(;j<s.length&&d;j++){if(s[j]==='{')d++;else if(s[j]==='}')d--}
   const inner=s.slice(o+1,j-1);if(/^@media/.test(head))walk(inner);else if(/^@keyframes/.test(head))kfs.push([head,inner]);else rules.push([head,inner]);i=j}})(C);
 const sels=[];for(const [h] of rules){let d=0,cur='';for(const ch of h){if(ch==='(')d++;else if(ch===')')d--;if(ch===','&&!d){sels.push(cur.trim());cur=''}else cur+=ch}sels.push(cur.trim())}
-const PRE=['#app','#vBattle','#party','#vTeam','#fplates','#grid','#detail','#dStats','#dSide','#dAct','#dBands','.sheet:has(','.app.inbattle'];
+const PRE=['#app','#vBattle','#party','#vTeam','#fplates','#grid','#detail','#dStats','#dSide','#dAct','#dBands','.sheet:has(','.app.inbattle','#vVil','#vDungeon','#vVortex','#vTrial','#vWBoss'];   /* letzte fünf: Teil 3/4 (§102), geprüft in uipaket-b34.js */
 const badSel=sels.filter(s=>!PRE.some(p=>s===p||s.startsWith(p)&&/^[\s.#:\[(]/.test(s.slice(p.length))||p.endsWith('(')&&s.startsWith(p)));
 ok(rules.length>60&&!badSel.length,'uib.css: jeder Selektor beginnt mit einem erlaubten Präfix ('+rules.length+' Regeln) '+JSON.stringify(badSel.slice(0,4)));
 ok(!/#vHome/.test(C)&&!/\.ldr\b/.test(C)&&!/url\(/.test(C),'uib.css: kein #vHome, kein .ldr, keine Bilder (url)');

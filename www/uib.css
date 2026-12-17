@@ -194,3 +194,87 @@
 @media (prefers-reduced-motion:reduce){
   #party .card,#party .card .art,#party .card::before,#party .card::after,#party .gz::before,#party .gz::after,#app .tile .gz::before,#app .tile .gz::after,#grid .tile::after,#app .fgrid .tile::after,#dAct .go,#app main::before{animation:none!important}
 }
+
+/* ================= UI-Paket B Teil 3 & 4 (§102): Dorf, Dungeons, Modus- und Stufen-Übersichten =================
+   Gemeinsame Bausteine aus uia.js: Status-Badge .ubdg (go, done, lock, new, win, rw, bon), Versuchs-Leiste .ubatt (höchstens 5 Rauten).
+   Nur Farben, Rahmen und feste Maße; keine Bilder. Sparsam/reduzierte Bewegung am Ende dieses Abschnitts. */
+#app .ubdg{display:inline-block;flex:none;vertical-align:1px;margin:0;padding:0 5px;border:1px solid;border-radius:6px;font:900 9px/13px Nunito,sans-serif;letter-spacing:.3px;text-transform:uppercase;font-style:normal;white-space:nowrap;text-shadow:none}
+#app .ubdg.go{background:linear-gradient(#2a6a3e,#123a22);border-color:#7cf09a;color:#d8ffe2}
+#app .ubdg.done{background:#24223a;border-color:#6a6488;color:#c8c0e4}
+#app .ubdg.lock{background:#3a1a24;border-color:#ff8a8a;color:#ffc8c0}
+#app .ubdg.new{background:linear-gradient(var(--ugold));border-color:#fff0b8;color:#3a2300}
+#app .ubdg.win{background:linear-gradient(#1e4a62,#0e2638);border-color:#8adcff;color:#e0f6ff}
+#app .ubdg.rw{background:linear-gradient(#2a2050,#140f2e);border-color:#b8913a;color:#ffe9a8;text-transform:none;letter-spacing:0;font-size:10px}
+#app .ubdg.bon{background:linear-gradient(#5a1a60,#2a0a30);border-color:#ff9af0;color:#ffe0ff}
+#app .ubdg .edot,#app .ubdg .coin{width:8px;height:8px;margin-right:3px;vertical-align:-1px}
+#app .ubatt{display:inline-flex;flex:none;align-items:center;gap:3px;height:10px;vertical-align:middle}
+#app .ubatt i{display:block;width:6px;height:6px;transform:rotate(45deg);background:#120e26;border:1px solid #6a5a2a}
+#app .ubatt i.on{background:linear-gradient(135deg,#fff6d2,#ffd04a 50%,#b87810);border-color:#fff0b8}
+
+/* ---------- Dorf ---------- */
+#vVil .vilbar{gap:4px 10px;padding:6px 8px 8px;background:var(--usteel);border-top:2px solid #e8c46a;box-shadow:inset 0 1px #ffffff30,0 -1px #6a4512,0 -4px 10px #000a;position:relative}
+#vVil .vilbar::before{content:"";position:absolute;left:50%;top:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:#e8c46a;border:1px solid #6a4512;pointer-events:none}
+#vVil .vilbar>span{color:#fff4d0;text-shadow:0 1px 0 #000}
+#vVil .vilst{flex:1 0 100%;display:flex;align-items:center;gap:8px;height:20px;min-width:0}
+#vVil .vilup{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font:800 11px Nunito,sans-serif;color:#f0e6c8;white-space:nowrap}
+#vVil .ubbar{display:block;flex:1;max-width:150px;min-width:40px;height:9px;border:1px solid transparent;border-radius:5px;overflow:hidden;background:linear-gradient(#020108,#160f2a) padding-box,linear-gradient(#fff0b8,#b8913a 50%,#5a3a0c) border-box}
+#vVil .ubbar s{display:block;height:100%;text-decoration:none;background:linear-gradient(#fffbe0,#ffd84a 35%,#e09a10 60%,#7a4a04);box-shadow:1px 0 #ffffffc0}
+#vVil .vilbar .vcol{min-height:42px;border:2px solid transparent;background:linear-gradient(var(--usheen)) padding-box,linear-gradient(var(--ugold)) padding-box,var(--ubev) border-box;color:#3a2300;box-shadow:0 3px 0 #6a4512,0 0 10px #ffcc4d88;animation:ubslot 1.6s ease-in-out infinite}
+#vVil .vilbar .vcol:disabled{filter:none;background:#1a1636;color:#9a8ec4;box-shadow:inset 0 0 0 1px #3a2e5a;animation:none}
+#vVil .vilhint{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);padding:2px 8px;border:1px solid #b8913a;border-radius:10px;background:#0c0a1cd0;font-size:11px;letter-spacing:-.1px;text-shadow:none}
+@media(max-width:340px){#vVil .vilbar{gap:3px 8px;font-size:12px}#vVil .vilup{font-size:10px;gap:4px}}
+
+/* ---------- Gemeinsam: Rahmen der Modus-Felder (Dungeons, Wirbel-Tore, Prüfungen, Weltbosse) ---------- */
+#vDungeon .twbot,#vVortex .twbot,#vTrial .twbot,#vWBoss .twbot{border:2px solid transparent;background:linear-gradient(#1a1636f0,#0b0a1cf2) padding-box,var(--ubev) border-box;box-shadow:inset 0 0 0 1px #000a,0 6px 18px #000c}
+#vDungeon .dgsum,#vVortex .vxfest,#vTrial .trsum,#vWBoss .wbsum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;background:var(--usteel);box-shadow:inset 0 1px #ffffff24}
+#vDungeon .dgsum small,#vTrial .trsum small,#vWBoss .wbsum small,#vVortex .vxfest small{grid-column:1/-1}
+#vDungeon .dgsum.done,#vTrial .trsum.done,#vWBoss .wbsum.done{border-color:#6a6488}
+#vDungeon .dfc.on,#vVortex .dfc.on{border-color:transparent;background:linear-gradient(color-mix(in srgb,var(--tc) 34%,#101326),#0e0c24) padding-box,var(--ubev) border-box;box-shadow:0 0 0 1px #000 inset}
+
+/* ---------- Dungeons ---------- */
+#vDungeon .dgcard,#vVortex .vxgate{position:relative;border:2px solid transparent;border-left:5px solid var(--ec,#b8913a);background:linear-gradient(var(--usheen)) padding-box,linear-gradient(#1c1a3c,#0c0a20) padding-box,linear-gradient(#e8c46a,#6a4512 60%,#3a2606) border-box}
+#vDungeon .dgcard::after,#vVortex .vxgate::after{content:"";position:absolute;inset:3px;border-radius:8px;pointer-events:none;
+  background:linear-gradient(#e8c46a,#e8c46a) right 0 top 0/8px 1.5px no-repeat,linear-gradient(#e8c46a,#e8c46a) right 0 top 0/1.5px 8px no-repeat,
+    linear-gradient(#e8c46a,#e8c46a) right 0 bottom 0/8px 1.5px no-repeat,linear-gradient(#e8c46a,#e8c46a) right 0 bottom 0/1.5px 8px no-repeat}
+#vDungeon .dgcard.go,#vVortex .vxgate.go{box-shadow:0 0 10px #ffcc4d40,inset 0 0 14px color-mix(in srgb,var(--ec,#e8c46a) 22%,transparent)}
+#vDungeon .dgcard.done,#vVortex .vxgate.done{background:linear-gradient(#16142c,#0a0918) padding-box,linear-gradient(#6a6488,#2a2640) border-box}
+#vDungeon .dgcard.done::after,#vVortex .vxgate.done::after{opacity:.35}
+#vDungeon .dgcard.done .dgh b,#vVortex .vxgate.done .vxh b{color:#b8b0d0}
+/* Status, Belohnung und Versuche als schmale Spalte links neben dem Knopf: die Karte wird nicht höher als vorher (auch an Tagen mit freier Elementwahl) */
+#vDungeon .dgcard,#vVortex .vxgate{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;grid-template-areas:"h h" "d d" "c c" "m b"}
+#vDungeon .dgh,#vVortex .vxh{grid-area:h}#vDungeon .dgd,#vVortex .vxd{grid-area:d}#vDungeon .dgchips{grid-area:c}#vDungeon .dgbtn,#vVortex .vxbtn{grid-area:b;min-width:0}
+#vDungeon .dgm,#vVortex .vxm{grid-area:m;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;min-width:0}
+#vDungeon .dgm .ubdg,#vVortex .vxm .ubdg{line-height:12px}
+#vDungeon .dgchips button.on{border-color:#ffe08a}
+
+/* ---------- Wächterprüfungen ---------- */
+#vTrial .tri{position:relative;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 20%,#0c0a1c),#0c0a1ce6);border-color:color-mix(in srgb,var(--tc) 50%,#3a2e5a)}
+#vTrial .tri.new{border-color:#e8c46a;box-shadow:inset 3px 0 #ffd04a,0 0 8px #ffcc4d40}
+#vTrial .tri.win{box-shadow:inset 3px 0 #8adcff}
+#vTrial .tri small .ubdg{margin-right:4px}
+#vTrial .tri.lock{opacity:.6}
+
+/* ---------- Weltbosse ---------- */
+#vWBoss .wbrow{position:relative;padding-left:8px;border-radius:9px}
+#vWBoss .wbrow.go{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,#0000),#0000 70%);box-shadow:inset 3px 0 var(--tc)}
+#vWBoss .wbrow b .ubdg{margin-left:6px}
+#vWBoss .wbbar{border:1px solid transparent;background:linear-gradient(#12060e,#12060e) padding-box,var(--ubev) border-box}
+
+/* ---------- Abenteuer-Kacheln (Modus-Übersicht) und Wochenfest (Stufen-Übersicht) ---------- */
+.sheet:has(.subg.adv) .stile .ubdg{position:absolute;top:-8px;left:8px;z-index:1;box-sizing:border-box;height:13px;font-size:8px;line-height:11px;padding:0 4px;pointer-events:none;box-shadow:0 1px 0 #000}   /* Reiter über der Kante: überdeckt weder Symbol noch Titel */
+.sheet:has(.subg.adv) .stile.st-go{box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #7cf09a26,0 3px 0 #0009,0 0 10px #7cf09a30}
+.sheet:has(.subg.adv) .stile.st-done i{filter:saturate(.35) brightness(.8)}
+.sheet:has(.subg.adv) .stile.st-done b{color:#cdbf98}
+.sheet:has(.fest) .frow{position:relative}
+.sheet:has(.fest) .frow.go{box-shadow:inset 3px 0 var(--tc)}
+.sheet:has(.fest) .frow .fst{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 3px}
+.sheet:has(.fest) .frow .fst{grid-column:1}
+.sheet:has(.fest) .frow .fh{flex-wrap:wrap;justify-content:flex-start;column-gap:8px;row-gap:0}
+.sheet:has(.fest) .frow .fh span{white-space:nowrap}
+
+/* ---------- Sparsam (#app.qlo) und reduzierte Bewegung: kein Pulsieren, kein Leuchtschein; Rahmen, Badges, Leisten bleiben ---------- */
+#app.qlo #vVil .vilbar .vcol{animation:none;box-shadow:0 3px 0 #6a4512}
+#app.qlo #vDungeon .dgcard.go,#app.qlo #vVortex .vxgate.go{box-shadow:none}
+#app.qlo #vTrial .tri.new{box-shadow:inset 3px 0 #ffd04a}
+#app.qlo .sheet:has(.subg.adv) .stile.st-go{box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 3px #7cf09a26,0 3px 0 #0009}
+@media (prefers-reduced-motion:reduce){#vVil .vilbar .vcol{animation:none}}
