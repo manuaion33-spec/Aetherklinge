@@ -9,7 +9,7 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio; do
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss turm-material beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
@@ -64,6 +64,7 @@ if [ -n "$P" ]; then
   run stufenaura-browser node tests/stufenaura.js "$W" "$P"
   run stufenglanz-browser node tests/stufenglanz.js "$W" "$P"
   run torriss-browser node tests/torriss.js "$W" "$P"
+  run turm-material-browser node tests/turm-material.js "$W" "$P"
   run abyss-browser node tests/abyss.js "$W" "$P"
   run aether-browser node tests/aether.js "$W" "$P"
   run story-stufen-browser node tests/story-stufen.js "$W" "$P"

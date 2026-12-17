@@ -96,6 +96,8 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
     if(tk){const wv=sd.waves[Math.min(1,sd.waves.length-1)];wv[wv.length-1]={t:fl.pool[(F+sp.n)%fl.pool.length],el:fl.el,elite:1,sp:tk};sd.tsoK=tk}
     store()}
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
+    if(o.base){if(o.base.kris){R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+o.base.kris}if(o.base.ess)R.ess[fl.el]=(R.ess[fl.el]||0)+o.base.ess;   /* Basis-Material bis 14★ (Aetherkristall, Essenz des Themen-Elements), Staffelung data.js TMAT_BANDS (§106) */
+      R.lines.push(`Turm-Material · ${esc(o.band)}: ${o.base.kris?`${BIT.kris.ic} +${o.base.kris} Aetherkristall`:''}${o.base.kris&&o.base.ess?' · ':''}${o.base.ess?`+${o.base.ess} ${ESSN[fl.el]}`:''}`)}
     if(sd.tsoK){const a=TSO.award(T,sd.tsoK,F,fl.L,Date.now()),t=TSO.T[a.k];if(a.gold)R.gold+=a.gold;
       R.lines.push(`<b style="color:${t.col}">${t.n} besiegt: +${a.p} % ${t.txt} · +${TSO.fmtT(a.added)} (Rest ${TSO.fmtT(a.rest)})${a.gold?` · +${fmt(a.gold)} Gold`:''}</b>`);TSOFX.pulse(a.k,a.added)}
     R.lines.push(`${floorName(F)} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
@@ -104,15 +106,20 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein ${floorName(F)}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1,true)};
   sd.again=()=>runTower(F,true);startBattle(sd)}
+/* Mengen eines Turm-Materials als Text (data.js tmatSpot, eine Quelle) */
+const tmatTxt=k=>{const S=tmatSpot(k);return`Erstbesteigung ${S.b1}, Wiederholung ${S.b2}`};
+/* Entwicklungs-Material eines Turm-Abschnitts in einer Zeile (Checkpoint-Fenster, Tooltip der Vorschau): Kern zuerst, dann selten und Nebenrolle */
+function tmatLine(F){const B=tmatBand(F),nm=e=>e.k==='ess'?'Essenz':e.k==='kris'?BIT.kris.ic+' Aetherkristall':(tmatOf(e.k).ic+' '+tmatOf(e.k).n),R={kern:'',selten:'selten: ',neben:'neben: '};
+  return B.n+' ('+B.st+'): '+['kern','selten','neben'].map(r=>B.m.filter(e=>e.ro===r).map(e=>R[r]+nm(e)+' für '+e.st+'★').join(' · ')).filter(Boolean).join(' · ')}
 function towerPreview(F){const fl=TOWER.floor(F),E=ELEM[fl.el];
   if(typeof AETH!=='undefined'&&AETH.isAe(F)){const A=AETH.info(F,save.twr&&save.twr.ae),b=AETH.bossOf(F);   /* Äther ab Etage 6000: Boss der Riege, Kreis, nächster Boss */
     return`<div class="twprev ae" style="--ec:#7cf3ff"><b>${esc(AETH.label(F))}<i>✦ ${esc(A.ring)}</i></b><span>${b?`${esc(b.n)}, ${esc(b.tt)}`:`${fl.ward?'Wächter · ':''}${esc(fl.theme)} · Stufe ${fmt(fl.L)}`}</span><small title="${esc(fl.rule.n)}">Nächster Äther-Boss: ${esc(A.next.n)} · ${esc(A.next.eb.replace(/^Äther /,''))}</small></div>`}
-  return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span>${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
+  return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span title="Turm-Material · ${esc(tmatLine(F))}">${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
 /* Turm-Übersicht = Bildschirm vTower (towerview.js, Patch 4.14); das frühere Modal und die Karte im Abenteuer-Bildschirm entfallen */
 function openTower(){goView('vTower')}
 function openTowerCP(F){const fl=TOWER.floor(F+1);
   modal(`<h2>🏁 Checkpoint ${floorName(F,0,1)}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab ${floorName(F+1,0,1)} wieder einsteigen.</p>${towerPreview(F+1)}
-    <p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
+    <p class="mut small tmline" style="margin:6px 0">Turm-Material · ${esc(tmatLine(F+1))}</p><p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Weiter: ${floorName(F+1,0,1)}</button><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="tw" type="button">Turm-Übersicht</button></div>`,
     {go:()=>{closeModal();runTower(F+1,false,F)},team:()=>goView('vTeam'),gear:()=>goView('vGear','#igrid'),tw:()=>{closeModal();openTower()}})}
 function claimTowerMs(){const T=save.twr,R={gems:0,gold:0,items:[],ess:{},lines:[]};
@@ -176,7 +183,7 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
     <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
-      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt auf jeder Boss-Etage des Endlosen Turms ab ${floorName(TM.floor,fmt,1)} (Erstbesteigung ${TMAT_DROP.first}, Wiederholung ${TMAT_DROP.again}). Dein Turm-Rekord: ${floorName(save.twr.best,fmt)}.</p>`:''}
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt im Endlosen Turm ab ${floorName(TM.floor,fmt,1)} auf jeder Boss-Etage (${tmatTxt(TM.k)})${TM.rare<TM.floor?`, selten schon ab ${floorName(TM.rare,fmt,1)}`:''}. Dein Turm-Rekord: ${floorName(save.twr.best,fmt)}.</p>`:''}
     <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;if(c.tn)save.bag[c.tk]-=c.tn;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();

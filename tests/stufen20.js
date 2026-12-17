@@ -40,22 +40,23 @@ ok(vm.runInContext('SUMMON_MAX',ctx)===14&&/effR\(H\)<SUMMON_MAX/.test(rd('meta.
   const a=X.evoCost(13),b=X.evoCost(14);ok(b.gold>a.gold&&b.ess>a.ess,'der Sprung 14→15 ist teurer als 13→14')}
 
 /* 4) Turm-Material: Etagen-Schwellen, Mengen, Drop nur auf Boss-Etagen */
-ok(X.TMAT.length===6&&JSON.stringify(X.TMAT.map(m=>m.floor))==='[1000,1500,3000,4000,5000,6000]','Schwellen 1000 / 1500 / 3000 / 4000 / 5000 / 6000');
-ok(X.TMAT.every((m,i)=>m.st===15+i&&m.k==='tm'+m.st&&m.n&&m.ic&&m.need>0&&(i===0||(m.floor>X.TMAT[i-1].floor&&m.need>=X.TMAT[i-1].need))),'Material je Stufe: Schlüssel, Name, Symbol, Menge steigt, Schwelle steigt');
+ok(X.TMAT.length===6&&JSON.stringify(X.TMAT.map(m=>m.floor))==='[800,1500,1500,3000,4000,6000]','Kern-Etagen (Balance 4.55, §106): 800 / 1500 / 1500 / 3000 / 4000 / 6000');
+ok(JSON.stringify(X.TMAT.map(m=>m.rare))==='[800,800,1500,3000,3000,4000]','erste seltene Funde: 16★ ab 800, 19★ ab 3000, 20★ ab 4000');
+ok(X.TMAT.every((m,i)=>m.st===15+i&&m.k==='tm'+m.st&&m.n&&m.ic&&m.need>0&&m.rare<=m.floor&&(i===0||(m.floor>=X.TMAT[i-1].floor&&m.need>=X.TMAT[i-1].need))),'Material je Stufe: Schlüssel, Name, Symbol, Menge steigt, Kern-Etage fällt nie');
 ok(new Set(X.TMAT.map(m=>m.k)).size===6&&X.tmatOf('tm17').st===17&&X.tmatOf('kris')===null,'Schlüssel eindeutig, tmatOf findet Material und sonst nichts');
-const T=X.TOWER,D=X.TMAT_DROP;
-ok(T.matsAt(990,true)===null&&T.matsAt(1005,true)===null&&T.matsAt(100,true)===null,'unter der Schwelle und auf Nicht-Boss-Etagen fällt nichts');
-ok(JSON.stringify(T.matsAt(1000,true))===JSON.stringify({tm15:D.first})&&JSON.stringify(T.matsAt(1010,false))===JSON.stringify({tm15:D.again}),'ab Etage 1000: Material der Stufe 15, Erstbesteigung mehr als Wiederholung');
-ok(JSON.stringify(Object.keys(T.matsAt(1500,true)))==='["tm15","tm16"]'&&Object.keys(T.matsAt(6000,true)).length===6&&Object.keys(T.matsAt(9990,false)).length===6,'weitere Materialien kommen mit ihrer Etage dazu, ab 6000 alle sechs');
-ok(D.first>D.again&&D.again>=1,'Erstbesteigung gibt mehr als die Wiederholung, Wiederholung mindestens 1');
-{const st=T.fresh();st.best=1005;const o=T.clear(st,1010,sp=>({t:sp.t,r:sp.r,L:sp.L})),o2=T.clear(st,1020,sp=>({t:sp.t,r:sp.r,L:sp.L}));
-  ok(o.mats&&o.mats.tm15===D.first&&o.boss,'clear() meldet das Material der Boss-Etage 1010');const st2=T.fresh();st2.best=0;const o3=T.clear(st2,3,sp=>({}));ok(o3.mats===null,'clear() unter der Schwelle: kein Material');
-  ok(o2.mats&&o2.mats.tm15===D.first,'weitere Boss-Etage: wieder Erstbesteigung');}
+const T=X.TOWER,D=X.TMAT_DROP,TM=k=>o=>o&&o[k]||0;
+ok(T.matsAt(790,true)&&!TM('tm15')(T.matsAt(790,true))&&T.matsAt(795,true)===null&&!TM('tm15')(T.matsAt(100,true)),'unter 800 kein Material der Stufe 15, normale Etagen ohne Zufall: nichts');
+ok(TM('tm15')(T.matsAt(800,true))===2&&TM('tm15')(T.matsAt(810,false))===1,'ab Etage 800: Urgewalt-Kern auf jeder Boss-Etage, Erstbesteigung 2, Wiederholung 1');
+ok(['tm18','tm19','tm20'].every(k=>!TM(k)(T.matsAt(2990,true,()=>0)))&&TM('tm20')(T.matsAt(6000,true))===2&&TM('tm19')(T.matsAt(9990,false))===1,'Riss-Material erst im Tiefen Turm, Ewigkeitskristall sicher erst im Äther');
+ok(D.firstP>100&&D.ward>100,'Erstbesteigung und Etagenwächter verbessern die Chancen');
+{const st=T.fresh();st.best=805;const o=T.clear(st,810,sp=>({t:sp.t,r:sp.r,L:sp.L})),o2=T.clear(st,820,sp=>({t:sp.t,r:sp.r,L:sp.L}));
+  ok(o.mats&&o.mats.tm15===2&&o.boss&&o.base&&o.base.kris===4&&o.base.ess===8,'clear() meldet Material (Turm-Material und Basis) der Boss-Etage 810');const st2=T.fresh();st2.best=0;const o3=T.clear(st2,3,sp=>({}));ok(o3.mats===null,'clear() auf Etage 3: kein Material der Stufen 15–20');
+  ok(o2.mats&&o2.mats.tm15===2,'weitere Boss-Etage: wieder Erstbesteigung');}
 ok(/R\.bag\[k\]=\(R\.bag\[k\]\|\|0\)\+o\.mats\[k\]/.test(rd('meta.js'))&&/tmatOf\(k\)/.test(rd('game.js')),'Sieg auf der Boss-Etage legt das Material in die Belohnung (R.bag), die Anzeige kennt es');
 ok(/c\.tn\)save\.bag\[c\.tk\]-=c\.tn/.test(rd('meta.js'))&&/tm:\(save\.bag\[c\.tk\]\|\|0\)>=c\.tn/.test(rd('meta.js')),'Entwicklung bucht das Material ab und prüft es');
 
 /* 5) Vorschau-Text: Werte, Material, Etage, Turbo nur auf 20, Regenbogen ab 18 */
-{const P=L.map(t=>X.stagePreview(t));ok(P.every((p,i)=>p&&p.name===H[L[i]].n&&p.mat===H[L[i]].tk&&p.floor===H[L[i]].tf&&p.need===H[L[i]].tc&&p.lines.length>=3),'stagePreview liefert Name, Material, Etage, Menge und Zeilen');
+{const P=L.map(t=>X.stagePreview(t));ok(P.every((p,i)=>p&&p.name===H[L[i]].n&&p.mat===H[L[i]].tk&&p.floor===X.TMAT[L[i]-15].floor&&p.need===H[L[i]].tc&&p.lines.length>=3),'stagePreview liefert Name, Material, Etage, Menge und Zeilen');
   ok(P.every((p,i)=>/Regenbogen/.test(p.lines.join('|'))===(L[i]>=18))&&P.every((p,i)=>/Turbo/.test(p.lines.join('|'))===(L[i]===20)),'Regenbogen in der Vorschau nur ab 18, Turbo nur auf 20');
   ok(X.stagePreview(14)===null&&X.stagePreview(5)===null,'unter 15 keine Vorschau')}
 
@@ -126,7 +127,8 @@ if(!PORT){console.log(`Stufen 15–20 (ohne Browser): ${n-bad}/${n} Prüfungen b
       S.bag[c.tk]=c.tn;closeModal();openEvo(h);await sleep(80);out[out.length-1].enabled=!document.getElementById('modal').querySelector('[data-a="go"]').disabled;closeModal()}
     return out},id);
   ok(E.length===6&&E.every(e=>e.dis===true&&e.enabled===true),'Entwicklung 14→20: ohne das Turm-Material gesperrt, mit der verlangten Menge frei');
-  ok(E.every(e=>new RegExp(e.st===19?'ab Äther-Tor':'Etage '+(e.st===14?'1\\.000':e.st===15?'1\\.500':e.st===16?'3\\.000':e.st===17?'4\\.000':'5\\.000')).test(e.text)),'Fenster nennt die Turm-Etage, ab der das Material fällt (die letzte Schwelle 6.000 heißt „Äther-Tor“)');
+  ok(E.every(e=>new RegExp(e.st===19?'ab Äther-Tor':'ab Etage '+(e.st===14?'800':e.st===15||e.st===16?'1\\.500':e.st===17?'3\\.000':'4\\.000')).test(e.text)),'Fenster nennt die Kern-Etage des Materials (Balance 4.55: 800 / 1.500 / 1.500 / 3.000 / 4.000 / Äther-Tor)');
+  ok(E.filter(e=>e.st===15||e.st>=18).every(e=>/selten schon ab Etage (800|3\.000|4\.000)/.test(e.text))&&E.filter(e=>e.st===14||e.st===16||e.st===17).every(e=>!/selten schon/.test(e.text)),'Fenster nennt seltene Vorab-Funde nur, wo es sie gibt (16★ ab 800, 19★ ab 3.000, 20★ ab 4.000)');
   const bk=await pg.evaluate(async id=>{const S=__ae.save,h=HEROES[id],o=S.owned[id],sleep=ms=>new Promise(r=>setTimeout(r,ms));o.ev=14-h.r;o.lv=maxLv(h);S.gold=1e9;S.gems=9999;S.bag.kris=999;for(const e in S.ess)S.ess[e]=9999;S.bag.tm15=13;closeModal();openEvo(h);await sleep(80);
       document.querySelector('#modal [data-a="go"]').click();await sleep(300);return{ev:o.ev,lv:o.lv,tm:S.bag.tm15,r:effR(h)}},id);
   ok(bk.r===15&&bk.lv===1&&bk.tm===3,'Entwicklung 14→15 bucht 10 Urgewalt-Kerne ab, Held auf Stufe 15 / Level 1 ('+JSON.stringify(bk)+')');

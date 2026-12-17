@@ -14,9 +14,13 @@ const SUMMON={
   /* Sonder-Züge (ab Patch 4.45): Jeder Zug am Tor kann selten einen Lichtbruch (15★–17★) oder einen Riss-Zug (18★–20★) auslösen.
      trigger: Auslöser je Million Züge (ganze Zahl). weights: Stufe → Gewicht innerhalb des Sonder-Zugs (ganze Zahlen, Summe 1.000.000).
      lightMax: bis zu dieser Stufe heißt der Sonder-Zug „Lichtbruch“, darüber „Riss-Zug“. Die regulären Gewichte (oben) bleiben 1–14.
-     Wahrscheinlichkeit je Zug = trigger/1e6 · Gewicht/1e6, z. B. 20★: 0,5 % · 0,5 % = 1 zu 40.000. */
-  RIFT:Object.freeze({on:1,trigger:5000,lightMax:17,
-    weights:Object.freeze({15:450000,16:300000,17:160000,18:65000,19:20000,20:5000}),
+     Wahrscheinlichkeit je Zug = trigger/1e6 · Gewicht/1e6, z. B. 20★: 0,1 % · 2,5 % = 1 zu 40.000.
+     Balance 4.55 (CLAUDE.md §106): Auslöser 0,5 % → 0,1 %, damit 15★ (0,044 %) seltener ist als 14★ (0,0799 %) statt fast dreimal so häufig.
+     Ab 14★ wird jede Stufe um den Faktor 0,55–0,62 seltener (curve.lo…hi); der Schritt 17★ → 18★ (Lichtbruch → Riss-Zug) ist der steilste
+     (curve.edge, 0,44), damit die Grenze sichtbar bleibt. 20★ bleibt 1 zu 40.000. Lichtbruch 86,4 % der Sonder-Züge, Riss-Zug 13,6 %. */
+  RIFT:Object.freeze({on:1,trigger:1000,lightMax:17,
+    weights:Object.freeze({15:440000,16:265000,17:159000,18:70000,19:41000,20:25000}),
+    curve:Object.freeze({from:14,lo:.5,hi:.65,edge:.5}),
     name:Object.freeze({light:'Lichtbruch',rift:'Riss-Zug'})})
 };
 Object.freeze(SUMMON.weights);
@@ -31,14 +35,24 @@ const riftKind=t=>t>SUMMON.RIFT.lightMax?'rift':t>=15?'light':'';
 const riftName=t=>{const k=riftKind(t);return k?SUMMON.RIFT.name[k]:''};
 /* Wahrscheinlichkeit einer Sonder-Stufe je Zug in Prozent (nur Anzeige) */
 const riftPct=t=>{const C=SUMMON.RIFT,s=rateTotal(C.weights);return C.on&&s?(C.trigger/RIFT_M)*((C.weights[t]|0)/s)*100:0};
-/* Prüfung der Sonder-Zug-Einstellungen: Summe, Auslöser, streng fallend ab 16, nur Stufen 15–20 */
+/* Wahrscheinlichkeit einer Stufe 1–20 je Zug in Prozent (nur Anzeige und Prüfung, nie zum Würfeln): regulär = Gewicht/Summe · (1 − Auslöser), Sonder-Stufe = riftPct */
+const tierPct=t=>t>=15?riftPct(t):ratePct(t)*(SUMMON.RIFT.on?1-SUMMON.RIFT.trigger/RIFT_M:1);
+/* Prüfung der Sonder-Zug-Einstellungen: Summe, Auslöser, streng fallend ab 16, nur Stufen 15–20, dazu die Kurve ab curve.from (14★):
+   jede Stufe seltener als die vorige, Schritt zwischen curve.lo und curve.hi, Schritt Lichtbruch → Riss-Zug höchstens curve.edge und der steilste.
+   Verglichen wird ganzzahlig über Kreuz (Gewicht · Auslöser · Summen), Zahlen bleiben unter 2^53. */
 function riftCheck(){const C=SUMMON.RIFT,w=C.weights,s=rateTotal(w),warn=[];
   if(s!==RIFT_M)warn.push('Sonder-Summe '+s+' statt 1.000.000');
   if(!(C.trigger>0&&C.trigger<RIFT_M&&Number.isInteger(C.trigger)))warn.push('Auslöser ungültig');
   for(const k in w){const t=+k;if(t<15||t>20||!Number.isInteger(w[k]))warn.push('Stufe '+k+' gehört nicht in den Sonder-Zug')}
   for(let t=15;t<20;t++)if((w[t+1]|0)>=(w[t]|0))warn.push('Sonder-Stufe '+(t+1)+' nicht seltener als '+t);
+  const K=C.curve,sr=rateTotal(SUMMON.weights);
+  if(C.on&&K&&sr>0){const sc=t=>t>=15?C.trigger*(w[t]|0)*sr:(SUMMON.weights[t]|0)*(RIFT_M-C.trigger)*s;   /* gemeinsamer Nenner RIFT_M·s·sr */
+    let edge=1;for(let t=K.from;t<20;t++){const a=sc(t),b=sc(t+1),q=a?b/a:1;
+      if(!(b<a))warn.push('Stufe '+(t+1)+' nicht seltener als '+t+' (je Zug)');
+      if(t===C.lightMax){edge=q;if(q>K.edge)warn.push('Grenze Lichtbruch → Riss-Zug zu flach ('+q.toFixed(3)+')')}
+      else if(q<K.lo||q>K.hi)warn.push('Schritt '+t+'★ → '+(t+1)+'★ = '+q.toFixed(3)+' außerhalb '+K.lo+'…'+K.hi)}
+    for(let t=K.from;t<20;t++)if(t!==C.lightMax&&sc(t+1)/sc(t)<edge)warn.push('Schritt '+t+'★ → '+(t+1)+'★ steiler als die Grenze Lichtbruch → Riss-Zug')}
   return{total:s,ok:!warn.length,warn}}
-
 /* ── Das eine Tor: reine Regeln (kein DOM, kein Zeichnen). Das Spiel nimmt die Helden auf (gainHero) und speichert. ── */
 /* Kosten eines Vorgangs: n = 1 oder 10; gratis nur als 1×. -1 = nicht erlaubt. */
 function gateCost(n,free){if(free)return n===1?0:-1;return n===1?SUMMON.GATE.c1:n===10?SUMMON.GATE.c10:-1}

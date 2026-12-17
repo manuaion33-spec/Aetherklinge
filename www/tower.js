@@ -74,20 +74,31 @@ const TOWER=(()=>{
   const seedOf=(F,dn)=>(Math.imul(okF(F),2654435761)^Math.imul((dn|0)+1,40503))|0;
   function dropSpec(F,boss,rnd,minR){const r=Math.max(minR||1,rollWeighted(tierWeights(F,boss),1,rnd)),t=GEAR.rollType(r,rnd);
     return{t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined}}
-  /* Turm-Material der Stufen 15–20 (data.js TMAT): auf jeder Boss-Etage ab der Schwelle des Materials, Erstbesteigung mehr als Wiederholung.
-     Reine Rechnung ohne Zufall; null, wenn nichts fällt. */
-  function matsAt(F,first){F=okF(F);if(typeof TMAT==='undefined'||!isBoss(F))return null;let o=null;
-    for(const t of TMAT)if(F>=t.floor){if(!o)o={};o[t.k]=first?TMAT_DROP.first:TMAT_DROP.again}return o}
+  /* Entwicklungs-Material (Balance 4.55, data.js TMAT_BANDS, CLAUDE.md §106): Abschnitt nach Etage, Kern-Material auf jeder Boss-Etage
+     (Erstbesteigung b1, Wiederholung b2), seltene Vorboten und Nebenrollen mit Chance, normale Etagen mit kleiner Chance auf 1 (Wächter mehr).
+     rnd: Zufallsstrom (rng) für die Chancen, genau ein Wert je Eintrag mit Chance unter 1.000.000; ohne rnd zählen nur sichere Funde.
+     Ergebnis: {Schlüssel: Menge} ('ess' = Essenz des Themen-Elements) oder null, wenn nichts fällt. Kein Spielstand, kein Math.random. */
+  const MCH=1000000;
+  function matsAt(F,first,rnd){F=okF(F);if(typeof TMAT_BANDS==='undefined')return null;const B=tmatBand(F),boss=isBoss(F),wd=!boss&&!!wardOf(F);let o=null;
+    for(const e of B.m){let n=0;
+      if(boss){const p=e.pb>=MCH?MCH:first?Math.min(MCH,Math.floor(e.pb*TMAT_DROP.firstP/100)):e.pb;
+        if(p>=MCH||(rnd&&Math.min(MCH-1,Math.floor(rnd()*MCH))<p))n=first?e.b1:e.b2}
+      else if(e.pn){const p=wd?Math.min(MCH,Math.floor(e.pn*TMAT_DROP.ward/100)):e.pn;if(rnd&&Math.min(MCH-1,Math.floor(rnd()*MCH))<p)n=1}
+      if(n){if(!o)o={};o[e.k]=(o[e.k]||0)+n}}
+    return o}
+  /* Eigener Zufallsstrom des Materials: Etage und Fundzähler vor dem Sieg (wie die Ausrüstung), andere Mischkonstante */
+  const matSeed=(F,dn)=>seedOf(F,dn)^0x165667b1;
   /* Sieg auf Etage F: verändert nur den übergebenen Turm-Stand, liefert die Belohnung als Daten */
-  function clear(st,F,mk){F=okF(F);const first=F>st.best,boss=isBoss(F),out={F,first,boss,gems:0,tsp:0,items:[],ms:null,mats:matsAt(F,first),cp:isCP(F),next:F+1};
+  function clear(st,F,mk){F=okF(F);const first=F>st.best,boss=isBoss(F),out={F,first,boss,gems:0,tsp:0,items:[],ms:null,mats:null,base:null,band:typeof tmatBand==='function'?tmatBand(F).n:'',cp:isCP(F),next:F+1};
+    {const m=matsAt(F,first,rng(matSeed(F,st.dn)));if(m)for(const k in m)if(k==='kris'||k==='ess'){(out.base||(out.base={}))[k]=m[k]}else{(out.mats||(out.mats={}))[k]=m[k]}}   /* mats = Turm-Material 15–20 (TMAT), base = Aetherkristall und Essenz für bis 14★ */
     const roll=minR=>{const rnd=rng(seedOf(F,st.dn));st.dn++;return mk(dropSpec(F,true,rnd,minR))};
     if(first){out.gems=boss?CFG.gems.boss:CFG.gems.floor;st.best=F}
     if(boss){if(first){out.tsp+=CFG.tsp.boss+Math.floor(F/CFG.tsp.per);out.items.push(roll(1))}
       else{out.tsp+=CFG.tsp.replay;const rnd=rng(seedOf(F,st.dn)^0x5bd1e995);if(Math.floor(rnd()*1000)<CFG.replayDrop)out.items.push(roll(1));else st.dn++}}
     if(boss&&!st.ms[F]){st.ms[F]=1;out.ms=claimData(st,F,mk)}
-    st.tsp+=out.tsp+(out.ms?out.ms.tsp:0);return out}
+    st.tsp+=out.tsp+(out.ms?out.ms.tsp:0);st.dn++;return out}   /* dn zählt jeden Sieg: auch Wiederholungen normaler Etagen bekommen einen neuen Material-Strom */
   /* Meilenstein-Belohnung: einmal je Checkpoint, garantierte Stufe msTier(F) */
   function claimData(st,F,mk){const rnd=rng(seedOf(F,st.dn)^0x27d4eb2d);st.dn++;const r=msTier(F),t=GEAR.rollType(r,rnd);
     return{F,tier:r,gems:20+Math.floor(F/2),tsp:CFG.tsp.ms,item:mk({t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined})}}
   function claim(st,F,mk){F=okF(F);if(F>st.best||!isCP(F)||st.ms[F])return null;st.ms[F]=1;const d=claimData(st,F,mk);st.tsp+=d.tsp;return d}
-  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,canGo,pendingMs,matsAt,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
+  return Object.freeze({CFG,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,canGo,pendingMs,matsAt,matSeed,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
