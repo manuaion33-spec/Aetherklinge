@@ -64,8 +64,9 @@ console.log('3) Einbindung und Haken');
   ok(!/\bawait\b|\bsetTimeout\b|\bsetInterval\b|requestAnimationFrame|offsetWidth|getBoundingClientRect/.test(tx),'Haken ohne await, Zeitgeber oder Layout-Messung (nie blockierend)');
   ok(/getComputedStyle\(t\)\.opacity/.test(fn(G,'txRun'))&&/TRX\.dur\(k,a,b,save\.opt\.q,/.test(fn(G,'txRun')),'Dauer aus TRX.dur mit Grafikstufe und „weniger Bewegung“');
   ok(/txScene\(AUD\.sceneOf\(o\)\);Music\.want\(AUD\.sceneOf\(o\)/.test(fn(G,'bgm')),'bgm(): Übergang aus derselben Szene wie die Musik (auch für show() und Wellen)');
-  ok(/txEnter\(\);show\('vBattle'\)/.test(G),'startBattle: abdunkeln vor show(\'vBattle\')');
-  ok((G.match(/jingle\('victory'\)/g)||[]).length===2&&/function defeat\(\)\{phase='end';jingle\('defeat'\)/.test(G)&&!/Music\.want\('(victory|defeat)'\)/.test(G),'Sieg und Niederlage über jingle()');
+  ok(/txEnter\(!!d\.aeGate\);show\('vBattle'\)/.test(G),'startBattle: abdunkeln vor show(\'vBattle\'), beim Äther-Tor nicht');
+  ok(/if\(q\)\{txQ=1;return\}/.test(fn(G,'txEnter'))&&/if\(txQ\)\{txQ=0;txM=m;return\}/.test(fn(G,'txScene')),'Äther-Tor: nächste Stimmung nur merken (der Riss ist der Übergang)');
+  ok((G.match(/jingle\('victory'\)/g)||[]).length===2&&/if\(sd\.endModal\)return sd\.endModal\('lose'\);[^\n]*\n\s*jingle\('defeat'\)/.test(fn(G,'defeat'))&&!/jingle\(/.test(fn(G,'defeat').split('endModal')[0])&&!/Music\.want\('(victory|defeat)'\)/.test(G),'Sieg und Niederlage über jingle()');
   ok(!/Music\.want\((killed|'victory'|'defeat')/.test(M)&&(M.match(/\bjingle\(/g)||[]).length===3,'meta.js: Jagd-, Großjagd- und Weltboss-Ende über jingle()');
   ok((G.match(/\$\('tx'\)/g)||[]).length===1&&!/\$\('tx'\)|\btx(Run|Scene|Enter)\b|\bjingle\(/.test(fn(G,'drawBattle')+fn(G,'loop')+fn(G,'stepBattle')),'Deckschicht nur in txRun, nichts im Bild-Takt');
   const sh=fn(G,'show');ok(/classList\.add\('enter'\)/.test(sh)&&!/\btx/.test(sh),'show(): Einblenden der Ansicht wie bisher, Übergang über bgm()');
@@ -73,11 +74,13 @@ console.log('3) Einbindung und Haken');
 
 console.log('4) Leitplanken gegen '+BASE);
 {const ROOT=path.join(dir,'..'),git=a=>{try{return cp.execSync('git '+a,{cwd:ROOT,stdio:['ignore','pipe','ignore']}).toString()}catch(e){return null}};
-  const d=git('diff --name-only '+BASE+' -- www/guard.js www/img www/audio android tests/sim-unabhaengig.js www/music.js www/audioslots.js www/sfx2.js www/roster.js');
+  /* nur für diesen Patch: bis zum Commit, der tests/uebergang.js anlegt (vorher der Arbeitsstand), damit spätere Patches (Audio Block 2) diesen Test nicht brechen */
+  const own=((git('log --diff-filter=A --format=%H -- tests/uebergang.js')||'').trim().split('\n').pop()||'').trim(),END=own?' '+own:'';
+  const d=git('diff --name-only '+BASE+END+' -- www/guard.js www/img www/audio android tests/sim-unabhaengig.js www/music.js www/audioslots.js www/sfx2.js www/roster.js');
   if(d===null)ok(true,'kein git: Leitplanken übersprungen');
   else{ok(d.trim()==='','guard.js, www/img, www/audio, android/, sim-unabhaengig, music.js, audioslots.js, sfx2.js, roster.js unverändert '+JSON.stringify(d.trim().split('\n').filter(Boolean)));
-    const css=(git('diff --name-only --diff-filter=MD '+BASE+' -- "www/*.css"')||'').split('\n').filter(Boolean);ok(!css.length,'bestehende Stylesheets unverändert '+JSON.stringify(css));
-    const add=(git('diff -U0 '+BASE+' -- www')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n')+'\n'+rd('transit.js')+'\n'+rd('transit.css');
+    const css=(git('diff --name-only --diff-filter=MD '+BASE+END+' -- "www/*.css"')||'').split('\n').filter(Boolean);ok(!css.length,'bestehende Stylesheets unverändert '+JSON.stringify(css));
+    const add=(git('diff -U0 '+BASE+END+' -- www')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n')+(own?'':'\n'+rd('transit.js')+'\n'+rd('transit.css'));
     ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'keine Zuweisung an den Spielstand (kein neues Feld)');
     ok(!/\bnew\s+(Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|startBattle|makeHeroes|stats|runTower|runHunt|runGiant|gainHero)\b/.test(add),'keine Kampf- oder Start-Funktion neu deklariert')}
@@ -110,7 +113,7 @@ if(PORT)try{console.log('5) Im Browser');
       ok(R.hit,T+' Deckschicht fängt keine Berührung ab (elementFromPoint)');
       /* Eingabe während des Übergangs: Auto-Knopf mit echtem Klick */
       const au0=await pg.evaluate(async()=>{await __W(700);window.__kk=__tx();startStage(1);window.__kb=__tx();return save.opt.auto});let clk=1;try{await pg.click('#bAuto',{timeout:400})}catch(e){clk=0}
-      const au1=await pg.evaluate(()=>({a:save.opt.auto,tx:__tx()}));ok(clk&&au1.a!==au0&&/\bfd\b/.test(au1.tx.c),T+' Eingabe mitten im Übergang erreicht den Knopf (keine Sperre) '+JSON.stringify(au1));
+      const au1=await pg.evaluate(()=>({a:save.opt.auto,tx:__tx()}));ok(clk&&au1.a!==au0&&/\bfd\b/.test(au1.tx.c)&&au1.tx.v==='visible'&&au1.tx.o>0,T+' Eingabe mitten im Übergang erreicht den Knopf (keine Sperre) '+JSON.stringify(au1));
       await pg.evaluate(()=>{save.opt.auto=false});
       const KK=await pg.evaluate(()=>[__kk,__kb]);ok(KK[0].v==='hidden'&&KK[1].o>.8&&/\btdk\b/.test(KK[1].c),T+' Kampf → neuer Kampf (gleiche Stimmung): trotzdem abdunkeln (startBattle) '+JSON.stringify(KK));
       const R2=await pg.evaluate(async()=>{const o={};await __W(1100);o.end=__tx();
@@ -133,6 +136,12 @@ if(PORT)try{console.log('5) Im Browser');
         info('A','x');const o={open:tr()};await __W(250);o.after=tr();info('B','y');o.re=tr();closeModal();return o});
       ok(F.open>=1&&F.after===0&&F.re===0,T+' Fenster blendet beim Öffnen kurz ein, neuer Inhalt ohne erneutes Einblenden '+JSON.stringify(F));
       const K1=await pg.evaluate(()=>Object.keys(save).sort().join());ok(K0===K1,T+' Spielstand ohne neue Felder');
+      /* Jagd-Niederlage mit neuem Rekord (Sieg-Jingle) und Äther-Tor (der Riss ist selbst der Übergang) */
+      if(w===360){const H=await pg.evaluate(async()=>{const o={};closeModal();goView('vHunt');await __W(300);save.dun={d:today()};runHunt();await __W(1200);o.hunt=!!(sd&&sd.hunt);
+          const b=foes.find(f=>f.boss);dmgDone=5000;if(b)b.hp=b.mhp*.8;for(const h of heroes){h.hp=0;h.dead=true}defeat();o.tx=__tx();o.want=Music.state().want;o.rec=/Rekord/.test(document.getElementById('sheet').textContent);closeModal();
+          save.twr.best=6005;save.twr.ae={gate:1,k:{}};goView('vTower');await __W(1200);const c0=document.getElementById('tx').className;runTower(6000);o.ae={c0,tx:__tx(),aeG:sd.aeG,F:sd.twF};await __W(120);o.ae2=__tx();phase='end';return o});
+        ok(H.hunt&&H.rec&&/\btwn\b/.test(H.tx.c)&&H.tx.o>.6&&H.want==='victory',T+' Jagd-Niederlage mit neuem Rekord: Sieg-Rand passend zum Sieg-Jingle '+JSON.stringify([H.tx,H.want,H.rec]));
+        ok(H.ae.aeG===1&&H.ae.F>=6000&&H.ae.tx.c===H.ae.c0&&H.ae.tx.v==='hidden'&&H.ae2.v==='hidden'&&H.ae2.o===0,T+' Äther-Tor (Einstieg ab Etage 6000): kein Abdunkeln über dem Riss '+JSON.stringify(H.ae))}
       ok(!pg.errs.length,T+' Hoch: keine Seitenfehler '+JSON.stringify(pg.errs.slice(0,3)));await pg.close()}
     /* --- Sparsam: sofort, ohne Animation --- */
     {const pg=await open(w,h);
@@ -144,16 +153,16 @@ if(PORT)try{console.log('5) Im Browser');
         return o});
       ok(/\bfd\b/.test(R.run.c)&&R.cut.d==='none',T+' Sparsam mitten im Übergang: Deckschicht sofort weg (ohne Neuaufbau)');
       ok(R.enter==='none'&&R.va===0,T+' Sparsam: Ansicht ohne Einblend-Animation');
-      ok(R.b.d==='none'&&R.an===0&&R.v.d==='none'&&R.back.d==='none'&&R.l.d==='none',T+' Sparsam: Kampf, Sieg, Rückweg, Niederlage ohne Deckschicht und ohne Animation '+JSON.stringify([R.b,R.an]));
+      ok(R.b.d==='none'&&R.an===0&&R.v.d==='none'&&R.back.d==='none'&&R.l.d==='none'&&[R.b,R.v,R.back,R.l].every(x=>x.c===R.cut.c),T+' Sparsam: Kampf, Sieg, Rückweg, Niederlage ohne Deckschicht und ohne Animation '+JSON.stringify([R.b,R.an]));
       ok(R.modal&&R.sh===0&&R.sh2===0,T+' Sparsam: Fenster ohne Einblenden');
       ok(!pg.errs.length,T+' Sparsam: keine Seitenfehler '+JSON.stringify(pg.errs.slice(0,3)));await pg.close()}
     /* --- Stumm: Bild unabhängig vom Ton, keine Sperre --- */
     {const pg=await open(w,h);
       const R=await pg.evaluate(async()=>{const o={};save.opt.q=0;save.opt.qMan=1;syncQ();if(!Music.cfg.mute)Music.mute();sndMark();o.mute=!!Music.cfg.mute;
         startStage(1);o.b=__tx();o.hit=document.elementFromPoint(innerWidth/2,innerHeight/2)!==document.getElementById('tx');await __W(700);victory();o.v=__tx();await __W(1600);
-        const bk=document.querySelector('#sheet [data-a="back"]');if(bk)bk.click();o.back=__tx();o.view=view;Music.mute();sndMark();o.un=!Music.cfg.mute;bgm();o.after=__tx();return o});
+        const bk=document.querySelector('#sheet [data-a="back"]');if(bk)bk.click();o.back=__tx();o.view=view;await __W(800);o.rest=__tx();Music.mute();sndMark();o.un=!Music.cfg.mute;bgm();o.after=__tx();o.an=document.getElementById('tx').getAnimations().length;return o});
       ok(R.mute&&/\btdk\b/.test(R.b.c)&&R.hit&&/\btwn\b/.test(R.v.c)&&R.back.m==='menu'&&R.view!=='vBattle',T+' Stumm: Übergänge laufen, nichts sperrt '+JSON.stringify(R.b));
-      ok(R.un&&R.after.c===R.back.c,T+' Ton wieder an: kein zusätzlicher Übergang');
+      ok(R.un&&R.rest.v==='hidden'&&R.after.v==='hidden'&&R.after.o===0&&R.an===0,T+' Ton wieder an: kein zusätzlicher Übergang');
       ok(!pg.errs.length,T+' Stumm: keine Seitenfehler '+JSON.stringify(pg.errs.slice(0,3)));await pg.close()}}
   /* --- „weniger Bewegung“ (Hoch): keine Deckschicht, kein Einblenden --- */
   {const pg=await open(360,640,{reducedMotion:'reduce'});

@@ -169,8 +169,9 @@ let txM=null;const txRM=typeof matchMedia==='function'?matchMedia('(prefers-redu
 function txRun(k,a,b){const t=$('tx');if(!t||typeof TRX==='undefined')return;const d=TRX.dur(k,a,b,save.opt.q,!!(txRM&&txRM.matches));
   if(!d)return;const K=TRX.KIND[k];t.style.setProperty('--txa',K.a);t.style.setProperty('--txd',d+'s');
   t.className='go '+K.cls;getComputedStyle(t).opacity;t.className='fd '+K.cls}   /* Stil einmal festhalten (kein Layout), dann ausblenden */
-function txScene(sc){const m=AUD.moodOf(sc);if(m===txM)return;const a=txM;txM=m;if(typeof TRX!=='undefined')txRun(TRX.kindOf(a,m,sc),a,m)}
-function txEnter(){const a=txM;txM='battle';txRun('dark',a,'battle')}   /* neuer Kampf: immer abdunkeln, auch von Kampf zu Kampf */
+let txQ=0;   /* 1 = nächste Stimmung nur merken (Äther-Tor: der Riss ist selbst der Übergang, §91) */
+function txScene(sc){const m=AUD.moodOf(sc);if(txQ){txQ=0;txM=m;return}if(m===txM)return;const a=txM;txM=m;if(typeof TRX!=='undefined')txRun(TRX.kindOf(a,m,sc),a,m)}
+function txEnter(q){const a=txM;txM='battle';if(q){txQ=1;return}txRun('dark',a,'battle')}   /* neuer Kampf: immer abdunkeln, auch von Kampf zu Kampf; mit Äther-Tor nichts */
 function jingle(sc){txScene(sc);Music.want(sc)}
 /* Stumm-Anzeige am Einstellungs-Knopf: nur eine Klasse (Abzeichen per CSS, keine Größenänderung) und der Vorlesetext */
 function sndMark(){const b=$('mute'),cb=$('oMu');if(cb)cb.checked=!!Music.cfg.mute;if(!b)return;const m=!!Music.cfg.mute;b.classList.toggle('sndoff',m);b.setAttribute('aria-label',m?'Einstellungen (Ton aus)':'Einstellungen')}
@@ -894,7 +895,7 @@ async function startStage(L){
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
 function startBattle(d){if(typeof HHDFX!=='undefined')HHDFX.drop();SFX.go();warmStageArt(d);
   HFX.reset();bseq++;if(typeof SKIF!=='undefined')SKIF.reset();sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;ANIM.clear();fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();if(typeof VFX!=='undefined')VFX.reset();if(typeof AEFX!=='undefined')AEFX.reset();artKind='art';intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
-  story=null;closeModal();makeHeroes();txEnter();show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
+  story=null;closeModal();makeHeroes();txEnter(!!d.aeGate);show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   $('vBattle').classList.toggle('ae',!!sd.ae);sd.aeG=0;if(sd.aeGate&&typeof AEFX!=='undefined'){AEFX.gateStart(sd.aeGate);sd.aeG=1}   /* Äther: Kennzeichnung und Dimensionsriss beim Betreten (aether.js, aetherfx.js) */
   phase=sd.aeG?'busy':'player';if(!sd.aeG)startFloats();
   syncCards()}
@@ -949,8 +950,9 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.heroTier||Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.heroTier||Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
-function defeat(){phase='end';jingle('defeat');SFX.lose();const back=sd.back||stageBack;
-  if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');
+function defeat(){phase='end';SFX.lose();const back=sd.back||stageBack;
+  if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');   /* eigenes Ende (meta.js) ruft sein jingle selbst, z. B. Sieg-Jingle bei neuem Rekord */
+  jingle('defeat');
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
     <div class="acts">${sd.noRetry?'':'<button class="btn" data-a="again" type="button">Erneut</button>'}<button class="btn alt" data-a="team" type="button">Team</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {again:()=>{closeModal();sd.again?sd.again():startStage(sd.L)},team:()=>{closeModal();show('vTeam')},back:()=>{closeModal();show(back)}})}
