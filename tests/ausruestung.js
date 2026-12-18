@@ -179,10 +179,11 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   await pg.evaluate(T=>{const S=__ae.save,o=S.owned[T.ids[3]];const mk=(t,r)=>{const x=GEAR.make(t,r,60,++S.iu);S.items.push(x);return x.u};
     window.__eq3=[mk('atk',5),mk('hp',6),mk('def',7),mk('crit',8),mk('gauge',14)];o.eq=window.__eq3.slice();window.__heroId=T.ids[3];closeModal();openDetail(HEROES[T.ids[3]])},T);
   await pg.waitForTimeout(900);
-  const LAY=()=>pg.evaluate(()=>{const kids=[...document.querySelectorAll('#dSide>*')].map(e=>{const r=e.getBoundingClientRect();return{c:e.className,t:r.top,b:r.bottom,l:r.left,r:r.right}});
+  /* seit §109 scrollt die Spalte, wenn auch d1 nicht reicht (dscr): gezählt wird dann der sichtbare Teil */
+  const LAY=()=>pg.evaluate(()=>{const S0=document.getElementById('dSide'),scr=S0.classList.contains('dscr'),sb=S0.getBoundingClientRect().bottom,kids=[...document.querySelectorAll('#dSide>*')].map(e=>{const r=e.getBoundingClientRect();return{c:e.className,t:r.top,b:scr?Math.min(r.bottom,sb):r.bottom,l:r.left,r:r.right}});
     const bands=document.getElementById('dBands'),bt=bands.getBoundingClientRect().top,sd=document.getElementById('dSide');
     const cards=[...document.querySelectorAll('#dSide [data-eq]')].map(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,apx:e.classList.contains('apx'),slot:e.dataset.eq,t:e.querySelector('b')?e.querySelector('b').textContent:'',sm:e.querySelector('small')?e.querySelector('small').textContent:'',ic:!!e.querySelector(':scope>img,:scope>i'),tag:e.querySelector('.apxt')?e.querySelector('.apxt').textContent:'',small:e.querySelector('small')&&getComputedStyle(e.querySelector('small')).display!=='none'}});
-    return{kids,bt,cards,cls:sd.className,count:kids.length,vw:innerWidth,vh:innerHeight}});
+    return{kids,bt,cards,cls:sd.className.replace(/\s*\bdscr\b/,''),scr,count:kids.length,vw:innerWidth,vh:innerHeight}});
   let lay=await LAY();
   ok(lay.cards.length===5&&lay.cards.map(c=>c.slot).join()==='0,1,2,3,4','Heldenseite: fünf Ausrüstungskarten in der Reihenfolge Platz 1, 2, 3, 4, Apex');
   ok(lay.cards.every(c=>c.ic&&c.t.length>0),'jede Karte hat Bild/Badge links und einen Titel (Teilname oder Platzname)');
@@ -195,7 +196,7 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   for(const [w,h] of [[360,640],[360,700],[360,740],[360,800],[412,915]]){await pg.setViewportSize({width:w,height:h});await pg.evaluate(()=>{closeModal();openDetail(HEROES[__heroId])});await pg.waitForTimeout(700);
     const L=await LAY();const lb=Math.max(...L.kids.map(k=>k.b));sizes[w+'x'+h]=L.cls.replace('dside','').trim()||'normal';
     ok(lb<=L.bt+1&&L.kids.every(k=>k.l>=0&&k.r<=w)&&L.kids.every((k,i)=>i===0||k.t>=L.kids[i-1].b-0.5),`${w}×${h}: Spalte endet über der Band-Leiste (${Math.round(lb)} ≤ ${Math.round(L.bt)}), nichts seitlich draußen, keine Überlappung`);
-    ok(h>=800?(!/\bd1\b|\bd2\b/.test(L.cls)):true,`${w}×${h}: bei viel Platz volle Kartengröße (${sizes[w+'x'+h]})`)}
+    ok(h>=900?(!/\bd1\b|\bd2\b/.test(L.cls)):true,`${w}×${h}: bei viel Platz volle Kartengröße (${sizes[w+'x'+h]})`)}   /* seit §109 für jeden Helden gleich, Platz wie mit der höchsten Reiterleiste: 360×800 ist d2 */
   ok(sizes['360x640']==='d1'&&sizes['412x915']==='normal','Stufen: 640 hoch einzeilig (d1), 915 hoch normal ('+JSON.stringify(sizes)+')');
   const rank=c=>c==='d1'?0:c==='d2'?1:2,seq=[...Object.keys(sizes)].map(k=>rank(sizes[k]));
   ok(seq.every((v,i)=>i===0||v>=seq[i-1]),'mit mehr Höhe wird die Größe nie kleiner ('+seq.join('')+')');

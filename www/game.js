@@ -68,6 +68,8 @@ const need=(h,lv)=>Math.round(25*lv*(1+.15*(effR(h)-1)));
 const klOf=id=>(save.owned[id]||{}).kl||1;
 const soulOn=h=>effR(h)>=5;
 const fmt=n=>Math.round(n).toLocaleString('de-DE');
+/* Kurzform für Zusatzwerte in engen Kacheln (§109): ab 10.000 „20k“, ab 1 Mio „1,2 Mio“; darunter wie fmt */
+const fmtC=n=>{const a=Math.abs(n);return a>=999500?(Math.round(n/1e5)/10).toLocaleString('de-DE')+' Mio':a>=1e4?Math.round(n/1e3).toLocaleString('de-DE')+'k':fmt(n)};
 const getItem=u=>u==null?null:save.items.find(x=>x.u===u)||null;
 function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e&&u!=null&&e.indexOf(u)>=0)return +id}return null}
 /* Ausrüstungsfeld eines Helden mit allen Plätzen (legt es bei Bedarf an oder füllt ein altes Feld auf) */
@@ -252,10 +254,15 @@ function renderDetail(){
     <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
-  const gi=gearInfo(h),tl=(k,v,b,cls,g,gt)=>`<div class="st ${cls||''}"><span class="kr">${k}${b>0?`<b>+${fmt(b)}</b>`:''}${g?`<b class="eqb" title="Ausrüstung und Wächterstein">${gt||'+'+fmt(g)}</b>`:''}</span><span class="v">${v}</span></div>`,
+  /* Werte-Kachel (§109): Zeile 1 Name + Zusatzwerte (Kurzform, nie umbrechend; reicht der Platz nicht, entfallen sie nach Rang data-p), Zeile 2 Wert.
+     Rang: 1 allgemeiner Bonus (gelb), 2 Ausrüstung (grün), 3 Wächterstein (grün, bleibt immer). Die volle Angabe steht im Tooltip und erscheint beim Antippen (detStatTip). */
+  const gi=gearInfo(h),tl=(k,v,b,cls,g,gt,tg)=>{const bx=b>0?'+'+fmtC(b):'',gx=g?gt||'+'+fmtC(g):'',tx=tg?'−'+tg+' %':'',
+      tt=[k+': '+String(v).replace(/<[^>]*>/g,'')].concat(bx?['Bonus +'+fmt(b)]:[],gx?['Ausrüstung '+(gt||'+'+fmt(g))]:[],tx?['Wächterstein −'+tg+' % Schaden']:[]).join(' · '),
+      cs=(bx?`<b data-p="1">${bx}</b>`:'')+(gx?`<b class="eqb" data-p="2">${gx}</b>`:'')+(tx?`<b class="eqb gd" data-p="3">${tx}</b>`:'');
+    return`<div class="st ${cls||''}" title="${esc(tt)}"><span class="kr"><i class="kl">${k}</i>${cs?`<span class="kx">${cs}</span>`:''}</span><span class="v">${v}</span></div>`},
     tg=gi.tal&&gi.tal.e==='guard'?gi.tal.v:0;
   $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):roTag(h)+((typeof RST!=='undefined'&&RST.groupOf(h))?RST.groupOf(h).kurz:ROLEN[h.role]),0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
-    tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
+    tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def,'',tg)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
   /* Alle fünf Ausrüstungsplätze im selben Kartenschema (Bild, Titel, Kurzzeile); der Apex-Platz hat goldenen Rahmen und das Kürzel APEX */
   const eqp=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem);
@@ -298,15 +305,36 @@ function stageHint(er,have){const P=stagePreview(er);if(!P)return'';const st=er<
   return`<small class="fprev" title="${st}: ${P.need}× ${esc(P.matN)}, Turm ab ${floorName(P.floor,fmt,1)}${er===TURBO.er?', Turbo':''}">${er<=have?'✓ ':''}${P.ic} ${P.need}× · ${floorName(P.floor,fmt,1)}${er===TURBO.er?' ⚡':''}</small>`}
 function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
-  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em title="${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}">${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  detTipHide();if(!detFormRaf)detFormRaf=requestAnimationFrame(()=>{detFormRaf=0;for(const e of $('dForms').querySelectorAll('span b,span em'))fitLine(e)})   /* einpassen im nächsten Bild: der Tipp selbst erzwingt kein Layout (§37) */
 }
-function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px');fitSide()});}
-/* Linke Spalte (ab 4.31): neun Karten passen nicht überall. Reihenfolge der Größen: normal → d2 (28 px, zwei Zeilen) → d1 (22 px, eine Zeile); die erste, die bis zur Band-Leiste reicht, gilt. Nur beim Aufbau, nie im Frame-Loop. */
-function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
+function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px');detFitVals();fitSide()});}
+/* Werte-Kacheln (§109): eine zu lange Zahl wird kleiner statt abgeschnitten (höchstens bis HDET.vMin); passen die Zusatzwerte nicht nebeneinander,
+   entfallen sie nach Rang (data-p, kleinster zuerst), der letzte bleibt. Nur beim Aufbau: erst alle zurücksetzen, dann einmal lesen, dann schreiben. */
+const HDET=Object.freeze({vMin:8,lineMin:7.5,chipGap:2,sideMin:3,tipMs:3200});
+function detFitVals(){const S=$('dStats'),vs=S.querySelectorAll('.st .v'),xs=S.querySelectorAll('.st .kx'),q=[],o=[];
+  for(const v of vs)v.style.fontSize='';for(const b of S.querySelectorAll('.kx b'))b.classList.remove('hd');const tp=$('dStTip');if(tp)tp.hidden=true;
+  for(const v of vs)q.push(v.scrollWidth>v.clientWidth+.5?[v.clientWidth/v.scrollWidth,parseFloat(getComputedStyle(v).fontSize)]:null);
+  for(const x of xs){const c=[...x.children].map(b=>[b,b.scrollWidth,+b.dataset.p||0]).sort((a,b)=>a[2]-b[2]),av=x.clientWidth,hide=[];let sum=c.reduce((t,e)=>t+e[1],0)+HDET.chipGap*(c.length-1);
+    for(let i=0;i<c.length-1&&sum>av+.5;i++){hide.push(c[i][0]);sum-=c[i][1]+HDET.chipGap}o.push(hide)}
+  vs.forEach((v,i)=>{if(q[i])v.style.fontSize=Math.max(HDET.vMin,Math.floor(q[i][1]*q[i][0]*10)/10-.2)+'px'});for(const h of o)for(const b of h)b.classList.add('hd')}
+/* Antippen einer Werte-Kachel zeigt ihre volle Angabe (der Tooltip erscheint auf Touch-Geräten nicht). Nur Anzeige. */
+function detStatTip(t){let e=$('dStTip');if(!e){e=document.createElement('div');e.id='dStTip';e.className='dstip';e.setAttribute('role','status');e.hidden=true;$('detail').appendChild(e)}
+  clearTimeout(detStatTip.t);if(!e.hidden&&e.textContent===t.title){e.hidden=true;return}e.textContent=t.title;e.hidden=false;detStatTip.t=setTimeout(()=>{e.hidden=true},HDET.tipMs)}
+function detTipHide(){const e=$('dStTip');if(e){e.hidden=true;clearTimeout(detStatTip.t)}}
+/* Eine Textzeile mit fester Breite: zu langer Text wird kleiner statt gekürzt (bis HDET.lineMin). Nur beim Aufbau der Formleiste. */
+function fitLine(e){e.style.fontSize='';if(e.scrollWidth>e.clientWidth+.5){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=Math.max(HDET.lineMin,Math.floor(f*e.clientWidth/e.scrollWidth*10)/10-.2)+'px'}}
+/* Scroll-Spalte: unten nur ausgeblendet, solange noch etwas folgt */
+function sideEnd(){const sd=$('dSide');sd.classList.toggle('dend',sd.scrollTop+sd.clientHeight>=sd.scrollHeight-1)}
+/* Gleiche Größe für jeden Helden (§109): die Reiterleiste hält immer Platz für alle Reiter frei (uie.css), damit ist der Platz für jeden Helden gleich.
+   Reicht auch d1 nicht, scrollt die Spalte (Kartenhöhe bleibt); sie zeigt dabei mindestens HDET.sideMin Karten, auch wenn sie dann unter die Reiter reicht. */
+function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;sd.classList.remove('dscr');sd.style.maxHeight='';const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
   for(const c of['','d2','d1']){sd.classList.remove('d2','d1');if(c)sd.classList.add(c);if(sd.getBoundingClientRect().height<=room)break}
+  if(sd.getBoundingClientRect().height>room){const k=sd.firstElementChild,mn=k?HDET.sideMin*k.getBoundingClientRect().height:0;sd.classList.add('dscr');sd.style.maxHeight=Math.floor(Math.max(room,mn))+'px';sd.scrollTop=0;sideEnd()}
+  for(const b of $('dAct').querySelectorAll('.go'))if(!b.title&&b.scrollWidth>b.clientWidth+.5)b.title=b.textContent.replace(/\s+/g,' ').trim();   /* gekürzte Knöpfe: voller Text im Tooltip */
   if(sd.classList.contains('d1'))for(const e of sd.children)e.title=e.textContent.replace(/\s+/g,' ').trim();
   const L0=$('detail').getBoundingClientRect().left;detFreeL=sd.getBoundingClientRect().right-L0;detFreeR=$('dAct').getBoundingClientRect().left-L0}   /* freie Spalte für die Klassen-Aura (§93), nur beim Aufbau gemessen */
-let detMeasureRaf=0,detWarmT=0;
+let detMeasureRaf=0,detWarmT=0,detFormRaf=0;
 /* Zeichnet die Heldenseite im nächsten Bild sofort neu (sie läuft sonst mit 30 Bildern/s) */
 function detKick(){if(typeof detStep==='function')detStep(-1)}
 /* Maße der Nachbarformen im Leerlauf holen, damit der nächste Formwechsel nichts mehr messen muss (höchstens 2, LRU in HLAY) */
@@ -316,8 +344,9 @@ $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 let actFold=false;
 function toggleAct(){actFold=!actFold;const a=$('dAct'),t=a.querySelector('.dtog');a.classList.toggle('fold',actFold);if(t){t.setAttribute('aria-expanded',String(!actFold));t.setAttribute('aria-label','Aktionen '+(actFold?'aufklappen':'zuklappen'))}}
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
-$('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
+$('dEye').addEventListener('click',()=>{detTipHide();setClean(!$('detail').classList.contains('clean'))});$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
 $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
+$('dStats').addEventListener('click',e=>{const t=e.target.closest('.st');if(t&&t.title)detStatTip(t)});$('dSide').addEventListener('scroll',sideEnd,{passive:true});   /* §109: volle Angabe einer Werte-Kachel */
 $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)return equipPick(det,+b.dataset.eq);const st=e.target.closest('[data-set]');if(st&&det)openSetInfo(det)});
 /* Einheitliche Karte der linken Spalte im Heldenmenü (ab 4.31): Waffe, Ausrüstungsplätze, Apex, Set, Talisman und Erwachen laufen alle hier durch.
    Bild oder Badge links, Titel, Kurzzeile; fehlt ein Text oder steht „undefined“ darin, kommt der Ersatztext. Kein Zugriff auf den Spielstand. */

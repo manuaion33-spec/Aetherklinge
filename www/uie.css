@@ -1,0 +1,44 @@
+/* Heldenseite: feste Maße für Werte-Kacheln, Form-Kapsel und linke Spalte (Patch 4.58, CLAUDE.md §109).
+   Rein Anzeige. Lädt als letztes Stylesheet; style.css, uia.css, homehd.css, uib.css, uic.css, uid.css bleiben unberührt.
+   Jeder Selektor beginnt mit #detail. Keine Keyframes, keine Animation, keine Bilder. */
+
+/* Werte-Kacheln: zwei feste Zeilen (Name + Zusatzwerte, darunter der Wert), gleiche Höhe für jeden Helden und jede Ausrüstung */
+#detail #dStats .st{box-sizing:border-box;height:36px;overflow:hidden}
+#detail #dStats .st .kr{flex-wrap:nowrap;align-items:center;height:12px;overflow:hidden;line-height:12px}
+#detail #dStats .st .kr .kl{flex:0 0 auto;font-style:normal;white-space:nowrap}
+#detail #dStats .st .kr .kx{flex:1 1 0;min-width:0;display:flex;justify-content:flex-end;gap:2px;overflow:hidden}
+#detail #dStats .st .kr .kx b{flex:0 1 auto;min-width:0;margin:0;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:8.5px;line-height:11px}
+#detail #dStats .st .kr .kx b.gd{flex-shrink:0}   /* Wächterstein „−8 %“ wird nie gekürzt */
+#detail #dStats .st .kr .kx b.hd{display:none}   /* zu eng: Zusatzwert entfällt nach Rang (detFitVals), steht im Tooltip und beim Antippen */
+#detail #dStats .st[title]{cursor:pointer}
+#detail .dstip{position:absolute;left:8px;right:8px;top:calc(var(--dt,170px) + 2px);z-index:4;box-sizing:border-box;padding:6px 10px;border-radius:10px;border:2px solid #c9a24a;background:#0c0a1ef2;color:#fff;font:800 12px/1.35 Nunito;text-align:center;pointer-events:none;box-shadow:0 3px 0 #000a}
+#detail .dstip[hidden],#detail.clean .dstip,#detail.evoing .dstip{display:none}
+#detail #dStats .st .v{height:17px;line-height:17px}
+#detail #dStats .st .v small{font-size:.7em}
+
+/* Form-Kapsel: feste Breite und Höhe, zwei einzeilige Zeilen; zu lange Namen werden kleiner (fitLine), Auslassung nur als letzter Rückfall */
+#detail .dforms{box-sizing:border-box;height:38px;width:min(260px,calc(100% - 24px));gap:4px;padding:2px}
+#detail .dforms button{flex:0 0 30px;width:30px;min-width:30px;height:30px;min-height:30px;padding:0}
+#detail .dforms span{flex:1 1 0;min-width:0;overflow:hidden}
+#detail .dforms span b{display:block;height:15px;font-size:13px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#detail .dforms span b .fprev{line-height:15px;vertical-align:top}
+#detail .dforms span em{display:block;height:13px;font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#detail .dforms:empty{visibility:hidden}   /* ohne Formen (keine Entwicklung möglich) keine leere Kapsel */
+
+/* Reiterleiste: hält immer Platz für drei Reiterzeilen (alle fünf Reiter) frei, damit Figur und Spalten für jeden Helden gleich viel Platz haben */
+#detail .btabs{grid-template-rows:repeat(3,minmax(28px,auto))}
+
+/* Linke Spalte: reicht auch die einzeilige Größe nicht, scrollt sie (Kartenhöhe bleibt) */
+#detail .dside.dscr{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 12px),#0004);mask-image:linear-gradient(#000 calc(100% - 12px),#0004)}   /* unten leicht ausgeblendet: zeigt, dass mehr folgt */
+#detail .dside.dscr::-webkit-scrollbar{display:none}
+#detail .dside.dscr.dend{-webkit-mask-image:none;mask-image:none}   /* ganz unten: nichts mehr ausgeblendet */
+
+/* Schmale Bildschirme: weniger Rand, damit Name und Wert in die Kachel passen */
+@media(max-width:300px){
+  #detail #dStats{gap:3px;padding:5px 6px 0}
+  #detail #dStats .st{padding:1px 4px 2px}
+  #detail #dStats .st .kr{font-size:9.5px}
+  #detail #dStats .st.gold .v{letter-spacing:-.03em}   /* „Hexenmeister“ passt auch auf 280 px */
+  #detail .dact{width:40%}
+  #detail .dact .go{padding:0 3px;font-size:10.5px}
+}
