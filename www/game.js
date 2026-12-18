@@ -587,7 +587,7 @@ function strike(att,def,k,elem){
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
   let ps=1,sq=1;if(PR){const a0=att.atk/(att.prsA||1),w=def.mhp*PR.wnd*k;ps=d*(att.hero?a0*100/(100+dd/(1-PR.pen)):a0*a0/(a0+dd/(1-PR.pen)))/(att.atk*red)/(d+w)/PKX;d+=w}   /* Turmdruck: Durchschlag (oben) und Wundstoß gegen hohe VER/LP, beides vor dem Schutz (§114); ps = Anteil des Treffers ohne jeden Druck (Angriffs-Zuschlag und Todeswut prsA, Seiten- und Phasen-Wucht PKX aus foeAttack); Helden-Gegner (Arena, §116) rechnen mit ihrer eigenen Formel 100/(100+VER) */
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);let rf=1;if(def.isHero&&def.guard)rf*=.5;if(def.isHero&&def.er>=TURBO.er)rf*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)rf*=.7;if(def.isHero&&def.bdr)rf*=1-def.bdr;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
-  if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
+  if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150;if(tl.e==='conv'&&m<1)d*=WIS.convMul(m,tl.v)}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
   else{if(shield>0){const sc=ABIL.shieldCut(shieldPw),sk=PR?(sd.prsShb?Math.min(PR.shk,TOWER.MODS.shb.shk):PR.shk):1;rf*=1-sc*sk;if(PR)sq=(1-sc)/(1-sc*sk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
   if(sd&&sd.dr){if(att.isHero)d*=ABT.heroK(sd.dr,att,turn);else if(def.isHero){d*=ABT.foeK(sd.dr,turn);rf*=1-ABT.ward(sd.dr)}}   /* Tagesregel (§116): Fenster und Fokus nach Runde der Welle; Schutz zählt zum Deckel darunter (nie unter 25 %) */
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m){if(def.isHero)rf*=def.m.taken;else d*=def.m.taken}
@@ -605,6 +605,7 @@ function gainWut(h){const n=ABIL.wutAdd(h),q=heroPos(h);float(q.x-12*q.s,q.y-98*
 function hitFoe(h,f,k,o){o=o||{};
   if(!f||f.dead)return null;const r=strike(h,f,k*(o.sync?1.3:1)),p=foePos(f),E=ELEM[h.el];
   dmgDone+=Math.min(r.d,f.hp);if(h.ls)lifesteal(h,Math.min(r.d,f.hp));f.hp-=r.d;f.flash=ANIM.foeFlash(SKX.kind(),r.crit);chain++;if(chain>chainMax)chainMax=chain;
+  if(h.tal&&h.tal.e==='hban')f.hcut=Math.max(f.hcut||0,h.tal.v/100);   /* Taktik-Talisman (weltinsel.js, §118): Heilung des Ziels sinkt bis Kampfende */
   if(r.crit&&STUNW[h.w]&&!o.nost&&f.hp>0&&!f.metal&&Math.random()<(f.boss?.15:.35)){addSt(f,'stun',1);f.intent={k:'stun'}}
   if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*(f.tim||.5)){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
     if(!f.ends&&f.hp<f.mhp*.25){f.ends=1;f.endPend=1;banner('Endschlag naht!','#5a0010');tone(60,1,'sawtooth',.05,40)}}
@@ -789,13 +790,13 @@ async function enemyTurn(){
   if(sd.hj)huntRound();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
-  chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
+  chain=chainCarry();heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
 /* Zug eines Sprite-Bosses (sboss.js liefert die Zahlen, hier nur Ablauf, Treffer und Rückmeldung).
    f.sbA/f.sbT sind optische Zähler für den Zeichner (welche Animation seit wann). */
 async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,fp=foePos(f),lv=SBOSS.vfxLevel(P,f.rage),col=ELEM[f.el].c;
   f.sbN++;f.sbMv=null;const anim=a=>{f.sbA=a;f.sbT=time};const emit=(t,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,f.el,lv,f,u)};
   if(P.k==='skill'||P.k==='strong'){banner(P.n,ELEM[f.el].d);tone(120,.45,'sawtooth',.045,200)}else float(fp.x,fp.y-118*fp.s,P.n,ELEM[f.el].l||'#fff',15);
-  if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal);if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
+  if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal*WIS.healMul(f.hcut));if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
     emit(P.fx,f);if(P.fx!=='shield')emit('shield',f);burst(fp.x,fp.y-50*fp.s,col,10,90);tone(300,.3,'triangle',.04,520);f.sbCut=0;await wait(420);return}
   const al=alive(heroes);if(!al.length)return;const main=it&&it.tg&&!it.tg.dead?it.tg:al[Math.random()*al.length|0],tgs=P.all?al:[main],hp=heroPos(main);
   let i0=0;if(P.seq[0]==='windup'){anim('windup');tone(180,.35,'triangle',.035,90);await wait(Math.round(SBOSS.dur(f.type,'windup')*1000));if(seq!==bseq)return;i0=1}   /* Ausholen vor Spezialzügen */
@@ -809,7 +810,7 @@ async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,f
   let dealt=0;for(const h of tgs){const h0=h.hp;foeAttack(f,h,P.mul);dealt+=Math.max(0,h0-h.hp);emit('dmg',h);
     if(P.st&&!h.dead&&Math.random()<P.stP){addSt(h,P.st,2,P.pw);emit('debuff',h)}}
   if(P.splash)for(const h of alive(heroes))if(h!==main){const h0=h.hp;foeAttack(f,h,P.mul*P.splash);dealt+=Math.max(0,h0-h.hp)}
-  if(P.drain&&dealt>0){const g=Math.round(dealt*P.drain);f.hp=Math.min(f.mhp,f.hp+g);float(fp.x,fp.y-92*fp.s,'+'+fmt(g),'#8fffc0',16);emit('heal',f)}
+  if(P.drain&&dealt>0){const g=Math.round(dealt*P.drain*WIS.healMul(f.hcut));f.hp=Math.min(f.mhp,f.hp+g);float(fp.x,fp.y-92*fp.s,'+'+fmt(g),'#8fffc0',16);emit('heal',f)}
   if(P.heavy){shake=Math.max(shake,20);hitstop=Math.max(hitstop,.08);camPunch(hp.x,hp.y,1.1,.4);vib(80)}else shake=Math.max(shake,8);
   await tween(f,{ox:0,oy:0},230)}
 const RANGEDF={magier:1,wisp:1,kristall:1,geist:1};
@@ -866,7 +867,7 @@ async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
   for(const k of['brand','gift','seuche','blut']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])*(k==='blut'?1:ABIL.curseMul(ABIL.curseOf(x)))));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
     if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;x.ko=1;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
-  if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
+  if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)*WIS.healMul(x.hcut)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
   for(const k in x.st)if(x.st[k]>0)x.st[k]--;
   if(!(x.st.fluch>0))x.cs=0}   /* Fluch abgelaufen: Stapel weg */
 /* Rückmeldung für Block, Ausweichen, Konter am Helden (Stärke und Häufigkeit: hitfeed.js, Zeichnen: hitfeedfx.js) */
@@ -901,6 +902,8 @@ function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp)
 const winGold=sd=>Math.round(15+sd.L*2.5);
 function winBuff(Rw){if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`)}
 const upsHTML=ups=>ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''
+/* Kette am Rundenende: ohne Taktik-Talisman 0 wie bisher, sonst bleibt der größte Anteil eines lebenden Trägers (weltinsel.js, §118) */
+function chainCarry(){let v=0;for(const h of heroes)if(!h.dead&&h.tal&&h.tal.e==='kfen'&&h.tal.v>v)v=h.tal.v;return v?WIS.keep(chain,v):0}
 /* Jagd-Punkte am Rundenende (jagdwacht.js, §117): Schaden der Runde mit dem Runden-Multiplikator, Breakpoints nach Boss-Leben.
    Schreibt nur in sd.hj (Kampfzustand); die Wertung macht das Ende der Jagd (meta.js). Text entsteht nur hier, nie im Bild. */
 function huntRound(){if(typeof JGW==='undefined')return;const b=foes.find(f=>f.boss),n=JGW.tick(sd.hj,dmgDone,turn,b?b.hp/b.mhp:1);

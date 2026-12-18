@@ -159,14 +159,20 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});diffStage(sd,d.t||'mittel','wb');
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
-  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
+  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};wbWeek(Rw,dmgDone,S.mhp,d,false);lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
-  sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
+  sd.win=R=>{wbWeek(R,dmgDone,S.mhp,d,true);const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
     for(let i=0;i<K.tal;i++)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
+/* Weltboss-Woche (Wave C, §118): Anteil Boss-Leben je Versuch (gewichtet nach Grad) im Wochenzähler (#wP, #wM), Meilensteine mit
+   Taktik-Talismanen, Siegfund ab Schwer höchstens WIS.WB.dropWeek je Woche (#wT). Zähler zuerst, dann Gutschrift (grant danach). */
+function wbWeek(R,dmg,mhp,d,won){const m=misState(),K=WIS.WB.keys,w=weekNo(),wk=WIS.wbWeek(m.wc[K.p],m.wc[K.m],WIS.wbPts(dmg,mhp,d.t||'mittel'));
+  m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  for(const h of wk.hit){const g=h.give;R.gems+=g.gems||0;R.star=(R.star||0)+(g.star||0);if(g.tal){const t=makeTalX(WIS.kindOf(w,h.i),g.tal);(R.tals=R.tals||[]).push(t);R.lines.push(`Weltboss-Woche ${h.at} %: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}else R.lines.push(`Weltboss-Woche ${h.at} % erreicht`)}
+  if(won){const x=WIS.drop(d.t,m.wc[K.t],Math.random);if(x){m.wc[K.t]=(m.wc[K.t]|0)+1;const t=makeTalX(x.e,x.r);(R.tals=R.tals||[]).push(t);R.lines.push(`Siegfund: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}}}
 /* Arena-Gegner (Wave A, §116): kuratierte Archetypen statt reiner Zufallslisten (abenteuer.js ABT.AR: Rausch, Flanke, Hybrid 3+2, Anti-Heal).
    Stärke wie bisher (myP, Punkte, Stufen rMin–rMax); der Archetyp verteilt die Werte nur um, das Budget Σ(ANG+VER+LP/6) bleibt gleich (ABT.shape).
    Der Archetyp steht im Namen des Gegners (kein neues Feld im Spielstand). */
@@ -591,7 +597,11 @@ const TAL={boss:{n:'Drachentöter',ic:'🐲',s:v=>`+${v} % Schaden gegen Bosse`}
   orb:{n:'Kugelseele',ic:'🔮',s:v=>`Aetherkugeln laden ${v} % mehr`}};
 const TALV={boss:[10,15,20,30],regen:[2,3,4,6],crit:[15,25,35,50],start:[20,30,40,60],weak:[10,15,20,30],guard:[5,8,12,16],orb:[20,35,50,75]};
 const talR=b=>LOOT.talR(b,Math.random);   /* Schwellen in loot.js (LOOT.DEF.TAL_R) */
-const makeTal=r=>{const e=pickA(Object.keys(TAL));return{e,r,v:TALV[e][r-2]}};
+/* Taktik-Talismane (Wave C, §118): drei weitere Arten aus weltinsel.js für dieselbe Tabelle; Schmiede und alle anderen Funde ziehen
+   weiter nur aus den sieben Grund-Arten (TALB), Taktik-Talismane gibt es nur bei Weltbossen (makeTalX). */
+const TALB=Object.keys(TAL);Object.assign(TAL,WIS.talDefs());Object.assign(TALV,WIS.talVals());
+const makeTal=r=>{const e=pickA(TALB);return{e,r,v:TALV[e][r-2]}};
+const makeTalX=(e,r)=>WIS.make(e,r);
 const getTal=u=>u==null?null:save.tals.find(t=>t.u===u)||null;
 function talOwner(u){for(const id in save.owned)if(save.owned[id].tal===u)return +id;return null}
 const ALT2={aoe:'single',single:'aoe',multi:'aoe',heal:'buff',guard:'heal',buff:'guard'},ART2N={single:'Durchbruch',aoe:'Weitschlag',heal:'Lebensquell',guard:'Bollwerk',buff:'Kampfruf'};
@@ -920,11 +930,17 @@ function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;
   const st=islState(),p=st[k]||0,done=p>=N,i=done?N-1:p;if(!done&&!MODES.islCanRun(i,save.cleared))return;
   const h=HEROES[I.hero],boss=MODES.islBoss(i);useDay('isl');store();
   const sd=customStage({L:MODES.islL(i,save.cleared),el:I.el,kind:'event',back:'vEvent',title:`${I.n} · ${done?'Wiederholung':(i+1)+'/'+N}`,boss,nm:boss?h.name+'s Prüfung':undefined,bossT:boss?'drache':undefined,music:boss?'boss':'dungeon'});
-  sd.win=R=>{const st=islState();
-    if(!done&&(st[k]||0)===i){st[k]=i+1;const m=MODES.islMilestone(i+1);if(m){if(m.gems)R.gems+=m.gems;if(m.tier){R.hero=h;R.heroTier=m.tier;R.lines.push(m.tier>h.r?`${h.name} steigt direkt auf ${m.tier}★!`:`${h.name} schließt sich dir an!`)}}}
+  sd.win=R=>{const st=islState(),nw=!done&&(st[k]||0)===i;
+    if(nw){st[k]=i+1;const m=MODES.islMilestone(i+1);if(m){if(m.gems)R.gems+=m.gems;if(m.tier){R.hero=h;R.heroTier=m.tier;R.lines.push(m.tier>h.r?`${h.name} steigt direkt auf ${m.tier}★!`:`${h.name} schließt sich dir an!`)}}}
     else R.gems+=MODES.islRepeat(i).gems;
-    if(view==='vAdv')renderAdv()};
-  sd.again=()=>runIsland(k);startBattle(sd)}
+    islTreasure(R,I,nw,boss);if(view==='vAdv')renderAdv()};
+  sd.again=()=>runIsland(k);sd.rule=islRule(I);startBattle(sd)}
+/* Event-Inseln (Wave C, §118): Regel der Woche je offener Insel (vorhandene Kampfregeln, die zwei Inseln nie gleich) und Inselschatz der Woche
+   (Punkte je Inselsieg im Wochenzähler #iP/#iM, drei Meilensteine mit Essenzen der Insel, Sternenstaub und Juwelen). */
+function islRule(I){const w=weekNo(),ix=Math.max(0,MODES.islOpen(w).indexOf(I)),k=WIS.ruleKey(w,ix),T=TRULES.find(r=>r.k===k)||TRULES[0];
+  return k==='bless'?{k,el:I.el,n:`Segen: ${ELEM[I.el].n} macht +50 % Schaden, alle anderen −30 %`}:{k,n:T.n}}
+function islTreasure(R,I,nw,boss){const m=misState(),K=WIS.IS.keys,wk=WIS.islWeek(m.wc[K.p],m.wc[K.m],WIS.islPts(nw,boss));m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  for(const h of wk.hit){const g=h.give;R.gems+=g.gems||0;R.star=(R.star||0)+(g.star||0);if(g.ess)R.ess[I.el]=(R.ess[I.el]||0)+g.ess;R.lines.push(`Inselschatz: ${h.at} Punkte erreicht`)}}
 
 /* Jagd-Bosse (Wave B, §117): Punkte über den Runden-Multiplikator und Breakpoints (sd.hj, jagdwacht.js), Wertung beim Ende der Jagd.
    Jagdwoche und Breakpoint-Essenzen nur als Schlüssel im Wochenzähler der Missionen (misState().wc: #jP, #jM, #jE, verfallen mit der Woche). */

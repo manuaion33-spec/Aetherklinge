@@ -1,0 +1,11 @@
+/* weltinsel.css · Abenteuer-Ausbau Wave C (Patch 4.67, CLAUDE.md §118): Weltboss-Woche und Regel der Woche der Event-Inseln.
+   Nur #vWBoss und #vEvent; keine Animation, kein Übergang, keine Bilder. Steht vor uie.css. */
+#vWBoss .wbl .wbwk{flex:none;padding:6px 9px;border-radius:11px;border:1px solid #b8913a;background:linear-gradient(90deg,#2a2008e6,#0c0a1ce6);text-align:left}
+#vWBoss .wbwk b{display:block;font:800 13px Nunito,sans-serif;color:#fff2c8}
+#vWBoss .wbwk b small{font:700 11px Nunito,sans-serif;color:#d8c8a0;margin-left:4px}
+#vWBoss .wbms{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#vWBoss .wbms span{font:900 10.5px Nunito,sans-serif;padding:2px 6px;border-radius:7px;background:#0008;border:1px solid #3a4470;color:#b8c2dc;white-space:nowrap}
+#vWBoss .wbms span small{margin-left:3px;font-weight:800}
+#vWBoss .wbms span.on{border-color:#ffe08a;color:#fff2c8;background:#3a2c0acc}
+#vEvent .islrow b .isrl{font:800 10.5px Nunito,sans-serif;font-style:normal;color:#ffe08a;margin-left:6px;white-space:nowrap;letter-spacing:0;text-transform:none}
+@media (max-width:340px){#vWBoss .wbwk b small{display:block;margin-left:0}#vEvent .islrow b .isrl{margin-left:4px}}

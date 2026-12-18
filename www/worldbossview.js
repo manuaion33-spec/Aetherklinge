@@ -3,7 +3,8 @@
    (wbState, wbPeek, runWB, dayCount/useDay, save.wb für „Normal“, save.wbs[k] für die anderen, 3 Versuche pro Tag für alle
    Schwierigkeiten zusammen). Hier wird nichts berechnet, was dort steht, und nichts am Spielstand verändert.
    Gezeichnet wird nur beim Öffnen und nach einer Aktion (show('vWBoss') → WBV.render), nie im Bild.
-   Hintergrund: ein statisches WebP (img/worldboss_map.webp, per CSS), kein Canvas, kein Zwischenspeicher. */
+   Hintergrund: ein statisches WebP (img/worldboss_map.webp, per CSS), kein Canvas, kein Zwischenspeicher.
+   Wave C (Patch 4.67, §118): erste Zeile der Liste = Weltboss-Woche (weltinsel.js, Wochenzähler), ohne Knopf. */
 const WBV=(()=>{
   const CFG=Object.freeze({perDay:3});
   /* ---- reine Daten (kein DOM, kein save) ---- */
@@ -17,9 +18,13 @@ const WBV=(()=>{
   function render(){const bot=$('wbBot');if(!bot)return;
     const V=info(MODES.WB_DIFF,wbPeek,MODES.wbBoss,save.cleared,MODES.WB.tries-dayCount('wb'));
     bot.innerHTML=`<div class="wbsum ${UIA.stOf(V.left)}"><b>Heute noch ${V.left}/${V.max} Versuche</b>${UIA.att(V.left,V.max)}<small>Für alle Schwierigkeitsgrade zusammen · die HP des Bosses bleiben zwischen den Versuchen erhalten · ${E(MODES.BOSS.hint)}: Kampf bis zum Sieg, zur Niederlage oder zum Rückzug</small></div>
-      <div class="wbl">${V.items.map(x=>{const aeNo=x.ae&&x.open&&!aeState().ok,pk=typeof DFV!=='undefined'?DFV.perkTxt(x.t,'wb'):'',tc=typeof DIFF!=='undefined'?DIFF.tier(x.t).c:'#fff';
+      <div class="wbl">${weekRow()}${V.items.map(x=>{const aeNo=x.ae&&x.open&&!aeState().ok,pk=typeof DFV!=='undefined'?DFV.perkTxt(x.t,'wb'):'',tc=typeof DIFF!=='undefined'?DIFF.tier(x.t).c:'#fff';
         return`<div class="wbrow${x.open&&!aeNo?'':' lock'}${x.ae?' ae':''}${x.can&&!aeNo?' go':''}" style="--tc:${tc}"><span><b>${E(x.n)}${!x.open?UIA.bdg('lock','Gesperrt'):aeNo?UIA.bdg('lock','Voraussetzung'):x.can?UIA.bdg('go','Offen'):UIA.bdg('done','Heute erledigt')}</b><small title="${E(pk)}"><i class="edot" style="--ec:${ELEM[x.el].c}"></i>${E(x.boss)} · Lv ${x.lv}${!x.open?` · 🔒 ab Stufe ${x.need}`:aeNo?` · ✦ nur ${DIFF.AE.er}★ auf Max-Level`:` · Belohnung ×${String(x.rw).replace('.',',')}${pk?' · Zusatz-Beute':''}`}</small><div class="wbbar"><i style="width:${x.pct}%"></i></div></span>
         ${aeNo?'<button class="btn sm alt dfae" type="button" data-aei="1">Voraussetzung</button>':`<button class="btn sm${x.k==='normal'?'':' alt'}" type="button" data-wbd="${x.k}" ${x.can?'':'disabled'}>Angreifen</button>`}</div>`}).join('')}</div>`}
+  /* Weltboss-Woche: Anteil Boss-Leben (gewichtet nach Grad), Meilensteine mit Taktik-Talismanen, Siegfunde dieser Woche */
+  function weekRow(){if(typeof WIS==='undefined')return'';const W=WIS.wbState(misState().wc),wk=weekNo();
+    return`<div class="wbwk" role="group" aria-label="Weltboss-Woche ${W.m} von ${W.n}"><b>Weltboss-Woche ${W.m}/${W.n} <small>${W.p} % Boss-Leben · Siegfunde ${W.drops}/${W.dropMax}</small></b>
+      <div class="wbms">${WIS.WB.ms.map((m,i)=>{const t=m.tal?TAL[WIS.kindOf(wk,i)]:null;return`<span class="${W.m>i?'on':''}" title="${m.tal?E(t.n)+' '+'★'.repeat(m.tal)+' · ':''}+${m.gems} Juwelen${m.star?' · +'+m.star+' Sternenstaub':''}">${m.at} %<small>${t?t.ic+m.tal+'★':'+'+m.gems+'💎'}</small></span>`}).join('')}</div></div>`}
   function act(b){
     if(b.dataset.wbv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.wbd)runWB(b.dataset.wbd)}
