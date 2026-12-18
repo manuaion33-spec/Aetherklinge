@@ -160,8 +160,18 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 /* Hintergrundmusik: Szene und Stimmung (menu, battle, boss) aus audioslots.js; im Kampf Boss-Stimmung nur, solange ein Boss in der aktuellen Welle steht.
    bseq als Kennung: ein neuer Kampf setzt die Boss-Steigerung zurück (§105). */
-function bgm(){if(story)return;const B=view==='vBattle'&&sd;
-  Music.want(AUD.sceneOf({view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)}),B?bseq:undefined)}
+function bgm(){if(story)return;const B=view==='vBattle'&&sd,o={view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)};
+  txScene(AUD.sceneOf(o));Music.want(AUD.sceneOf(o),B?bseq:undefined)}
+/* Übergänge (transit.js, transit.css, §119): ein Wechsel der Musik-Stimmung zeigt die Deckschicht #tx (nur Deckkraft, pointer-events:none).
+   Nie blockierend (kein await), gleiche Stimmung = nichts (kein Flackern beim gleichen Ziel), Sparsam und „weniger Bewegung“ = keine Deckschicht.
+   txM ist nur die zuletzt gezeigte Stimmung (Anzeige, nicht im Spielstand). jingle(): Sieg/Niederlage mit Übergang und Musik zugleich. */
+let txM=null;const txRM=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+function txRun(k,a,b){const t=$('tx');if(!t||typeof TRX==='undefined')return;const d=TRX.dur(k,a,b,save.opt.q,!!(txRM&&txRM.matches));
+  if(!d)return;const K=TRX.KIND[k];t.style.setProperty('--txa',K.a);t.style.setProperty('--txd',d+'s');
+  t.className='go '+K.cls;getComputedStyle(t).opacity;t.className='fd '+K.cls}   /* Stil einmal festhalten (kein Layout), dann ausblenden */
+function txScene(sc){const m=AUD.moodOf(sc);if(m===txM)return;const a=txM;txM=m;if(typeof TRX!=='undefined')txRun(TRX.kindOf(a,m,sc),a,m)}
+function txEnter(){const a=txM;txM='battle';txRun('dark',a,'battle')}   /* neuer Kampf: immer abdunkeln, auch von Kampf zu Kampf */
+function jingle(sc){txScene(sc);Music.want(sc)}
 /* Stumm-Anzeige am Einstellungs-Knopf: nur eine Klasse (Abzeichen per CSS, keine Größenänderung) und der Vorlesetext */
 function sndMark(){const b=$('mute'),cb=$('oMu');if(cb)cb.checked=!!Music.cfg.mute;if(!b)return;const m=!!Music.cfg.mute;b.classList.toggle('sndoff',m);b.setAttribute('aria-label',m?'Einstellungen (Ton aus)':'Einstellungen')}
 sndMark();
@@ -884,7 +894,7 @@ async function startStage(L){
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
 function startBattle(d){if(typeof HHDFX!=='undefined')HHDFX.drop();SFX.go();warmStageArt(d);
   HFX.reset();bseq++;if(typeof SKIF!=='undefined')SKIF.reset();sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;ANIM.clear();fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();if(typeof VFX!=='undefined')VFX.reset();if(typeof AEFX!=='undefined')AEFX.reset();artKind='art';intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
-  story=null;closeModal();makeHeroes();show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
+  story=null;closeModal();makeHeroes();txEnter();show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   $('vBattle').classList.toggle('ae',!!sd.ae);sd.aeG=0;if(sd.aeGate&&typeof AEFX!=='undefined'){AEFX.gateStart(sd.aeGate);sd.aeG=1}   /* Äther: Kennzeichnung und Dimensionsriss beim Betreten (aether.js, aetherfx.js) */
   phase=sd.aeG?'busy':'player';if(!sd.aeG)startFloats();
   syncCards()}
@@ -913,7 +923,7 @@ async function victory(){
   if(sd.hunt&&sd.endModal){await wait(900);if(seq===bseq)sd.endModal('win');return}
   for(const h of heroes)if(!h.dead)(async()=>{const q=heroPos(h);for(let i=0;i<8;i++)fx.push({k:'star',x:q.x+(Math.random()-.5)*50,y:q.y-40*q.s-Math.random()*60,col:ELEM[h.el].l,t:-Math.random()*.6,d:.8});for(let i=0;i<2;i++){await tween(h,{oy:-28},170);await tween(h,{oy:0},190)}h.win=1})();
   for(let i=0;i<70;i++)parts.push({x:Math.random()*FW,y:-10-Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,l:2+Math.random(),col:['#ffe27a','#ff8fd0','#7cf3ff','#8fffc0','#fff'][i%5],r:2.4,conf:1});
-  Music.want('victory');await wait(1200);if(seq!==bseq)return;
+  jingle('victory');await wait(1200);if(seq!==bseq)return;
   bump('stages');const Rw={gems:0,gold:sd.goldGain+winGold(sd),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
   if(sd.kind==='main'){const first=sd.L>save.cleared,S=LOOT.cfg().STORY,rb=LOOT.rbOf('story',sd.lootMods);Rw.gems=(first?sd.gems:0)+(LOOT.hit(S.gem,Math.random)?S.gemN:0);   /* Chancen: loot.js (STORY) */
     const nd=sd.named?S.item.named:sd.boss?S.item.boss:LOOT.hit(S.item.p,Math.random)?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,(sd.named?S.itemB.named:sd.boss?S.itemB.boss:S.itemB.norm)+rb),0));
@@ -924,7 +934,7 @@ async function victory(){
   if(typeof lootFinish==='function')lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);   /* Zugewinn und Zusatz-Drops (loot.js) */
   TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
   battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();
-  Music.want('victory');
+  jingle('victory');
   modal(`<h2>${Rw.title||'Sieg!'}</h2><p class="sub">${esc(sd.title||'Stufe '+sd.L)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}<p class="bstat"><span>✦ Gleichklang ×${sparkN}</span><span>⛓ Längste Kette ${chainMax}</span></p>
     ${upsHTML(ups)}
     <div class="acts">${Rw.next?'<button class="btn" data-a="next" type="button">Weiter</button>':''}${Rw.again?'<button class="btn alt" data-a="again" type="button">Nochmal</button>':''}<button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
@@ -939,7 +949,7 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.heroTier||Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.heroTier||Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
-function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
+function defeat(){phase='end';jingle('defeat');SFX.lose();const back=sd.back||stageBack;
   if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
     <div class="acts">${sd.noRetry?'':'<button class="btn" data-a="again" type="button">Erneut</button>'}<button class="btn alt" data-a="team" type="button">Team</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,

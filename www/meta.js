@@ -159,7 +159,7 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});diffStage(sd,d.t||'mittel','wb');
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
-  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};wbWeek(Rw,dmgDone,S.mhp,d,false);lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
+  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};wbWeek(Rw,dmgDone,S.mhp,d,false);lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();jingle('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
@@ -965,7 +965,7 @@ function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
-  huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}
@@ -989,7 +989,7 @@ function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.f
   H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
   const Lt=JGW.loot(sc,hj.bp,0),Rw={gems:rec?10:0,gold:Lt.gold,star:Lt.star,items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
   while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
-  huntWeek(Rw,sc,hj.bp,I.el);lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,I.el);lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}${huntListHTML(H)}
