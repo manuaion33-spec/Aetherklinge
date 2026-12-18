@@ -12,7 +12,7 @@
 #vHome .hwap b{font-size:13px}
 #vHome .hprof .hmp1{display:block;line-height:17px}
 #vHome .hprof .hmp1 b{font-size:14px;line-height:17px;overflow-wrap:normal}
-#vHome .hprof .hlayer{display:inline-block;margin:0 0 0 8px;font-size:9.5px;line-height:17px;vertical-align:top;overflow:visible;text-overflow:clip}   /* fließt hinter die letzte Titelzeile: ein langer Titel kostet höchstens eine Zeile mehr */
+#vHome .hprof .hmbar .hlayer{display:inline;margin:0;font:900 9.5px/14px Nunito,sans-serif;letter-spacing:.05em;color:color-mix(in srgb,var(--ec) 45%,#fff);overflow:visible;text-overflow:clip}   /* Ebene steht im Fortschritt (Region steht auf „Weiter“) */
 #vHome .hprof .hmbar{height:14px;margin-top:2px;border-radius:7px}
 #vHome .hprof .hmbar em{font-size:10px;line-height:14px}
 
@@ -45,7 +45,7 @@
 
 @media(max-width:340px){#vHome .hteam{gap:5px}#vHome .htmb{gap:3px;padding:0 5px}#vHome .htm,#vHome .htm0{width:33px;height:33px}#vHome .htbd{padding:3px 5px}}
 @media(max-width:300px){#vHome .htmb{gap:2px;padding:0 4px}#vHome .htm,#vHome .htm0{width:30px;height:30px}#vHome .htm em{font-size:8px}
-  #vHome .htbd b{font-size:11px}#vHome .htbd i{font-size:9.5px}#vHome .hprof .hmp1 b{font-size:12px}#vHome .hprof .hlayer{margin-left:6px}}
+  #vHome .htbd b{font-size:11px}#vHome .htbd i{font-size:9.5px}#vHome .hprof .hmp1 b{font-size:13px}}
 @media(max-height:480px){#vHome .hui{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"prof prof" "team team" "ban ban" "rl rr" ". ." "low low"}}
 
 /* Sparsam: Spangen ohne Schatten und Glanz; Rahmen, Ringe und Texte bleiben */

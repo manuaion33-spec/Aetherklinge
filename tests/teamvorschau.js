@@ -118,12 +118,16 @@ if(!PORT){console.log(`Team-Vorschau: ${n-bad}/${n} Prüfungen bestanden`);proce
   {const r=await pg.evaluate(()=>{const a=JSON.stringify(__ae.save);show('vHome');show('vHome');return a===JSON.stringify(__ae.save)});ok(r,'Startmenü öffnen ändert den Spielstand nicht')}
   await cx.close();
   /* alle Regionen und langer Titel auf den schmalen Größen */
-  for(const [w,h] of [[280,520],[320,568]]){const {cx,pg}=await open(w,h);await prep(pg,0,T5);
-    const r=await pg.evaluate(async()=>{const S=__ae.save,out=[];const clip=()=>[...document.querySelectorAll('#hProf b,#hProf em,#hProf small,#hTeam b,#hTeam i')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflowX!=='visible').map(e=>e.textContent);
-      for(let ri=0;ri<REGIONS.length;ri++){S.cleared=Math.min(MAXST-1,ri*PER+5);show('vHome');const c=clip(),H=document.getElementById('hProf').offsetHeight;if(c.length||H>48)out.push([REGIONS[ri][0],H,c])}
+  for(const [w,h] of [[280,520],[320,568],[360,640]]){const {cx,pg}=await open(w,h);await prep(pg,0,T5);
+    const r=await pg.evaluate(async()=>{const S=__ae.save,out=[];const clip=()=>[...document.querySelectorAll('#hProf b,#hProf em,#hProf small,#hTeam b,#hTeam i')].filter(e=>{const c=getComputedStyle(e);return c.display!=='inline'&&e.scrollWidth>e.clientWidth+1&&c.overflowX!=='visible'}).map(e=>e.textContent);
+      const tr=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},nav=()=>document.querySelector('.nav').getBoundingClientRect().top;
+      let k=0;for(const t of [null].concat(ACH.map(a=>a[0])))for(let ri=0;ri<REGIONS.length;ri++){S.title=t;S.cleared=Math.min(MAXST-1,ri*PER+5);show('vHome');k++;
+        const c=clip(),H=document.getElementById('hProf').offsetHeight,bar=document.querySelector('#hProf .hmbar'),em=tr(bar.querySelector('em')),br=bar.getBoundingClientRect(),
+          hb=Math.max(...[...document.querySelectorAll('#vHome .hbtn')].map(e=>e.getBoundingClientRect().bottom));
+        if(c.length||H>48||em.left<br.left-.5||em.right>br.right+.5||hb>nav()+1)out.push([t,REGIONS[ri][0],H,c,Math.round(hb),Math.round(nav())])}
       S.title='Unbezwingbarer Schlachtenmeister';S.cleared=87;show('vHome');const t=[document.getElementById('hProf').offsetHeight,clip()];S.title=null;
-      return{out,t}});
-    ok(r.out.length===0,w+'x'+h+': alle '+30+' Regionen ohne Abschneiden, Spange ≤ 48 px '+JSON.stringify(r.out));
+      return{out,t,k}});
+    ok(r.out.length===0&&r.k===450,w+'x'+h+': '+r.k+' Kombinationen (30 Regionen × alle Erfolgs-Titel und ohne Titel): Spange ≤ 48 px, Fortschritt im Balken, nichts abgeschnitten, Hauptknöpfe über der Navigation '+JSON.stringify(r.out.slice(0,4)));
     ok(r.t[0]<=64&&r.t[1].length===0,w+'x'+h+': langer Titel „Unbezwingbarer Schlachtenmeister“ höchstens eine Zeile mehr ('+r.t[0]+' px), nichts abgeschnitten');
     await cx.close()}
   ok(errs.length===0,'keine Seitenfehler '+JSON.stringify(errs.slice(0,3)));
