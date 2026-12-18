@@ -142,10 +142,11 @@ if(PORT)try{console.log('7) Im Browser');
     ok(/Weltboss-Woche 100 %/.test(R.txt),'Endfenster nennt den Meilenstein');
     ok(R.wins.join()==='1,1,0'&&R.t===2,'Siegfunde auf Ultra höchstens 2 je Woche ('+R.wins+')')}
   {const R=await pg.evaluate(()=>{const mk=f=>Object.assign({gems:0,gold:0,star:0,ess:{},lines:[],items:[],xp:0,book:0},f),md=DIFF.mods('aether','wb');
-     const a=mk({fix:{gems:30,star:30}});lootFinish(a,'wb',md,900,'licht');const b=mk({gems:30,star:30});lootFinish(b,'wb',md,900,'licht');
+     const mr0=Math.random,lf=R=>{let x=7;Math.random=()=>(x=(x*16807)%2147483647)/2147483647;lootFinish(R,'wb',md,900,'licht');Math.random=mr0;return R};
+     const z=lf(mk({})),a0=lf(mk({fix:{gems:30,star:30}})),b0=lf(mk({gems:30,star:30})),a={gems:a0.gems-z.gems,star:a0.star-z.star,fix:a0.fix},b={gems:b0.gems-z.gems,star:b0.star-z.star};if(!('fix' in a0))delete a.fix;
      const m=misState();m.wc['#wT']=-5;const mr=Math.random;Math.random=()=>0;const R0=mk({});wbWeek(R0,0,1,{t:'aether'},true);Math.random=mr;const t=m.wc['#wT'];m.wc['#wT']=0;
      return{a:[a.gems,a.star,'fix' in a],b:[b.gems,b.star],t,n:(R0.tals||[]).length}});
-    ok(R.a[0]===30&&R.a[1]===30&&!R.a[2]&&(R.b[0]>30||R.b[1]>30),'Äther: feste Gaben der Weltboss-Woche ohne Grad-Zugewinn (30/30), normale Beute mit Zugewinn ('+R.b+')');
+    ok(R.a[0]===30&&R.a[1]===30&&!R.a[2]&&R.b[0]>30&&R.b[1]>30,'Äther: feste Gaben der Weltboss-Woche ohne Grad-Zugewinn (30/30), normale Beute mit Zugewinn ('+R.b+')');
     ok(R.t===1&&R.n===1,'negativer Siegfund-Zähler (bearbeiteter Spielstand) zählt als 0 und wird 1')}
   /* --- Inseln: Regel der Woche und Inselschatz --- */
   {const R=await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const m=misState(),w=weekNo(),O=MODES.islOpen(w),out={rules:[],ok:[]};
