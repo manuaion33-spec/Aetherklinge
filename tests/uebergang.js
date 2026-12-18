@@ -85,7 +85,7 @@ console.log('4) Leitplanken gegen '+BASE);
     ok(!/\bnew\s+(Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|startBattle|makeHeroes|stats|runTower|runHunt|runGiant|gainHero)\b/.test(add),'keine Kampf- oder Start-Funktion neu deklariert')}
   try{const g=fs.readFileSync(path.join(ROOT,'android','app','build.gradle'),'utf8');ok(/versionCode 95\b/.test(g)&&/versionName "3\.8\.1"/.test(g),'Android-Version unverändert (95 / 3.8.1)')}catch(e){ok(false,'build.gradle lesbar')}
-  const md=fs.readFileSync(path.join(ROOT,'CLAUDE.md'),'utf8');ok(/## 119\./.test(md)&&/weltinsel, transit, game/.test(md),'CLAUDE.md: Abschnitt 119 und Ladereihenfolge');
+  const md=fs.readFileSync(path.join(ROOT,'CLAUDE.md'),'utf8');ok(/## 119\./.test(md)&&/`transit\.js` nach `audioslots\.js` und `weltinsel\.js`, vor `game\.js`/.test(md),'CLAUDE.md: Abschnitt 119 und Ladereihenfolge');
   ok(/\suebergang[\s;]/.test(fs.readFileSync(path.join(ROOT,'tests','schnell.sh'),'utf8')),'Test steht in tests/schnell.sh')}
 
 (async()=>{
