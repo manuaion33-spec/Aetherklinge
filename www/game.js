@@ -9,14 +9,16 @@ const SKEY='aetherklingen-v2';
 const RST_START=3;
 /* Heiler = Held mit Heilkunst (art.t 'heal'). Seit Patch 4.7 ist das nicht mehr eine Rolle (die Gruppe 6 wirkt Flüche), sondern eine Fähigkeit: nur Maris. Sie ersetzt den früheren Heiler auf dem Starthelden-Platz 5. */
 const isHealer=h=>!!(h&&h.art&&h.art.t==='heal');
-/* Resonanz und Seelenband (bonds.js, §113): Team als reine Eingabe, Werte einmal je Kampf, Auslöser ab Meisterbund einmal je Kampf und Band */
+/* Resonanz und Seelenband (bonds.js, §113): Team als reine Eingabe, Werte einmal je Kampf, Auslöser ab Meisterbund einmal je Kampf und Band (geprüft in enemyTurn über bandFlush) */
 function bondPlan(ids){return BONDS.plan((ids||[]).map(id=>HEROES[id]).filter(Boolean).map(h=>{const b=bondOf(h);return{id:h.id,el:h.el,role:h.role,heal:isHealer(h),r:save.owned[h.id]?effR(h):h.r,p:b?b.p:-1}}))}
 let BTP=null,BTU=null;
 function bondApply(u,P){const s=P.unit[u.id];u.bdr=0;u.bt=null;u.btg=0;if(!s)return;if(s.atk)u.atk*=1+s.atk/100;if(s.hp)u.mhp=Math.round(u.mhp*(1+s.hp/100));if(s.def)u.def*=1+s.def/100;if(s.crit)u.crit+=s.crit/100;if(s.gm)u.gm+=s.gm/100;if(s.dr)u.bdr=s.dr/100;if(s.g)u.gauge=Math.max(u.gauge,s.g);
   if(P.bands.some(b=>b.mem.indexOf(u.id)>=0))u.bond=1;const t=[];P.trips.forEach((T,i)=>{if(T.mem.indexOf(u.id)>=0)t.push(i)});if(t.length)u.bt=t}
-function bandTrip(h){if(!BTP||!BTU||h.hp>=h.mhp*BONDS.CFG.tripAt)return;const C=BONDS.CFG;for(const i of h.bt){if(BTU[i])continue;BTU[i]=1;const T=BTP.trips[i];   /* je Treffer ein Band (höchste Stufe zuerst), je Held höchstens eine Synergie je Kampf */
-    for(const u of heroes)if(!u.dead&&!u.btg&&T.mem.indexOf(u.id)>=0){u.btg=1;u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*T.heal/100));u.gauge=Math.max(u.gauge,Math.min(C.gaugeMax,u.gauge+T.gauge));const q=heroPos(u);float(q.x,q.y-100*q.s,T.n+'!','#ff8fd0',14)}
+function bandTrip(h){if(!BTP||!BTU||h.dead||h.hp>=h.mhp*BONDS.CFG.tripAt)return;const C=BONDS.CFG,nh=!!(sd&&sd.rule&&sd.rule.k==='noheal');   /* Dürre: keine Heilung, Leiste bleibt */for(const i of h.bt){if(BTU[i])continue;BTU[i]=1;const T=BTP.trips[i];   /* je Prüfung ein Band (höchste Stufe zuerst), je Held höchstens eine Synergie je Kampf */
+    for(const u of heroes)if(!u.dead&&!u.btg&&T.mem.indexOf(u.id)>=0){u.btg=1;if(!nh)u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*T.heal/100));u.gauge=Math.max(u.gauge,Math.min(C.gaugeMax,u.gauge+T.gauge));const q=heroPos(u);float(q.x,q.y-100*q.s,T.n+'!','#ff8fd0',14)}
     return}}
+/* Auslöser erst nach der Aktion eines Gegners prüfen (vor dem nächsten und am Ende der Gegnerrunde), damit Lebensraub und Schadensberechnung des Gegners unverfälscht bleiben */
+function bandFlush(){if(!BTP||!BTU||!BTP.trips.length)return;for(const h of heroes)if(h.bt)bandTrip(h)}
 function starters(){const sup=HEROES.find(h=>!h.cat&&isHealer(h));return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
 const DEF=()=>({dup:{},gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
@@ -749,7 +751,7 @@ function foeAttack(f,h,k){const r=strike(f,h,k);dmgHero(h,r,f);if(Math.random()<
 async function enemyTurn(){
   phase='enemy';syncCards();const seq=bseq;await wait(350);
   for(const f of alive(foes)){
-    if(seq!==bseq)return;if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
+    if(seq!==bseq)return;bandFlush();if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
     if(f.metal){if(--f.flee<=0){f.fled=true;float(fp.x,fp.y-70*fp.s,'Flieht!','#fff',16);f.dead=true;tween(f,{alpha:0,ox:FW},600);continue}}
     const it=f.intent||{k:'atk'};
     if(f.boss){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}
@@ -770,7 +772,7 @@ async function enemyTurn(){
       await tween(f,{ox:(hp.x-fp.x)*.62+30*fp.s,oy:(hp.y-fp.y)*.62},210);if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);
       foeAttack(f,h,strong?1.7:1);await tween(f,{ox:0,oy:0},220)}
     syncCards();await wait(120)}
-  if(seq!==bseq)return;
+  if(seq!==bseq)return;bandFlush();
   for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null)))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};
   for(const f of alive(foes)){if(f.cdM&&!f.charge)f.cd=Math.max(1,f.cd-1);if(f.endPend){f.endPend=0;f.charge=1;f.endK=1}}
   for(const h of alive(heroes))if(h.soul==='regen'&&!(sd.rule&&sd.rule.k==='noheal')){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.05))}
@@ -847,8 +849,7 @@ function feedHero(h,hp,k){const pl=HF.plan(k,0,0,0);if(HF.canTag(h,k,time))float
 function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1;if(sn>1)h.shc=sn-1;else{h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
     if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),HF.NCOL[hk],pl.size);
-  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}
-  if(h.bt&&!h.dead)bandTrip(h)}
+  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
 
 async function startStage(L){
   const ri=Math.floor((L-1)/PER),k='r'+ri;

@@ -63,7 +63,7 @@ ok(/c\.tn\)save\.bag\[c\.tk\]-=c\.tn/.test(rd('meta.js'))&&/tm:\(save\.bag\[c\.t
 /* 6) Turbo der Stufe 20 */
 ok(X.TURBO.er===20&&X.TURBO.pen>0&&X.TURBO.pen<=.4&&X.TURBO.boss>1&&X.TURBO.boss<=1.25&&X.TURBO.tough<1&&X.TURBO.tough>=.8,'Turbo: Durchschlag höchstens 40 %, Bossschaden höchstens +25 %, Zähigkeit höchstens −20 %');
 {const g=rd('game.js'),i=g.indexOf('function strike('),blk=g.slice(i,i+3200);
-  ok(/att\.isHero&&att\.er>=TURBO\.er/.test(blk)&&/1-TURBO\.pen/.test(blk)&&/tb&&def\.boss\)d\*=TURBO\.boss/.test(blk)&&/def\.er>=TURBO\.er\)d\*=TURBO\.tough/.test(blk),'strike(): Durchschlag, Bossschaden und Zähigkeit nur für Helden ab Stufe 20');
+  ok(/att\.isHero&&att\.er>=TURBO\.er/.test(blk)&&/1-TURBO\.pen/.test(blk)&&/tb&&def\.boss\)d\*=TURBO\.boss/.test(blk)&&/def\.er>=TURBO\.er\)(d|rf)\*=TURBO\.tough/.test(blk),'strike(): Durchschlag, Bossschaden und Zähigkeit nur für Helden ab Stufe 20');
   ok(!/new |=\[\]|=\{/.test(blk.slice(blk.indexOf('const tb='),blk.indexOf('const tb=')+260)),'Turbo legt in strike() keine Objekte an')}
 
 /* 7) Optik-Konfiguration 15–20: Prisma-Linie mit steigender Anzahl, gedeckelte Dämpfung */

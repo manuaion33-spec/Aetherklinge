@@ -68,7 +68,7 @@ ok(/einen Raumriss trägt/.test(rd('abilities.js'))&&/im Leerensog steckt/.test(
  ok(/for\(const k of\['brand','gift','seuche','blut'\]\)/.test(tk)&&!/riss|sog/.test(tk),'tickSt: DoT-Liste nur Brand, Gift, Seuche, Blutung (Raumriss und Leerensog machen keinen Schaden über Zeit)');
  ok(/k==='blut'\?1:ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(tk),'kein Fluch-Multiplikator für Raumriss/Leerensog (nur DoTs)');
  ok(/else if\(op==='pop'\)\{[^\n]*t\.st\[s\.st\]=0[^\n]*\n[^\n]*hitFoe\(h,t,\(s\.k\+bk\)\*p\*ABIL\.popMul\(pw\)/.test(G),'runStep: pop entfernt den Zustand und trifft mit (k+Bonus)·Kraft·popMul');
- ok(/if\(att\.st&&att\.st\.sog>0\)d\*=1-ABIL\.sogCut\(\)/.test(G),'strike: Gegner im Leerensog verursachen weniger Schaden (ABIL.sogCut)');
+ ok(/if\(att\.st&&att\.st\.sog>0\)(d|rf)\*=1-ABIL\.sogCut\(\)/.test(G),'strike: Gegner im Leerensog verursachen weniger Schaden (ABIL.sogCut)');
  ok(!/Zerath|Kassia|Brontis|Ysolde|Abyss|role===.aby./.test(G),'keine Helden- oder Klassennamen der Abyss-Magier in game.js (alles über Bausteine)')}
 
 console.log('4) Ultra-Bonus, Anführer, Passiv, Anzeige');

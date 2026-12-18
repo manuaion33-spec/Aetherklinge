@@ -85,14 +85,16 @@ console.log('6) Quelltext und Leitplanken');
  ok(!/u\.atk\*=1\.15/.test(Gm),'alter Paar-Bund (+15 %) nur noch über bonds.js');
  ok(/d\*=def\.isHero\?Math\.max\(BONDS\.CFG\.drFloor,rf\):rf;/.test(Gm)&&/if\(def\.isHero&&def\.bdr\)rf\*=1-def\.bdr;/.test(Gm),'strike: Schutz zusammen über rf mit Untergrenze drFloor');
  const st=Gm.slice(Gm.indexOf('function strike('),Gm.indexOf('function spawnOrb'));ok(!/\bd\*=\.5|d\*=TURBO\.tough|d\*=\.7|d\*=1-ABIL\.shieldCut|d\*=1-def\.tal|d\*=1-ABIL\.sogCut/.test(st),'strike: keine Schutzwirkung mehr am Deckel vorbei');
- ok(/if\(h\.bt&&!h\.dead\)bandTrip\(h\)/.test(Gm),'Auslöser im Kampf (dmgHero), nicht im Zeichner');
+ {const et=Gm.slice(Gm.indexOf('async function enemyTurn'),Gm.indexOf('function tickSt'));const dh=Gm.slice(Gm.indexOf('function dmgHero('),Gm.indexOf('async function startStage'));
+  ok((et.match(/bandFlush\(\)/g)||[]).length===2&&!/bandTrip|bandFlush/.test(dh),'Auslöser in der Gegnerrunde (vor jedem Gegner und am Ende), nicht im Treffer selbst (Lebensraub der Gegner unverfälscht)');
+  ok(/nh=!!\(sd&&sd\.rule&&sd\.rule\.k==='noheal'\)/.test(Gm)&&/if\(!nh\)u\.hp=/.test(Gm),'Auslöser heilt nicht unter der Regel „Dürre“')}
  const draw=[...Gm.matchAll(/function draw\w*\([^)]*\)\{/g)].map(m=>{const i=m.index;return Gm.slice(i,Gm.indexOf('\nfunction ',i+10))}).join('');ok(!/bondApply|bandTrip|bondPlan|BONDS\./.test(draw),'keine Band-Rechnung in Zeichenfunktionen');
  const H=rd('index.html'),ix=f=>H.indexOf(f);ok(ix('bonds.js')>ix('shopx.js')&&ix('bonds.js')<ix('game.js')&&ix('bondview.js')>ix('meta.js')&&ix('bondview.js')<ix('guard.js'),'Ladereihenfolge: bonds.js vor game.js, bondview.js nach meta.js');
  ok(ix('bonds.css')>ix('shop.css')&&ix('bonds.css')<ix('uie.css')&&H.lastIndexOf('stylesheet')<ix('uie.css')+10,'bonds.css vor uie.css (uie.css bleibt letztes Stylesheet)');
  const C=rd('bonds.css');ok(!/animation|transition|@keyframes|url\(|filter:/.test(C)&&C.split('}').filter(r=>r.trim()).every(r=>/^\s*(\/\*[\s\S]*?\*\/\s*)?(@media[^{]*\{\s*)?(#vTeam|#sheet)/.test(r.trim())||/^\s*\}?\s*$/.test(r)||/^(#vTeam|#sheet)/.test(r.trim())),'bonds.css: nur #vTeam/#sheet, keine Animation, keine Bilder');
  ok(/data-bnd="1"/.test(rd('meta.js'))&&/\$\{netMax\(\)\} Bünde/.test(rd('meta.js'))&&!/\/180 Bünde|\/ 180 ·/.test(rd('meta.js')),'Legenden-Netz: Knopf zu Resonanz & Seelenband, Zähler aus dem Roster statt 180');
- let s='';try{s=cp.execSync('git status --porcelain -- img guard.js',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}
- ok(s.trim()==='','www/img, guard.js, android/ und sim-unabhaengig unverändert '+s.trim().slice(0,100));
+ let s='';try{const R=path.join(dir,'..'),o={cwd:R,encoding:'utf8'},F=' -- www/img www/guard.js android tests/sim-unabhaengig.js';s=cp.execSync('git status --porcelain'+F,o);let mb='';try{mb=cp.execSync('git merge-base HEAD origin/main',o).trim()}catch(e){}if(mb)s+=cp.execSync('git diff --name-only '+mb+' HEAD'+F,o)}catch(e){s='?'}
+ ok(s.trim()==='','www/img, guard.js, android/ und sim-unabhaengig unverändert (Arbeitsstand und gegen origin/main) '+s.trim().slice(0,100));
  const A=fs.readFileSync(path.join(dir,'..','android','app','build.gradle'),'utf8');ok(/versionCode 95/.test(A)&&/versionName "3\.8\.1"/.test(A),'Android 95 / 3.8.1');
  ok(!/lnet|bond[A-Z]\w*:/.test(rd('bondview.js'))&&!/save\.bnd|save\.bond|save\.res/.test(Gm+rd('meta.js')),'kein neues Spielstand-Feld')}
 
@@ -115,13 +117,17 @@ if(PORT)try{console.log('7) Im Browser');
   {const R=await pg.evaluate(async()=>{save.opt.q=0;const d=stageData(1);d.kind='main';startBattle(d);await new Promise(r=>setTimeout(r,400));
      const by=id=>heroes.find(u=>u.id===id),J=by(46),I=by(0),B=by(1);const out={btu:BTU.length,jbt:J.bt&&J.bt.length,ibdr:I.bdr,bond:heroes.filter(u=>u.bond).length};
      /* Synergie-Auslöser: Isgrim (Meisterbund mit Brann) fällt unter 50 % */
-     for(const u of heroes){u.st={};u.eva=0}const f=foes[0];I.hp=Math.round(I.mhp*.6);B.hp=Math.round(B.mhp*.3);const b0=B.hp;dmgHero(I,{d:Math.round(I.mhp*.2),crit:false},f);
-     out.ihp=I.hp/I.mhp;out.bheal=(B.hp-b0)/B.mhp;out.used=BTU.slice();const i1=I.hp;dmgHero(I,{d:Math.round(I.mhp*.05),crit:false},f);out.second=I.hp<i1;out.used2=BTU.slice();
+     for(const u of heroes){u.st={};u.eva=0}const f=foes[0];I.hp=Math.round(I.mhp*.6);B.hp=Math.round(B.mhp*.3);const b0=B.hp,i0=I.hp,dI=Math.round(I.mhp*.2);dmgHero(I,{d:dI,crit:false},f);out.raw=I.hp===i0-dI&&B.hp===b0;bandFlush();
+     out.ihp=I.hp/I.mhp;out.bheal=(B.hp-b0)/B.mhp;out.used=BTU.slice();const i1=I.hp;dmgHero(I,{d:Math.round(I.mhp*.05),crit:false},f);bandFlush();out.second=I.hp<i1;out.used2=BTU.slice();
      /* Jin: höchste Stufe zuerst (Ätherbund 18 %), danach keine zweite Heilung für Jin */
-     const K=by(30);J.hp=Math.round(J.mhp*.55);K.hp=Math.round(K.mhp*.4);const k0=K.hp;dmgHero(J,{d:Math.round(J.mhp*.1),crit:false},f);out.jhp=J.hp/J.mhp;out.kheal=(K.hp-k0)/K.mhp;out.used3=BTU.slice();
-     const j1=J.hp;dmgHero(J,{d:Math.round(J.mhp*.2),crit:false},f);out.jsecond=J.hp-j1;out.used4=BTU.slice();
+     const K=by(30);J.hp=Math.round(J.mhp*.55);K.hp=Math.round(K.mhp*.4);const k0=K.hp;dmgHero(J,{d:Math.round(J.mhp*.1),crit:false},f);bandFlush();out.jhp=J.hp/J.mhp;out.kheal=(K.hp-k0)/K.mhp;out.used3=BTU.slice();
+     const j1=J.hp;dmgHero(J,{d:Math.round(J.mhp*.2),crit:false},f);bandFlush();out.jsecond=J.hp-j1;out.used4=BTU.slice();
      /* Nachschläge (§110): Angriffstempo über Bänder 0, mit +300 % Effekt höchstens 2 */
-     out.asp0=ABIL.aspdHits(J);J.m=J.m||{};const m0=J.m.aspd;J.m.aspd=9;out.asp9=ABIL.aspdHits(J);J.m.aspd=m0;return out});
+     /* Regel „Dürre“: Leiste ja, Heilung nein */
+     {const d=stageData(1);d.kind='main';d.rule={k:'noheal',n:'Dürre: keine Heilung'};startBattle(d);await new Promise(r=>setTimeout(r,300));const I2=heroes.find(u=>u.id===0),B2=heroes.find(u=>u.id===1);for(const u of heroes){u.st={};u.eva=0;u.gauge=0}I2.hp=Math.round(I2.mhp*.4);const ih=I2.hp,bh=B2.hp;bandFlush();out.nh={i:I2.hp===ih,b:B2.hp===bh,g:I2.gauge===20&&B2.gauge===20,u:BTU.slice()}}
+     const J2=heroes.find(u=>u.id===46);out.asp0=ABIL.aspdHits(J2);J2.m=J2.m||{};const m0=J2.m.aspd;J2.m.aspd=9;out.asp9=ABIL.aspdHits(J2);J2.m.aspd=m0;return out});
+   ok(R.raw,'Treffer allein heilt nicht (Auslöser erst nach der Gegner-Aktion)');
+   ok(R.nh.i&&R.nh.b&&R.nh.g&&R.nh.u.join()==='0,0,0,1','Regel „Dürre“: Meisterbund lädt die Leiste (+20), heilt aber nicht '+JSON.stringify(R.nh));
    ok(R.btu===4&&R.jbt===3&&R.bond===5,'Kampf: 4 Auslöser, Jin in 3 Bändern, alle 5 im Band '+JSON.stringify({btu:R.btu,jbt:R.jbt,bond:R.bond}));
    ok(R.ibdr===0,'Isgrim ohne Schadensreduktion aus Bändern (kein Bollwerk)');
    ok(Math.abs(R.ihp-(.4+.12))<.01&&Math.abs(R.bheal-.12)<.01&&R.used.join()==='0,0,0,1','Meisterbund 14★: unter 50 % heilen beide Partner 12 % '+JSON.stringify(R));
