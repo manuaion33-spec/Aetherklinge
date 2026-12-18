@@ -55,7 +55,8 @@ console.log('3) Leitplanken gegen '+BASE);
     ok(!ch.some(f=>/www\/guard\.js$|www\/img\/|www\/audio\/|sim-unabhaengig|android\//.test(f)),'guard.js, Bilder, Klänge, sim-unabhaengig und Android unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
-    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'keine Zuweisung an den Spielstand');
+    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;.*$/gm,'')),   /* einzige Ausnahme: Kauf im Sternenstaub-Laden (§112) */
+    'keine Zuweisung an den Spielstand');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|startBattle|makeHeroes|stats|gearInfo|eqBonus|power)\b/.test(add),'keine Änderung an Kampf- oder Werte-Funktionen')}
   else ok(true,'kein git: Leitplanken übersprungen')}
 try{ok(/versionCode 95\b/.test(fs.readFileSync(path.join(W,'..','android','app','build.gradle'),'utf8'))&&/versionName "3\.8\.1"/.test(fs.readFileSync(path.join(W,'..','android','app','build.gradle'),'utf8')),'Android-Version unverändert (95 / 3.8.1)')}catch(e){ok(false,'build.gradle lesbar')}

@@ -1,0 +1,20 @@
+/* Wochen-Angebote im Sternenstaub-Laden (Patch 4.61, CLAUDE.md §112). Nur Selektoren mit .shx… im Fenster (#sheet). Keine Bilder, keine Animation.
+   Gesperrte Zeilen bleiben lesbar (kein Grau-Filter), der Grund bricht um statt abgeschnitten zu werden. */
+#sheet .shxh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;margin:12px 2px 2px;text-align:left}
+#sheet .shxh b{font:900 14px/1.2 Cinzel,serif;color:var(--gold)}
+#sheet .shxh small{font:700 11px/1.2 Nunito,sans-serif;color:#b9b2d8}
+#sheet .shx{max-height:none;overflow:visible}
+#sheet .shx .irow{min-height:48px;gap:8px;--rc:#5a4a9a}
+#sheet .shx .shxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#sheet .shx .irow b{font-size:13px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+#sheet .shx .irow small{font-size:11px}
+#sheet .shx .irow:not(:disabled){border-color:#c9972e}
+#sheet .shx .irow:not(:disabled) b{color:#fff3d6}
+#sheet .shx .shxi{flex:none;width:28px;text-align:center;font-size:20px;line-height:1}
+#sheet .shx .shxc{font-style:normal;font-weight:800;color:#cfe7ff;white-space:nowrap}
+#sheet .shx .out .shxc{color:#9a92c0}
+#sheet .shx .shxw{margin:0;font:800 11px/1.2 Nunito,sans-serif;font-style:normal;color:#ffb4a0;white-space:normal;text-align:left}
+#sheet .shx .out .shxw{color:#a8e6b0}
+#sheet .shx .irow:disabled{opacity:1;background:#14122a;border-color:#3a2e5a;cursor:default}
+#sheet .shx .irow:disabled b{color:#b8b0d8}
+@media(max-width:300px){#sheet .shx .shxi{width:22px;font-size:17px}#sheet .shx .irow{padding-right:6px}#sheet .shx .shxw,#sheet .shx .irow small{font-size:10.5px}}

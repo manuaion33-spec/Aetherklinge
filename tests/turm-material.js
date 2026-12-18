@@ -110,7 +110,8 @@ console.log('6) Leitplanken');
   ok(!ch.some(f=>/^www\/(img|audio)\//.test(f))&&!cssMD.length,'keine Bilder, Klänge oder bestehenden Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');
   const add=(git('diff -U0 '+base+' -- www')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
   ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');
-  ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'keine neue Zuweisung an den Spielstand (Gutschrift über R.bag/R.ess wie bisher)')}
+  ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;.*$/gm,'')),   /* einzige Ausnahme: Kauf im Sternenstaub-Laden (§112) */
+    'keine neue Zuweisung an den Spielstand (Gutschrift über R.bag/R.ess wie bisher)')}
  else console.log('   (kein Git-Stand mit 1b5cf76: Leitplanken übersprungen)');
  const g=rd('../android/app/build.gradle').toString();ok(/versionCode\s+95\b/.test(g)&&/versionName\s+"3\.8\.1"/.test(g),'versionCode 95 / versionName 3.8.1')}
 
