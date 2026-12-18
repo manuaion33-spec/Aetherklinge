@@ -172,6 +172,10 @@ if(PORT)try{console.log('7) Im Browser');
      return{prep:/class="bndp"/.test(prep)&&/Resonanz:/.test(prep)&&/Ätherbund/.test(prep),net:/\/ 23 ·/.test(t),t2,back,t3}});
    ok(R.prep,'Kampfvorschau: eine Zeile mit Resonanz und Bändern');
    ok(R.net&&R.t2==='Resonanz & Seelenband'&&R.back&&R.t3==='Legenden-Netz','Legenden-Netz: 23 mögliche Bünde, Knopf öffnet Resonanz & Seelenband, Zurück ins Netz')}
+  /* Heldenseite: Bund-Text mit dem Wert der aktuellen Stufe statt der festen +15 % */
+  {const R=await pg.evaluate(async()=>{const t=[];for(const [r0,r1] of [[3,3],[14,20],[20,20]]){for(const [id,r] of [[0,r0],[1,r1]]){if(!save.owned[id])gainHero(HEROES[id],1);save.owned[id].ev=r-HEROES[id].r}save.team=[0,1];openDetail(HEROES[0]);detBand='soul';renderDetBands();await new Promise(r=>setTimeout(r,200));
+     t.push((($('dBands').textContent.match(/Bund:[^)]*\)/)||[''])[0]));$('detail').hidden=true}return t});
+   ok(/Grundbund: \+15 % ANG und HP/.test(R[0])&&/Meisterbund: \+22 %/.test(R[1])&&/Ätherbund: \+28 %/.test(R[2]),'Heldenseite: Seelenbund mit Stufe und Wert (3★ +15 %, 14★ +22 %, 20★ +28 %) '+JSON.stringify(R))}
   ok(!pg.errs.length,'keine Seitenfehler '+pg.errs.slice(0,2));
   await b.close()}catch(e){ok(false,'Browser-Teil abgebrochen: '+String(e&&e.message||e).split('\n')[0])}
 console.log(`seelenband: ${n} Prüfungen, ${bad} Fehler${PORT?'':' (ohne Browser)'}`);process.exit(bad?1:0)})();
