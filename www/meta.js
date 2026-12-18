@@ -1017,7 +1017,8 @@ function homeTeam(){const el=$('hTeam');if(!el)return;const T=save.team||[],ld=A
   if(typeof lazyPortraits==='function')lazyPortraits(el)}
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
   const LY=UIA.layer(R[1]),E=ELEM[R[1]];   /* Wappen mit Ebene der aktuellen Region (UI-Paket A, §99) */
-  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b></div>
+  const TT=save.title||'Beschwörer',TL=TT.length;$('hProf').dataset.tl=TL>32?3:TL>24?2:TL>17?1:0;   /* §115: lange Titel kleiner statt umbrechen */
+  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(TT)}</b></div>
     <div class="hmbar" title="${esc('Fortschritt '+save.cleared+'/'+MAXST+' · '+R[0]+' · '+LY.n)}"><i style="width:${pct}%"></i><em>Stufe ${save.cleared}/${MAXST} · <small class="hlayer" style="--ec:${E.c}">${LY.n}</small></em></div></div>`;homeTeam();   /* §115: Titel allein in Zeile 1, Ebene im Fortschritt: die Spange bleibt für jeden Titel und jede Ebene einzeilig */
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
