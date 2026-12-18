@@ -89,11 +89,11 @@ const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'');
  ok(/if\(sd\.prs&&!metal\)\{f\.mhp=Math\.round\(f\.mhp\*sd\.prs\.hp\);f\.atk\*=sd\.prs\.atk;f\.prsA=sd\.prs\.atk\}/.test(G),'mkFoe: Leben und Angriff aus dem Druck');
  const S=G.slice(G.indexOf('function strike('),G.indexOf('function spawnOrb'));
  ok(/\(PR\?1-PR\.pen:1\)/.test(S)&&/w=def\.mhp\*PR\.wnd\*k;/.test(S)&&/d\+=w\}/.test(S)&&S.indexOf('PR.wnd')<S.indexOf('BONDS.CFG.drFloor'),'strike: Durchschlag und Wundstoß vor dem Schutz (75-%-Deckel aus §113 gilt weiter)');
- ok(S.indexOf('d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;')>0&&/d=Math\.max\(d\*ps\*Math\.max\(fl,rf\*sq\)\/Math\.max\(fl,rf\),Math\.min\(d,def\.mhp\*PR\.cap\)\)/.test(S)&&S.indexOf('def.mhp*PR.cap')>S.indexOf('BONDS.CFG.drFloor')&&/\/PKX;d\+=w\}/.test(S)&&/function foeAttack\(f,h,k,pk\)\{PKX=pk\|\|1;const r=strike\(f,h,k\);PKX=1;/.test(G)&&/sq=\(1-sc\)\/\(1-sc\*PR\.shk\)/.test(S),'strike: One-Shot-Schutz nach dem Schutz-Boden; Referenz ohne jeden Druck (Angriff prsA, Flanke/Phase pk, voller Schild sq)');
+ ok(S.indexOf('d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;')>0&&/d=Math\.max\(def\.shbX>0\?0:d\*ps\*Math\.max\(fl,rf\*sq\)\/Math\.max\(fl,rf\),Math\.min\(d,def\.mhp\*PR\.cap\)\)/.test(S)&&S.indexOf('def.mhp*PR.cap')>S.indexOf('BONDS.CFG.drFloor')&&/\/PKX;d\+=w\}/.test(S)&&/function foeAttack\(f,h,k,pk\)\{PKX=pk\|\|1;const r=strike\(f,h,k\);PKX=1;/.test(G)&&/sq=\(1-sc\)\/\(1-sc\*sk\)/.test(S),'strike: One-Shot-Schutz nach dem Schutz-Boden; Referenz ohne jeden Druck (Angriff prsA, Flanke/Phase pk, voller Schild sq)');
  const PI=G.slice(G.indexOf('function planIntents'),G.indexOf('const BSK='));ok(/TOWER\.flankTarget\(hs\)/.test(PI)&&/BSKL\.tele\(f\.type,f\.skN\|0,BSK\[f\.type\]\)/.test(PI),'planIntents: Flanke und Telegraphing-Text (Text entsteht hier, nicht im Bild)');
  const DH=G.slice(G.indexOf('function drawFoeHud'),G.indexOf('function drawChain'));ok(/f\._tnn!==tn/.test(DH)&&/f\._phn!==f\._phx/.test(DH)&&!/tele\(|'⚠ '\+/.test(DH),'drawFoeHud: Texte nur gelesen, Breite nur bei Textwechsel gemessen, am Rand festgeklemmt');
  ok(/lo\?1:\.75\+\.25\*Math\.sin/.test(DH),'Sparsam: Phasen-Hinweis ohne Pulsieren');
- const BP=G.slice(G.indexOf('async function bossPhase'),G.indexOf('function tickSt'));ok(/TOWER\.PHX/.test(BP)&&/shield=0/.test(BP)&&/PR\.tmpDrain/.test(BP)&&/f\.atk\*=PR\.wut/.test(BP),'bossPhase: Schildbruch, Tempo-Druck, Todeswut');
+ const BP=G.slice(G.indexOf('async function bossPhase'),G.indexOf('function tickSt'));ok(/TOWER\.PHX/.test(BP)&&/sd\.prsShb=1/.test(BP)&&!/shield=0/.test(BP)&&/PR\.tmpDrain/.test(BP)&&/f\.atk\*=PR\.wut/.test(BP),'bossPhase: Schildbruch, Tempo-Druck, Todeswut');
  ok(/if\(!f\.boss\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G)&&/phMark\(f\)\}\}/.test(G)&&/await bossPhase\(f,pi\);phMark\(f\)/.test(G),'Phasen-Ankündigung für jeden Boss, Hinweis nach jeder ausgeführten Phase neu (nächste offene Phase)');
  ok(/if\(sd\.prs&&!f\.sb&&k==='atk'&&Math\.random\(\)<sd\.prs\.flank\)/.test(PI)&&/else if\(f\.boss&&phPend\(f\)\)\{k='phase';phMark\(f\)\}/.test(PI),'Flanke nur aus Normalangriffen (Wutschlag bleibt), offene Phase ersetzt die Absicht');
  ok(/if\(rule\.k==='swift'\)u\.gauge=sd\.prs\?Math\.max\(u\.gauge,sd\.prs\.start\):100;/.test(G),'„Rausch“ unter Tempo-Druck senkt keine höhere Startleiste (Ausrüstung, Talisman)');
@@ -148,11 +148,11 @@ if(PORT)try{console.log('7) Im Browser');
    ok(!R.sb||(R.hit&&R.hit.n==='✦ '+R.hit.mv&&R.fl===0),'Bild-Boss (Etage 400): schwerer Zug wird angekündigt („'+(R.hit&&R.hit.n)+'“), keine Flanke über seine eigenen Züge')}
   /* Phasen-Ankündigung und Phasenwechsel */
   {await go(1000,1);const R=await pg.evaluate(async()=>{const f=foes.find(x=>x.boss);f.hp=Math.round(f.mhp*.7);await new Promise(r=>setTimeout(r,200));const ann=f._phx,pend=(f.phW|0)&~(f.ph|0);
-      shield=3;for(const h of heroes){h.st.shld=2;h.shc=2;h.gauge=100}await bossPhase(f,0);const s0={shield,shld:heroes.filter(h=>!h.dead&&h.st.shld>0).length,pst:f.pst};
+      shield=3;for(const h of heroes){h.st.shld=2;h.shc=2;h.shbX=0;h.gauge=100}await bossPhase(f,0);const al=heroes.filter(h=>!h.dead),s0={shield,shb:sd.prsShb,shc:al.every(h=>h.shbX===1&&(h.st.shld>0?h.shc===1:true)),pst:f.pst};
       const g0=heroes.filter(h=>!h.dead).map(h=>h.gauge);f.cdM=4;f.cd=4;await bossPhase(f,1);const g1=heroes.filter(h=>!h.dead).map(h=>h.gauge),cd=f.cd;const a0=f.atk;await bossPhase(f,2);
       return{ann,pend,s0,g0,g1,cd,ar:f.atk/a0,pst:f.pst,ok:heroes.every(h=>Number.isFinite(h.hp))}});
    ok(R.ann==='⚠ Zorn · Schildbruch'&&R.pend===1,'Phase wird angekündigt, bevor der Boss am Zug ist: „'+R.ann+'“');
-   ok(R.s0.shield===0&&R.s0.shld===0&&R.s0.pst===1,'Phase 1 (Schildbruch): globaler Schild und Block-Schilde weg');
+   ok(R.s0.shield===3&&R.s0.shb===1&&R.s0.shc&&R.s0.pst===1,'Phase 1 (Schildbruch): bis Kampfende Schild ×0,6 und Block-Schilde halten nur einen Treffer (nichts gelöscht, genommene Treffer in shbX)');
    ok(R.g1.every((g,i)=>g<=R.g0[i])&&R.cd===3,'Phase 2 (Tempo-Druck): Kunstleiste gesenkt, Verheerung einen Zug früher');
    ok(Math.abs(R.ar-1.12)<1e-9&&R.pst===3&&R.ok,'Phase 3 (Todeswut): Boss-Angriff ×1,12')}
   /* mehrere Schwellen auf einmal, Betäubung, Phasen-Absicht */
@@ -168,6 +168,13 @@ if(PORT)try{console.log('7) Im Browser');
       let bad=[],n70=0;for(let i=0;i<40;i++){const A=at*Math.pow(1.35,i-12),v0=ref(A),v1=prs(A);if(v1<v0-1||(v1>Math.round(.7*h.mhp)+1&&Math.abs(v1-v0)>1))bad.push([i,v0,v1]);if(v0<.7*h.mhp&&v1>=.69*h.mhp)n70++}
       f.atk=at;shield=0;Math.random=mr;return{bad,n70,shb:P.shb}});
    ok(R.shb&&R.bad.length===0&&R.n70>0,'40 Angriffsstärken mit Schild, Schildbruch, Flanke und Todeswut: nie schwächer als ohne Druck, über 70 % LP nur wie ohne Druck '+JSON.stringify(R.bad.slice(0,3)))}
+  /* Block-Schild, den Schildbruch genommen hat: zählt als geblockt, kein neuer One-Shot */
+  {await go(397);const R=await pg.evaluate(()=>{const mr=Math.random;Math.random=()=>.5;const f=foes[0],h=heroes[0],at=f.atk;h.guard=0;h.st={};h.eva=0;shield=0;
+      h.st.shld=1;h.shc=3;const sb=sd.prs.shb;f.atk=at*1e6;const b4=h.hp;dmgHero(h,strike(f,h,1),f);const blocked=h.hp===b4,x=h.shbX;const d=strike(f,h,1).d;f.atk=at;Math.random=mr;return{sb,blocked,x,d,mhp:h.mhp}});
+   ok(R.sb&&R.blocked&&R.x===2&&R.d<=Math.round(R.mhp*.7)+1,'Schildbruch: Block hält einen Treffer, die zwei genommenen zählen als geblockt, der nächste Riesentreffer nimmt höchstens 70 % ('+R.d+' von '+R.mhp+')')}
+  /* Aufladung hat Vorrang vor einer offenen Phase */
+  {await go(1000,1);const R=await pg.evaluate(()=>{const f=foes.find(x=>x.boss);f.cdM=4;f.cd=1;f.charge=0;f.st={};f.phQ=0;f.ph=0;f.phW=3;planIntents();const r={k:f.intent.k,ch:f.charge};f.charge=0;return r});
+   ok(R.k==='blast'&&R.ch===1,'offene Phase und fällige Verheerung: die Aufladung startet zuerst (§85), Phase bleibt vorgemerkt')}
   /* Tempo-Druck und „Rausch“ */
   {const sw=await pg.evaluate(()=>{for(let F=251;F<1000;F++)if(TOWER.floor(F).rule.k==='swift'&&!TOWER.floor(F).boss)return F;return 0});await go(sw);
    const R=await pg.evaluate(()=>{const h=heroes.find(x=>!x.dead&&x.er<6);const g=heroes.map(x=>x.gauge);if(!h)return{g};h.st={};h.gauge=0;gain(h,10);return{g,inc:h.gauge,gm:h.gm*(h.m?h.m.gm:1),k:sd.prs.gk}});

@@ -587,10 +587,10 @@ function strike(att,def,k,elem){
   let ps=1,sq=1;if(PR){const a0=att.atk/(att.prsA||1),w=def.mhp*PR.wnd*k;ps=d*(a0*a0/(a0+dd/(1-PR.pen)))/(att.atk*red)/(d+w)/PKX;d+=w}   /* Turmdruck: Durchschlag (oben) und Wundstoß gegen hohe VER/LP, beides vor dem Schutz (§114); ps = Anteil des Treffers ohne jeden Druck (Angriffs-Zuschlag und Todeswut prsA, Flanke/Phasen-Wucht PKX aus foeAttack) */
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);let rf=1;if(def.isHero&&def.guard)rf*=.5;if(def.isHero&&def.er>=TURBO.er)rf*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)rf*=.7;if(def.isHero&&def.bdr)rf*=1-def.bdr;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
   if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
-  else{if(shield>0){const sc=ABIL.shieldCut(shieldPw);rf*=1-sc*(PR?PR.shk:1);if(PR)sq=(1-sc)/(1-sc*PR.shk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
+  else{if(shield>0){const sc=ABIL.shieldCut(shieldPw),sk=PR?(sd.prsShb?Math.min(PR.shk,TOWER.MODS.shb.shk):PR.shk):1;rf*=1-sc*sk;if(PR)sq=(1-sc)/(1-sc*sk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m){if(def.isHero)rf*=def.m.taken;else d*=def.m.taken}
   d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;   /* Schutz zusammen (Band, Resonanz, Schild, Abwehr, Mauer, Talisman, Zähigkeit, Zustände): erlittener Schaden nie unter 25 % (§113) */
-  if(PR&&def.mhp>0){const fl=BONDS.CFG.drFloor;d=Math.max(d*ps*Math.max(fl,rf*sq)/Math.max(fl,rf),Math.min(d,def.mhp*PR.cap))}   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); Referenz = derselbe Treffer ohne Druck, auch mit vollem Schild (sq, Schildbruch); ohne Druck bleibt er, wie er war (§114) */
+  if(PR&&def.mhp>0){const fl=BONDS.CFG.drFloor;d=Math.max(def.shbX>0?0:d*ps*Math.max(fl,rf*sq)/Math.max(fl,rf),Math.min(d,def.mhp*PR.cap))}   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); Referenz = derselbe Treffer ohne Druck, auch mit vollem Schild (sq) und mit den Block-Treffern, die Schildbruch genommen hat (shbX: ohne Druck geblockt); ohne Druck bleibt er, wie er war (§114) */
   if(def.metal)d=crit?2:1;
   return{d:Math.max(1,Math.round(d)),m,crit}}
 function spawnOrb(x,y,k){const tg=alive(heroes);if(!tg.length)return;const a=Math.random()*6.283;orbs.push({x,y,vx:Math.cos(a)*120,vy:Math.sin(a)*120-60,k,t:0,h:tg[Math.random()*tg.length|0]})}
@@ -823,6 +823,7 @@ function phMark(f){let i=f.phQ>0?f.phQ-1:-1;if(i<0){const q=(f.phW|0)&~(f.ph|0);
 function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=hs.filter(h=>h.role==='tank');
   for(const f of alive(foes)){const r=Math.random();let k='atk',n=null;
     if(f.st.stun>0)k='stun';else if(f.charge)k='blast';else if(f.metal)k='flee';
+    else if(f.boss&&f.cdM&&f.cd<=1){f.charge=1;k='blast'}   /* Aufladung hat Vorrang vor einer offenen Phase (§85) */
     else if(f.boss&&phPend(f)){k='phase';phMark(f)}   /* angekündigte Phase ersetzt den nächsten Zug (enemyTurn führt sie zuerst aus) */
     else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0;if(k==='skill'||k==='strong')n='✦ '+P.n}
     else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<BSKL.chance(f.rage,spd())&&BSKL.has(f.type))?'skill':r<.58?'strong':'atk'}
@@ -854,7 +855,7 @@ async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(
     if(f.ae&&!h.dead){const x=AETH.phaseFx(f.aeK,h.pw||0);if(x){if(x.st)addSt(h,x.st,x.t);if(x.drain>0)h.gauge=Math.max(0,Math.round(h.gauge*(1-x.drain)))}}}   /* Äther-Zusatz: Zustand oder Entzug, mit Phasenwacht gedämpft */
   if(f.ae){const x=AETH.phaseFx(f.aeK,0);if(x)float(fp.x,fp.y-146*fp.s,x.n,'#c9a6ff',14)}
   if(PR&&pi<TOWER.PHX.length){f.pst=pi+1;   /* Turmdruck: Phasenwechsel mit Haltung (tower.js PHX, §114) */
-    if(pi===0){shield=0;for(const h of alive(heroes))if(h.st.shld>0){h.st.shld=0;h.shc=0}}
+    if(pi===0){sd.prsShb=1;for(const h of alive(heroes))if(h.st.shld>0&&(h.shc||1)>1){h.shbX=(h.shbX|0)+h.shc-1;h.shc=1}}   /* Schildbruch bis Kampfende: Schild ×0,6, Block-Schilde halten einen Treffer (die genommenen Treffer merkt shbX für den One-Shot-Schutz) */
     else if(pi===1){for(const h of alive(heroes))h.gauge=Math.max(0,Math.round(h.gauge*(1-PR.tmpDrain)));if(f.cdM)f.cd=Math.max(1,f.cd-1)}
     else{f.atk*=PR.wut;f.prsA=(f.prsA||1)*PR.wut}
     float(fp.x,fp.y-(f.ae?164:146)*fp.s,TOWER.PHX[pi],'#ffb36a',15)}
@@ -867,8 +868,8 @@ function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
   if(!(x.st.fluch>0))x.cs=0}   /* Fluch abgelaufen: Stapel weg */
 /* Rückmeldung für Block, Ausweichen, Konter am Helden (Stärke und Häufigkeit: hitfeed.js, Zeichnen: hitfeedfx.js) */
 function feedHero(h,hp,k){const pl=HF.plan(k,0,0,0);if(HF.canTag(h,k,time))float(hp.x+(k===HF.K.counter?20*hp.s:0),hp.y-(k===HF.K.counter?104:86)*hp.s,HF.TXT[k],HF.TCOL[k],HF.TSZ[k]);if(pl.fx>=0)HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[k],60*hp.s);hitstop=HF.stopAdd(hitstop,pl.stop);shake=HF.shakeAdd(shake,pl.shake);if(pl.vib)vib(pl.vib);if(k===HF.K.dodge)SFX.dodge();else if(k===HF.K.counter)SFX.counter()}
-function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1;if(sn>1&&!(sd.prs&&sd.prs.shb))h.shc=sn-1;else{h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
-    if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
+function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1,sb=!!(sd.prs&&(sd.prs.shb||sd.prsShb));if(sn>1&&!sb)h.shc=sn-1;else{if(sb&&sn>1)h.shbX=(h.shbX|0)+sn-1;h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
+    if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}if(h.shbX>0)h.shbX--;h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),HF.NCOL[hk],pl.size);
   if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
 
