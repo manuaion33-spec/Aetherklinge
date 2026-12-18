@@ -141,7 +141,7 @@ if(PORT)try{console.log('7) Im Browser');
     ok(R.wc.m>=1&&/Jagdwoche: 20\.000 Punkte erreicht/.test(R.txt),'Meilenstein der Jagdwoche im Endfenster')}
   /* --- Wochen-Deckel, Wochenwechsel, Rückzug, Großjagd --- */
   {const R=await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const m=misState(),out={};
-     m.wc['#jE']=118;out.p0=m.wc['#jP'];const e0=JSON.stringify(save.ess);save.dun={d:today()};runHunt();await W(500);dmgDone=4e6;const f=foes.find(x=>x.boss);f.hp=0;f.dead=true;sd.endModal('win');await W(200);
+     m.wc['#jE']=118;m.wc['#jP']=0;m.wc['#jM']=0;out.p0=0;const e0=JSON.stringify(save.ess);save.dun={d:today()};runHunt();await W(500);dmgDone=4e5;const f=foes.find(x=>x.boss);f.hp=0;f.dead=true;sd.endModal('win');await W(200);
      out.e=m.wc['#jE'];out.p1=m.wc['#jP'];out.line=/Breakpoints 3\/3: \+2 /.test(document.getElementById('sheet').innerText);closeModal();
      const g0=save.gold;save.dun={d:today()};runHunt();await W(500);dmgDone=0;sd.endModal('flee');await W(200);out.flee=/Breakpoints 0\/3/.test(document.getElementById('sheet').innerText);out.e2=m.wc['#jE'];out.p2=m.wc['#jP'];closeModal();
      save.dun={d:today()};runGiant();await W(600);out.ghj=sd.hj&&sd.hj.md==='giant';dmgDone=2e5;const gf=foes.find(x=>x.boss);gf.hp=gf.mhp*.4;sd.endModal('flee');await W(200);
@@ -149,7 +149,7 @@ if(PORT)try{console.log('7) Im Browser');
      /* Wochenwechsel: # verfällt, $ bleibt */
      m.wc.$w=5;m.w=-1;const m2=misState();out.wk=!('#jP' in m2.wc)&&!('#jE' in m2.wc)&&m2.wc.$w===5;return out});
     ok(R.e===120&&R.line,'Wochen-Deckel: nur noch 2 Breakpoint-Essenzen bis 120');
-    ok(R.flee&&R.e2===120&&R.p2===R.p1&&R.p1>R.p0,'Rückzug ohne Schaden: keine Breakpoints, Deckel bleibt, Jagdwoche zählt nichts ('+[R.p0,R.p1,R.p2]+')');
+    ok(R.flee&&R.e2===120&&R.p2===R.p1&&R.p1>R.p0&&R.p1<300000,'Rückzug ohne Schaden: keine Breakpoints, Deckel bleibt, Jagdwoche zählt nichts ('+[R.p0,R.p1,R.p2]+')');
     ok(R.ghj&&R.g,'Großjagd: Punkte-Zustand, Breakpoints 2/3 nach 60 % Schaden, Beute-Stufe aus der Summe');
     ok(R.wk,'neue Woche: Jagd-Schlüssel verfallen, Laden-Zähler bleiben')}
   /* --- Wächterprüfungen: Stufen im Kampf, Siegel und Emblem --- */
