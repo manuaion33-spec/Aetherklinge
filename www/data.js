@@ -279,7 +279,6 @@ const BUILD=[{k:'mine',n:'Kristallmine',d:'Fördert Element-Essenzen',u:'Essenze
 const bCost=lv=>Math.round(400*lv*lv);
 
 /* Login, Missionen, Erfolge */
-const LOGIN=[{n:'5 Juwelen',gems:5},{n:'3000 Gold',gold:3000},{n:'12 Essenzen',ess:12},{n:'10 Juwelen',gems:10},{n:'60 Sternenstaub',star:60},{n:'2 Kunstbücher',book:2},{n:'Garantierter 4★-Held',hero4:1}];
 const MISD=[{k:'kills',n:'Besiege 40 Gegner',v:40,gems:2},{k:'arts',n:'Setze 8 Künste ein',v:8,gold:1500},{k:'stages',n:'Gewinne 6 Kämpfe',v:6,gems:3},
   {k:'dungeon',n:'Schließe 2 Dungeons ab',v:2,ess:6},{k:'collect',n:'Sammle im Dorf ein',v:1,gold:1000}];
 const MISW=[{k:'kills',n:'Besiege 400 Gegner',v:400,gems:10},{k:'stages',n:'Gewinne 50 Kämpfe',v:50,gems:10},{k:'arts',n:'Setze 80 Künste ein',v:80,star:50},

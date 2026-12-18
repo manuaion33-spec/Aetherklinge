@@ -28,7 +28,7 @@ function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
   ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
 function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
-  const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
+  const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=lgbOK()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
 /* Profil-Block (Titel + Teamstärke): gemeinsam für die Abenteuer-Übersicht und das Abenteuer-Kachelmenü */
 /* Ressourcen mit Namen (antippbar: menuview.js, openRes) */
@@ -47,7 +47,7 @@ function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.
   /* Gruppen im Muster des Abenteuer-Menüs: Überschrift, darunter Kacheln (gleiche Aktionen wie zuvor: data-g, data-wheel) */
   const sec=(id,col,title,sub,tiles)=>`<div class="acard asec" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="subg">${tiles}</div></div>`;
   const gt=(a,ic,t,sm,bad,attr)=>`<button class="stile${bad?' hot':''}" ${attr||`data-g="${a}"`} type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`;
-  const fseen=Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length,loginOK=save.login.last!==today();
+  const fseen=Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length,loginOK=lgbOK();
   $('advList').innerHTML=
     sec('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',
       gt('mis','📜','Missionen','Tägliche und wöchentliche Aufgaben',cl>0)+gt('ach','🏆','Erfolge','Titel und Belohnungen')+gt('login','🎁','Login-Bonus',loginOK?'Heute noch abholbar':'Heute geholt',loginOK))+
@@ -272,12 +272,33 @@ function openBuilding(k){const B=BUILD.find(b=>b.k===k),lv=save.vil[k],cost=bCos
      up:()=>{if(save.gold<cost||maxed)return;if(B.rate)collect(k);save.gold-=cost;save.vil[k]++;store();updGems();tone(400,.3,'square',.04,800);openBuilding(k);renderVil()}})}
 
 /* Login-Bonus */
-function showLogin(auto){const L=save.login;
-  if(auto){if(L.last===today())return false;L.day=L.day%7+1;L.last=today();const r=LOGIN[L.day-1],Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
-    if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.hero4){Rw.hero=pickA(BYR[4]);Rw.heroTier=4}grant(Rw);store();updGems();L.lastRw=rewardHTML(Rw)}
-  modal(`<h2>Täglicher Login-Bonus</h2><p class="sub">Tag ${L.day} von 7. Komm jeden Tag wieder: An Tag 7 wartet ein garantierter 4★-Held.</p>
-    <div class="login">${LOGIN.map((r,i)=>`<div class="${i<L.day?'got':''} ${i===L.day-1?'now':''}"><b>Tag ${i+1}</b><span>${r.n}</span></div>`).join('')}</div>${auto?L.lastRw:''}
-    <div class="acts"><button class="btn" data-a="x" type="button">${auto?'Abholen':'OK'}</button></div>`);return true}
+/* 30-Tage-Login-Brett (Patch 4.60, §111): Regeln in loginboard.js (LGB), hier nur Anzeige, Abholen und Speichern. Spielstand: das Feld save.login mit {day, last} wie bisher. */
+let lgbRw='';   /* Belohnung der gerade erfolgten Abholung, wird einmal direkt danach gezeigt (früher als HTML im Spielstand: save.login.lastRw) */
+const lgbOK=()=>LGB.state(save.login,today()).can;
+const lgbHeal=()=>{if(LGB.heal(save.login,today()))store()};   /* Abholtag weit in der Zukunft (Uhr-Fehler, bearbeiteter Spielstand) auf heute begrenzen, §111 */
+function lgbGrant(r){const Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
+  if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.bag){Rw.bag={};for(const k in r.bag)Rw.bag[k]=r.bag[k]}if(r.akern)Rw.akern=r.akern;
+  if(r.item)Rw.items.push(makeItem(Math.max(60,save.cleared),r.item,0));
+  if(r.hero){Rw.hero=pickA(BYR[Math.min(5,r.hero)]);Rw.heroTier=Math.min(SUMMON_MAX,r.hero)}   /* nur Standard-Helden (BYR ohne cat): kein Turm-Held, Turm-Hürden bleiben (§110) */
+  return Rw}
+function lgbClaim(){const L=save.login,c=LGB.claim(L,today());if(!c)return false;
+  L.day=c.day;L.last=c.last;const Rw=lgbGrant(c.reward);grant(Rw);store();updGems();updBadges();   /* day/last vor grant: ein zweiter Tipp findet den Tag schon abgeholt; store() sofort: Neuladen holt nichts doppelt */
+  lgbRw=(c.ms?`<p class="lgbmsg">★ Meilenstein Tag ${c.day}: ${LGB.MSN[c.day]}</p>`:'')+(c.cycleEnd?`<p class="lgbmsg end">✦ Zyklus abgeschlossen: alle 30 Tage abgeholt! Ab morgen beginnt das Brett wieder bei Tag 1.</p>`:'')+(c.newCycle?'<p class="lgbmsg end">✦ Neuer Zyklus: Das Brett beginnt wieder bei Tag 1.</p>':'')+rewardHTML(Rw);
+  return true}
+function lgbCell(i,st){const d=i+1,r=LGB.R[i],m=LGB.main(r),got=d<=st.shown,now=st.can&&d===st.next,ms=LGB.isMs(d);
+  const ic=m[0]==='gems'?'<i class="gem"></i>':m[0]==='gold'?'<i class="coin"></i>':m[0]==='ess'?'<i class="edot" style="--ec:#9a7cff"></i>':
+    ({hero:'🦸',item:'⚔',akern:'◆',book:'📖',star:'✦',bag_kris:'💠',bag_tHP:'❤',bag_tATK:'🗡',bag_tDEF:'🛡'})[m[0]]||'✦';
+  const lab=`Tag ${d}${ms?' (Meilenstein)':''}: ${esc(LGB.text(r))}${got?' (abgeholt)':now?' (heute abholbar)':''}`;
+  return`<div class="lgc${got?' got':now?' now':' fut'}${ms?' ms':''}" role="listitem" data-a="cell" data-d="${d}" title="${lab}" aria-label="${lab}"><b>${d}</b><span class="lgi">${ic}</span><em>${m[1]}</em>${got?'<i class="lgk" aria-hidden="true">✓</i>':''}</div>`}
+function showLogin(auto){lgbHeal();const L=save.login,st=LGB.state(L,today());if(auto&&!st.can)return false;const rw=lgbRw;lgbRw='';
+  const todayR=st.can?LGB.R[st.next-1]:null,nm=st.nextMs,shown=st.shown;
+  const head=st.can?`Heute: <b>Tag ${st.next}</b> · ${esc(LGB.text(todayR))}`:st.back?'Die Geräte-Uhr steht vor deiner letzten Abholung. Abgeholte Tage bleiben abgeholt.':st.done?'Zyklus abgeschlossen (30/30). Morgen beginnt das Brett wieder bei Tag 1.':`Heute abgeholt · morgen Tag ${st.next}`;
+  modal(`<h2>${ico('🎁','h')} Login-Brett</h2><p class="sub lgbs">${shown}/${LGB.CFG.days} abgeholt · nächster Meilenstein Tag ${nm} (${esc(LGB.MSN[nm])})</p>${rw}
+    <div class="lgb" role="list" aria-label="30-Tage-Login-Brett">${LGB.R.map((r,i)=>lgbCell(i,st)).join('')}</div>
+    <p class="lgbh">${head}</p><p class="mut small lgbn">Verpasste Tage verfallen nicht: Jeder neue Kalendertag schaltet den nächsten Tag frei. ★ = Meilenstein (Tag 7, 14, 21, 30).</p>
+    <div class="acts stick">${st.can?'<button class="btn" data-a="claim" type="button">Abholen</button>':rw?'<button class="btn" type="button" disabled>Abgeholt ✓</button>':''}<button class="btn ghost" data-a="x" type="button"${st.can?'':' data-focus'}>${st.can?'Später':'OK'}</button></div>`,
+    {claim:()=>{lgbClaim();showLogin(false)},   /* nach dem Abholen bleibt die Tastenreihe gleich („Abgeholt ✓“ an der Stelle von „Abholen“): ein schneller zweiter Tipp schließt nichts */
+     cell:b=>{const d=+b.dataset.d,h=$('sheet').querySelector('.lgbh');if(h&&d>=1&&d<=LGB.CFG.days)h.innerHTML=`Tag ${d}${LGB.isMs(d)?` ★ ${esc(LGB.MSN[d])}`:''}: ${esc(LGB.text(LGB.R[d-1]))}`}});   /* Antippen eines Feldes zeigt seine Belohnung (Tooltips gibt es auf dem Handy nicht), ohne Neuaufbau */return true}   /* nach dem Abholen dasselbe Fenster neu: Feld abgehakt, Taste weg (Mehrfach-Tipp ohne Wirkung) */
 
 /* Missionen */
 function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){m.w=weekNo();m.wc={};m.wcl={}}m.dc=m.dc||{};m.wc=m.wc||{};m.dcl=m.dcl||{};m.wcl=m.wcl||{};return m}
@@ -1003,7 +1024,7 @@ function subTile(k,ic,t,sm,bad,st){return`<button class="stile${bad?' hot':''}${
 function advLeft(){const dun=Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold')),vx=3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0),
     hb=Math.max(0,3-dayCount('hunt')),hg=Math.max(0,MODES.GIANT.tries-dayCount('giant'));
   return{dun,vx:Math.max(0,vx),wb:Math.max(0,MODES.WB.tries-dayCount('wb')),trial:Math.max(0,MODES.TRIAL.tries-dayCount('trial')),hb,hg,hunt:hb+hg}}
-function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
+function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=lgbOK();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){const L=advLeft(),S=UIA.stOf;html=`<button class="profc" data-a="res" type="button" aria-label="Details zum Schlachtenmeister">${profHTML()}<small class="tap">Tippen für Details</small></button><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${L.dun}/11 Versuche`,0,S(L.dun))+subTile('vortex','🌀','Wirbel-Tore',`Heute ${L.vx}/9 Versuche`,0,S(L.vx))+subTile('tower','🗼','Endloser Turm',floorName(save.twr.best+1,0,1))+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`,0,S(L.wb))+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`,0,S(L.trial))+subTile('hunt','🏹','Jagd',`Bestie ${L.hb}/3 · Riese ${L.hg}/${MODES.GIANT.tries}`,0,S(L.hunt))+subTile('fest','🌟','Wochenfest',festSub(),festHot())+`</div>`;
@@ -1016,7 +1037,7 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
     A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),sfus:()=>{closeModal();starFuseInfo()},dex:openDex,fdex:openFDex,net:()=>{closeModal();openNet()}}}
   else if(k==='vil'){html=`<h2>${ico('🏘','h')} Dorf</h2><div class="subg">`+subTile('build','🏠','Gebäude',vilRdy?'Bereit zum Einsammeln!':'Produktion läuft',vilRdy)+subTile('forge','⚒','Schmiede','Ausrüstung schmieden')+subTile('gear','🛡','Ausrüstung',`${save.items.length} Teile im Inventar`)+`</div>`;
     A={build:()=>goView('vVil'),forge:()=>goView('vGear'),gear:()=>goView('vGear','#igrid')}}
-  else{html=`<h2>${ico('☰','h')} Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Tag ${save.login.day}/7`,loginOK)+
+  else{html=`<h2>${ico('☰','h')} Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Brett ${LGB.state(save.login,today()).shown}/${LGB.CFG.days}`,loginOK)+
       subTile('chron','📖','Chronik','Story erneut ansehen')+subTile('opt','⚙','Einstellungen','Musik, Grafik, Tipps')+subTile('code','💾','Spielstand','Code sichern oder laden')+`</div>`;
     A={mis:openMissions,ach:openAch,login:()=>showLogin(false),chron:()=>{closeModal();$('chron').click()},opt:()=>{closeModal();$('mute').click()},code:openSaveCode}}
   modal(html+`<div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,A)}
@@ -1024,6 +1045,6 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
 if(hgMode()===1)loadArt();updGems();show('vHome');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);updBadges();if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);if(saveNote)setTimeout(()=>modal(`<h2>Spielstand</h2><p class="sub">${saveNote}</p><div class="acts"><button class="btn" data-a="ok" type="button">OK</button></div>`,{ok:()=>{if(!showLogin(true))closeModal()}}),300);else showLogin(true);updBadges();   /* Spielstand-Hinweis zuerst, danach das Login-Brett (sonst überdeckt der Hinweis das Brett vor dem Abholen) */setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
