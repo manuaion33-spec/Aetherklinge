@@ -43,7 +43,7 @@ console.log('2) Material-Pool des Äther-Grads');
 console.log('3) Fortschrittsmodell');
 /* Heldenstärke einer Stufe auf Max-Level (Level- und Stufen-Wachstum wie stats()) gegen Gegnerstärke einer Etage (Leben × √Angriffsfaktor wie mkFoe).
    Dazwischen wächst die Ausbau-Stärke (Ausrüstung, Seelenpfad, Aufstieg …) geometrisch; Anker: 10★ ist auf Etage 100 zu Hause, 20★ im Äther (6000). */
-const Pw=t=>(1+.06*(X.RAR[t].max-1))*X.RST.grow(t-1),idx=F=>{const g=X.growth(T.level(F));return g*Math.sqrt(X.foeAtkK(g))};
+const Pw=t=>(1+.06*(X.RAR[t].max-1))*X.RST.grow(t-1),idx=F=>{const g=X.growth(T.level(F)),p=T.press?T.press(F):null;return g*Math.sqrt(X.foeAtkK(g))*(p?p.hp*Math.sqrt(p.atk):1)};   /* seit §114 mit Turmdruck (Leben × √Angriff ab Etage 250) */
 const k0=idx(100)/Pw(10),A=Math.pow((idx(6000)/Pw(20))/k0,1/10),home=t=>{const want=k0*Math.pow(A,t-10)*Pw(t);let lo=1,hi=1e5;while(lo<hi){const m=(lo+hi)>>1;if(idx(m)<want)lo=m+1;else hi=m}return lo};
 const H={};for(let t=9;t<=20;t++)H[t]=home(t);
 console.log('   Heimat-Etagen: '+Object.keys(H).map(t=>t+'★ '+H[t]).join(', '));

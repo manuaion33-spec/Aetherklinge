@@ -52,6 +52,9 @@ const BSKL=(()=>{
     if(tg==='all'||o.length<=1)return o;
     if(tg==='weak'){let b=o[0],bv=2;for(const i of o){const v=hs[i].mhp>0?hs[i].hp/hs[i].mhp:1;if(v<bv){bv=v;b=i}}return [b]}
     const a=Math.min(o.length-1,Math.floor((r>=0&&r<1?r:0)*o.length)),b2=(a+1)%o.length;return [o[a],o[b2]]};
+  /* Telegraphing (Patch 4.63, §114): Text für die angekündigte Fähigkeit, dieselbe Wahl wie pick() beim Ausführen. sig = [Name, Bild-Wirkung] der Kennfähigkeit. */
+  const TGN=F({all:'alle',two:'2 Ziele',weak:'Schwächster'});
+  const tele=(t,n,sig)=>{const k=pick(t,n),d=k==='sig'?null:SK[k],nm=d?d.n:sig?sig[0]:'Fähigkeit';return '✦ '+nm+' · '+(d?TGN[d.tg]||'':'alle')};
   const drain=(g,k)=>{g=g>0?g:0;return Math.max(0,g-Math.max(CFG.minGauge,Math.round(g*(k||CFG.phaseDrain))))};
-  return F({CFG,SK,GEN,BYTYPE,PHN,pool,has,pick,chance,hold,crossed,targets,drain});
+  return F({CFG,SK,GEN,BYTYPE,PHN,TGN,pool,has,pick,tele,chance,hold,crossed,targets,drain});
 })();

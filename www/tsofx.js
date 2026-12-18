@@ -41,15 +41,15 @@ const TSOFX=(()=>{
   function lines(buf,now){let s='';for(const k of TSO.KEYS){const r=TSO.left(buf,k,now);if(r<=0)continue;
     s+=`<li class="tso ${k}" title="${TSO.T[k].n}: +${buf[k].p} % ${TSO.T[k].txt}"><i>${ICON[k]}</i><b>+${buf[k].p} %</b><em>${TSO.fmtT(r)}</em></li>`}
     return s}
-  let el=null,last='',timer=0,plT=0;
+  let el=null,last='',timer=0,plT=0,rows=0;   /* rows: Zahl der Buff-Zeilen im Kampf (für den Phasen-Hinweis, §114), nur bei Änderung gesetzt */
   function refresh(){if(typeof save==='undefined'||!save.twr)return;if(!el)el=document.getElementById('tsoHud');
     const now=Date.now(),s=chips(save.twr.buf,now);
-    if(el&&s!==last){last=s;el.innerHTML=s;el.hidden=!s}
+    if(el&&s!==last){last=s;el.innerHTML=s;el.hidden=!s;rows=s?el.childElementCount:0}
     const v=document.getElementById('twBuf');if(v&&!v.closest('[hidden]')){const q=lines(save.twr.buf,now);if(v.dataset.s!==q){v.dataset.s=q;v.innerHTML=q;v.parentNode.classList.toggle('b2',v.children.length>1)}}}
   /* Kurzes Aufleuchten „+10:00“ beim Verlängern */
   function pulse(k,ms){if(!el)el=document.getElementById('tsoHud');if(!el)return;refresh();
     const c=el.querySelector('.tso.'+k);if(!c)return;c.dataset.pl='+'+TSO.fmtT(ms);c.classList.remove('pl');void c.offsetWidth;c.classList.add('pl');
     clearTimeout(plT);plT=setTimeout(()=>{c.classList.remove('pl')},CFG.pulse)}
   function init(){if(timer)return;timer=setInterval(refresh,CFG.tick);refresh()}
-  return Object.freeze({CFG,mark,sym,chips,lines,refresh,pulse,init})})();
+  return Object.freeze({CFG,mark,sym,chips,lines,refresh,pulse,init,get rows(){return rows}})})();
 if(typeof document!=='undefined')TSOFX.init();

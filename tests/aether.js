@@ -37,7 +37,7 @@ ok(/AEFX\.gateStep\(dt\)\)aeGateEnd\(\)/.test(fnBody(G,'stepBattle')),'Uhr des R
 {const DB=fnBody(G,'drawBattle');
  ok(/AEFX\.gateDraw\(c,W,H,dt\)/.test(DB)&&/AEFX\.tint\(c,W,H,time\)/.test(DB)&&/AEFX\.fxDraw\(c,bdt\)/.test(DB),'drawBattle zeichnet Riss, Tönung und Äther-Stöße');
  ok(!/sd\.aeG\s*=|aeGateEnd\(|gateStep\(|AETH\.(seen|win|migrate|shape)|phase\s*=[^=]/.test(DB),'drawBattle verändert keinen Spielzustand des Äthers (kein Tor-Ende, kein Sieg, kein Spielstand)')}
-ok(/for\(let i=0;i<foes\.length;i\+\+\)\{const f=foes\[i\];if\(!f\.ae\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G),'Ankündigung der Phase: Index-Schleife im Bildtakt (kein Iterator), Text nur beim Überschreiten');
+ok(/for\(let i=0;i<foes\.length;i\+\+\)\{const f=foes\[i\];if\(!f\.(ae|boss)\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G)&&/AETH\.phName\(f\.aeK,pi\)/.test(G),'Ankündigung der Phase: Index-Schleife im Bildtakt (kein Iterator), Text nur beim Überschreiten (seit §114 für jeden Boss, Äther-Name bleibt)');
 ok(/phaseMul\*\(1-\(h\.pw\|\|0\)\)/.test(G)&&/\(f\.aeP\|\|1\)\*BSKL\.CFG\.phaseMul/.test(G)&&/AETH\.phaseFx\(f\.aeK,h\.pw\|\|0\)/.test(G),'bossPhase: Kreis-Wucht vor dem Phasen-Faktor, Phasenwacht dämpft Schaden, Zustand und Entzug');
 ok(/addEventListener\('pointerdown',e=>\{if\(sd&&sd\.aeG&&typeof AEFX!=='undefined'&&!e\.target\.closest\('\.bbar'\)\)AEFX\.gateSkip\(\)\},true\)/.test(G),'Antippen kürzt den Riss ab, die Kopfleiste (Flucht, Auto, Tempo) bleibt bedienbar');
 ok(/AETH\.gateFor\(F,fromF\)/.test(M)&&/const fromF=cont\?twLast:\(from\|0\)/.test(M)&&/runTower\(F\+1,false,F\)/.test(M),'Tor nur beim Betreten: Herkunft aus „Nochmal“/„Weiter“ (twLast) oder dem Checkpoint');

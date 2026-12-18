@@ -90,6 +90,7 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
   const fromF=cont?twLast:(from|0),AE=typeof AETH!=='undefined'&&AETH.isAe(F),ab=AE?AETH.bossOf(F):null,al=AE?AETH.lab(F):null;twLast=F;
   const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:AE?AETH.label(F)+(fl.ward?' · Wächter':''):fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
+  sd.prs=fl.press;   /* Turmdruck ab Etage 250 (tower.js, §114): null darunter */
   /* Äther ab Etage 6000 (aether.js): Kennzeichnung, Boss der Riege statt des Themen-Bosses, Tor beim Betreten */
   if(AE){AETH.migrate(T);sd.ae=1;sd.bannerT=al.name+' · '+(fl.ward?'Wächter':al.pos);if(ab){const wv=sd.waves[sd.waves.length-1];wv[0].t=ab.k;wv[0].el=ab.el;wv[0].ae=ab.k;sd.aeK=ab.k}
     if(AETH.gateFor(F,fromF)){const first=AETH.seen(T.ae);sd.aeGate=Object.assign({seed:F},AETH.gateText(F,first))}}
@@ -117,12 +118,15 @@ function tmatLine(F){const B=tmatBand(F),nm=e=>e.k==='ess'?'Essenz':e.k==='kris'
 function towerPreview(F){const fl=TOWER.floor(F),E=ELEM[fl.el];
   if(typeof AETH!=='undefined'&&AETH.isAe(F)){const A=AETH.info(F,save.twr&&save.twr.ae),b=AETH.bossOf(F);   /* Äther ab Etage 6000: Boss der Riege, Kreis, nächster Boss */
     return`<div class="twprev ae" style="--ec:#7cf3ff"><b>${esc(AETH.label(F))}<i>✦ ${esc(A.ring)}</i></b><span>${b?`${esc(b.n)}, ${esc(b.tt)}`:`${fl.ward?'Wächter · ':''}${esc(fl.theme)} · Stufe ${fmt(fl.L)}`}</span><small title="${esc(fl.rule.n)}">Nächster Äther-Boss: ${esc(A.next.n)} · ${esc(A.next.eb.replace(/^Äther /,''))}</small></div>`}
-  return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span title="Turm-Material · ${esc(tmatLine(F))}">${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
+  const P=fl.press;   /* Turmdruck (§114): kurzes Kennzeichen im Kopf, Modifier und Werte als Tooltip */
+  return`<div class="twprev" style="--ec:${E.c}"><b${P?` title="${esc(pressLine(P))}"`:''}>Etage ${F}${fl.boss?' · Boss':''}${P?' · '+esc(P.tag):''}</b><span title="Turm-Material · ${esc(tmatLine(F))}">${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
+/* Turmdruck als Text (Tooltip, Checkpoint): Werte aus tower.js, hier nur formatiert */
+function pressLine(P){return`${P.n}: Gegner-Leben ×${P.hp.toFixed(2)}, Angriff ×${P.atk.toFixed(2)}, Durchschlag ${Math.round(P.pen*100)} %, Wundstoß ${(P.wnd*100).toFixed(1)} % LP, Flanke ${Math.round(P.flank*100)} %${P.txt?' · '+P.txt:''} · kein Treffer über ${Math.round(P.cap*100)} % LP`}
 /* Turm-Übersicht = Bildschirm vTower (towerview.js, Patch 4.14); das frühere Modal und die Karte im Abenteuer-Bildschirm entfallen */
 function openTower(){goView('vTower')}
 function openTowerCP(F){const fl=TOWER.floor(F+1);
   modal(`<h2>🏁 Checkpoint ${floorName(F,0,1)}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab ${floorName(F+1,0,1)} wieder einsteigen.</p>${towerPreview(F+1)}
-    <p class="mut small tmline" style="margin:6px 0">Turm-Material · ${esc(tmatLine(F+1))}</p><p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
+    <p class="mut small tmline" style="margin:6px 0">Turm-Material · ${esc(tmatLine(F+1))}</p>${fl.press?`<p class="mut small tmline" style="margin:6px 0">${esc(pressLine(fl.press))}</p>`:''}<p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Weiter: ${floorName(F+1,0,1)}</button><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="tw" type="button">Turm-Übersicht</button></div>`,
     {go:()=>{closeModal();runTower(F+1,false,F)},team:()=>goView('vTeam'),gear:()=>goView('vGear','#igrid'),tw:()=>{closeModal();openTower()}})}
 function claimTowerMs(){const T=save.twr,R={gems:0,gold:0,items:[],ess:{},lines:[]};
