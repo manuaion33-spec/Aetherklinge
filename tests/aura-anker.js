@@ -11,7 +11,7 @@ const HSD=vm.runInNewContext(hsd+';HSD'),HSDX=vm.runInNewContext(hsd+';'+src('ab
 ok(HSD.n===36&&HSD.list.length===36,'36 Sprite-Einträge');
 HSD.list.forEach((e,i)=>ok(typeof e.gx==='number'&&Math.abs(e.gx)<=40&&e.cy>40&&e.cy<100,'hero_'+(i+1)+': gx '+e.gx+' und cy '+e.cy+' plausibel'));
 HSD.list.forEach((e,i)=>ok(typeof e.fx==='number'&&Math.abs(e.fx)<=20,'hero_'+(i+1)+': fx '+e.fx+' (Fußmitte) plausibel'));
-ok(HSDX.from===36&&HSDX.n===4&&NH===40,'HSDX: 4 abgeleitete Sprites ab id 36, zusammen 40');
+ok(HSDX.from===36&&HSDX.n===10&&NH===46,'HSDX: 10 abgeleitete Sprites ab id 36, zusammen 46');
 HSDX.list.forEach((e,j)=>{const b=HSD.list[e.src];ok(e.gx===-(b.gx||0)&&e.fx===-(b.fx||0)&&e.cy===b.cy&&e.bh===b.bh,'abgeleitet '+(36+j)+': gx/fx gespiegelt von hero_'+(e.src+1)+', cy und bh übernommen');
   ok(Math.abs(e.gx)<=40&&e.cy>40&&e.cy<100&&Math.abs(e.fx)<=20,'abgeleitet '+(36+j)+': gx '+e.gx+', cy '+e.cy+', fx '+e.fx+' plausibel')});
 ok(HSD.list.some(e=>Math.abs(e.gx)>=15)&&HSD.list.some(e=>Math.abs(e.gx)<=1),'gx streut: es gibt Helden mit Schild/Axt (|gx|≥15) und mittige (≤1), sonst wäre die Messung wertlos');
@@ -60,7 +60,7 @@ ok(!/gb:/.test(game.replace(/HLAY\.fit\(DLAY[^;]*;/,'')),'nur die Heldenseite se
 
 if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.exit(bad?1:0)}
 
-/* ── im echten Spiel: alle 40 Helden × Stufen 5, 9, 13, 14 ── */
+/* ── im echten Spiel: alle 46 Helden × Stufen 5, 9, 13, 14 ── */
 const {chromium,devices}=require('playwright');
 (async()=>{
 const b=await chromium.launch(),pg=await(await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1})).newPage();
@@ -86,7 +86,7 @@ const R=await pg.evaluate(async()=>{
     let au=null;for(let k=0;k<20&&!au;k++){au=cen(()=>AURFX.under(c,fh,X,Y,1,0,0));if(!au)await new Promise(r=>setTimeout(r,50))}
     out.push({id,ev,name:h.name,rst:!!fh.rst,fig:fig&&{x:fig.x-X,y:Y-fig.y},au:au&&{x:au.x-X,y:Y-au.y},an:heroAnchor(fh)})}
   return out});
-const sp=R.filter(r=>r.rst);ok(sp.length>=40*4*.9&&R.some(r=>r.id===39&&r.rst),'Sprite-Helden in der Prüfmenge ('+sp.length+')');
+const sp=R.filter(r=>r.rst);ok(sp.length>=46*4*.9&&R.some(r=>r.id===45&&r.rst),'Sprite-Helden in der Prüfmenge ('+sp.length+')');
 let worstX=0,worstY=0,nn=0;
 for(const r of R){if(!r.fig||!r.au){ok(false,r.name+' ev'+r.ev+': Aura oder Figur leer');continue}
   /* Aura-Mitte folgt dem Anker (x) und der Körperhöhe (y); Streuung der Aura-Sheets selbst ist begrenzt */

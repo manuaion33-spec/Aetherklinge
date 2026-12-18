@@ -738,7 +738,7 @@ const LORE={
 const ARCK=Object.keys(LORE.arcs);
 const gen=n=>/[sxzß]$/i.test(n)?n+'’':n+'s';
 function loreCtx(h){const id=Math.abs(h.id|0),hr=k=>((Math.sin((id+3)*91.7+k*37.3)*43758.5453)%1+1)%1;
-  const regs=REGIONS.map((r,i)=>[r,i]).filter(x=>x[0][1]===h.el&&x[1]<24),rg=regs[Math.floor(hr(1)*regs.length)][0];
+  const r0=REGIONS.map((r,i)=>[r,i]).filter(x=>x[0][1]===h.el),r1=r0.filter(x=>x[1]<24),regs=r1.length?r1:r0.length?r0:REGIONS.map((r,i)=>[r,i]),rg=regs[Math.floor(hr(1)*regs.length)][0];   /* Elemente ohne Region unter 24 (Frost, Erde, Zeit, Aether, Seuche): spätere Regionen statt Absturz */
   const bd=bondOf(h),P=bd?HEROES[bd.p]:HEROES[(id+7)%HEROES.length];
   const fe=ELS.find(e=>e!==h.el&&mult(e,h.el)>1)||ELS[(ELS.indexOf(h.el)+1)%6],fs=HEROES.filter(x=>x.el===fe&&x.id!==P.id&&x.id<360),F=fs[Math.floor(hr(2)*fs.length)];
   const ms=HEROES.filter(x=>x.el===h.el&&x.r>=5&&x.id!==h.id&&x.id<360),mi=Math.floor(hr(3)*3),M=mi===0?'Ilara':mi===1?'Brom':(ms[Math.floor(hr(4)*ms.length)]||{name:'Ilara'}).name;

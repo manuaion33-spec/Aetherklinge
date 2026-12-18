@@ -1,4 +1,4 @@
-/* Helden-Roster (ab Patch 0.22): 4 Helden je Rolle; seit Patch 4.44 sind es 40 Helden in 10 Rollen (Abyss-Magier als 10.). Reine Daten + Regeln, kein DOM, kein Zeichnen.
+/* Helden-Roster (ab Patch 0.22): 4 Helden je Rolle; seit Patch 4.44 sind es 10 Rollen (Abyss-Magier als 10.), seit 4.57 46 Helden (2er-Packs, §108). Reine Daten + Regeln, kein DOM, kein Zeichnen.
    Lädt nach modes.js: alle alten Helden (0–1068) sind dann erzeugt. Daraus entsteht einmal die Umwandlungs-Tabelle für alte Spielstände
    (alte id → neue id), danach wird HEROES durch die 24 ersetzt (ids 0–23). Jeder Held kann auf jeder Stufe 1–14 gezogen werden (r = 1, ev = Stufe − 1).
    Fähigkeiten sind Bausteine aus abilities.js (Muster, Twists, Passiv, Anführer), registriert über ABIL.setSpec. Neuer Held = Eintrag in DEF. */
@@ -23,7 +23,7 @@ const RST=(()=>{
   const SC=Object.freeze({from:1,per:.04,max:1.52});   /* Anführer-Skalierung: Stufe 1 = ×1, Stufe 14 = ×1,52 */
   const L=(stat,v,to,ifc)=>{const b={t:'aura',stat,v,to:to||null,sc:SC};if(ifc)b.if=ifc;return b};
 
-  /* ── Die Roster-Helden (heute 40). g = Klasse (Schlüssel aus GROUPS, Pflicht), cat = Kategorie (nur für Helden außerhalb des Tors, z. B. 'turm'; reguläre Helden haben KEIN cat), f = Schwerpunkt (Anzeige), t = Kunstart, pat = Muster aus ABIL.PAT, bonus/extra = Twists, pas = Passiv (Rundenende), lead = Anführer. ── */
+  /* ── Die Roster-Helden (heute 46). g = Klasse (Schlüssel aus GROUPS, Pflicht), cat = Kategorie (nur für Helden außerhalb des Tors, z. B. 'turm'; reguläre Helden haben KEIN cat), f = Schwerpunkt (Anzeige), t = Kunstart, pat = Muster aus ABIL.PAT, bonus/extra = Twists, pas = Passiv (Rundenende), lead = Anführer. ── */
   const DEF=[  /* id = Position in DEF. Die ersten 24 folgen dem Bogen raw_assets/heroes_sheet_24.png (hero_01 … hero_24), danach je Klasse angehängt. Die Klasse kommt aus g, nicht aus der Position. */
     /* Zeile 1: Krieger (Tank) – Schwert und Schild */
     {n:'Isgrim',g:'tank',epi:'der Frostwall',el:'frost',w:'schild',f:'Konter',t:'guard',pat:'Gegenwehr',an:'Eiskonter',
@@ -173,7 +173,34 @@ const RST=(()=>{
     {n:'Ysolde',g:'abyss',epi:'die Splitterseherin',el:'sturm',w:'rissfokus',f:'Splitterhagel',t:'multi',pat:'Splitterhagel',an:'Splitterhagel',
       bonus:[{if:{tHpLt:.5},k:.3},{if:{foeSt:'riss'},k:.3}],extra:[{op:'pop',st:'riss',k:.4,to:'foeT'}],pas:[{op:'status',k:'riss',n:1,to:'foeLow'}],
       ult:{bonus:[{if:{foeSt:'riss'},k:.5},{if:{tHpLt:.4},k:.3}]},
-      lead:[L('crit',6),L('dmg',12,{role:'aby'}),L('crit',6,{el:'sturm'})],look:['#f0d8e8','#9a5cff','long','#7cf0ff','silver','none']}];
+      lead:[L('crit',6),L('dmg',12,{role:'aby'}),L('crit',6,{el:'sturm'})],look:['#f0d8e8','#9a5cff','long','#7cf0ff','silver','none']},
+    /* 2er-Packs (Patch 4.57, §108), ids 40–45: hinten angehängt, Klasse aus g, reguläre Helden (kein cat). Sprites abgeleitet (abysprites.js). */
+    /* P1 Seuche & Tektonik */
+    {n:'Nerys',g:'hexenmeister',epi:'die Pestweberin',el:'seuche',w:'buch',f:'Seuche + Fluch verlängern',t:'multi',pat:'Pestkeim',an:'Pestschleier',
+      bonus:[{if:{cursedN:{gte:2}},k:.3},{if:{foeSt:'seuche'},k:.2}],extra:[{op:'status',k:'seuche',n:3,to:'foeHigh'}],pas:[{op:'curse',n:1,to:'foeHigh',if:{foeSt:'fluch'}}],
+      ult:{bonus:[{if:{cursedN:{gte:3}},k:.5},{if:{foeSt:'seuche'},k:.3}],curse:1},
+      lead:[L('dmg',10),L('atk',12,{role:'hex'}),L('dmg',10,{el:'seuche'})],look:['#e8c8a8','#a8d02a','long','#5f7a14','dark','hood']},
+    {n:'Tektor',g:'magier',epi:'der Bebenrufer',el:'erde',w:'stab',f:'Beben-Kontrolle',t:'aoe',pat:'Druckwelle',an:'Erdbeben',
+      bonus:[{if:{foeSt:'brk'},k:.25}],extra:[],pas:[{op:'fx',stat:'def',v:6,n:1,to:'team',stack:{mode:'refresh',max:1}}],
+      ult:{bonus:[{if:{foeSt:'brk'},k:.4},{if:{foesN:{gte:3}},k:.2}]},
+      lead:[L('def',10),L('atk',12,{role:'mag'}),L('hp',10,{el:'erde'})],look:['#e8c4a0','#8a5a2a','long','#5a3518','silver','none']},
+    /* P2 Prisma & Klinge */
+    {n:'Lumira',g:'schuetze',epi:'Prismenauge',el:'licht',w:'bogen',f:'Fokus-Krit',t:'single',pat:'Fokusschuss',an:'Prismenpfeil',
+      bonus:[{if:{tHpGt:.7},k:.3},{if:{boss:true},k:.2}],extra:[],pas:[{op:'fx',stat:'crit',v:4,n:1,to:'self',stack:{mode:'add',max:3}}],
+      ult:{bonus:[{if:{tHpGt:.7},k:.4},{if:{boss:true},k:.3}]},
+      lead:[L('crit',6),L('crit',8,{role:'bal'}),L('atk',10,{el:'licht'})],look:['#f6d6b8','#f4ecd2','tail','#e8c46a','gold','winghelm']},
+    {n:'Hjalmar',g:'krieger',epi:'der Reifbrecher',el:'frost',w:'grossschwert',f:'Kältefenster',t:'single',pat:'Frostbruch',an:'Reifbrecher',
+      bonus:[{if:{foeSt:'frier'},k:.5}],extra:[],pas:[{op:'gauge',v:6,to:'self',if:{foeSt:'frier'}}],
+      ult:{bonus:[{if:{foeSt:'frier'},k:.6},{if:{tHpLt:.5},k:.2}]},
+      lead:[L('atk',10),L('atk',10,{role:'atk'}),L('def',10,{el:'frost'})],look:['#f3cba6','#c0c4cf','wild','#5fc8f0','silver','none']},
+    /* P3 Pendel & Dorn */
+    {n:'Pendrik',g:'tank',epi:'der Pendelwall',el:'zeit',w:'schild',f:'Zeitverzug',t:'guard',pat:'Zeitschleife',an:'Pendelwacht',
+      bonus:[{if:{boss:true},k:.3}],extra:[],pas:[{op:'fx',stat:'taken',v:-6,n:1,to:'self',stack:{mode:'refresh',max:1}}],
+      lead:[L('taken',-6),L('gauge',8,{role:'tank'}),L('def',10,{el:'zeit'})],look:['#d39b6e','#0e5a50','short','#7ff5e0','gold','none']},
+    {n:'Thessa',g:'assassine',epi:'die Dornklinge',el:'hain',w:'dolche',f:'Gift-Finisher',t:'multi',pat:'Dornenkombo',an:'Dornenstoß',
+      bonus:[{if:{tHpLt:.4},k:.4},{if:{foeSt:'gift'},k:.2}],extra:[],pas:[{op:'status',k:'gift',n:1,to:'foeLow'}],
+      ult:{bonus:[{if:{tHpLt:.4},k:.5},{if:{foeSt:'gift'},k:.3}]},
+      lead:[L('eva',5),L('atk',12,{role:'spd'}),L('crit',6,{el:'hain'})],look:['#eebc94','#46c463','short','#1f5a22','dark','hood']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
@@ -182,7 +209,8 @@ const RST=(()=>{
     'Feuertaufe','Elixierfluss','Säurepakt','Katalysatorband',
     'Fluchbund','Fadenzug','Eisgelübde','Zeitenband',
     'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf',
-    'Leerenpakt','Strudelband','Bruchgelübde','Splitterschwur'];
+    'Leerenpakt','Strudelband','Bruchgelübde','Splitterschwur',
+    'Pestgelübde','Erdenruf','Prismenblick','Reifschwur','Pendelwacht','Dornenpakt'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5, 15–20 aus STAGE_HI (data.js) ── */
   const grow=ev=>{const s=Math.max(1,Math.min(20,(ev|0)+1));if(s>14)return typeof STAGE_HI!=='undefined'&&STAGE_HI[s]?STAGE_HI[s].grow:2.5*(1+.4*(14-5));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};

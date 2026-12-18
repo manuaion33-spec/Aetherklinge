@@ -151,7 +151,7 @@ const glowFree=s=>!s||s==='none'||s.replace(/rgba?\([^)]*\)/g,'').split(',').eve
       const R2=await pg.evaluate(()=>{const t=document.querySelector('#vSummon table.rates').getBoundingClientRect(),own=document.querySelectorAll('#vSummon .grow button.own').length,
         ck=getComputedStyle(document.querySelector('#vSummon .grow button.own'),'::after').content;return{r:t.right,vw:innerWidth,own,want:gatePool().filter(h=>__ae.save.owned[h.id]).length,ck,gown:document.querySelector('#vSummon .gown').textContent}});
       ok(R2.r<=R2.vw+.5,tq+' Ratentabelle passt in die Breite');
-      ok(R2.own===R2.want&&R2.own>=20&&/✓/.test(R2.ck)&&R2.gown==='Gesammelt: '+R2.want+' / 40',tq+' Heldenübersicht: Besitz mit ✓ und Zähler ('+R2.gown+')');
+      ok(R2.own===R2.want&&R2.own>=20&&/✓/.test(R2.ck)&&R2.gown==='Gesammelt: '+R2.want+' / 46',tq+' Heldenübersicht: Besitz mit ✓ und Zähler ('+R2.gown+')');
       await shot((Q?'q2':'q0')+'_summon');
       /* Sparsam: keine laufende Animation in der Ansicht, Tor als Standbild */
       if(Q===2){const an=await pg.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.target&&document.getElementById('vSummon').contains(a.effect.target)).length);

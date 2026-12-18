@@ -114,7 +114,7 @@ if(!PORT){console.log('Stufen-Glanz (ohne Browser): '+ok_+'/'+(ok_+bad)+' Prüfu
   await pg.evaluate(()=>{const s=document.getElementById('sSkip');if(s&&s.offsetParent)s.click()});await pg.waitForTimeout(300);
   await pg.evaluate(t=>{const S=__ae.save;S.tut=Object.assign(S.tut||{},t);S.seen=S.seen||{};S.seen['r0.in']=1;closeModal()},TUT);
   await pg.waitForFunction(()=>typeof HSPR!=='undefined'&&HSPR.ok>=HSD.n&&HSPR.dv===HSDX.n,null,{timeout:30000}).catch(()=>{});   /* 36 Bilddateien + 4 abgeleitete Abyss-Sprites (§95) */
-  ok(await pg.evaluate(()=>HSPR.IMG.size===HEROES.length&&HEROES.length===40),'alle 40 Helden-Sprites bereit (36 Dateien, 4 abgeleitet)');
+  ok(await pg.evaluate(()=>HSPR.IMG.size===HEROES.length&&HEROES.length===46),'alle 46 Helden-Sprites bereit (36 Dateien, 10 abgeleitet)');
 
   /* 4a. Rand/Glanz/Funkeln: gleiches Bild mit und ohne Glanz, über mehrere Zeitpunkte. Abstand zum Fuß in Bildschirm-Pixeln. */
   const A=await pg.evaluate(()=>{const cw=320,ch=300,X=160,Y=270,SC=1.5,T=[.4,1.1,1.9,2.6,3.3];const o={};

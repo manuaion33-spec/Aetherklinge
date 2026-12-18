@@ -11,10 +11,10 @@ let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 const HX=H.filter(h=>h.role==='hex'),P=ABIL.POW.curse;
 
 console.log('1) Rolle und Helden');
-ok(HX.length===4&&HX.map(h=>h.id).join()==='20,21,22,23','vier Hexenmeister, ids 20–23 (Gruppe 6, Sprites unverändert)');
+ok(HX.length===5&&HX.map(h=>h.id).join()==='20,21,22,23,40','fünf Hexenmeister, ids 20–23 (Gruppe 6, Sprites unverändert) und 40 (2er-Pack P1, §108)');
 ok(HX.every(h=>h.w==='buch'&&h.art.t!=='heal')&&!H.some(h=>h.role==='sup'),'Zauberbuch, keine Heilkunst und keine Heiler-Rolle mehr');
 ok(ROLE.hex&&ROLEN.hex==='Hexenmeister'&&ABIL.STATN&&/Hexenmeister/.test(RST.GROUPS?JSON.stringify(RST.GROUPS):rd('roster.js')),'Rolle in data.js und roster.js angemeldet');
-ok(new Set(HX.map(h=>h.el)).size===4&&['flut','hain','licht','aether'].every(e=>HX.some(h=>h.el===e)),'vier verschiedene Elemente (Flut, Hain, Licht, Aether)');
+ok(new Set(HX.map(h=>h.el)).size===5&&['flut','hain','licht','aether','seuche'].every(e=>HX.some(h=>h.el===e)),'fünf verschiedene Elemente (Flut, Hain, Licht, Aether, Seuche)');
 for(const h of HX){const s=ABIL.stepsOf(h),ps=ABIL.passivesOf(h),all=[...s.steps,...s.extra,...ps];
   ok(s.steps.some(t=>t.op==='curse')&&s.pat,h.name+': Kunst-Muster '+(s.pat&&s.pat.n)+' legt Fluch-Stapel');
   ok(s.extra.some(t=>t.op==='status'&&['brand','gift','seuche'].includes(t.k)),h.name+': Twist legt einen DoT (Brand, Gift oder Seuche)');
@@ -48,7 +48,7 @@ console.log('3) Abgrenzung zum Fluchweber und Quelltext');
 {const g=rd('game.js');ok(/'blut'\]\)\{if\(x\.st\[k\]>0\)/.test(g)&&/k==='blut'\?1:ABIL\.curseMul\(ABIL\.curseOf\(x\)\)/.test(g),'Blutung (Berserker) tickt im selben Schleifenzug wie die DoTs, bekommt aber keinen Fluch-Multiplikator')}
 {const g=rd('game.js');ok(/const stIcons=x=>SV\.text\(x\)/.test(g)&&/SVFX\.card\(el,h\)/.test(g)&&/SVFX\.chips\(c,SV\.view\(f\)/.test(g)&&/SV\.link\('fluch',x=>ABIL\.curseOf\(x\)\)/.test(g),'Zustands-Marken: Gegner und Karten über SV/SVFX, der Fluch zeigt seine Stapel (☾×N)');
   ok(/alive\(heroes\)\.some\(isHealer\)/.test(g)&&!/role==='sup'/.test(g),'Team-Regeneration hängt an der Heilkunst (isHealer), nicht mehr an der Rolle sup')}
-{const P2=gatePool();ok(P2.length===40&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 40 Helden, Hexenmeister inklusive')}
+{const P2=gatePool();ok(P2.length===46&&HX.every(h=>P2.includes(h)),'Das eine Tor zieht weiter aus 46 Helden, Hexenmeister inklusive')}
 {const s={owned:{3:{lv:30,xp:0,aw:0,at:1},700:{lv:12,xp:0,aw:0,at:2}},team:[3,700],gems:5,gold:1,dust:0,ess:0};const r=RST.migrate(s);ok(r&&Object.keys(s.owned).every(k=>+k<32),'alte Spielstände (alte Heiler → Hexenmeister) bleiben gültig')}
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
