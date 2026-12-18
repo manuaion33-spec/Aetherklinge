@@ -51,8 +51,10 @@ const WIS=(()=>{
   function track(ms,max,p0,m0,add){const p=Math.min(max,num(p0)+num(add));let m=Math.min(ms.length,num(m0));const hit=[];
     while(m<ms.length&&p>=ms[m].at){hit.push({i:m,at:ms[m].at,give:ms[m]});m++}return{p,m,hit}}
   const wbWeek=(p0,m0,add)=>track(WB.ms,wbMax(),p0,m0,add);
-  /* Talisman-Art eines Meilensteins: reihum nach Woche und Meilenstein (jede Woche eine andere Reihenfolge) */
-  const kindOf=(w,i)=>KEYS[(((w|0)+(i|0))%KEYS.length+KEYS.length)%KEYS.length];
+  /* Talisman-Art eines Meilensteins (i = Index in WB.ms): gezählt werden nur die Meilensteine mit Talisman, so gibt es jede Woche
+     jede Art genau einmal (drei Talisman-Meilensteine, drei Arten); die Reihenfolge wechselt mit der Woche */
+  function kindOf(w,i){let j=0;for(let x=0;x<(i|0)&&x<WB.ms.length;x++)if(WB.ms[x].tal)j++;
+    return KEYS[(((w|0)+j)%KEYS.length+KEYS.length)%KEYS.length]}
   /* Siegfund nach einem Sieg: t = Grad, got = Siegfunde dieser Woche; genau ein Zufallswert, wenn ein Fund möglich ist */
   function drop(t,got,rnd){const D=WB.drop[t];if(!D||num(got)>=WB.dropWeek||typeof rnd!=='function')return null;
     return Math.floor(rnd()*1e6)<D.p?{r:D.r,e:KEYS[Math.min(KEYS.length-1,Math.floor(rnd()*KEYS.length))]}:null}
@@ -79,7 +81,8 @@ const WIS=(()=>{
     for(const m of IS.ms)for(const k in m)if(!/^(at|gems|star|ess)$/.test(k))E.push('Inselschatz: unbekannte Gabe '+k);
     for(const t in WB.drop){const D=WB.drop[t];if(!WB.wk[t]||D.p<0||D.p>1e6||D.r<2||D.r>5)E.push('Siegfund '+t)}
     if(WB.dropWeek<0||WB.dropWeek>3)E.push('Siegfunde je Woche');
-    if(IS.rules.length<2||IS.rules.length%2)E.push('Inselregeln: gerade Anzahl, damit die zwei Inseln verschieden sind');
+    if(IS.rules.length<=2)E.push('Inselregeln: mehr als zwei, damit die zwei Inseln (zwei Plätze auseinander) verschieden sind');
+    if(WB.ms.filter(m=>m.tal).length>KEYS.length)E.push('mehr Talisman-Meilensteine als Arten');
     if(typeof TRULES!=='undefined')for(const r of IS.rules)if(!TRULES.some(x=>x.k===r))E.push('unbekannte Regel '+r);
     return E}
   return Object.freeze({TT,KEYS,is,val,make,txt,talDefs,talVals,healMul,keep,convMul,

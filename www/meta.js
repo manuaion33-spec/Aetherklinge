@@ -168,11 +168,12 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
 /* Weltboss-Woche (Wave C, §118): Anteil Boss-Leben je Versuch (gewichtet nach Grad) im Wochenzähler (#wP, #wM), Meilensteine mit
-   Taktik-Talismanen, Siegfund ab Schwer höchstens WIS.WB.dropWeek je Woche (#wT). Zähler zuerst, dann Gutschrift (grant danach). */
+   Taktik-Talismanen, Siegfund ab Schwer höchstens WIS.WB.dropWeek je Woche (#wT). Zähler zuerst, dann Gutschrift (grant danach).
+   Juwelen und Sternenstaub der Meilensteine sind feste Gaben (R.fix): lootFinish rechnet sie erst nach dem Grad-Zugewinn dazu. */
 function wbWeek(R,dmg,mhp,d,won){const m=misState(),K=WIS.WB.keys,w=weekNo(),wk=WIS.wbWeek(m.wc[K.p],m.wc[K.m],WIS.wbPts(dmg,mhp,d.t||'mittel'));
   m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
-  for(const h of wk.hit){const g=h.give;R.gems+=g.gems||0;R.star=(R.star||0)+(g.star||0);if(g.tal){const t=makeTalX(WIS.kindOf(w,h.i),g.tal);(R.tals=R.tals||[]).push(t);R.lines.push(`Weltboss-Woche ${h.at} %: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}else R.lines.push(`Weltboss-Woche ${h.at} % erreicht`)}
-  if(won){const x=WIS.drop(d.t,m.wc[K.t],Math.random);if(x){m.wc[K.t]=(m.wc[K.t]|0)+1;const t=makeTalX(x.e,x.r);(R.tals=R.tals||[]).push(t);R.lines.push(`Siegfund: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}}}
+  for(const h of wk.hit){const g=h.give,F=R.fix=R.fix||{};F.gems=(F.gems||0)+(g.gems||0);F.star=(F.star||0)+(g.star||0);if(g.tal){const t=makeTalX(WIS.kindOf(w,h.i),g.tal);(R.tals=R.tals||[]).push(t);R.lines.push(`Weltboss-Woche ${h.at} %: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}else R.lines.push(`Weltboss-Woche ${h.at} % erreicht`)}
+  if(won){const x=WIS.drop(d.t,m.wc[K.t],Math.random);if(x){m.wc[K.t]=WIS.wbState(m.wc).drops+1;const t=makeTalX(x.e,x.r);(R.tals=R.tals||[]).push(t);R.lines.push(`Siegfund: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}}}
 /* Arena-Gegner (Wave A, §116): kuratierte Archetypen statt reiner Zufallslisten (abenteuer.js ABT.AR: Rausch, Flanke, Hybrid 3+2, Anti-Heal).
    Stärke wie bisher (myP, Punkte, Stufen rMin–rMax); der Archetyp verteilt die Werte nur um, das Budget Σ(ANG+VER+LP/6) bleibt gleich (ABT.shape).
    Der Archetyp steht im Namen des Gegners (kein neues Feld im Spielstand). */
@@ -622,7 +623,8 @@ function lootMake(Rw,d,L,el){const n=d.n,bag=(k,m)=>{Rw.bag=Rw.bag||{};Rw.bag[k]
     case'ess':{const e=ELS.includes(d.el)?d.el:ELS.includes(el)?el:pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+n;return`+${n} ${ESSN[e]}`}}
   return''}
 function lootFinish(Rw,src,mods,L,el){if(!Rw||typeof LOOT==='undefined')return[];Rw.ess=Rw.ess||{};Rw.items=Rw.items||[];Rw.lines=Rw.lines||[];
-  LOOT.gainR(Rw,src,mods);const D=LOOT.roll(src,mods,Math.random),t=[];
+  LOOT.gainR(Rw,src,mods);if(Rw.fix){for(const k in Rw.fix)Rw[k]=(Rw[k]||0)+Rw.fix[k];delete Rw.fix}   /* feste Gaben (z. B. Weltboss-Woche, §118) ohne Zugewinn */
+  const D=LOOT.roll(src,mods,Math.random),t=[];
   for(const d of D){const s=lootMake(Rw,d,L,el);if(s)t.push(s)}
   if(t.length)Rw.lines.push(`<b style="color:#ffe08a">Zusatz-Beute: ${t.join(' · ')}</b>`);return D}
 /* Kampfbeute nach jedem Sieg. Chancen und Mengen: loot.js (LOOT.cfg().BATTLE), hier nur Ziehen und Eintragen. */

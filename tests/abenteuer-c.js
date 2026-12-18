@@ -34,7 +34,8 @@ console.log('2) Weltboss-Woche');
   let w=WIS.wbWeek(0,0,120);ok(w.p===120&&w.m===1&&w.hit.length===1&&w.hit[0].give.tal===3,'erster Meilenstein (100 %) mit Taktik-Talisman ★3');
   w=WIS.wbWeek(w.p,w.m,1e9);ok(w.p===1000&&w.m===4&&w.hit.length===3&&WIS.wbWeek(w.p,w.m,500).hit.length===0,'alle Meilensteine einmal je Woche, Punkte gedeckelt');
   ok(W.ms.filter(m=>m.tal).length===3&&W.ms.every(m=>Object.keys(m).every(k=>/^(at|gems|star|tal)$/.test(k))),'drei Meilensteine mit Taktik-Talisman, sonst nur Juwelen und Sternenstaub');
-  const kinds=new Set();for(let wk=0;wk<3;wk++)for(let i=0;i<3;i++)kinds.add(WIS.kindOf(wk,i));ok(kinds.size===3&&WIS.kindOf(0,0)!==WIS.kindOf(1,0)&&WIS.kindOf(-5,1)&&WIS.KEYS.includes(WIS.kindOf(-5,1)),'Talisman-Art der Meilensteine wechselt reihum (Woche und Meilenstein)');
+  const TI=W.ms.map((m,i)=>m.tal?i:-1).filter(i=>i>=0);let each=1,rot=0;for(let wk=-40;wk<400;wk++){const ks=TI.map(i=>WIS.kindOf(wk,i));if(new Set(ks).size!==3||ks.some(k=>!WIS.KEYS.includes(k)))each=0;if(ks.join()!==TI.map(i=>WIS.kindOf(wk+1,i)).join())rot++}
+  ok(TI.length===3&&each,'jede Woche jede Taktik-Art genau einmal über die drei Talisman-Meilensteine (auch negative Wochen)');ok(rot===440,'Reihenfolge wechselt jede Woche');
   const r=seeded(4711);let hit={schwer:0,extrem:0,ultra:0,aether:0,mittel:0,leicht:0};const N=40000;for(const t in hit)for(let i=0;i<N;i++){const x=WIS.drop(t,0,r);if(x){hit[t]++;if(!WIS.KEYS.includes(x.e)||x.r!==W.drop[t].r)hit.bad=1}}
   ok(!hit.mittel&&!hit.leicht,'Siegfund erst ab Schwer');ok(!hit.bad,'Siegfund: Art aus den drei, Stufe aus der Tabelle');
   ok(['schwer','extrem','ultra'].every(t=>Math.abs(hit[t]/N-W.drop[t].p/1e6)<.012)&&hit.aether===N,'Siegfund-Chancen 25 / 40 / 60 / 100 % ('+JSON.stringify(hit)+')');
@@ -43,7 +44,8 @@ console.log('2) Weltboss-Woche');
 
 console.log('3) Event-Inseln');
 {const I=WIS.IS;let diff=1,all=new Set();for(let w=-50;w<1000;w++){const a=WIS.ruleKey(w,0),b=WIS.ruleKey(w,1);if(a===b)diff=0;all.add(a);all.add(b)}
-  ok(diff,'die zwei offenen Inseln haben nie dieselbe Regel');ok(all.size===4&&I.rules.every(r=>TRULES.some(t=>t.k===r)),'vier vorhandene Kampfregeln (Segen, Rausch, Zorn, Dürre) reihum');
+  ok(diff,'die zwei offenen Inseln haben nie dieselbe Regel');
+  {const src=strip(rd('weltinsel.js'));ok(/if\(IS\.rules\.length<=2\)E\.push/.test(src),'Selbstprüfung verlangt mehr als zwei Regeln (zwei Plätze Abstand)')}ok(all.size===4&&I.rules.every(r=>TRULES.some(t=>t.k===r)),'vier vorhandene Kampfregeln (Segen, Rausch, Zorn, Dürre) reihum');
   ok(WIS.islPts(true,false)===3&&WIS.islPts(true,true)===5&&WIS.islPts(false,true)===1,'Inselschatz: neue Etappe 3, Boss-Etappe 5, Wiederholung 1 Punkt');
   let w=WIS.islWeek(0,0,5);ok(w.m===0&&w.p===5,'unter dem ersten Ziel nichts');w=WIS.islWeek(w.p,w.m,99);ok(w.p===25&&w.m===3&&w.hit.length===3&&WIS.islWeek(w.p,w.m,9).hit.length===0,'drei Ziele, einmal je Woche, gedeckelt');
   ok(I.ms.every(m=>Object.keys(m).every(k=>/^(at|gems|star|ess)$/.test(k))),'Inselschatz: nur Juwelen, Sternenstaub, Essenzen (kein Turm-Material, keine Kristall-Wesen, keine Talismane, keine Kerne)');
@@ -69,7 +71,9 @@ const gitAdd=f=>{try{return cp.execSync('git diff -U0 '+BASE+' -- '+f,{cwd:dir,s
   ok(/const TALB=Object\.keys\(TAL\);Object\.assign\(TAL,WIS\.talDefs\(\)\);Object\.assign\(TALV,WIS\.talVals\(\)\);/.test(M)&&/const makeTal=r=>\{const e=pickA\(TALB\);return\{e,r,v:TALV\[e\]\[r-2\]\}\};/.test(M),'Schmiede und alle Funde ziehen weiter nur die sieben Grund-Arten');
   ok((M.match(/makeTalX\(/g)||[]).length===2&&(M.match(/function wbWeek\([^]*?\}\}\}\n/)||[''])[0].split('makeTalX(').length===3&&/const makeTalX=\(e,r\)=>WIS\.make\(e,r\);/.test(M),'Taktik-Talismane nur in der Weltboss-Woche (Meilenstein und Siegfund)');
   ok(/wbWeek\(Rw,dmgDone,S\.mhp,d,false\);lootFinish\(Rw,'wb'/.test(M)&&/sd\.win=R=>\{wbWeek\(R,dmgDone,S\.mhp,d,true\);const K=MODES\.wbKill\(d\);/.test(M),'Weltboss-Woche bei Rückzug/Niederlage und beim Sieg, vor dem Zurücksetzen der Boss-HP');
-  const wb=(M.match(/function wbWeek\([^]*?\}\}\}\n/)||[''])[0];ok(wb.length>100&&!/save\./.test(wb)&&/m\.wc\[K\.p\]=wk\.p;m\.wc\[K\.m\]=wk\.m;/.test(wb)&&/m\.wc\[K\.t\]=\(m\.wc\[K\.t\]\|0\)\+1/.test(wb),'wbWeek schreibt nur Schlüssel im Wochenzähler');
+  ok(/LOOT\.gainR\(Rw,src,mods\);if\(Rw\.fix\)\{for\(const k in Rw\.fix\)Rw\[k\]=\(Rw\[k\]\|\|0\)\+Rw\.fix\[k\];delete Rw\.fix\}/.test(M),'feste Gaben (R.fix) erst nach dem Grad-Zugewinn');
+  const wb=(M.match(/function wbWeek\([^]*?\}\}\}\n/)||[''])[0];
+  ok(/F=R\.fix=R\.fix\|\|\{\};F\.gems=/.test(wb)&&!/R\.gems\s*\+=|R\.star\s*=/.test(wb)&&/m\.wc\[K\.t\]=WIS\.wbState\(m\.wc\)\.drops\+1/.test(wb),'Weltboss-Woche: Juwelen/Sternenstaub als feste Gaben, Siegfund-Zähler aus dem gekappten Stand');ok(wb.length>100&&!/save\./.test(wb)&&/m\.wc\[K\.p\]=wk\.p;m\.wc\[K\.m\]=wk\.m;/.test(wb)&&/m\.wc\[K\.t\]=WIS\.wbState\(m\.wc\)\.drops\+1/.test(wb),'wbWeek schreibt nur Schlüssel im Wochenzähler');
   ok(/sd\.again=\(\)=>runIsland\(k\);sd\.rule=islRule\(I\);startBattle\(sd\)\}/.test(M)&&/islTreasure\(R,I,nw,boss\);/.test(M),'Insel: Regel der Woche beim Start, Inselschatz beim Sieg');
   const it=(M.match(/function islTreasure\([^]*?\}\}\n/)||[''])[0];ok(it.length>50&&!/save\./.test(it),'islTreasure schreibt nur Schlüssel im Wochenzähler');
   ok(/if\(nw\)\{st\[k\]=i\+1;const m=MODES\.islMilestone\(i\+1\);/.test(M)&&/else R\.gems\+=MODES\.islRepeat\(i\)\.gems;/.test(M),'Insel-Fortschritt, Meilensteine und Wiederholung unverändert')}
@@ -137,6 +141,12 @@ if(PORT)try{console.log('7) Im Browser');
     ok(R.tals===1&&['hban','kfen','conv'].includes(R.kind)&&R.r===3&&R.u,'Taktik-Talisman ★3 im Spielstand (mit Nummer wie jeder Talisman)');
     ok(/Weltboss-Woche 100 %/.test(R.txt),'Endfenster nennt den Meilenstein');
     ok(R.wins.join()==='1,1,0'&&R.t===2,'Siegfunde auf Ultra höchstens 2 je Woche ('+R.wins+')')}
+  {const R=await pg.evaluate(()=>{const mk=f=>Object.assign({gems:0,gold:0,star:0,ess:{},lines:[],items:[],xp:0,book:0},f),md=DIFF.mods('aether','wb');
+     const a=mk({fix:{gems:30,star:30}});lootFinish(a,'wb',md,900,'licht');const b=mk({gems:30,star:30});lootFinish(b,'wb',md,900,'licht');
+     const m=misState();m.wc['#wT']=-5;const mr=Math.random;Math.random=()=>0;const R0=mk({});wbWeek(R0,0,1,{t:'aether'},true);Math.random=mr;const t=m.wc['#wT'];m.wc['#wT']=0;
+     return{a:[a.gems,a.star,'fix' in a],b:[b.gems,b.star],t,n:(R0.tals||[]).length}});
+    ok(R.a[0]===30&&R.a[1]===30&&!R.a[2]&&(R.b[0]>30||R.b[1]>30),'Äther: feste Gaben der Weltboss-Woche ohne Grad-Zugewinn (30/30), normale Beute mit Zugewinn ('+R.b+')');
+    ok(R.t===1&&R.n===1,'negativer Siegfund-Zähler (bearbeiteter Spielstand) zählt als 0 und wird 1')}
   /* --- Inseln: Regel der Woche und Inselschatz --- */
   {const R=await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const m=misState(),w=weekNo(),O=MODES.islOpen(w),out={rules:[],ok:[]};
      for(let i=0;i<2;i++){save.dun={d:today()};runIsland(O[i].k);await W(500);closeModal();out.rules.push(sd.rule&&sd.rule.k);out.ok.push(sd.rule&&sd.rule.k===WIS.ruleKey(w,i)&&(sd.rule.k!=='bless'||sd.rule.el===O[i].el));phase='end'}
@@ -159,7 +169,7 @@ if(PORT)try{console.log('7) Im Browser');
         out.wbBtn=[...document.querySelectorAll('#vWBoss [data-wbd],#vWBoss [data-aei]')].every(x=>x.offsetHeight>=44);out.rows=document.querySelectorAll('#vWBoss .wbrow').length;
         out.wbScroll=document.getElementById('vWBoss').scrollHeight-document.getElementById('vWBoss').clientHeight;
         goView('vEvent');await W(700);let mb=0;for(const x of document.querySelectorAll('#vEvent .twbot *'))if(x.offsetParent)mb=Math.max(mb,box(x).bottom);out.evBot=mb<=nav()+1;
-        out.rl=[...document.querySelectorAll('#vEvent .isrl')].length===2&&[...document.querySelectorAll('#vEvent .isrl')].every(e=>box(e).right<=box(e.closest('.islrow')).right+1&&e.scrollWidth<=e.clientWidth+1);
+        out.rl=[...document.querySelectorAll('#vEvent .isrl')].length===2&&[...document.querySelectorAll('#vEvent .isrl')].every(e=>{const B=e.closest('b');return getComputedStyle(B).display==='block'&&box(e).right<=box(e.closest('.islrow')).right+1&&box(e).right<=box(B).right+1&&B.scrollWidth<=B.clientWidth+1&&box(e).height<=22});
         out.evBtn=[...document.querySelectorAll('#vEvent [data-ev]')].filter(x=>x.offsetParent&&x.dataset.ev!=='back').every(x=>x.offsetHeight>=44);out.ft=/Inselschatz 1\/3 \(12\/25 P\.\)/.test(document.querySelector('#vEvent .evft').innerText);
         out.anim=[...document.querySelectorAll('#vEvent .isrl,#vWBoss .wbwk,#vWBoss .wbwk *')].some(e=>getComputedStyle(e).animationName!=='none');
         out.scrollX=document.documentElement.scrollWidth>innerWidth+1;return out},q);
