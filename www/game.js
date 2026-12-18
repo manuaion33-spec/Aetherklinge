@@ -771,7 +771,7 @@ async function enemyTurn(){
       for(const h of alive(heroes)){foeAttack(f,h,ek?3:1.45);if(f.trial)addSt(h,ELST[f.el]||'fluch',2)}shake=ek?22:14;vib(ek?120:60);await tween(f,{oy:0},250)}
     else if(f.boss&&it.k==='skill'&&BSKL.has(f.type)){await bossSkill(f)}
     else if(f.boss&&it.k==='charge'){f.charge=1;float(fp.x,fp.y-120*fp.s,'⚠ lädt auf!','#ff6b6b',17);tone(140,.5,'sawtooth',.04,300);await wait(380)}
-    else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
+    else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100&&it.k!=='flank'){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
     else if(RANGEDF[f.type]){const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong',fk=it.k==='flank'&&sd.prs;if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);if(fk)float(fp.x,fp.y-90*fp.s,'Flanke!','#ffb36a',16);
       await tween(f,{ox:-10*fp.s,oy:-6*fp.s},160);fx.push({k:'proj',w:'orb',x0:fp.x-20*fp.s,y0:fp.y-34*fp.s,x1:hp.x,y1:hp.y-34*hp.s,col:ELEM[f.el].c,t:0,d:.22});tone(520,.12,'triangle',.03,260);
       await wait(220);foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},180)}
@@ -780,7 +780,7 @@ async function enemyTurn(){
       foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},220)}
     syncCards();await wait(120)}
   if(seq!==bseq)return;bandFlush();
-  for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null)))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};
+  for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null))&&!(ps.op==='heal'&&sd.rule&&sd.rule.k==='noheal'))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};   /* Dürre (noheal): Heil-Passive setzen aus */
   for(const f of alive(foes)){if(f.cdM&&!f.charge)f.cd=Math.max(1,f.cd-1);if(f.endPend){f.endPend=0;f.charge=1;f.endK=1}}
   for(const h of alive(heroes))if(h.soul==='regen'&&!(sd.rule&&sd.rule.k==='noheal')){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.05))}
   if(alive(heroes).some(isHealer)&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
@@ -864,7 +864,7 @@ async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(
   shake=Math.max(shake,18);vib(70);await tween(f,{oy:0},240)}
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
   for(const k of['brand','gift','seuche','blut']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])*(k==='blut'?1:ABIL.curseMul(ABIL.curseOf(x)))));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
-    if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
+    if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;x.ko=1;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
   if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
   for(const k in x.st)if(x.st[k]>0)x.st[k]--;
   if(!(x.st.fluch>0))x.cs=0}   /* Fluch abgelaufen: Stapel weg */
@@ -873,7 +873,7 @@ function feedHero(h,hp,k){const pl=HF.plan(k,0,0,0);if(HF.canTag(h,k,time))float
 function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1,sb=!!(sd.prs&&(sd.prs.shb||sd.prsShb));if(sn>1&&!sb)h.shc=sn-1;else{if(sb&&sn>1)h.shbX=(h.shbX|0)+sn-1;h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
     if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}if(h.shbX>0)h.shbX--;h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),HF.NCOL[hk],pl.size);
-  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
+  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;h.ko=1;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
 
 async function startStage(L){
   const ri=Math.floor((L-1)/PER),k='r'+ri;
@@ -895,13 +895,18 @@ function startFloats(){const seq=bseq;if(!intro)banner(sd.bannerT||('Stufe '+sd.
 /* Ende des Äther-Tors (aus stepBattle): Kampf freigeben */
 function aeGateEnd(){sd.aeG=0;if(phase==='busy')phase='player';startFloats();syncCards()}
 function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
+/* Sieg-Bausteine für victory() und den Schnellabschluss der Tages-Dungeons (meta.js dunSweep, §116), damit beide gleich rechnen und zeigen:
+   Grund-Gold je Gegnerstufe, Zeilen der Sonder-Buffs nach TSO.boost, Liste der Stufenaufstiege. */
+const winGold=sd=>Math.round(15+sd.L*2.5);
+function winBuff(Rw){if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`)}
+const upsHTML=ups=>ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''
 async function victory(){
   phase='end';const seq=bseq;SFX.win();
   if(sd.hunt&&sd.endModal){await wait(900);if(seq===bseq)sd.endModal('win');return}
   for(const h of heroes)if(!h.dead)(async()=>{const q=heroPos(h);for(let i=0;i<8;i++)fx.push({k:'star',x:q.x+(Math.random()-.5)*50,y:q.y-40*q.s-Math.random()*60,col:ELEM[h.el].l,t:-Math.random()*.6,d:.8});for(let i=0;i<2;i++){await tween(h,{oy:-28},170);await tween(h,{oy:0},190)}h.win=1})();
   for(let i=0;i<70;i++)parts.push({x:Math.random()*FW,y:-10-Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,l:2+Math.random(),col:['#ffe27a','#ff8fd0','#7cf3ff','#8fffc0','#fff'][i%5],r:2.4,conf:1});
   Music.want('victory');await wait(1200);if(seq!==bseq)return;
-  bump('stages');const Rw={gems:0,gold:sd.goldGain+Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
+  bump('stages');const Rw={gems:0,gold:sd.goldGain+winGold(sd),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
   if(sd.kind==='main'){const first=sd.L>save.cleared,S=LOOT.cfg().STORY,rb=LOOT.rbOf('story',sd.lootMods);Rw.gems=(first?sd.gems:0)+(LOOT.hit(S.gem,Math.random)?S.gemN:0);   /* Chancen: loot.js (STORY) */
     const nd=sd.named?S.item.named:sd.boss?S.item.boss:LOOT.hit(S.item.p,Math.random)?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,(sd.named?S.itemB.named:sd.boss?S.itemB.boss:S.itemB.norm)+rb),0));
     if(LOOT.hit(S.ess,Math.random)||sd.boss)Rw.ess[sd.el]=sd.boss?S.essN.boss:S.essN.norm;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
@@ -909,11 +914,11 @@ async function victory(){
     const L=sd.L;if(L<MAXST)Rw.next=()=>startStage(L+1);Rw.again=()=>startStage(L)}
   else if(sd.win)sd.win(Rw);
   if(typeof lootFinish==='function')lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);   /* Zugewinn und Zusatz-Drops (loot.js) */
-  TSO.boost(Rw,save.twr.buf,Date.now());if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`);
+  TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
   battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();
   Music.want('victory');
   modal(`<h2>${Rw.title||'Sieg!'}</h2><p class="sub">${esc(sd.title||'Stufe '+sd.L)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}<p class="bstat"><span>✦ Gleichklang ×${sparkN}</span><span>⛓ Längste Kette ${chainMax}</span></p>
-    ${ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''}
+    ${upsHTML(ups)}
     <div class="acts">${Rw.next?'<button class="btn" data-a="next" type="button">Weiter</button>':''}${Rw.again?'<button class="btn alt" data-a="again" type="button">Nochmal</button>':''}<button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {next:()=>{closeModal();Rw.next()},again:()=>{closeModal();Rw.again()},back:()=>{closeModal();show(Rw.back)}})}
 function grant(Rw){save.gems+=Rw.gems||0;if(Rw.akern)save.akern=(save.akern||0)+Rw.akern;save.gold+=Rw.gold||0;save.star+=Rw.star||0;save.books+=Rw.book||0;for(const e in Rw.ess)save.ess[e]+=Rw.ess[e];

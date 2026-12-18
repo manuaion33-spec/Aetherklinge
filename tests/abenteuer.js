@@ -35,7 +35,12 @@ ok(BONDS.FAM.every(F=>ABT.lootTxt(F.k).length>4),'jedes Band hat einen Anzeigete
   let all=1;for(let i=0;i<7;i++){const F=BONDS.FAM[i],G=ABT.gates(base,i);if(!G.every((g,k)=>F.els.indexOf(g.el)>=0&&F.els.indexOf(g.el2)>=0&&g.band===F.k&&g.foc&&g.k===base[k].k))all=0}
   ok(all,'Fokus: alle drei Tore auf Ebenen der gewählten Familie, Tor-Art und Reihenfolge bleiben');
   ok(ABT.gates(base,4).map(g=>g.el).join()==='erde,hain,seuche','Fokus Erde/Natur verteilt die Tore reihum auf Fels-, Wald- und Sumpf-Ebene');
-  ok(ABT.gates(base,9).every((g,i)=>g.el===base[i].el),'ungültiger Fokus = kein Fokus')}
+  ok(ABT.gates(base,9).every((g,i)=>g.el===base[i].el),'ungültiger Fokus = kein Fokus');
+  /* Festbonus hängt am Grundtor des Tages: ein Fokus macht ihn nicht häufiger (Prüfrunde Wave A) */
+  const ELS=['glut','flut','hain','sturm','licht','schatten','frost','erde','zeit','aether','seuche'];let fs=1;
+  for(const fe of ELS){const n0=base.filter(g=>ABT.fest(g,fe)).length;for(let i=0;i<7;i++){const G=ABT.gates(base,i);if(G.filter(g=>ABT.fest(g,fe)).length!==n0||G.some((g,k)=>ABT.fest(g,fe)!==ABT.fest(base[k],fe)))fs=0}}
+  ok(fs,'Festbonus: mit Fokus genau dieselben Tore wie ohne Fokus (für jedes Fest-Element)');
+  ok(ABT.fest(base[0],'glut')&&ABT.fest(base[0],'flut')&&!ABT.fest(base[0],'licht')&&!ABT.fest(null,'glut')&&!ABT.fest(base[0],''),'fest(): Element oder zweites Element des Tors')}
 
 console.log('2) Heimat-Etagen (§106) bleiben die Quelle der Turm-Materialien');
 {const W=rd('world3.js');ok(!/tm1[5-9]|tm20|matsAt|TMAT/.test(strip(W.slice(W.indexOf('const vxFocus'),W.indexOf('function runFestBoss')))),'Wirbel-Tore vergeben kein Turm-Material');
@@ -96,8 +101,16 @@ console.log('8) Quelltext');
 {const G=strip(rd('game.js'));ok(/if\(sd\.dr\)ABT\.unit\(u,sd\.dr,BP\);/.test(G)&&/if\(sd&&sd\.dr\)\{if\(att\.isHero\)d\*=ABT\.heroK\(sd\.dr,att,turn\);else if\(def\.isHero\)\{d\*=ABT\.foeK\(sd\.dr,turn\);rf\*=1-ABT\.ward\(sd\.dr\)\}\}/.test(G),'game.js: Tagesregel nur über ABT.unit/heroK/foeK/ward');
   const i=G.indexOf('rf*=1-ABT.ward(sd.dr)'),j=G.indexOf('d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf');ok(i>0&&j>i,'Schutz der Tagesregel vor dem 25-%-Boden (§113)');
   ok(/gauge:d\.g0\|0/.test(G),'Helden-Gegner: Startleiste aus der Welle (sonst 0 wie bisher)');
+  ok(/x\.hp=0;x\.dead=true;x\.ko=1;/.test(G)&&/h\.hp=0;h\.dead=true;h\.ko=1;/.test(G),'K.O.-Marke an beiden Todesstellen (Rang S zählt auch wiederbelebte Helden)');
+  ok(/ABIL\.passivesOf\(hh\)\)if\(ABIL\.ok\(ps,artCtx\(hh,null\)\)&&!\(ps\.op==='heal'&&sd\.rule&&sd\.rule\.k==='noheal'\)\)/.test(G),'Dürre: Heil-Passive setzen aus');
+  ok(/else if\(f\.hero&&\(f\.gauge\+=30\+Math\.random\(\)\*20\)>=100&&it\.k!=='flank'\)/.test(G),'Helden-Gegner: angekündigter Flankenstoß wird nicht durch die Kunst ersetzt');
+  ok(/const winGold=sd=>/.test(G)&&/function winBuff\(Rw\)/.test(G)&&/const upsHTML=ups=>/.test(G)&&/gold:sd\.goldGain\+winGold\(sd\)/.test(G)&&/TSO\.boost\(Rw,save\.twr\.buf,Date\.now\(\)\);winBuff\(Rw\);/.test(G),'Sieg-Bausteine einmal in game.js (Grund-Gold, Buff-Zeilen, Aufstiege)');
   const GA=gitAdd('game.js');ok(GA===null||!/Rausch|Flanke|Anti-Heal|Burst|Tempo-Fenster|Auflage|role==='|\.role==/.test(GA),'neue Zeilen in game.js nennen keine Regeln, Archetypen oder Rollen')}
 {const M=strip(rd('meta.js'));ok(/function dunSweep\(sd,k,d,again\)\{if\(!dunSOK\(k,d\)\)return;/.test(M),'Schnellabschluss prüft S, Grad und Versuche');
+  ok(/heroes\.filter\(h=>h\.dead\|\|h\.ko\)\.length/.test(M),'Rang S: gefallene und wiederbelebte Helden zählen');
+  ok(/gold:winGold\(sd\)/.test(M)&&/winBuff\(Rw\)/.test(M)&&!/const upsHTML/.test(M)&&!/Math\.round\(15\+sd\.L\*2\.5\)/.test(M),'Schnellabschluss nutzt dieselben Sieg-Bausteine (keine zweite Formel)');
+  ok(/\{const xe=pickA\(ELS\);R\.ess\[xe\]=\(R\.ess\[xe\]\|\|0\)\+MODES\.ESS_X\.n\}/.test(M)&&!/R\.ess\[pickA\(ELS\)\]=/.test(M),'Zusatz-Essenz: ein Element, einmal gezogen');
+  ok(/im Arena-Wochen-Kern/.test(M),'Aufstiegs-Hinweis nennt den Arena-Wochen-Kern');
   ok(/if\(k==='day'\)useDay\(B\.keys\.day\);else misState\(\)\.wc\[B\.keys\.week\]=1;\s*const Rw=/.test(M)&&M.indexOf('grant(Rw);store();updGems();SFX.coin();if(view===\'vArena\'')>M.indexOf("misState().wc[B.keys.week]=1"),'Kisten: Zähler zuerst, dann Gutschrift und sofort speichern');
   ok(/ABT\.arenaStage\(sd,o\);/.test(M)&&/const pool=HEROES\.filter\(h=>!h\.ex&&!h\.cat\),team=ABT\.team\(pool,A,R\)/.test(M),'Arena: Archetyp beim Start, Pool ohne Turm-Helden')}
 {const H=rd('index.html'),o=s=>H.indexOf(s);ok(o('src="bonds.js"')>0&&o('src="bonds.js"')<o('src="abenteuer.js"')&&o('src="abenteuer.js"')<o('src="game.js"'),'abenteuer.js nach bonds.js, vor game.js');
@@ -136,15 +149,20 @@ if(PORT)try{console.log('10) Im Browser');
      save.dun.S_glim=0;runGlim(1);await W(500);sd.glimK=7;heroes[0].dead=true;await victory();out.S2=dayCount('S_glim');closeModal();
      runGlim(1);await W(500);sd.glimK=6;heroes.forEach(h=>{h.dead=false});await victory();out.S3=dayCount('S_glim');closeModal();
      runGlim(1);await W(500);sd.glimK=7;await victory();out.S4=dayCount('S_glim');closeModal();
+     /* gefallen und wiederbelebt: kein S (K.O.-Marke an der Kampf-Einheit) */
+     save.dun.S_gold=0;save.dun.gold=0;runGold(1);await W(500);heroes.forEach(h=>{h.dead=false});const h0=heroes[0];h0.eva=0;h0.st={};h0.guts=false;
+     dmgHero(h0,{d:h0.hp+1e9,crit:false},foes[0]);out.ko=h0.dead&&h0.ko===1;h0.dead=false;h0.hp=h0.mhp;await victory();out.S5=dayCount('S_gold');closeModal();
      return out});
    ok(R.dr&&R.kind==='ess','Tages-Dungeon: Regel des Wochentags hängt am Kampf (Name beim Kampfbeginn)');
    ok(R.S===2&&R.line&&R.ess>0,'Sieg ohne K.O. auf Mittel: Rang S, Merker = Mittel ('+R.S+')');
-   ok(R.S2===0&&R.S3===0&&R.S4===2,'Höhle: K.O. oder fehlender Glimmerling = kein S, alle 7 ohne K.O. = S')}
+   ok(R.S2===0&&R.S3===0&&R.S4===2,'Höhle: K.O. oder fehlender Glimmerling = kein S, alle 7 ohne K.O. = S');
+   ok(R.ko&&R.S5===0,'gefallen und wiederbelebt: kein Rang S ('+R.S5+')')}
   {const R=await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const out={};closeModal();goView('vDungeon');await W(300);
      const btn=()=>[...document.querySelectorAll('#vDungeon [data-dgs]')].map(x=>x.dataset.dgs+x.dataset.dd);
      save.dun.glim=0;DFV.set('dun',1);DGV.render();out.b1=btn();DFV.set('dun',2);DGV.render();out.b2=btn();DFV.set('dun',0);DGV.render();out.b0=btn();
      const c0=dayCount('ess'),h0=save.owned[0].xp+save.owned[0].lv*1e6,e0=save.ess[ABT&&WDAY[new Date().getDay()]==='alle'?(save.dunEl||'glut'):WDAY[new Date().getDay()]],ph=phase;
-     runEss(1,1);await W(200);out.sw={c:dayCount('ess')-c0,modal:/Schnellabschluss/.test(document.getElementById('sheet').innerText),view,xp:save.owned[0].xp+save.owned[0].lv*1e6>h0||save.owned[0].lv>=maxLv(HEROES[0])};closeModal();
+     const bf=save.twr.buf||{},bk=bf.gold;bf.gold={p:50,u:Date.now()+600000};
+     runEss(1,1);await W(200);out.sw={c:dayCount('ess')-c0,modal:/Schnellabschluss/.test(document.getElementById('sheet').innerText),buff:/EP-Buff: \+/.test(document.getElementById('sheet').innerText),view,xp:save.owned[0].xp+save.owned[0].lv*1e6>h0||save.owned[0].lv>=maxLv(HEROES[0])};closeModal();if(bk)bf.gold=bk;else delete bf.gold;
      const c1=dayCount('ess');runEss(2,1);await W(150);out.hi=dayCount('ess')===c1&&document.getElementById('modal').hidden;
      save.dun.ess=5;const c2=dayCount('ess');runEss(0,1);await W(150);out.none=dayCount('ess')===c2&&document.getElementById('modal').hidden;save.dun.ess=1;
      save.dun.glim=0;const g0=dayCount('glim'),k0=save.bag.kris|0;runGlim(1,1);await W(200);out.glim={c:dayCount('glim')-g0,kris:(save.bag.kris|0)-k0};closeModal();
@@ -152,6 +170,7 @@ if(PORT)try{console.log('10) Im Browser');
      return out});
    ok(R.b1.join()==='ess1,glim1'&&R.b0.join()==='ess0,glim0'&&R.b2.length===0,'⚡ Schnell nur bis zum Grad mit S (Mittel, Leicht), nicht für Schwer und nicht ohne S (Schatzkammer) '+JSON.stringify(R));
    ok(R.sw.c===1&&R.sw.modal&&R.sw.view==='vDungeon'&&R.sw.xp,'Schnellabschluss: ein Versuch, Belohnung und EP ohne Kampf');
+   ok(R.sw.buff,'Schnellabschluss zeigt aktive Sonder-Buffs wie ein Sieg (EP-Buff-Zeile)');
    ok(R.hi&&R.none&&R.gold,'kein Schnellabschluss über dem S-Grad, ohne Versuche oder ohne S');
    ok(R.glim.c===1&&R.glim.kris===Math.ceil(7*MODES.GLIM_DIFF[1].kr/2),'Höhle schnell: wie ein Sieg über alle 7 Glimmerlinge (Kristalle '+R.glim.kris+')')}
   /* strike: Fenster, Fokus und Schutz unter dem 25-%-Boden */
@@ -220,7 +239,11 @@ if(PORT)try{console.log('10) Im Browser');
         const clip=[...e.querySelectorAll('b,small,em,span,button,i')].filter(x=>x.offsetParent&&getComputedStyle(x).overflow!=='visible'&&x.scrollWidth>x.clientWidth+1).map(x=>x.className||x.tagName);
         const over=bt.filter(x=>{const q=R(x);return q.right>innerWidth+1||q.left<-1}).length;
         const anim=[...e.querySelectorAll('*')].filter(x=>getComputedStyle(x).animationName!=='none').length;
-        return{scroll:e.scrollHeight-e.clientHeight,clip,over,anim,nav:nav.top}};
+        /* Text gegen Inhalt: waagrecht im Inhaltskasten (ohne Rand und Innenabstand), senkrecht im Kasten */
+        const box=[...e.querySelectorAll('.vxfoc,.dgrul,.dgsw,.arbxb,.arbxb em,.arar')].filter(x=>x.offsetParent).filter(x=>{const r=document.createRange();r.selectNodeContents(x);const t=r.getBoundingClientRect();if(!t.width)return false;
+          const b=R(x),c=getComputedStyle(x),l=b.left+parseFloat(c.borderLeftWidth)+parseFloat(c.paddingLeft),rr=b.right-parseFloat(c.borderRightWidth)-parseFloat(c.paddingRight);
+          return t.left<l-1||t.right>rr+1||t.top<b.top-2||t.bottom>b.bottom+2}).map(x=>x.className||x.tagName);
+        return{scroll:e.scrollHeight-e.clientHeight,clip:clip.concat(box),over,anim,nav:nav.top}};
       goView('vVortex');await W(350);out.vx=chk('vVortex');{const s=[...document.querySelectorAll('#vVortex .vxh')].map(h=>{const a=R(h.querySelector('span')),b=R(h.querySelector('em'));return a.right<=b.left+.5});out.vx.span=s.every(Boolean);
         const f=document.querySelector('#vVortex .vxfoc');out.vx.foc=R(f).height>=28&&R(f).right<=innerWidth;out.vx.btn=Math.min(...[...document.querySelectorAll('#vVortex [data-vx]')].map(x=>R(x).height))}
       document.querySelector('#vVortex .vxfoc').click();await W(250);{const sh=document.getElementById('sheet'),cl=[...sh.querySelectorAll('[data-a="close"]')].pop();out.vxm={rows:sh.querySelectorAll('.vxfr').length,close:R(cl).bottom<=innerHeight+1&&R(cl).height>=40}}closeModal();
@@ -228,7 +251,7 @@ if(PORT)try{console.log('10) Im Browser');
         const ru=document.querySelector('#vDungeon .dgrul');out.dg.rul=R(ru).height>=18&&ru.textContent.indexOf(dunRule().n)>0&&R(ru).right<=innerWidth+1;{const a=R(ru),hit=x=>{if(!x||!x.offsetParent)return false;const b=R(x);return b.width>0&&a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5};
           out.dg.rulFree=![...document.querySelectorAll('#vDungeon .dgsum b,#vDungeon .dgsum .ubatt,#vDungeon .dgsum small,#vDungeon .dfc,#vDungeon .dfhint')].some(hit)}out.dg.card=sw.map(x=>R(x.closest('.dgcard')).height)}
       document.querySelector('#vDungeon .dgrul').click();await W(250);{const sh=document.getElementById('sheet'),cl=[...sh.querySelectorAll('[data-a="close"]')].pop();out.dgm={rows:sh.querySelectorAll('.dgrl p').length,on:sh.querySelectorAll('.dgrl p.on').length,close:R(cl).bottom<=innerHeight+1}}closeModal();
-      save.arena.opp=null;goView('vArena');await W(350);out.ar=chk('vArena');{const a=document.querySelector('#vArena .arar'),bx=[...document.querySelectorAll('#vArena .arbxb')];out.ar.badge=!!a&&R(a).right<=innerWidth+1;out.ar.bx=bx.length;out.ar.go=bx.filter(x=>x.classList.contains('go')).length;out.ar.glow=bx.map(x=>getComputedStyle(x).boxShadow);out.ar.bot=Math.max(...bx.map(x=>R(x).bottom))}
+      save.arena.opp=null;goView('vArena');await W(350);out.ar=chk('vArena');{const a=document.querySelector('#vArena .arar'),bx=[...document.querySelectorAll('#vArena .arbxb')];out.ar.badge=!!a&&R(a).right<=innerWidth+1;out.ar.bx=bx.length;out.ar.go=bx.filter(x=>x.classList.contains('go')).length;out.ar.glow=bx.map(x=>getComputedStyle(x).boxShadow);out.ar.bot=Math.max(...bx.map(x=>R(x).bottom));out.ar.bxh=Math.min(...bx.map(x=>R(x).height));out.ar.arh=a?R(a).height:0}
       document.querySelector('#vArena .arar').click();await W(250);{const sh=document.getElementById('sheet');out.arm=sh.querySelectorAll('.dgrl p').length===4&&sh.querySelectorAll('.dgrl p.on').length===1}closeModal();
       return out},q);
     ok(!R.vx.clip.length&&!R.vx.over&&R.vx.span&&R.vx.foc&&R.vx.btn>=44,T+'Wirbel-Tore: nichts abgeschnitten oder überlappt, Fokus-Knopf, Knöpfe 44 px '+JSON.stringify(R.vx));
@@ -236,6 +259,7 @@ if(PORT)try{console.log('10) Im Browser');
     ok(!R.dg.clip.length&&!R.dg.over&&R.dg.sw===2&&R.dg.h>=44&&R.dg.rul&&R.dg.rulFree,T+'Dungeons: Tagesregel, ⚡ Schnell (Tages-Dungeon und Höhle), Knöpfe 44 px '+JSON.stringify(R.dg));
     ok(R.dgm.rows===7&&R.dgm.on===1&&R.dgm.close,T+'Fenster Tagesregeln: 7 Regeln, heutige markiert');
     ok(!R.ar.clip.length&&!R.ar.over&&R.ar.badge&&R.ar.bx===2&&R.ar.go===1,T+'Arena: Archetyp und Kisten ohne Abschneiden '+JSON.stringify(R.ar));
+    ok(R.ar.bxh>=44&&R.ar.arh>=30,T+'Arena: Kisten-Knöpfe 44 px, Archetyp-Knopf 30 px ('+R.ar.bxh+'/'+R.ar.arh+')');
     if(w>=320)ok(R.ar.scroll<=1&&R.ar.bot<=R.ar.nav+1,T+'Arena passt ohne Scrollen über die Navigation (wie in Paket C)');
     ok(R.arm,T+'Fenster Archetypen: 4, aktueller markiert');
     if(q)ok(R.vx.anim===0&&R.dg.anim===0&&R.ar.anim===0&&R.ar.glow.every(s=>s==='none'),T+'Sparsam: keine Animation, kein Schein');

@@ -33,7 +33,7 @@ const ARV=(()=>{
   /* Archetyp erklären, Kisten abholen (Gutschrift in meta.js: arenaClaim; hier wird nichts gerechnet) */
   function arInfo(){const T=ABT.arOf(arenaOpp().n),B=ABT.BOX;
     modal(`<h2>Gegner-Archetypen</h2><div class="dgrl">${ABT.AR.map(a=>`<p class="${T&&T.k===a.k?'on':''}"><b>${E(a.n)}</b><small>${E(a.t)}</small></p>`).join('')}</div>
-      <p class="sub">Die Stärke des Gegners bleibt wie bisher, der Archetyp verteilt sie nur anders.</p>
+      <p class="sub">Die Werte des Gegners haben dasselbe Budget wie bisher, der Archetyp verteilt sie anders. Rausch, Flanke und Anti-Heal machen den Kampf dazu taktisch schwerer.</p>
       <p class="sub"><b>🎁 Herausforderer-Kiste:</b> ab ${B.day.need} gewerteten Siegen am Tag. <b>◆ Wochen-Kern:</b> ab ${B.week.need} Arena-Siegen in der Woche (Aufstiegskern ab einem Helden mit ${B.week.core}★).</p>
       <div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,{close:closeModal})}
   function act(a){

@@ -36,10 +36,10 @@
 #sheet .dgrl p.on{border-color:#ffd34a99;background:#ffd34a1a}
 
 /* ── Arena: Archetyp neben dem Gegner, Kisten als eine Zeile ── */
-#vArena .aropp .arar{margin-left:auto;align-self:center;min-height:26px;padding:2px 10px;border-radius:999px;border:1.5px solid #ff8fd099;background:#24103ae6;color:#ffd6ee;font:800 11px/1.1 Nunito,sans-serif;white-space:nowrap;cursor:pointer}
+#vArena .aropp .arar{margin-left:auto;align-self:center;min-height:30px;padding:2px 10px;border-radius:999px;border:1.5px solid #ff8fd099;background:#24103ae6;color:#ffd6ee;font:800 11px/1.1 Nunito,sans-serif;white-space:nowrap;cursor:pointer}
 #vArena .arbx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
-#vArena .arbxb{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:2px 6px;border-radius:10px;border:1.5px solid #4a4478;background:#14102ee6;color:#dfe4ff;font:700 11.5px/1.1 Nunito,sans-serif;cursor:pointer;min-width:0}
-#vArena .arbxb em{font-style:normal;font-weight:800;color:#ffe9a8;white-space:nowrap}
+#vArena .arbxb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;min-height:44px;padding:2px 6px;border-radius:10px;border:1.5px solid #4a4478;background:#14102ee6;color:#dfe4ff;font:700 11.5px/1.1 Nunito,sans-serif;cursor:pointer;min-width:0}
+#vArena .arbxb em{font-style:normal;font-weight:800;color:#ffe9a8;white-space:nowrap;flex-shrink:0}
 #vArena .arbxb.go{border-color:#ffd34a;background:linear-gradient(#3a2e10,#1a1408);color:#fff;box-shadow:0 0 8px #ffcc4d55}
 #vArena .arbxb.done{opacity:.6}
 @media (max-width:340px){#vArena .arbxb{font-size:10.5px;gap:3px;padding:2px 4px}#vArena .aropp .arar{padding:2px 7px;font-size:10.5px}}

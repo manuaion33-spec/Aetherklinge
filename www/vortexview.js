@@ -9,7 +9,7 @@ const VXV=(()=>{
   /* ---- reine Daten (kein DOM, kein save) ---- */
   /* gates = vxToday() ({id,n,c,d,el,el2}), fe = festEl() (Element der Festwoche), used = heute gespielte Versuche je Tor */
   function info(gates,fe,used){const g=gates.map((x,i)=>{const u=Math.max(0,used[i]|0),left=Math.max(0,CFG.perGate-u);
-    return{id:x.id,n:x.n,c:x.c,d:x.d,el:x.el,el2:x.el2,band:x.band||'',bn:x.bn||'',bc:x.bc||'',left,full:left===0,bonus:x.el===fe||x.el2===fe}});
+    return{id:x.id,n:x.n,c:x.c,d:x.d,el:x.el,el2:x.el2,band:x.band||'',bn:x.bn||'',bc:x.bc||'',left,full:left===0,bonus:typeof ABT!=='undefined'?ABT.fest(x,fe):x.el===fe||x.el2===fe}});
     return{fe,gates:g,left:g.reduce((n,x)=>n+x.left,0),total:CFG.perGate*g.length,bonusMul:CFG.bonus}}
   /* ---- Anzeige ---- */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
@@ -29,7 +29,7 @@ const VXV=(()=>{
     const row=(F,i)=>`<button class="vxfr${fo===i?' on':''}" type="button" data-a="f${i}" style="--fc:${F.c}"${fo>=0?' disabled':''}><b>${E(F.n)}</b><small>${E(F.els.map(e=>UIA.layer(e).n).join(' · '))}</small><em>${E(ABT.lootTxt(F.k))}</em></button>`;
     const acts={close:closeModal};FAM.forEach((F,i)=>{acts['f'+i]=()=>{if(vxSetFocus(i)){closeModal();render()}}});
     modal(`<h2>Tagesfokus der Wirbel-Tore</h2><p class="sub">${fo>=0?'Heute: <b>'+E(FAM[fo].n)+'</b>. Morgen kannst du neu wählen.':'Einmal am Tag: alle drei Tore wechseln auf die Ebenen einer Familie. Tor-Art, Versuche und Grade bleiben. Ohne Fokus wechseln die Ebenen täglich von selbst.'}</p>
-      <div class="vxfl">${FAM.map(row).join('')}</div><p class="mut">Keine Turm-Materialien ab 15★: die gibt es weiter im Endlosen Turm.</p><div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,acts)}
+      <div class="vxfl">${FAM.map(row).join('')}</div><p class="mut">Die Ebenen-Beute gibt kein Turm-Material ab 15★ (Hauptquelle bleibt der Endlose Turm, selten der Äther-Grad). Der Festbonus bleibt beim Tor des Tages.</p><div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,acts)}
   function act(b){
     if(b.dataset.vxf){focus();return}
     if(b.dataset.dfc!=null){DFV.set('vortex',+b.dataset.dfc);render();return}

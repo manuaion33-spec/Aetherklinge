@@ -76,14 +76,14 @@ function dunPrep(sd){const r=dunRule();sd.dr=r;sd.rule={k:'dun',n:r.n+': '+r.t};
 function dunMark(k,v){dayCount(k);if((v|0)>(save.dun[k]|0))save.dun[k]=v|0}
 const dunLeft=k=>Math.max(0,DGV.CFG[k]-dayCount(k));
 const dunSOK=(k,d)=>ABT.canSweep(dayCount(ABT.S.keys[k]),d,dunLeft(k));
-/* Rang S nach einem echten Sieg (nicht beim Schnellabschluss): kein Held gefallen, in der Höhle alle Glimmerlinge */
-function dunS(sd,k,d,R){if(sd.sweep)return;if(ABT.isS(k,heroes.filter(h=>h.dead).length,sd.glimK)){dunMark(ABT.S.keys[k],(d|0)+1);R.lines.push('<b style="color:#ffe08a">Rang S</b> · Schnellabschluss heute frei')}}
-const upsHTML=ups=>ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:'';
+/* Rang S nach einem echten Sieg (nicht beim Schnellabschluss): kein Held gefallen (auch nicht wiederbelebt: Marke ko an der Kampf-Einheit),
+   in der Höhle alle Glimmerlinge */
+function dunS(sd,k,d,R){if(sd.sweep)return;if(ABT.isS(k,heroes.filter(h=>h.dead||h.ko).length,sd.glimK)){dunMark(ABT.S.keys[k],(d|0)+1);R.lines.push('<b style="color:#ffe08a">Rang S</b> · Schnellabschluss heute frei')}}
 /* Schnellabschluss: dieselbe Belohnung wie ein Sieg dieses Grads (Dungeon-Belohnung, Grund-Gold, EP, Grad-Beute, Sonder-Buffs), ohne die
    zufällige Kampfbeute (Trophäen, Kristall-Chance, Seelenpunkte) und ohne Gold aus Kugeln; verbraucht einen Versuch. Nur mit S heute bis zu diesem Grad. */
 function dunSweep(sd,k,d,again){if(!dunSOK(k,d))return;sd.sweep=1;if(k==='glim')sd.glimK=ABT.S.glimAll;
-  const Rw={gems:0,gold:Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back};
-  sd.win(Rw);lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);TSO.boost(Rw,save.twr.buf,Date.now());
+  const Rw={gems:0,gold:winGold(sd),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back};
+  sd.win(Rw);lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
   grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();SFX.coin();
   if(view==='vDungeon'&&typeof DGV!=='undefined')DGV.render();const more=dunSOK(k,d);
   modal(`<h2>⚡ Schnellabschluss</h2><p class="sub">${esc(sd.title)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}${upsHTML(ups)}
@@ -92,7 +92,7 @@ function dunSweep(sd,k,d,again){if(!dunSOK(k,d))return;sd.sweep=1;if(k==='glim')
 function runEss(diff,sw){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
   const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase());
   const sd=dunPrep(diffStage(customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess'));
-  sd.win=R=>{dunS(sd,'ess',diff,R);R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+MODES.ESS_X.n;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
+  sd.win=R=>{dunS(sd,'ess',diff,R);R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p){const xe=pickA(ELS);R.ess[xe]=(R.ess[xe]||0)+MODES.ESS_X.n}useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
   sd.again=()=>runEss(diff);if(sw){dunSweep(sd,'ess',diff,()=>runEss(diff,1));return}startBattle(sd)}
 function runGlim(diff,sw){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
   const L=MODES.dL(T,diff,lvBase()),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
@@ -241,7 +241,7 @@ function openAscend(h){const o=save.owned[h.id],er=effR(h),max=maxLv(h),r=ASC.ra
   const cur=r?`<p class="sub"><b>${ASC.label(r)}</b> ${pips(r)}<br>${ASC.rows(r).join('<br>')}</p>`:`<p class="sub">Noch kein Aufstieg ${pips(0)}</p>`;
   const nxt=nx?`<h3 style="margin:6px 0 2px">Nächster Rang: ${ASC.label(nx)}</h3><p class="sub">${ASC.rows(nx).join('<br>')}</p>
     <div class="rw cost"><span class="${k.why==='level'?'no':''}">Level ${o.lv}/${max}</span><span class="${k.have&&!k.have.kern?'no':''}">◆ ${save.akern||0}/${k.c.kern} Kerne</span><span class="${k.have&&!k.have.gold?'no':''}"><i class="coin"></i>${fmt(k.c.gold)}</span><span class="${k.have&&!k.have.ess?'no':''}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]||0}/${k.c.ess} ${ESSN[h.el]}</span></div>
-    <p class="sub">${k.why==='level'?'Erreiche zuerst das Max. Level. ':''}Aufstiegskerne gibt es auf Turm-Boss-Etagen ab Etage 100, beim Weltboss (Schwer, Albtraum), für erlegte Bestien und für hohe Großjagd-Wertungen. Das Level bleibt beim Aufstieg erhalten.</p>`:'<p class="sub">Höchster Rang erreicht.</p>';
+    <p class="sub">${k.why==='level'?'Erreiche zuerst das Max. Level. ':''}Aufstiegskerne gibt es auf Turm-Boss-Etagen ab Etage 100, beim Weltboss (Schwer, Albtraum), für erlegte Bestien, für hohe Großjagd-Wertungen, im Arena-Wochen-Kern, am Tag 30 des Login-Bretts und im Sternenstaub-Laden. Das Level bleibt beim Aufstieg erhalten.</p>`:'<p class="sub">Höchster Rang erreicht.</p>';
   modal(`<h2>◆ Aufstieg</h2>${cur}${nxt}<div class="acts">${nx?`<button class="btn" data-a="go" type="button" ${k.ok?'':'disabled'}>Aufsteigen</button>`:''}<button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{const k2=ASC.apply(o,er,max,{kern:save.akern||0,gold:save.gold,ess:save.ess[h.el]||0});if(!k2)return;
       save.akern-=k2.kern;save.gold-=k2.gold;save.ess[h.el]-=k2.ess;o.asc=k2.asc;bump('asc');store();updGems();closeModal();

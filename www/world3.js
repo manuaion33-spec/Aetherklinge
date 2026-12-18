@@ -116,7 +116,7 @@ function vxFeed(){const P=bondPlan(save.team),from=LOOT.cfg().BATTLE.sp.from,ids
 /* Schwierigkeiten der Wirbel-Tore: modes.js (MODES.VX_DIFF, §98). Leicht/Mittel/Schwer rechnen exakt wie bisher. */
 const VXDIFF=MODES.VX_DIFF.map(d=>d.n);
 function runVortex(k,diff){const T=MODES.VX_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const g=vxGates()[k],fe=festEl(),L=MODES.dL(T,diff,lvBase()),m=D.m*(g.el===fe||g.el2===fe?1.25:1);
+  const g=vxGates()[k],fe=festEl(),L=MODES.dL(T,diff,lvBase()),m=D.m*(ABT.fest(g,fe)?1.25:1);
   const sd=diffStage(customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'}),D.t,'vortex');
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
