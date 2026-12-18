@@ -9,7 +9,7 @@
           Beute aus Punkten ist gedeckelt: Gold und Sternenstaub wie bisher (höchstens 30.000 bzw. 30 je Jagd), Essenzen für
           Breakpoints höchstens HJ.cap.essWeek je Woche.
    2) WK  Jagdwoche: Punkte aller Jagden der Woche (Bestienjagd und Großjagd) zählen zusammen; fünf Meilensteine, jeder einmal je Woche.
-          Merker nur als Schlüssel im Wochenzähler der Missionen (misState().wc, verfällt mit der Woche): '#jP' Punkte (gedeckelt auf
+          Eine Jagd zählt erst ab dem ersten Breakpoint (weekAdd). Merker nur als Schlüssel im Wochenzähler der Missionen (misState().wc, verfällt mit der Woche): '#jP' Punkte (gedeckelt auf
           den letzten Meilenstein), '#jM' erreichte Meilensteine, '#jE' gutgeschriebene Breakpoint-Essenzen.
    3) TR  Wächterprüfungen: nach der bisherigen Prüfung (Grundprüfung, unverändert) die Stufen I–V mit je genau einer Zusatz-Auflage.
           Stand im vorhandenen Feld save.trial[i]: 1 = Grundprüfung bestanden (wie bisher), 1+s = Stufe s bestanden (höchstens 6).
@@ -54,6 +54,8 @@ const JGW=(()=>{
     ms:[{at:20000,gems:10,star:30},{at:60000,gems:15,bag:{kris:1}},{at:120000,gems:20,bag:{tHP:1,tATK:1,tDEF:1}},
         {at:200000,gems:25,star:60},{at:300000,gems:40,bag:{kris:2}}]});
   const wkMax=()=>WK.ms[WK.ms.length-1].at;
+  /* Eine Jagd zählt für die Jagdwoche erst ab dem ersten Breakpoint (sonst brächte ein sofortiger Rückzug Punkte für Überlebende) */
+  const weekAdd=(sc,bp)=>(bp|0)>=1&&isN(sc)&&sc>0?Math.floor(sc):0;
   const num=v=>isN(v)&&v>0?Math.floor(v):0;
   /* p0/m0 = Zählerstand, add = Punkte dieser Jagd. Neuer Stand und die neu erreichten Meilensteine (Index, Ziel, Gabe). */
   function week(p0,m0,add){const p=Math.min(wkMax(),num(p0)+num(add));let m=Math.min(WK.ms.length,num(m0));const hit=[];
@@ -85,11 +87,12 @@ const JGW=(()=>{
   /* Kampfregel der Stufe: vorhandene Turm-Regeln (rage, noheal, noart) oder k 'tr' (wirkt nicht, nur der Name erscheint beim Kampfbeginn) */
   const rule=s=>{if(!(s|0))return null;const S=stage(s);return{k:S.rule||'tr',n:S.t+': '+S.txt}};
   const boss=s=>(s|0)&&stage(s).boss?stage(s).boss:null;
-  /* Belohnung als Beschreibung: first = Stufe zum ersten Mal bestanden (Siegel), Ls = Gegnerstufe, A = MODES.TRIAL.again */
-  function reward(T,s,first,Ls,A){const k=Math.max(1,Math.min(TR.max,s|0)),el=T.el,a=A||{ess:8,gold:2000,goldL:40};
+  /* Belohnung als Beschreibung: first = Stufe zum ersten Mal bestanden (Siegel), Lb = Gegnerstufe der Grundprüfung, A = MODES.TRIAL.again.
+     Wiederholung: Essenzen und Gold der Grundprüfung ×(1 + essK·s) bzw. ×(1 + goldK·s). */
+  function reward(T,s,first,Lb,A){const k=Math.max(1,Math.min(TR.max,s|0)),el=T.el,a=A||{ess:8,gold:2000,goldL:40};
     if(first){const F=TR.first[k-1],o={gems:F.gems,ess:{[el]:F.ess},seal:k,emblem:k===TR.max};if(F.kris)o.bag={kris:F.kris};
       if(k===TR.max){o.gems+=TR.emblem.gems;o.star=TR.emblem.star}return o}
-    return{ess:{[el]:Math.round(a.ess*(1+TR.again.essK*k))},gold:Math.round((a.gold+(isN(Ls)?Ls:0)*a.goldL)*(1+TR.again.goldK*k))}}
+    return{ess:{[el]:Math.round(a.ess*(1+TR.again.essK*k))},gold:Math.round((a.gold+(isN(Lb)?Lb:0)*a.goldL)*(1+TR.again.goldK*k))}}
   /* Anzeige: Siegel-Kette (◆ bestanden, ◇ offen) */
   const sealStr=v=>{const n=seals(v);let o='';for(let i=0;i<TR.max;i++)o+=i<n?'◆':'◇';return o};
 
@@ -108,4 +111,4 @@ const JGW=(()=>{
     for(let i=1;i<TR.max;i++)if(TR.first[i].gems<TR.first[i-1].gems||TR.first[i].ess<TR.first[i-1].ess)E.push('Siegel-Belohnung fällt');
     for(const F of TR.first)if((F.kris|0)>2)E.push('höchstens 2 Kristall-Wesen je Siegel');
     return E}
-  return Object.freeze({HJ,mul,start,tick,avg,dmgPart,bpPart,mText,bpText,loot,WK,week,weekState,TR,lv,seals,emblem,L,needOf,open,pick,stage,rule,boss,reward,sealStr,check})})();
+  return Object.freeze({HJ,mul,start,tick,avg,dmgPart,bpPart,mText,bpText,loot,WK,week,weekAdd,weekState,TR,lv,seals,emblem,L,needOf,open,pick,stage,rule,boss,reward,sealStr,check})})();

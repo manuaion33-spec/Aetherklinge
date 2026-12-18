@@ -27,5 +27,7 @@
 #sheet .trau{margin:0 0 6px;font:700 12.5px/1.35 Nunito,sans-serif;color:#dfe6ff;text-align:left}
 #sheet .trau b{color:#ffe08a}
 #sheet .trrw{margin:6px 0 0;color:#cfe8d8;text-align:left}
-@media (max-width:340px){#sheet .trst{gap:3px}#sheet .trst button{font-size:12px}#sheet .trst button.g0{font-size:9px}#vTrial .trsum b .trsgs{display:none}}
+@media (max-width:340px){#sheet .trst{gap:3px}#sheet .trst button{font-size:12px}#sheet .trst button.g0{font-size:9px}}
+@media (max-width:399px){#vTrial .trsum b .trsgs{display:none}}
+@media (min-width:400px){#vTrial .trsum small .trsgx{display:none}}
 #app.qlo #sheet .hjbar i{background:#d8b45a}

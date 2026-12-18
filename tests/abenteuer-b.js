@@ -44,6 +44,7 @@ console.log('2) Jagdwoche (Wochenzähler)');
   w=JGW.week(w.p,w.m,1e9);ok(w.p===300000&&w.m===5&&w.hit.length===4,'große Jagd: alle restlichen, Punkte auf den letzten Meilenstein gedeckelt');
   ok(JGW.week(w.p,w.m,1e9).hit.length===0,'jeder Meilenstein einmal je Woche');
   ok(JGW.week('x',-3,NaN).p===0&&JGW.week(undefined,99,10).m===5,'kaputte Zähler: 0 bzw. gedeckelt');
+  ok(JGW.weekAdd(2500,0)===0&&JGW.weekAdd(12345.7,1)===12345&&JGW.weekAdd(NaN,3)===0&&JGW.weekAdd(-5,2)===0,'Jagdwoche zählt erst ab dem ersten Breakpoint (sofortiger Rückzug bringt nichts)');
   let tm=0,big=0;for(const m of JGW.WK.ms){if(m.bag)for(const k in m.bag){if(/^tm/.test(k))tm++;if(m.bag[k]>2||!/^(kris|tHP|tATK|tDEF)$/.test(k))big++}}
   ok(!tm&&!big,'Jagdwoche: nur vorhandene Beutel-Gegenstände, kein Turm-Material, höchstens 2 je Art');
   const S=JGW.weekState({[K.p]:70000,[K.m]:2,[K.e]:500});ok(S.p===70000&&S.m===2&&S.next===120000&&S.ess===120&&S.n===5,'Anzeige-Stand aus dem Wochenzähler');
@@ -140,15 +141,15 @@ if(PORT)try{console.log('7) Im Browser');
     ok(R.wc.m>=1&&/Jagdwoche: 20\.000 Punkte erreicht/.test(R.txt),'Meilenstein der Jagdwoche im Endfenster')}
   /* --- Wochen-Deckel, Wochenwechsel, Rückzug, Großjagd --- */
   {const R=await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const m=misState(),out={};
-     m.wc['#jE']=118;const e0=JSON.stringify(save.ess);save.dun={d:today()};runHunt();await W(500);dmgDone=4e6;const f=foes.find(x=>x.boss);f.hp=0;f.dead=true;sd.endModal('win');await W(200);
-     out.e=m.wc['#jE'];out.line=/Breakpoints 3\/3: \+2 /.test(document.getElementById('sheet').innerText);closeModal();
-     const g0=save.gold;save.dun={d:today()};runHunt();await W(500);dmgDone=0;sd.endModal('flee');await W(200);out.flee=/Breakpoints 0\/3/.test(document.getElementById('sheet').innerText);out.e2=m.wc['#jE'];closeModal();
+     m.wc['#jE']=118;out.p0=m.wc['#jP'];const e0=JSON.stringify(save.ess);save.dun={d:today()};runHunt();await W(500);dmgDone=4e6;const f=foes.find(x=>x.boss);f.hp=0;f.dead=true;sd.endModal('win');await W(200);
+     out.e=m.wc['#jE'];out.p1=m.wc['#jP'];out.line=/Breakpoints 3\/3: \+2 /.test(document.getElementById('sheet').innerText);closeModal();
+     const g0=save.gold;save.dun={d:today()};runHunt();await W(500);dmgDone=0;sd.endModal('flee');await W(200);out.flee=/Breakpoints 0\/3/.test(document.getElementById('sheet').innerText);out.e2=m.wc['#jE'];out.p2=m.wc['#jP'];closeModal();
      save.dun={d:today()};runGiant();await W(600);out.ghj=sd.hj&&sd.hj.md==='giant';dmgDone=2e5;const gf=foes.find(x=>x.boss);gf.hp=gf.mhp*.4;sd.endModal('flee');await W(200);
      const t=document.getElementById('sheet').innerText;out.g=/Breakpoints 2\/3/.test(t)&&/Schaden ×Ø/.test(t)&&/Beute-Stufe/.test(t);closeModal();
      /* Wochenwechsel: # verfällt, $ bleibt */
      m.wc.$w=5;m.w=-1;const m2=misState();out.wk=!('#jP' in m2.wc)&&!('#jE' in m2.wc)&&m2.wc.$w===5;return out});
     ok(R.e===120&&R.line,'Wochen-Deckel: nur noch 2 Breakpoint-Essenzen bis 120');
-    ok(R.flee&&R.e2===120,'Rückzug ohne Schaden: keine Breakpoints, Deckel bleibt');
+    ok(R.flee&&R.e2===120&&R.p2===R.p1&&R.p1>R.p0,'Rückzug ohne Schaden: keine Breakpoints, Deckel bleibt, Jagdwoche zählt nichts ('+[R.p0,R.p1,R.p2]+')');
     ok(R.ghj&&R.g,'Großjagd: Punkte-Zustand, Breakpoints 2/3 nach 60 % Schaden, Beute-Stufe aus der Summe');
     ok(R.wk,'neue Woche: Jagd-Schlüssel verfallen, Laden-Zähler bleiben')}
   /* --- Wächterprüfungen: Stufen im Kampf, Siegel und Emblem --- */
@@ -176,7 +177,7 @@ if(PORT)try{console.log('7) Im Browser');
      runTrial(0,2);await W(500);const f=foes.find(x=>x.trial);const o=f?{cdM:f.cdM,tim:f.tim}:null;return o});
     ok(R===null||R.cdM===2,'Prüfungs-Boss im Kampf (falls schon da): Verheerung alle 2 Runden')}
   /* --- alte Spielstände --- */
-  {const R=await pg.evaluate(()=>{const m=misState();for(const k of ['#jP','#jM','#jE'])m.wc[k]='kaputt';save.trial={0:true,1:'1',2:99,3:-4};goView('vTrial');const t=document.getElementById('vTrial').innerText;
+  {const R=await pg.evaluate(()=>{const m=misState();for(const k of ['#jP','#jM','#jE'])m.wc[k]='kaputt';save.trial={0:true,1:'1',2:99,3:-4};goView('vTrial');const t=document.getElementById('vTrial').textContent;
      goView('vHunt');const h=document.getElementById('vHunt').innerText;openTrial(2);const s=document.getElementById('sheet').innerText;closeModal();openHuntList();const l=document.getElementById('sheet').innerText;closeModal();
      return{t,h,s,l}});
     ok(/4\/11 Prüfungen bestanden/.test(R.t)&&/◆ 5\/55/.test(R.t),'alte/kaputte Werte in save.trial: Ansicht ohne Fehler (true/„1“/-4 = bestanden wie bisher, 99 = alle Siegel)');
@@ -194,6 +195,8 @@ if(PORT)try{console.log('7) Im Browser');
         goView('vTrial');await W(700);const rows=[...document.querySelectorAll('#vTrial .tri')];out.rows=rows.length;out.rowSeal=rows.filter(r=>r.querySelector('.trsg')).length;
         const sg=document.querySelector('#vTrial .tri .trsg');const r0=box(rows[0]),sb=sg?box(sg):null;out.sealIn=!!sb&&sb.right<=r0.right&&sb.bottom<=r0.bottom;
         out.sum=box(document.querySelector('#vTrial .trsum')).height;out.tBtn=[...document.querySelectorAll('#vTrial [data-tri]')].every(b=>b.offsetHeight>=44);
+        const S0=save.trial;save.trial={};for(let i=0;i<11;i++)save.trial[i]=i<6?6:4;goView('vTrial');await W(700);out.sum2=box(document.querySelector('#vTrial .trsum b')).height;save.trial=S0;goView('vTrial');await W(400);
+        openTrial(1);await W(300);const rw=document.getElementById('sheet').innerText;closeModal();save.trial[1]=1;openTrial(1);await W(200);document.querySelector('#sheet .trst button[data-s="4"]').click();out.sealTxt=/Siegel IV:/.test(document.getElementById('sheet').innerText)&&!/Wiederholung/.test(document.getElementById('sheet').innerText);out.rec=/empfohlen: Stufe \d+\+/.test(rw);closeModal();save.trial[1]=3;
         openTrial(1);await W(300);const sh=document.getElementById('sheet'),ch=[...sh.querySelectorAll('.trst button')];out.chips=ch.length===6&&ch.every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1);
         out.on=sh.querySelector('.trst button.on').dataset.s;const acts=box(sh.querySelector('.acts'));out.acts=acts.bottom<=innerHeight+1&&acts.top>=0;
         out.go=[...sh.querySelectorAll('.acts button')].every(b=>b.offsetHeight>=44);
@@ -203,7 +206,8 @@ if(PORT)try{console.log('7) Im Browser');
         out.scrollX=document.documentElement.scrollWidth>innerWidth+1;return out},q);
       ok(R.hBtn&&R.hBot&&R.wk&&!R.clip,tag+': Jagd-Ansicht über der Navigation, Knöpfe ≥ 44 px, „Jagdwoche 2/5“ im Knopf ohne Abschneiden '+JSON.stringify(R));
       ok(R.rows===11&&R.rowSeal===3&&R.sealIn&&R.tBtn,tag+': Prüfungen mit Siegel-Kette in der Zeile, Knöpfe ≥ 44 px '+JSON.stringify({r:R.rows,s:R.rowSeal,i:R.sealIn,b:R.tBtn}));
-      ok(R.sum<=40,tag+': Kopfzeile der Prüfungen einzeilig ('+R.sum+' px)');
+      ok(R.sum<=40&&R.sum2<=22,tag+': Kopfzeile der Prüfungen einzeilig, auch mit zweistelligen Siegeln ('+R.sum+'/'+R.sum2+' px)');
+      ok(R.sealTxt,tag+': gesperrte, noch nie bestandene Stufe zeigt ihr Siegel, nicht die Wiederholung');
       ok(R.chips&&R.on==='3'&&R.acts&&R.go,tag+': Prüfungsfenster mit 6 Stufen-Knöpfen ≥ 44 px, Vorschlag Stufe III (I und II bestanden), Aktionen sichtbar '+JSON.stringify({c:R.chips,on:R.on,a:R.acts,g:R.go}));
       ok(R.lock,tag+': gesperrte Stufe nennt den Grund, „Antreten“ gesperrt');ok(!R.anim,tag+': keine Animation im Prüfungsfenster');
       ok(R.list&&R.lacts,tag+': Bestenliste mit Jagdwoche und Deckel, „Schließen“ sichtbar');ok(!R.scrollX,tag+': kein waagrechtes Scrollen')}}

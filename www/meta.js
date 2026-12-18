@@ -884,14 +884,14 @@ const trialN=T=>'Echo von '+REGIONS[T.reg][2];
 function openTrial(i){const T=TRIALS[i];trialSheet(i,JGW.pick(T,(save.trial||{})[i],save.cleared))}
 /* Prüfungsfenster mit Stufenwahl (Wave B, §117): Grundprüfung und Stufen I–V mit je einer Zusatz-Auflage. Die Wahl lebt nur im Fenster. */
 function trialSheet(i,s){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]],v=(save.trial||{})[i],lv=JGW.lv(v),
-    S=s?JGW.stage(s):null,B=JGW.boss(s)||{},L=JGW.L(MODES.trialL(T),s),can=JGW.open(T,s,v,save.cleared),first=s?lv===s:!lv,
-    left=MODES.TRIAL.tries-dayCount('trial'),W=s?JGW.reward(T,s,first,L,MODES.TRIAL.again):null,
+    S=s?JGW.stage(s):null,B=JGW.boss(s)||{},L=JGW.L(MODES.trialL(T),s),can=JGW.open(T,s,v,save.cleared),first=s?lv<=s:!lv,
+    left=MODES.TRIAL.tries-dayCount('trial'),W=s?JGW.reward(T,s,first,MODES.trialL(T),MODES.TRIAL.again):null,
     chip=k=>{const o=JGW.open(T,k,v,save.cleared),d=k?lv>k:lv>0;return`<button type="button" class="${k?'':'g0 '}${k===s?'on ':''}${d?'won':o?'go':'lock'}" data-a="st" data-s="${k}" aria-pressed="${k===s}" aria-label="${k?'Stufe '+JGW.stage(k).n:'Grundprüfung'}: ${d?'bestanden':o?'offen':'gesperrt'}">${k?JGW.stage(k).n:'Grund'}<small>${d?'◆':o?'':'🔒'}</small></button>`},
     wtxt=W?(first?`Siegel ${S.n}: +${W.gems} Juwelen · +${W.ess[T.el]} ${E.n}-Essenz${W.bag?' · +'+W.bag.kris+' '+BIT.kris.n:''}${W.emblem?' · Emblem '+E.n+' (+'+W.star+' Sternenstaub)':''}`:`Wiederholung: +${W.ess[T.el]} ${E.n}-Essenz · +${fmt(W.gold)} Gold`)
       :lv?'Wiederholung: Essenzen und Gold':`Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`,
     why=!can?'':left<=0?'Heute keine Versuche mehr':'',go=can&&left>0,
-    lockTxt=s&&lv<s?`Erst Stufe ${s>1?JGW.stage(s-1).n:'Grund'} bestehen`:`🔒 ab Stufe ${JGW.needOf(T,s)}`;
-  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · ${S?'Stufe '+S.n:'Grundprüfung'} · Gegnerstufe ${Math.round(L)} · empfohlen: Stufe ${T.u+MODES.TRIAL.recLv}+</p>
+    lockTxt=s&&lv<s?`Erst ${s>1?'Stufe '+JGW.stage(s-1).n:'Grundprüfung'} bestehen`:`🔒 ab Stufe ${JGW.needOf(T,s)}`;
+  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · ${S?'Stufe '+S.n:'Grundprüfung'} · Gegnerstufe ${Math.round(L)} · empfohlen: Stufe ${JGW.L(T.u+MODES.TRIAL.recLv,s)}+</p>
   <div class="trst" role="group" aria-label="Stufe wählen">${[0,1,2,3,4,5].map(chip).join('')}</div>
   <p class="trau">${S?`<b>Zusatz-Auflage: ${S.t}</b> ${S.txt}`:'<b>Grundprüfung</b> ohne Zusatz-Auflage'} <span class="trsg" aria-label="Siegel ${JGW.seals(v)} von ${JGW.TR.max}">${JGW.sealStr(v)}</span>${JGW.emblem(v)?' 🏅':''}</p>
   <ul class="pat">${MODES.MECH.map(m=>`<li><span>${m.ic} ${m.k==='rot'&&B.tcd?'Alle '+B.tcd+' Runden':m.k==='imm'&&B.tim?'Ab '+Math.round(B.tim*100)+' % HP':m.when}</span><span class="mut">${m.txt.replace('{st}',ELST[T.el]?`<b>${STI[ELST[T.el]][1]}</b>`:'<b>Fluch</b>').replace('{imm}',`<b style="color:${imm.l}">${imm.n}</b>`)}</span></li>`).join('')}</ul>
@@ -903,11 +903,11 @@ function runTrial(i,s){s=s|0;const T=TRIALS[i];if(s&&!JGW.open(T,s,(save.trial||
   const el=T.el,pool=POOL.slice(0,7),mob=()=>({t:pickA(pool),el,elite:Math.random()<MODES.TRIAL.eliteP?1:0});
   const sd=customStage({L,el,kind:'trial',back:'vTrial',title:'Wächterprüfung · '+trialN(T)+(s?' · Stufe '+JGW.stage(s).n:''),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});if(s)sd.rule=JGW.rule(s);
   sd.win=R=>{const tr=save.trial||(save.trial={}),first=!tr[i],W=MODES.trialReward(T,first);if(first)tr[i]=1;
-    if(s)trialStageWin(R,T,tr,i,s,L);else{if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
+    if(s)trialStageWin(R,T,tr,i,s);else{if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
     R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e]}bump('trial');if(view==='vAdv')renderAdv()};
   startBattle(sd)}
 /* Sieg auf Stufe s (I–V): beim ersten Mal Siegel (und mit Stufe V das Emblem), Stand im vorhandenen save.trial[i] (1+s), sonst Wiederholung */
-function trialStageWin(R,T,tr,i,s,L){const S=JGW.stage(s),first=JGW.lv(tr[i])===s,W=JGW.reward(T,s,first,L,MODES.TRIAL.again);
+function trialStageWin(R,T,tr,i,s){const S=JGW.stage(s),first=JGW.lv(tr[i])===s,W=JGW.reward(T,s,first,MODES.trialL(T),MODES.TRIAL.again);
   if(first){tr[i]=s+1;R.lines.push(`Siegel ${S.n} errungen · ${trialN(T)}`);if(W.emblem)R.lines.push(`<b>Emblem ${ELEM[T.el].n}</b> · alle fünf Siegel`);R.title=W.emblem?'Emblem errungen!':'Siegel errungen!'}
   else R.lines.push(`Stufe ${S.n} erneut bestanden`);
   R.gems+=W.gems||0;R.gold+=W.gold||0;R.star+=W.star||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];
@@ -929,7 +929,7 @@ function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;
 /* Jagd-Bosse (Wave B, §117): Punkte über den Runden-Multiplikator und Breakpoints (sd.hj, jagdwacht.js), Wertung beim Ende der Jagd.
    Jagdwoche und Breakpoint-Essenzen nur als Schlüssel im Wochenzähler der Missionen (misState().wc: #jP, #jM, #jE, verfallen mit der Woche). */
 function huntEnd(sd,md,killed){const s=sd.hj||JGW.start(md),b=foes.find(f=>f.boss);JGW.tick(s,dmgDone,turn,killed?0:b?b.hp/b.mhp:1);return s}
-function huntWeek(Rw,sc,bp,el){const m=misState(),K=JGW.WK.keys,Lt=JGW.loot(sc,bp,m.wc[K.e]),wk=JGW.week(m.wc[K.p],m.wc[K.m],sc);
+function huntWeek(Rw,sc,bp,el){const m=misState(),K=JGW.WK.keys,Lt=JGW.loot(sc,bp,m.wc[K.e]),wk=JGW.week(m.wc[K.p],m.wc[K.m],JGW.weekAdd(sc,bp));
   m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
   if(Lt.ess){m.wc[K.e]=(m.wc[K.e]|0)+Lt.ess;Rw.ess[el]=(Rw.ess[el]||0)+Lt.ess;Rw.lines.push(`Breakpoints ${bp}/${JGW.HJ.bp.length}: +${Lt.ess} ${ELEM[el]?ELEM[el].n:''}-Essenz`)}
   for(const h of wk.hit){const g=h.give;Rw.gems+=g.gems||0;Rw.star+=g.star||0;if(g.bag){Rw.bag=Rw.bag||{};for(const k in g.bag)Rw.bag[k]=(Rw.bag[k]||0)+g.bag[k]}
@@ -978,7 +978,7 @@ function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.f
   <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vHunt')}})}
 /* Jagdwoche und Regeln (Wave B, §117): Punkte aller Jagden der Woche, Meilensteine, Multiplikator, Breakpoints, Beute-Deckel */
 function huntWeekHTML(){const W=JGW.weekState(misState().wc),H=JGW.HJ,g=m=>[m.gems?m.gems+'💎':'',m.star?m.star+'✦':'',m.bag?Object.keys(m.bag).map(k=>m.bag[k]+(BIT[k]?BIT[k].ic:'')).join(''):''].filter(Boolean).join(' ');
-  return`<div class="hjw"><b>Jagdwoche ${W.m}/${W.n}</b><small>${fmt(W.p)} Punkte aus allen Jagden dieser Woche${W.next?' · nächstes Ziel '+fmt(W.next):' · alle Ziele erreicht'}</small>
+  return`<div class="hjw"><b>Jagdwoche ${W.m}/${W.n}</b><small>${fmt(W.p)} Punkte aus allen Jagden dieser Woche (zählt ab Breakpoint ${Math.round(H.bp[0]*100)} %)${W.next?' · nächstes Ziel '+fmt(W.next):' · alle Ziele erreicht'}</small>
   <div class="hjbar" role="progressbar" aria-label="Jagdwoche" aria-valuemin="0" aria-valuemax="${W.max}" aria-valuenow="${W.p}"><i style="width:${Math.round(W.p/W.max*100)}%"></i></div>
   <div class="hjms">${JGW.WK.ms.map((m,i)=>`<span class="${W.m>i?'on':''}">${fmt(m.at)}<small>${g(m)}</small></span>`).join('')}</div>
   <p class="small mut">Runden-Multiplikator ×${String(H.m0.toFixed(2)).replace('.',',')} + ${String(H.step).replace('.',',')} je Runde + ${String(H.bpAdd).replace('.',',')} je Breakpoint, höchstens ×${String(H.mMax.toFixed(2)).replace('.',',')} · Breakpoints bei ${H.bp.map(x=>Math.round(x*100)).join(' / ')} % Boss-Leben · Beute je Jagd höchstens ${fmt(H.cap.gold)} Gold und ${H.cap.star} Sternenstaub, Breakpoint-Essenzen ${W.ess}/${H.cap.essWeek} diese Woche</p></div>`}
