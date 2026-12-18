@@ -205,7 +205,7 @@ const RST=(()=>{
        Schatten-Beschwörungen als Daten: Kunst = Eisritter Igron, Meisterkunst = Schwarmfürst Vex (Twists mit Bedingung kind), Ultra = Abyss Marschall (spec.ult.extra: Angriffstempo +200 %, Deckel ABIL.LIM.aspd).
        nm = Namen je Kunstart (Einblendung), sum = optische Beschwörung je Kunstart (summonfx.js). */
     {n:'Jin',g:'assassine',cat:'turm',epi:'Nachtklinge des Abgrunds',el:'schatten',w:'dolche',f:'Schatten-Beschwörungen',t:'multi',pat:'Schattenruf',an:'Eisritter Igron',
-      nm:{art:'Eisritter Igron',ms:'Schwarmfürst Vex',ult:'Abyss Marschall'},sum:{art:'igron',ms:'vex',ult:'marschall'},tw:{from:100,tier:5},
+      nm:{art:'Eisritter Igron',ms:'Schwarmfürst Vex',ult:'Abyss Marschall'},sum:{art:'igron',ms:'vex',ult:'marschall'},tw:{from:1000,tier:5},
       bonus:[{if:{foeSt:'frier'},k:.3},{if:{tHpLt:.4},k:.2}],
       extra:[{op:'dmg',k:1.2,to:'foeFront',shake:8,if:{kind:['art','sig','leg']}},{op:'status',k:'frier',n:1,to:'foeFront',if:{kind:['art','sig','leg']}},
         {op:'fx',stat:'def',v:12,n:2,to:'team',stack:{mode:'refresh',max:1},if:{kind:['art','sig','leg']}},
@@ -258,7 +258,8 @@ const RST=(()=>{
      in den Rollen-Listen oder in Element-Pools (Inseln). Wochenheld und Lexikon-Chip sind noch offen (§107). Ohne cat-Helden liefert pool() HEROES selbst (gleiche Liste, gleiche Reihenfolge). */
   const isStd=h=>!!h&&!h.cat;
   /* Turm-Geschenk (Patch 4.59, §110): erster Held mit tw, dessen Schwelle der Turm-Rekord erreicht hat und der noch nie entdeckt wurde (dex = save.dex, wird von gainHero gesetzt
-     und nie gelöscht). Liefert {h,tier,from} oder null. Reine Abfrage, schreibt nichts: so gibt es ihn genau einmal, auch für Spieler, die schon über der Schwelle sind. */
+     und nie gelöscht). Liefert {h,tier,from} oder null. Reine Abfrage, schreibt nichts: so gibt es ihn genau einmal, auch für Spieler, die schon über der Schwelle sind.
+     Schwelle für Jin ab Patch 4.65 (§116): Turm-Rekord 1000 (vorher 100). Wer ihn schon hat, behält ihn: hier wird nichts entzogen, owned und dex bleiben. */
   const towerGift=(best,dex)=>{for(let i=0;i<DEF.length;i++){const t=DEF[i].tw;if(t&&(best|0)>=t.from&&!(dex&&dex[i])&&HEROES[i])return{h:HEROES[i],tier:t.tier,from:t.from}}return null};
   const giftOf=h=>h&&DEF[h.id]&&DEF[h.id].tw||null;   /* Anzeige: ab welcher Turm-Etage ein Turm-Held kommt */
   const pool=()=>{for(let i=0;i<HEROES.length;i++)if(HEROES[i].cat)return HEROES.filter(isStd);return HEROES};

@@ -1,0 +1,48 @@
+/* abenteuer.css · Abenteuer-Ausbau Wave A (Patch 4.65, CLAUDE.md §116): Tagesfokus der Wirbel-Tore, Tagesregel und Schnellabschluss
+   der Tages-Dungeons, Arena-Archetyp und Kisten. Eigenes Stylesheet (vor uie.css), bestehende Stylesheets bleiben unverändert.
+   Nur Selektoren unter #vVortex, #vDungeon, #vArena und den Fenstern (#sheet), davor höchstens #app.qlo.
+   Keine Keyframes, keine Animation, kein Übergang, keine Bilder. Knöpfe in den Karten bleiben 44 px hoch, die Karten werden nicht höher. */
+
+/* ── Wirbel-Tore: Fokus-Knopf in der Wochenfest-Zeile (zweite Spalte des vorhandenen Rasters) ── */
+#vVortex .vxfest .vxfoc{min-height:30px;padding:2px 10px;border-radius:999px;border:1.5px solid var(--fc,#9aa3c4);background:#0b0a20d9;color:#fff;font:800 11.5px/1.1 Nunito,sans-serif;white-space:nowrap;cursor:pointer}
+#vVortex .vxfest .vxfoc.on{background:color-mix(in srgb,var(--fc,#9aa3c4) 28%,#0b0a20)}
+/* Band je Tor: Element und Schwerpunkt der Ebenen-Beute; auf schmalen Bildschirmen nur der Schwerpunkt (Element steht am Punkt und im Tooltip) */
+#vVortex .vxh span{flex-shrink:0}   /* nie unter den Inhalt schrumpfen (sonst läuft der Text in die Versuchszahl); der Name bricht stattdessen um */
+#vVortex .vxh span .vxe,#vVortex .vxh span .vxg{font-style:normal}
+#vVortex .vxh span .vxg{color:var(--fc,#cfd6ff);font-weight:800}
+@media (max-width:340px){#vVortex .vxh span .vxe,#vVortex .vxh span .vxs{display:none}#vVortex .vxh b{font-size:13px}}
+/* Fenster Tagesfokus */
+#sheet .vxfl{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#sheet .vxfr{display:grid;grid-template-columns:minmax(0,1fr);text-align:left;gap:1px;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #3a3466;border-left:5px solid var(--fc,#b8913a);background:#14102ee6;color:#fff;cursor:pointer}
+#sheet .vxfr b{font:800 13.5px Nunito,sans-serif}
+#sheet .vxfr small{font:700 11px Nunito,sans-serif;color:#b8c2dc;overflow-wrap:anywhere}
+#sheet .vxfr em{font:700 11px Nunito,sans-serif;color:#ffe9a8;font-style:normal;overflow-wrap:anywhere}
+#sheet .vxfr.on{border-color:var(--fc,#b8913a);background:color-mix(in srgb,var(--fc,#b8913a) 18%,#14102e)}
+#sheet .vxfr[disabled]:not(.on){opacity:.55;cursor:default}
+
+/* ── Tages-Dungeons: Tagesregel in der Kopfzeile, Schnellabschluss neben „Betreten“ ── */
+/* Tagesregel als Reiter über der oberen Kante der Grad-Leiste (wie die Status-Badges aus §102/§103): absolut, keine eigene Zeile,
+   weil an Tagen mit freier Elementwahl auf 360×640 kein Platz für eine Zeile ist. Liegt nur über dem unteren Rand der Zusammenfassung. */
+#vDungeon .dgdiff{position:relative}
+#vDungeon .dgdiff .dgrul{position:absolute;right:12px;top:-11px;z-index:1;display:inline-flex;align-items:center;min-height:18px;margin:0;padding:0 9px;border-radius:999px;border:1.5px solid #ffd34a99;background:#1a1638;color:#ffe9a8;font:800 10.5px/1 Nunito,sans-serif;white-space:nowrap;cursor:pointer}
+#vDungeon .dgbtn.two{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+#vDungeon .dgbtn .dgsw{min-height:44px;padding:4px 10px;font-size:13px;white-space:nowrap;background:linear-gradient(#2b2560,#17123a);color:#ffe9a8;border:2px solid #ffd34a99}
+@media (max-width:300px){#vDungeon .dgbtn .dgsw{padding:4px 6px;font-size:12px}}
+/* Fenster Tagesregeln / Archetypen */
+#sheet .dgrl{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+#sheet .dgrl p{margin:0;padding:5px 9px;border-radius:9px;background:#ffffff0d;border:1.5px solid transparent}
+#sheet .dgrl p b{display:block;font:800 12.5px Nunito,sans-serif;color:#fff}
+#sheet .dgrl p small{display:block;font:700 11px Nunito,sans-serif;color:#b8c2dc;overflow-wrap:anywhere}
+#sheet .dgrl p.on{border-color:#ffd34a99;background:#ffd34a1a}
+
+/* ── Arena: Archetyp neben dem Gegner, Kisten als eine Zeile ── */
+#vArena .aropp .arar{margin-left:auto;align-self:center;min-height:26px;padding:2px 10px;border-radius:999px;border:1.5px solid #ff8fd099;background:#24103ae6;color:#ffd6ee;font:800 11px/1.1 Nunito,sans-serif;white-space:nowrap;cursor:pointer}
+#vArena .arbx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+#vArena .arbxb{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:2px 6px;border-radius:10px;border:1.5px solid #4a4478;background:#14102ee6;color:#dfe4ff;font:700 11.5px/1.1 Nunito,sans-serif;cursor:pointer;min-width:0}
+#vArena .arbxb em{font-style:normal;font-weight:800;color:#ffe9a8;white-space:nowrap}
+#vArena .arbxb.go{border-color:#ffd34a;background:linear-gradient(#3a2e10,#1a1408);color:#fff;box-shadow:0 0 8px #ffcc4d55}
+#vArena .arbxb.done{opacity:.6}
+@media (max-width:340px){#vArena .arbxb{font-size:10.5px;gap:3px;padding:2px 4px}#vArena .aropp .arar{padding:2px 7px;font-size:10.5px}}
+
+/* ── Sparsam: kein Schein, Lage gleich ── */
+#app.qlo #vArena .arbxb.go{box-shadow:none}

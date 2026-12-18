@@ -32,9 +32,9 @@ ok(bondOf(J)==null,'kein Seelenbund (Partner-id 47 gibt es nicht)');
  const M=rd('meta.js');ok(/const evHero=w=>\{const P=typeof RST!=='undefined'\?RST\.pool\(\):HEROES;return P\[\(w\*5\+3\)%P\.length\]\};/.test(M)&&/return\{h:evHero\(w\),c:save\.evc\.c,left\}/.test(M),'evInfo nutzt evHero (Standard-Pool)')}
 
 console.log('2) Turm-Geschenk (ohne neues Spielstand-Feld)');
-{const g0=RST.towerGift(99,{}),g1=RST.towerGift(100,{}),g2=RST.towerGift(500,{46:1}),g3=RST.towerGift(1e6,{});
- ok(g0===null,'Rekord 99: noch kein Geschenk');ok(g1&&g1.h===J&&g1.tier===5&&g1.from===100,'ab Rekord 100: Jin auf 5★');ok(g2===null,'schon im Lexikon (dex): kein zweites Mal');ok(g3&&g3.h===J,'hoher Rekord (alter Spielstand): Geschenk wird nachgereicht')
- ok(RST.giftOf(J)&&RST.giftOf(J).from===100&&!RST.giftOf(H[0]),'giftOf nur für Jin')}
+{const g0=RST.towerGift(999,{}),g1=RST.towerGift(1000,{}),g2=RST.towerGift(5000,{46:1}),g3=RST.towerGift(1e6,{}),g4=RST.towerGift(100,{}),g5=RST.towerGift(500,{});   /* Schwelle seit Patch 4.65 (§116): Turm-Rekord 1000 */
+ ok(g0===null&&g4===null&&g5===null,'Rekord 100, 500, 999: noch kein Geschenk (Schwelle 1000)');ok(g1&&g1.h===J&&g1.tier===5&&g1.from===1000,'ab Rekord 1000: Jin auf 5★');ok(g2===null,'schon im Lexikon (dex): kein zweites Mal');ok(g3&&g3.h===J,'hoher Rekord (alter Spielstand): Geschenk wird nachgereicht')
+ ok(RST.giftOf(J)&&RST.giftOf(J).from===1000&&!RST.giftOf(H[0]),'giftOf nur für Jin, Schwelle 1000')}
 {const M=rd('meta.js'),l=M.split('\n').find(x=>/RST\.towerGift\(T\.best,save\.dex\)/.test(x))||'';
  ok(!!l&&/R\.hero=g\.h;R\.heroTier=g\.tier/.test(l)&&!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(l),'runTower: Geschenk über R.hero/R.heroTier (gainHero, Lexikon), keine neue Zuweisung an save');
  ok(/H\.cat/.test(M.split('function sfTarget')[1].slice(0,300)),'Sternenfusion ohne Turm-Helden')}

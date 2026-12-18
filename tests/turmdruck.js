@@ -5,7 +5,7 @@
      2) 250er-Meilensteine und Modifier-Kombos (je Band mindestens ein Modifier, ab 1000 zwei, Tempo-Druck immer gegen „Rausch“).
      3) Gegnerwerte an den Stützpunkten (wie mkFoe): endlich, keine Überläufe, unter 250 unverändert.
      4) Endgame-Vergleich Ebene 397+ (Anker: Team mit 850.000 Stärke, 13★–17★): Treffer vorher/nachher, VER- und LP-Stapel stärker gefordert, kein One-Shot.
-     5) Freischaltungen unverändert (Jin ab Rekord 100, Urgewalt-Kern ab 800), Telegraphing-Text = ausgeführte Fähigkeit.
+     5) Freischaltungen (Jin ab Rekord 1000 seit §116, Urgewalt-Kern ab 800), Telegraphing-Text = ausgeführte Fähigkeit.
      6) Quelltext und Leitplanken (Android, guard.js, Bilder, sim-unabhaengig, kein Zwischenspeicher, kein Spielstand-Feld, kein Zufall in tower.js).
    Mit Port (Playwright): echte Etagen 100/397/500/1000/1500/3000/6000, Gegner-Leben und Treffer mit/ohne Druck, Deckel 70 % und Schutz-Boden 25 %,
      Flanke auf die Hinterreihe, Telegraphing, Phasen-Ankündigung und Phasenwechsel (Schildbruch, Tempo-Druck, Todeswut), Tempo-Druck und „Rausch“,
@@ -73,7 +73,7 @@ const team=[['tank',15],['alc',14],['mag',13],['spd',17],['flu',16]].map(([ro,t]
  ok(vs.every((x,i)=>!i||x.ttk>=vs[i-1].ttk),'Gegner-Leben wächst mit der Etage (×'+vs.map(x=>x.ttk.toFixed(2)).join(' / ')+')')}
 
 console.log('5) Freischaltungen und Telegraphing');
-{ok(X.RST.towerGift(99,{})===null&&X.RST.towerGift(100,{})&&X.RST.towerGift(100,{}).h.id===46,'Jin weiter ab Turm-Rekord 100');
+{ok(X.RST.towerGift(999,{})===null&&X.RST.towerGift(1000,{})&&X.RST.towerGift(1000,{}).h.id===46,'Jin ab Turm-Rekord 1000 (seit Patch 4.65, §116)');
  ok(X.tmatSpot('tm15').core===800,'Urgewalt-Kern weiter Kern ab Etage 800');
  const B=X.BSKL;let same=1;for(const t of['golem','titan','hydra','ritter','ae_ilvarys','ae_solvarion','greif','unbekannt'])for(let k=0;k<6;k++){const key=B.pick(t,k),tx=B.tele(t,k,['Kennung','x']),nm=key==='sig'?'Kennung':B.SK[key].n;if(tx.indexOf(nm)<0||tx.indexOf('✦ ')!==0)same=0}
  ok(same,'Telegraphing nennt genau die Fähigkeit, die bossSkill danach ausführt (gleiche Wahl pick(typ, skN))');
