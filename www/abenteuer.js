@@ -11,7 +11,7 @@
            dann liegen alle drei Tore auf deren Ebenen. Die Ebenen-Beute enthält kein Turm-Material 15★–20★ und höchstens
            2 Kristall-Wesen bzw. 2 Beutel-Gegenstände je Kampf; dazu kommt wie bisher die übliche Kampf- und Grad-Beute
            (der Äther-Grad aus §98 kann Turm-Material geben, die Heimat-Etagen aus §106 bleiben die Hauptquelle).
-           Der Festbonus (×1,25) hängt am Grundtor des Tages, nicht an der Fokus-Ebene.
+           Mit Tagesfokus entfällt für diesen Tag der Festbonus (×1,25).
    2) DR   Tagesregel der Tages-Dungeons je Wochentag (Index wie WDAY und Date.getDay). Schutz zählt in den 75-%-Deckel (§113).
    3) S    Rang S = Sieg ohne gefallenen Helden, auch nicht wiederbelebt (Höhle: dazu alle Glimmerlinge). Nach dem ersten S des Tages ist der
            Schnellabschluss für diesen Dungeon bis zu diesem Grad frei (Tageszähler, verfällt um Mitternacht).
@@ -43,13 +43,13 @@ const ABT=(()=>{
   const BAGN=fz({tHP:'Trank des Lebens',tATK:'Trank der Kraft',tDEF:'Trank des Schutzes',kris:'Aetherkristall-Wesen'});
   const bandOf=el=>{const i=famOf(el);return i<0?null:FAMS()[i]};
   /* Tore des Tages mit Fokus: base = vxToday() (unverändert), fam = Index der Familie oder -1 (kein Fokus).
-     Mit Fokus liegen die drei Tore auf den Elementen der Familie (reihum), Tor-Art und Reihenfolge bleiben.
-     be/be2 = Elemente des Tors ohne Fokus: der Festbonus hängt nur an ihnen (fest), sonst läge er mit dem Fokus auf fast jedem Tor. */
-  function gates(base,fam){const F=FAMS()[fam];return base.map((g,k)=>{const o=Object.assign({},g);o.be=g.el;o.be2=g.el2;
+     Mit Fokus liegen die drei Tore auf den Elementen der Familie (reihum), Tor-Art und Reihenfolge bleiben; foc = Tor im Fokus. */
+  function gates(base,fam){const F=FAMS()[fam];return base.map((g,k)=>{const o=Object.assign({},g);
     if(F){const n=F.els.length;o.el=F.els[k%n];o.el2=F.els[(k+1)%n];o.foc=1}
     const b=bandOf(o.el);o.band=b?b.k:'';o.bn=b?b.n:'';o.bc=b?b.c:'#ffffff';return o})}
-  /* Festbonus eines Tors: wie vor 4.65 nach den Elementen des Tors ohne Fokus (fe = festEl()) */
-  const fest=(g,fe)=>!!g&&!!fe&&((g.be!==undefined?g.be:g.el)===fe||(g.be!==undefined?g.be2:g.el2)===fe);
+  /* Festbonus eines Tors (fe = festEl()): ohne Fokus wie vor 4.65 über el/el2. Mit Tagesfokus gibt es heute keinen Festbonus,
+     sonst läge er mit dem Fokus auf fast jedem Tor (der Spieler wählt: Fokus-Beute oder Festbonus). */
+  const fest=(g,fe)=>!!g&&!!fe&&!g.foc&&(g.el===fe||g.el2===fe);
   const scOf=d=>VX.SC[Math.max(0,Math.min(VX.SC.length-1,d|0))];
   /* Ebenen-Beute eines Siegs (rein): band = Schlüssel der Familie, d = Grad-Index, els = Elemente der Familie,
      feed = Helden-ids in einem aktiven Seelenband ab sp.from★. Ergebnis in der Form der Belohnung (ess, bag, star, sp). */
@@ -100,7 +100,7 @@ const ABT=(()=>{
       names:['Die Sturmkrähen','Klingen des Ostens','Rotte der Glutklingen']},
     {k:'flanke',n:'Flanke',t:'Normale Angriffe zielen oft auf die Hinterreihe (Flankenstoß)',roles:['spd','bal','ber'],shape:{atk:1.05,hp:.97,def:.98},flank:.4,
       names:['Die Splitterjäger','Mondwächter','Schattenpfad-Bande']},
-    {k:'hybrid',n:'Hybrid 3+2',t:'Drei Helden einer Familie, zwei einer zweiten: ihre Resonanz verschiebt Leben, Angriff und Verteidigung (gleiches Budget)',fam:[3,2],shape:{atk:1,hp:1,def:1},
+    {k:'hybrid',n:'Hybrid 3+2',t:'Drei Helden einer Familie, zwei einer zweiten: ihre Resonanz verschiebt Leben, Angriff oder Verteidigung (gleiches Budget)',fam:[3,2],shape:{atk:1,hp:1,def:1},
       names:['Aetherbund','Haus Valoria','Zwiebund der Ebenen']},
     {k:'antiheal',n:'Anti-Heal',t:'Dürre: in diesem Kampf wirkt keine Heilung',roles:['hex','flu','alc','aby'],shape:{atk:1.04,hp:1,def:.98},rule:'noheal',
       names:['Orden der Glut','Kael der Kühne','Zirkel der Fäulnis']}]);
@@ -110,9 +110,12 @@ const ABT=(()=>{
   /* Aufbau (rein mit rnd): pool = Standard-Helden (RST.pool()), a = Archetyp. Liefert 5 Helden.
      Rollen-Archetypen: je Platz ein Held einer bevorzugten Rolle (ohne Doppelte, solange es geht), ein Platz offen.
      Hybrid: Familie A mit mindestens 3 Helden, Familie B mit mindestens 2, B ≠ A. */
+  /* Hybrid: nur Familien, deren Resonanz bei n Helden Leben, Angriff oder Verteidigung gibt (shape liest nur diese drei Werte) */
+  function statFam(i,n){const F=FAMS()[i],t=BONDS.RES_AT.filter(x=>x<=n).length-1;return t>=0&&['hp','atk','def'].some(k=>F.v[k]&&F.v[k][t]>0)}
   function team(pool,a,rnd){const out=[],take=l=>{const f=l.filter(h=>out.indexOf(h)<0),L=f.length?f:l;const h=pickN(L,rnd);out.push(h);return h};
-    if(a.fam){const by=FAMS().map((F,i)=>pool.filter(h=>famOf(h.el)===i)),A=by.map((l,i)=>i).filter(i=>by[i].length>=a.fam[0]),ia=pickN(A,rnd),
-        B=by.map((l,i)=>i).filter(i=>i!==ia&&by[i].length>=a.fam[1]),ib=pickN(B,rnd);
+    if(a.fam){const by=FAMS().map((F,i)=>pool.filter(h=>famOf(h.el)===i)),may=(i,n)=>by[i].length>=n&&statFam(i,n),
+        A0=by.map((l,i)=>i).filter(i=>may(i,a.fam[0])),A=A0.length?A0:by.map((l,i)=>i).filter(i=>by[i].length>=a.fam[0]),ia=pickN(A,rnd),
+        B0=by.map((l,i)=>i).filter(i=>i!==ia&&may(i,a.fam[1])),B=B0.length?B0:by.map((l,i)=>i).filter(i=>i!==ia&&by[i].length>=a.fam[1]),ib=pickN(B,rnd);
       for(let i=0;i<a.fam[0];i++)take(by[ia]);for(let i=0;i<a.fam[1];i++)take(by[ib]);return out}
     const pref=pool.filter(h=>a.roles.indexOf(h.role)>=0);for(let i=0;i<4;i++)take(pref.length?pref:pool);take(pool);return out}
   /* Werte nach Archetyp und Resonanz verteilen, danach Budget wie bisher: Σ(ANG + VER + LP/6) gleich wie ohne Archetyp.

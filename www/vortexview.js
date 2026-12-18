@@ -15,7 +15,7 @@ const VXV=(()=>{
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
   function render(){const bot=$('vxBot');if(!bot)return;
     const V=info(vxGates(),festEl(),[0,1,2].map(k=>dayCount('vx'+k))),F=ELEM[V.fe],fo=vxFocus(),FF=fo>=0?BONDS.FAM[fo]:null;
-    bot.innerHTML=`<div class="vxfest" style="--ec:${F.c}"><b>Wochenfest: ${E(F.n)}woche</b><button class="vxfoc${FF?' on':''}" type="button" data-vxf="1" style="--fc:${FF?FF.c:'#9aa3c4'}" title="${E(FF?'Tagesfokus: '+FF.n+' (bis morgen)':'Tagesfokus wählen: alle drei Tore auf die Ebenen einer Familie')}">${FF?'◉ '+E(FF.n):'Fokus ›'}</button><small>Tore mit ${E(F.n)} geben ×${String(V.bonusMul).replace('.',',')} · heute noch ${V.left}/${V.total} Versuche</small></div>
+    bot.innerHTML=`<div class="vxfest" style="--ec:${F.c}"><b>Wochenfest: ${E(F.n)}woche</b><button class="vxfoc${FF?' on':''}" type="button" data-vxf="1" style="--fc:${FF?FF.c:'#9aa3c4'}" title="${E(FF?'Tagesfokus: '+FF.n+' (bis morgen)':'Tagesfokus wählen: alle drei Tore auf die Ebenen einer Familie')}">${FF?'◉ '+E(FF.n):'Fokus ›'}</button><small>${FF?'Tagesfokus: heute kein Festbonus':'Tore mit '+E(F.n)+' geben ×'+String(V.bonusMul).replace('.',',')} · heute noch ${V.left}/${V.total} Versuche</small></div>
       <div class="vxdiff">${(()=>{const T=MODES.VX_DIFF,i=MODES.dOk(T,DFV.get('vortex'));return DFV.chips('vortex',T,i)+DFV.hint('vortex',T[i],MODES.dL(T,i,lvBase()))})()}</div>
       ${V.gates.map(g=>`<div class="vxgate${g.bonus?' bon':''} ${UIA.stOf(g.left)}" style="--ec:${g.c}">
         <div class="vxh"><b>${E(g.n)}</b><span title="${E(UIA.layer(g.el).n+' · Band '+g.bn+': '+ABT.lootTxt(g.band)+(g.bonus?' · Festbonus':''))}"><i class="edot" style="--ec:${ELEM[g.el].c}"></i><i class="vxe">${E(ELEM[g.el].n)}</i>${g.band?'<i class="vxs"> · </i><i class="vxg" style="--fc:'+g.bc+'">'+E(GN[ABT.VX.BAND[g.band].g])+'</i>':''}</span><em>${g.left}/${CFG.perGate}</em></div>
@@ -28,8 +28,8 @@ const VXV=(()=>{
   function focus(){const fo=vxFocus(),FAM=BONDS.FAM;
     const row=(F,i)=>`<button class="vxfr${fo===i?' on':''}" type="button" data-a="f${i}" style="--fc:${F.c}"${fo>=0?' disabled':''}><b>${E(F.n)}</b><small>${E(F.els.map(e=>UIA.layer(e).n).join(' · '))}</small><em>${E(ABT.lootTxt(F.k))}</em></button>`;
     const acts={close:closeModal};FAM.forEach((F,i)=>{acts['f'+i]=()=>{if(vxSetFocus(i)){closeModal();render()}}});
-    modal(`<h2>Tagesfokus der Wirbel-Tore</h2><p class="sub">${fo>=0?'Heute: <b>'+E(FAM[fo].n)+'</b>. Morgen kannst du neu wählen.':'Einmal am Tag: alle drei Tore wechseln auf die Ebenen einer Familie. Tor-Art, Versuche und Grade bleiben. Ohne Fokus wechseln die Ebenen täglich von selbst.'}</p>
-      <div class="vxfl">${FAM.map(row).join('')}</div><p class="mut">Die Ebenen-Beute gibt kein Turm-Material ab 15★ (Hauptquelle bleibt der Endlose Turm, selten der Äther-Grad). Der Festbonus bleibt beim Tor des Tages.</p><div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,acts)}
+    modal(`<h2>Tagesfokus der Wirbel-Tore</h2><p class="sub">${fo>=0?'Heute: <b>'+E(FAM[fo].n)+'</b>, ohne Festbonus. Morgen kannst du neu wählen.':'Einmal am Tag: alle drei Tore wechseln auf die Ebenen einer Familie. Tor-Art, Versuche und Grade bleiben. <b>Mit Fokus entfällt heute der Festbonus (×1,25).</b> Ohne Fokus wechseln die Ebenen täglich von selbst.'}</p>
+      <div class="vxfl">${FAM.map(row).join('')}</div><p class="mut">Die Ebenen-Beute gibt kein Turm-Material ab 15★ (Hauptquelle bleibt der Endlose Turm, selten der Äther-Grad).</p><div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,acts)}
   function act(b){
     if(b.dataset.vxf){focus();return}
     if(b.dataset.dfc!=null){DFV.set('vortex',+b.dataset.dfc);render();return}
