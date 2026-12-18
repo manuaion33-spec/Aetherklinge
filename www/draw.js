@@ -869,12 +869,16 @@ function heroTint(d,X){
   const b=HSPR.IMG.get(d.src);if(!b||!b.naturalWidth)return null;
   const W=HSD.w,H=HSD.h,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   if(d.flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(b,0,0,W,H);g.setTransform(1,0,0,1,0,0);
-  const D=g.getImageData(0,0,W,H),P=D.data,SK=X.SKIN,L=d.low,vm=d.val||1;
+  const D=g.getImageData(0,0,W,H),P=D.data,SK=X.SKIN,L=d.low,vm=d.val||1,DG=d.dg||null,EY=d.eye||null;
   for(let i=0;i<P.length;i+=4){if(!P[i+3])continue;
     const r=P[i]/255,gg=P[i+1]/255,bb=P[i+2]/255,mx=Math.max(r,gg,bb),mn=Math.min(r,gg,bb),dl=mx-mn;
     let h=0;if(dl>0){h=mx===r?((gg-bb)/dl)%6:mx===gg?(bb-r)/dl+2:(r-gg)/dl+4;h*=60;if(h<0)h+=360}
     let s=mx?dl/mx:0,v=mx;
     if(h>=SK.h0&&h<=SK.h1&&s>=SK.s0&&s<=SK.s1&&v>=SK.v0)continue;   /* Haut und Gesicht bleiben */
+    const pq=i>>2,px=pq%W,py=(pq-px)/W;
+    if(EY){let near=false;for(let k=0;k<EY.p.length;k++){const ex=px-EY.p[k][0],ey=py-EY.p[k][1];if(ex*ex+ey*ey<=EY.pr*EY.pr){near=true;break}}if(near)continue}   /* Augen der Basis bleiben (Jin, §110) */
+    if(DG&&py>=DG.y0&&h>=DG.h0&&h<=DG.h1&&s>DG.s&&v>DG.v){const gold=v>=DG.core,cc=gold?DG.c2:DG.c1;   /* Reliktdolch: Klinge blutrot, heller Kern gold, Schattierung bleibt */
+      const k=gold?Math.min(1,.55+.45*v):Math.min(1,.35+.75*v);P[i]=parseInt(cc.slice(1,3),16)*k+.5|0;P[i+1]=parseInt(cc.slice(3,5),16)*k+.5|0;P[i+2]=parseInt(cc.slice(5,7),16)*k+.5|0;continue}
     if(s<L.s&&v>.18){h=L.h;s=Math.max(s,L.s);v*=L.v}else{let e=h-d.hc;e-=Math.round(e/360)*360;h=(d.ht+e*d.hk+720)%360;s=Math.min(1,s*d.sat);v*=vm}   /* Farbton um hc auf ht zusammenziehen (hk) */
     const c=v*s,hp=h/60,x=c*(1-Math.abs(hp%2-1)),m=v-c;let R=0,G=0,B=0;
     if(hp<1){R=c;G=x}else if(hp<2){R=x;G=c}else if(hp<3){G=c;B=x}else if(hp<4){G=x;B=c}else if(hp<5){R=x;B=c}else{R=c;B=x}
@@ -899,6 +903,12 @@ function heroTint(d,X){
   const sc=d.sc||1;if(sc>=1)return cv.toDataURL('image/png');
   const w2=Math.round(W*sc),h2=Math.round(H*sc),c2=document.createElement('canvas');c2.width=w2;c2.height=h2;const g2=c2.getContext('2d');g2.imageSmoothingEnabled=true;g2.imageSmoothingQuality='high';g2.drawImage(cv,0,0,w2,h2);
   return c2.toDataURL('image/png')}
+/* Leuchtende Augen (§110): Mitten aus den Sprite-Daten (HSDX eye), umgerechnet auf die Stelle, an der das Bild wirklich liegt (ix,iy,iw,ih über HSD.w×HSD.h).
+   BILD-SCHLEIFE: keine neuen Objekte, Listen oder Texte; das Leuchten nutzt glow() (GSP, in guard.js angemeldet). Sparsam (lowQ): nur die flachen Augen, kein Leuchten, kein Pulsieren. */
+function heroEyes(c,E,ix,iy,iw,ih,t,lowQ){const sx=iw/HSD.w,sy=ih/HSD.h,P=E.p,pu=lowQ||!(t>0)?1:.82+.18*Math.sin(t*3.3),a0=c.globalAlpha;
+  for(let k=0;k<P.length;k++){const x=ix+P[k][0]*sx,y=iy+P[k][1]*sy,r=E.r[k]*sx;
+    if(!lowQ&&typeof glow==='function'){const op=c.globalCompositeOperation;c.globalCompositeOperation='lighter';glow(c,x,y,r*E.g*pu,E.c,.6*pu);c.globalCompositeOperation=op}
+    c.fillStyle=E.c;c.beginPath();c.ellipse(x,y,r,r*.62,0,0,6.2832);c.fill();c.fillStyle=E.l;c.globalAlpha=a0*.9;c.fillRect(x-r*.35,y-r*.4,r*.6,r*.5);c.globalAlpha=a0}}
 function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
 /* Anker für Aura und Boden-Schichten (CLAUDE.md §51): x = waagrechte Massenmitte, y = Körpermitte über dem Fußpunkt, in Spieleinheiten.
@@ -978,6 +988,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
     c.drawImage(im,ix,iy,iw,ih);
     if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,(hsdE(h.id)||HSD.list[0]).neck);
     if(GZ)SGLFX.front(c,h,im,ix,iy,iw,ih,t);
+    {const e=h.r>=14?hsdE(h.id):null;if(e&&e.eye&&h.r>=e.eye.from)heroEyes(c,e.eye,ix,iy,iw,ih,t,lowQ)}   /* leuchtende Augen ab Stufe eye.from (Jin, §110), nach Rüstung und Glanz, damit nichts sie abdunkelt */
     if(t>0&&typeof WFXR!=='undefined')WFXR.draw(c,h,t,dx,dy,K)}   /* Waffen-Glow und Teilchen (CLAUDE.md §45) */
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}

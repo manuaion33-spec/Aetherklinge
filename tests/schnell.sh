@@ -9,7 +9,7 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster roster-klasse packs helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste heldenseite stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss turm-material beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio; do
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster roster-klasse packs nachtklinge helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste heldenseite stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss turm-material beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
@@ -18,6 +18,7 @@ if [ -n "$P" ]; then
   run tor-browser node tests/tor.js "$W" "$P"
   run roster-klasse-browser node tests/roster-klasse.js "$W" "$P"
   run packs-browser node tests/packs.js "$W" "$P"
+  run nachtklinge-browser node tests/nachtklinge.js "$W" "$P"
   run blitzruf-browser node tests/blitzruf.js "$W" "$P"
   run meteorruf-browser node tests/meteorruf.js "$W" "$P"
   run atkfx-browser node tests/atkfx.js "$W" "$P"

@@ -289,9 +289,9 @@ function renderDetail(){
 function renderDetBands(){const h=det,er=effR(h),kl=klOf(h.id);
   const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
   const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):h.leadN?esc(h.leadN):'–',get d(){return abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)}},
-    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),get x(){return `<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`},
+    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(ABIL.nameOf(h,isSig(h)?'sig':'art')||(isSig(h)?SIGN[h.el]:h.art.n)),get x(){return `<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`},
       get d(){return `${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`}},
-    ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,get d(){return ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'}},
+    ult:{l:'Ultra',c:'ult',n:ult?esc(ABIL.nameOf(h,'ult')||ULTN[h.el]):'ab 6★',off:!ult,get d(){return ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance'+ABIL.ultExtra(h).map(s=>' · '+ABIL.descStep(s)).join(''):'Wird mit der Aetherform freigeschaltet'}},
     soul:{l:'Seelenband',c:'soul',n:esc(so.n),off:!son,get x(){return son?'':'<div class="bmeta"><span class="bv">ab 5★</span></div>'},
       get d(){return `${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}}};
   if(er>=ASC.NEED_ER){const ar=ASC.rankOf(save.owned[h.id],er);BD.asc={l:'Aufstieg',c:'ascb',n:ar?ASC.label(ar).replace('Aufstieg ',''):'bereit',d:ar?`<b>${ASC.label(ar)}</b>: ${ASC.rows(ar).join(' · ')}`:'Dieser Held hat Stufe 14 erreicht und kann mit Aufstiegskernen in 5 Rängen weiter wachsen. Tippe auf „◆ Aufstieg“.'}}
@@ -625,9 +625,10 @@ async function heroAct(h,mode){
     const now=performance.now(),sync=ANIM.spark(now-lastHit);lastHit=now;
     const tg=pickTarget(),r=hitFoe(h,tg,1,{sync});if(r&&tg&&!tg.dead)fx.push({k:'syncw',f:tg,t:0,d:.38});if(r)gain(h,22+(r.m>1?10:0)+(r.crit?6:0)+(sync?10:0));
     if(r&&h.role==='spd'&&Math.random()<.25&&pickTarget()){await wait(110);const q=heroPos(h);float(q.x,q.y-92*q.s,'Doppelschlag!','#9ff6ff',14);hitFoe(h,pickTarget(),.6,{})}
+    {const xa=r?ABIL.aspdHits(h):0;for(let i=0;i<xa&&pickTarget();i++){await wait(ABIL.LIM.aspd.gap);if(!i){const q=heroPos(h);float(q.x,q.y-104*q.s,'Angriffstempo ×'+(xa+1),'#ff5a6a',14)}hitFoe(h,pickTarget(),ABIL.LIM.aspd.k,{})}}   /* Nachschläge aus dem Angriffstempo (§110): fester Deckel LIM.aspd.hits, keine Leiste, keine Zusatzaktion */
     if(rg){await tween(h,{ox:0,lean:0},180)}else{await wait(70);h.dash=1;await arcTo(h,0,0,260,26*s);h.dash=0}}}
   acting--;syncCards();after()}
-async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,kind:kd,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
+async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,kind:kd,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ABIL.nameOf(h,kd)||(ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n)};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
 function foeC(){const al=alive(foes);if(!al.length)return{x:FW*.74,y:FH*.8,s:scale()};let x=0,y=0,s=0;for(const f of al){const p=foePos(f);x+=p.x;y+=p.y;s+=p.s}return{x:x/al.length,y:y/al.length,s:s/al.length}}
 function artFx(h,T){const E=ELEM[h.el],hp=heroPos(h),al=alive(foes),tp=T?foePos(T):foeC(),big=h.kl>=10?1.4:1,col=E.c,W=h.w,fc=foeC();
   camPunch(fc.x,fc.y-40*fc.s,1.1,.5);vib(30);
@@ -669,9 +670,9 @@ function sigFx(h){const E=ELEM[h.el],col=E.c,fc=foeC(),al=alive(foes),ps=al.map(
     frost:()=>fx.push({k:'swords',col,l:E.l,t:0,d:1.1,xs,ys}),erde:()=>fx.push({k:'thorns',col,l:E.l,t:0,d:1.1,xs,ys}),
     zeit:()=>fx.push({k:'swords',col,l:E.l,t:0,d:1.1,xs,ys}),aether:()=>fx.push({k:'void',col,l:E.l,t:0,d:1.2,x:fc.x,y:fc.y-40*fc.s}),seuche:()=>fx.push({k:'thorns',col,l:E.l,t:0,d:1.1,xs,ys})})[h.el]()}
 /* ── Ausführer für Baustein-Künste (Kern: abilities.js). Reihenfolge und Zahlen der alten Kunstarten bleiben erhalten. ── */
-function artCtx(h,T){return{c:h,t:T,heroes,foes,turn,chain,mult,rnd:Math.random}}
+function artCtx(h,T){return{c:h,t:T,heroes,foes,turn,chain,mult,rnd:Math.random,kind:artKind}}   /* kind: laufende Kunstart (Bedingung kind, §110) */
 async function runArt(h,p,akl,T,st,noheal){
-  const set=ABIL.stepsOf(h),x=artCtx(h,T),bk=ABIL.bonusK(set,x);
+  const set=ABIL.stepsOf(h),x=artCtx(h,T),bk=ABIL.bonusK(set,x);if(typeof SUMFX!=='undefined')SUMFX.cast(h,ABIL.summonOf(h,artKind),T);   /* optische Beschwörung (§110), nur Anzeige */
   for(const s of set.steps)await runStep(h,s,x,p,akl,st,noheal,bk);
   for(const s of set.extra)if(ABIL.ok(s,x))await runStep(h,s,x,p,akl,st,noheal,0)}
 /* Effekt-Matrix: die Logik meldet nur Typ, Element, Stufe, Quelle, Ziel (vfx.js zeichnet). artKind = Art der laufenden Kunst */
@@ -725,9 +726,10 @@ async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ult'));vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
+  artKind='ult';if(typeof SUMFX!=='undefined')SUMFX.cast(h,ABIL.summonOf(h,'ult'),null);await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
-  artKind='art';critT=3;banner(ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
+  for(const s of ABIL.ultExtra(h)){const x=artCtx(h,pickTarget());if(ABIL.ok(s,x))await runStep(h,s,x,p,1,null,sd.rule&&sd.rule.k==='noheal',0)}   /* Ultra-Zusatz aus den Daten (spec.ult.extra, §110), nach Treffern und Heilung */
+  artKind='art';critT=3;banner(ABIL.nameOf(h,'ult')||ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
@@ -886,7 +888,7 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   for(const e in Rw.ess)if(Rw.ess[e])chips.push(`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>+${Rw.ess[e]} ${ESSN[e]}</span>`);
   if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
-    (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
+    (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.heroTier||Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.heroTier||Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
 function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
   if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');

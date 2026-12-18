@@ -36,12 +36,12 @@ ok(/function sfTarget\(x,el\)\{[^\n]*pool=HEROES\.filter\(H=>H\.r===base&&H\.id<
 
 console.log('2) Heutiger Stand unverändert');
 const A=load();
-ok(A.HEROES.length===46&&A.HEROES.every((h,i)=>h.id===i),'46 Helden, id = Position');
+ok(A.HEROES.length===47&&A.HEROES.every((h,i)=>h.id===i),'47 Helden (46 regulär + Turm-Held Jin, §110), id = Position');
 ok(A.RST.DEF.every(d=>typeof d.g==='string'&&A.RST.GK[d.g]!=null),'jeder DEF-Eintrag hat eine gültige Klasse g');
 ok(A.HEROES.every(h=>h.grp===A.RST.DEF[h.id].g&&A.RST.groupOf(h)===A.RST.GROUPS[A.RST.GK[h.grp]]),'groupOf = Klasse aus dem Feld');
 ok(A.HEROES.every(h=>h.id>=40||A.RST.groupOf(h)===A.RST.GROUPS[h.id>>2]),'für die ids 0–39 gleiche Klasse wie die alte Lage (je 4 in Folge)');
-ok(A.HEROES.every(h=>!('cat' in h)),'reguläre Helden tragen kein cat-Feld');
-ok(A.RST.pool()===A.HEROES&&A.gatePool()===A.HEROES,'ohne Kategorie-Helden ist der Pool HEROES selbst (gleiche Liste und Zufallsfolge)');
+ok(A.HEROES.every(h=>h.id===46?h.cat==='turm':!('cat' in h)),'reguläre Helden tragen kein cat-Feld, nur Jin (46) ist Turm-Held');
+{const P=A.RST.pool(),GP=A.gatePool();ok(P.length===46&&P.every((h,i)=>h===A.HEROES[i])&&GP.length===46&&GP.every((h,i)=>h===A.HEROES[i]),'Pool = die 46 regulären Helden in derselben Reihenfolge wie vorher (gleiche Zufallsfolge), ohne Jin')}
 ok(A.MODES.NSTD===46,'MODES.NSTD = 46');
 ok(A.RST.GROUPS.every((g,i)=>A.RST.byGroup(i).slice(0,4).map(h=>h.id).join()===[0,1,2,3].map(k=>i*4+k).join()&&A.RST.byGroup(i).slice(4).every(h=>h.id>=40)),'byGroup: dieselben 4 ids je Klasse wie vorher zuerst, Pack-Helden (ab 40) dahinter');
 ok(A.RST.OLDN===OLDN&&oldSum(A.RST)===OLDSUM,'Umwandlung alter Spielstände unverändert (Prüfsumme über '+A.RST.OLDN+' ids)');
@@ -53,14 +53,14 @@ ok(A.RST.isStd(A.HEROES[0])&&!A.RST.isStd({cat:'turm'})&&!A.RST.isStd(null),'isS
 console.log('3) Probe-Helden (nur in der vm): Turm-Held, 5. Tank, Turm-Abyss');
 const EXTRA="DEF.push(Object.assign({},DEF[0],{n:'Probe-Turm',g:'tank',el:'zeit',cat:'turm'}),Object.assign({},DEF[1],{n:'Probe-Tank',g:'tank',el:'flut'}),Object.assign({},DEF[36],{n:'Probe-Abyss',g:'abyss',el:'licht',cat:'turm'}));\n  const N=DEF.length;";
 const B=load(s=>{if(s.split('  const N=DEF.length;').length!==2)throw new Error('Anker fehlt');return s.replace('  const N=DEF.length;','  '+EXTRA)});
-const H=B.HEROES,T=H[46],P5=H[47],TA=H[48],G=B.RST.GROUPS;
-ok(H.length===49&&T&&P5&&TA&&T.id===46&&TA.id===48,'Probe-Helden mit ids 46–48 angelegt');
-ok(B.RST.groupOf(T)===G[0]&&B.RST.groupOf(P5)===G[0]&&B.RST.groupOf(TA)===G[9],'id ≥ 46 bekommt die Klasse aus g (kein GROUPS[11])');
-ok(B.RST.groupOf({id:46})===G[0]&&B.RST.groupOf(Object.assign({},TA,{i:2}))===G[9],'Form/Einheit ohne grp oder als Kopie: richtige Klasse');
+const H=B.HEROES,T=H[47],P5=H[48],TA=H[49],G=B.RST.GROUPS;
+ok(H.length===50&&T&&P5&&TA&&T.id===47&&TA.id===49,'Probe-Helden mit ids 47–49 angelegt (hinter Jin)');
+ok(B.RST.groupOf(T)===G[0]&&B.RST.groupOf(P5)===G[0]&&B.RST.groupOf(TA)===G[9],'id ≥ 47 bekommt die Klasse aus g (kein GROUPS[11])');
+ok(B.RST.groupOf({id:47})===G[0]&&B.RST.groupOf(Object.assign({},TA,{i:2}))===G[9],'Form/Einheit ohne grp oder als Kopie: richtige Klasse');
 ok(T.cat==='turm'&&TA.cat==='turm'&&!('cat' in P5),'cat nur bei den Turm-Helden');
 const P=B.RST.pool(),GP=B.gatePool();
 ok(P!==H&&P.length===47&&!P.includes(T)&&!P.includes(TA)&&P.includes(P5)&&GP.length===47&&GP.every(h=>!h.cat),'Aethertor-Pool ohne Turm-Helden, mit 5. Tank');
-ok(B.RST.byGroup(0).map(h=>h.id).join()==='0,1,2,3,44,47'&&B.RST.byGroup(0,true).map(h=>h.id).join()==='0,1,2,3,44,46,47','byGroup: Klasse aus g, Turm-Helden nur mit all');
+ok(B.RST.byGroup(0).map(h=>h.id).join()==='0,1,2,3,44,48'&&B.RST.byGroup(0,true).map(h=>h.id).join()==='0,1,2,3,44,47,48','byGroup: Klasse aus g, Turm-Helden nur mit all');
 ok(B.RST.byGroup(9).every(h=>!h.cat)&&B.RST.byGroup(9).length===4&&B.RST.byGroup(10).length===0,'byGroup: Abyss ohne Turm-Held, unbekannte Klasse leer');
 ok(!B.RST.ofEl('zeit').includes(T)&&B.RST.ofEl('zeit',true).includes(T)&&B.RST.ofEl('licht').every(h=>!h.cat),'ofEl ohne Turm-Helden (mit all: alle)');
 {let any=false;for(const el of B.ELS)for(let k=0;k<12;k++){const h=B.RST.heroForEl(el,k);if(!h||h.cat)any=true}ok(!any,'heroForEl liefert nie einen Turm-Helden')}
@@ -80,7 +80,7 @@ if(PORT){console.log('4) Im Browser (360×640): Probe-Turm-Held kurzzeitig in HE
   await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(900);
   await pg.evaluate(()=>{try{endStory()}catch(e){}});await pg.waitForTimeout(1500);await pg.evaluate(()=>{try{closeModal()}catch(e){}});
   const R=await pg.evaluate(()=>{const S=window.__ae&&__ae.save||save,out={};
-    out.gate0=gatePool()===HEROES&&gatePool().length===46;
+    out.gate0=gatePool().length===46&&gatePool().every((h,i)=>h===HEROES[i]&&!h.cat)&&HEROES.length===47;
     const t=Object.assign({},HEROES[0],{id:HEROES.length,name:'Probe-Turm',cat:'turm'});HEROES.push(t);
     try{out.pool=gatePool().length===46&&!gatePool().includes(t);out.grp=RST.groupOf(t)===RST.GROUPS[0];
       let c=0;for(let i=0;i<3000;i++)if(gateHero().cat)c++;out.pull=c===0;
@@ -94,7 +94,7 @@ if(PORT){console.log('4) Im Browser (360×640): Probe-Turm-Held kurzzeitig in HE
         return{t:sm.textContent,h:r.height,hs:q.height,lines:Math.round(sm.getBoundingClientRect().height/lh),fit:sm.scrollWidth<=g.clientWidth&&r.right<=innerWidth&&r.left>=0}})();
       closeModal();
     }finally{HEROES.pop();delete S.owned[t.id];delete S.dex[t.id]}
-    out.after=HEROES.length===46&&gatePool()===HEROES;return out});
+    out.after=HEROES.length===47&&gatePool().length===46;return out});
   ok(R.gate0,'Browser: Tor-Pool = 46 Standard-Helden');
   ok(R.pool&&R.grp&&R.pull,'Browser: Turm-Held hat seine Klasse, ist nicht im Tor (3000 Züge)');
   ok(R.start&&R.nstd,'Browser: Starthelden und NSTD ohne Turm-Held');

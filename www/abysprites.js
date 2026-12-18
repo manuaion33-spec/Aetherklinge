@@ -20,10 +20,17 @@ const HSDX=(()=>{const F=Object.freeze,SC=.8;   /* SC: Maßstab der umgefärbten
     {src:7,col:4,hc:130,ht:195,hk:.35,sat:.95,val:1,low:{h:200,s:.12,v:.96},mo:'rime',m1:'#e8fbff',m2:'#5fc8f0',seed:43},   /* Krieger × Frost: Reif an der Rüstung, Eiscyan */
     {src:2,col:5,hc:105,ht:174,hk:.35,sat:1,val:.95,low:{h:172,s:.12,v:.9},mo:'clock',m1:'#7ff5e0',m2:'#0e5a50',seed:44},   /* Tank × Zeit: Zeiger und Zifferblatt-Bögen, Türkis */
     {src:18,col:6,hc:210,ht:125,hk:.45,sat:1,val:.95,low:{h:110,s:.14,v:.86},mo:'thorn',m1:'#8ff07a',m2:'#1f5a22',seed:45}];  /* Assassine × Hain: Dornenranken, Grün */
+  /* Turm-Einzelheld Nachtklinge Jin (ab 4.59, CLAUDE.md §110), id 46: Basis Nyx (16), gespiegelt, Indigo-Schwarz (Haut bleibt). Eigene Felder:
+     dg  Reliktdolch des Abgrunds: Klingen-Pixel (Farbton h0–h1, satt und hell, ab Zeile y0) werden blutrot (c1), ihr heller Kern (v ab core) gold (c2)
+     eye blaue Augen ab Stufe from als Laufzeit-Überlagerung in drawHero (Mitten p, Radien r, Farbe c, Glanz l, Leuchtgröße g); darunter bleiben die roten Augen der Basis (geschützt im Umkreis pr)
+     sc  eigener kleiner Maßstab: Jin passt so in den freien Rest des unveränderten Budgets „Helden-Sprites“ (guard.js, 2 GB), siehe §110. */
+  const J=[{src:16,col:1,hc:275,ht:236,hk:.3,sat:.95,val:.8,low:{h:236,s:.14,v:.7},mo:'prism',m1:'#ffd36a',m2:'#c81828',seed:46,sc:.58,
+    dg:{y0:126,h0:250,h1:330,s:.45,v:.6,core:.82,c1:'#c81828',c2:'#ffd36a'},eye:{from:14,p:[[167,85],[149,83.5]],r:[2.2,2.8],pr:5,c:'#3fb8ff',l:'#e8fbff',g:3.2}}];
   const base=typeof HSD!=='undefined'?HSD:null;
   const list=D.map(d=>{const b=base&&base.list[d.src]||{};return F({src:d.src,flip:1,row:10,col:d.col,rot:d.rot,sat:d.sat,low:F(d.low),orb:F(d.orb),clr:d.clr||d.orb[2]+3,gl:d.gl||0,gs:d.gs||0,cx2:d.cx2?F(d.cx2):null,tip:d.tip?F(d.tip):null,hang:d.hang|0,cr:d.cr,cc:d.cc,seed:d.seed,
     bh:b.bh,neck:b.neck,cy:b.cy,gx:-(b.gx||0),fx:-(b.fx||0)})}).concat(T.map(d=>{const b=base&&base.list[d.src]||{};return F({src:d.src,flip:1,row:11,col:d.col,hc:d.hc,ht:d.ht,hk:d.hk,sat:d.sat,val:d.val,low:F(d.low),orb:null,mo:d.mo,m1:d.m1,m2:d.m2,seed:d.seed,sc:SC,
-    bh:b.bh,neck:b.neck,cy:b.cy,gx:-(b.gx||0),fx:-(b.fx||0)})}));
+    bh:b.bh,neck:b.neck,cy:b.cy,gx:-(b.gx||0),fx:-(b.fx||0)})})).concat(J.map(d=>{const b=base&&base.list[d.src]||{},e=d.eye;return F({src:d.src,flip:1,row:12,col:d.col,hc:d.hc,ht:d.ht,hk:d.hk,sat:d.sat,val:d.val,low:F(d.low),orb:null,mo:d.mo,m1:d.m1,m2:d.m2,seed:d.seed,sc:d.sc,
+    dg:F(d.dg),eye:F({from:e.from,p:F(e.p.map(F)),r:F(e.r),pr:e.pr,c:e.c,l:e.l,g:e.g}),bh:b.bh,neck:b.neck,cy:b.cy,gx:-(b.gx||0),fx:-(b.fx||0)})}));
   /* Haut und helle Haare bleiben (Farbton, Sättigung, Helligkeit), damit das Gesicht lesbar bleibt */
   const SKIN=F({h0:5,h1:48,s0:.12,s1:.7,v0:.42});
   /* Leuchten des alten Stabkopfs (gelb/orange, sehr satt, hell): wird im Umkreis gl gelöscht; blondes Haar ist weniger satt */

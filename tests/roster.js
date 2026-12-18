@@ -11,7 +11,7 @@ vm.runInContext('this.X={gatePull,HEROES,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,S
 const {gatePull,HEROES:H,RST,ABIL,ELS,ELEM,WK,ROLE,ROLEN,MODES,SND,maxEv,bondOf}=ctx.X;
 
 console.log('1) Anzahl und Rollen');
-ok(H.length===46&&H.every((h,i)=>h.id===i),'genau 46 Helden, id = Position');
+ok(H.length===47&&H.every((h,i)=>h.id===i),'genau 47 Helden (46 regulär + Turm-Held Jin, §110), id = Position');
 ok(RST.GROUPS.length===10,'10 Rollen');
 const WANT=[['tank',['schild']],['atk',['grossschwert','axt']],['bal',['bogen','armbrust']],['mag',['stab']],['spd',['dolche']],['hex',['buch']],['alc',['flasche']],['flu',['puppenstab']],['ber',['doppelaxt']],['aby',['rissfokus']]];
 RST.GROUPS.forEach((g,i)=>{const l=RST.byGroup(i);ok(l.length>=4,g.n+': mindestens 4 Helden (§107)');
@@ -25,7 +25,7 @@ ok(RST.byGroup(3).every(h=>h.art.t!=='heal')&&RST.byGroup(5).every(h=>h.art.t!==
 ok(ELS.every(e=>H.some(h=>h.el===e)),'alle 11 Elemente vertreten');
 ok(new Set(H.map(h=>h.name)).size===H.length,'Namen eindeutig');
 ok(H.every(h=>h.r===1&&maxEv(h)===19),'jeder Held kann von Stufe 1 bis 20 wachsen (Beschwören bleibt bei 14)');
-ok(H.every(h=>!h.cat&&!h.ex),'keine Sonder-/Event-Helden mehr');
+ok(H.every(h=>!h.ex&&(!h.cat||h.cat==='turm'))&&H.filter(h=>h.cat).map(h=>h.id).join()==='46','keine Sonder-/Event-Helden mehr, genau ein Turm-Held (Jin, id 46)');
 ok(H.every(h=>{const b=bondOf(h);return!b||(H[b.p]&&bondOf(H[b.p]).p===h.id&&(h.id>=40||RST.groupOf(H[b.p])===RST.groupOf(h)))}),'Seelenbund-Partner existiert und ist gegenseitig (bis id 39 dieselbe Rolle, ab 40 der Pack-Partner)');
 
 console.log('2) Fähigkeiten');
@@ -113,7 +113,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
   for(const x of r.out){ok(!x.err,x.n+': Kunst/Meister/Ultra/Passiv ohne Fehler '+x.err);
     ok(x.dmg>0||x.t==='heal'&&x.heal>0,x.n+': Kunst wirkt ('+(x.t==='heal'?'Heilung '+x.heal:'Schaden '+x.dmg)+')');
     ok(x.er===10,x.n+': Stufe 10 im Kampf');ok(x.pas,x.n+': Passiv verändert etwas')}
-  ok(r.out.length===46,'alle 46 Helden im Kampf geprüft');
+  ok(r.out.length===46,'alle 46 regulären Helden im Kampf geprüft (Turm-Held Jin: tests/nachtklinge.js)');
   ok(r.eq.hp1>r.eq.hp0&&r.eq.ghp>0,'Ausrüstung erhöht die Werte (grüner Bonus '+r.eq.ghp+')');
   ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3).join(' | '));
   console.log(`${n} Prüfungen, ${bad} Fehler`);await b.close();process.exit(bad?1:0)})();

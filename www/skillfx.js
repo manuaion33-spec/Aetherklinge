@@ -200,6 +200,7 @@ const SKX=(()=>{
   /* eigene Effekte (fx.k beginnt mit sx_) */
   const drawFx=safe((c,f,W,H)=>{const k=Math.min(1,Math.max(0,f.t/f.d));if(f.t<0)return;c.save();
     if(ATKFX.has(f.k)){ATKFX.draw(c,f);c.restore();return}
+    if(typeof SUMFX!=='undefined'&&SUMFX.has(f.k)){SUMFX.draw(c,f);c.restore();return}   /* Schatten-Beschwörungen (summonfx.js, §110) */
     if(f.k==='sx_burst'){drawBurst(c,f,k);c.restore();return}
     if(f.k==='sx_rays'){const al=Math.sin(Math.min(1,k)*Math.PI);c.globalCompositeOperation='lighter';c.globalAlpha=al*.4;for(let i=0;i<f.n;i++){const ph=i/f.n,x0=f.x+(ph-.5)*W*.9+Math.sin(f.t*2+i)*14,w=10+(i%3)*8;
         const g=c.createLinearGradient(0,0,0,f.y+20);g.addColorStop(0,f.l+'00');g.addColorStop(.35,f.l+'cc');g.addColorStop(1,f.col+'00');c.fillStyle=g;c.beginPath();c.moveTo(x0-w,0);c.lineTo(x0+w,0);c.lineTo(f.x+(ph-.5)*40+w*.3,f.y+20);c.lineTo(f.x+(ph-.5)*40-w*.3,f.y+20);c.closePath();c.fill()}}

@@ -17,7 +17,7 @@ const PK=(A=>A.slice(A.indexOf('/* 2er-Packs P1–P3'),A.indexOf('Object.values(
 const OPS=new Set(['dmg','status','fx','heal','gauge','shield','tbuff','curse','pop','cost']);
 
 console.log('1) Sechs reguläre Helden, Klasse aus g');
-ok(H.length===46&&H.every((h,i)=>h.id===i),'46 Helden, id = Position');
+ok(H.length===47&&H.every((h,i)=>h.id===i)&&H.filter(h=>!h.cat).length===46,'47 Helden (46 regulär, dazu der Turm-Held Jin, §110), id = Position');
 for(const [id,g,el,w,pat] of SOLL){const h=H[id],G=RST.groupOf(h);
   ok(h&&RST.DEF[id].g===g&&G&&G.k===g&&h.grp===g,'#'+id+' '+(h&&h.name)+': Klasse '+g+' aus dem Feld g');
   ok(h.el===el&&h.w===w,'#'+id+': Element '+el+', Waffe '+w);
@@ -49,13 +49,13 @@ ok(st(44).some(s=>s.op==='status'&&s.k==='verz'&&s.to==='foeHigh')&&st(44).some(
 ok(ABIL.stepsOf(H[45]).bonus.some(b=>b.if&&b.if.tHpLt)&&st(45).some(s=>s.op==='status'&&s.k==='gift')&&ABIL.stepsOf(H[45]).steps.filter(s=>s.op==='dmg').length===2,'Thessa: Gift-Kombo mit Finisher auf angeschlagene Ziele');
 
 console.log('3) Sprites, Speicher, Tabellen je id');
-ok(HSDX.n===10&&HSDX.from===36,'HSDX: 10 Einträge ab 36');
+ok(HSDX.n===11&&HSDX.from===36,'HSDX: 11 Einträge ab 36 (dazu Jin, §110)');
 for(const [id] of SOLL){const d=HSDX.list[id-HSDX.from],b=HSD.list[d.src];
   ok(d&&!d.orb&&d.mo&&d.sc>0&&d.sc<1&&/^#[0-9a-f]{6}$/.test(d.m1)&&/^#[0-9a-f]{6}$/.test(d.m2),'#'+id+': umgefärbtes Sprite ohne Kristall, Motiv '+(d&&d.mo)+', verkleinert');
   ok(b&&d.neck===b.neck&&d.bh===b.bh&&d.cy===b.cy&&d.gx===-(b.gx||0)&&d.flip===1,'#'+id+': Maße der Basis, gespiegelt');
   ok(WFX.A[id]&&WFX.A[id].length>=1,'#'+id+': Waffen-Ankerpunkt')}
-{const SC=HSDX.list[4].sc,w=Math.round(HSD.w*SC),h=Math.round(HSD.h*SC),full=HSD.w*HSD.h*4,tot=40*full+6*w*h*4,cap2=9*1048576*.99;
- ok(tot<=cap2,'46 Sprites passen ins Budget „Helden-Sprites“ bei 2 GB ('+tot+' ≤ '+Math.round(cap2)+' Bytes)');
+{const SC=HSDX.list[4].sc,w=Math.round(HSD.w*SC),h=Math.round(HSD.h*SC),full=HSD.w*HSD.h*4,J=HSDX.list[10],jw=Math.round(HSD.w*J.sc),jh=Math.round(HSD.h*J.sc),tot=40*full+6*w*h*4+jw*jh*4,cap2=9*1048576*.99;
+ ok(tot<=cap2,'47 Sprites (mit Jin) passen ins Budget „Helden-Sprites“ bei 2 GB ('+tot+' ≤ '+Math.round(cap2)+' Bytes)');
  ok(46*full>cap2,'ohne Verkleinerung passten sie nicht ('+46*full+' Bytes)')}
 {const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(G),'guard.js unverändert (9 MB, 40 bleiben)')}
 {let s='';try{s=cp.execSync('git status --porcelain -- img android',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android guard.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}ok(s.trim()==='','www/img, android/ und guard.js unverändert '+s.trim().slice(0,100))}
@@ -71,14 +71,14 @@ if(PORT){console.log('4) Im Browser (360×640)');
   await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(900);
   await pg.evaluate(()=>{try{endStory()}catch(e){}});await pg.waitForTimeout(1200);
   const ready=await pg.waitForFunction(()=>typeof HSPR!=='undefined'&&HSPR.dv===HSDX.n,null,{timeout:30000}).then(()=>true).catch(()=>false);ok(ready,'alle abgeleiteten Sprites fertig');
-  const S=await pg.evaluate(()=>{const o={size:HSPR.IMG.size,keys:[...HSPR.IMG.keys()].slice(0,6).join(),dims:[],bytes:0,diff:[]};for(const v of HSPR.IMG.values())o.bytes+=v.naturalWidth*v.naturalHeight*4;
+  const S=await pg.evaluate(()=>{const o={size:HSPR.IMG.size,keys:[...HSPR.IMG.keys()].slice(0,7).join(),dims:[],bytes:0,diff:[]};for(const v of HSPR.IMG.values())o.bytes+=v.naturalWidth*v.naturalHeight*4;
     for(let id=40;id<46;id++){const im=HSPR.IMG.get(id),d=HSDX.list[id-HSDX.from],bs=HSPR.IMG.get(d.src);o.dims.push([im.naturalWidth,im.naturalHeight,/^data:image\/png/.test(im.src)]);
       const W=im.naturalWidth,Hh=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d',{willReadFrequently:true});g.translate(W,0);g.scale(-1,1);g.drawImage(bs,0,0,W,Hh);g.setTransform(1,0,0,1,0,0);
       const a=g.getImageData(0,0,W,Hh).data;g.clearRect(0,0,W,Hh);g.drawImage(im,0,0);const q=g.getImageData(0,0,W,Hh).data;let op=0,df=0,oa=0,ob=0;
       for(let i=0;i<a.length;i+=4){if(a[i+3]>110)oa++;if(q[i+3]>110)ob++;if(a[i+3]>110){op++;if(Math.abs(a[i]-q[i])+Math.abs(a[i+1]-q[i+1])+Math.abs(a[i+2]-q[i+2])>40)df++}}o.diff.push([op,df,oa,ob])}
     const g=GUARD.defs.find(d=>d.name==='Helden-Sprites');o.keep=g.keep;GUARD.trim(true);o.after=HSPR.IMG.size;return o});
-  ok(S.size===46&&S.after===46&&S.keep===40,'HSPR.IMG hält 46 Bilder, Wächter (keep 40) entfernt nichts');
-  ok(S.keys==='40,41,42,43,44,45','Pack-Sprites stehen vorn: bei Speichernot werden sie zuerst verdrängt, die 40 bisherigen behalten ihr Bild');
+  ok(S.size===47&&S.after===47&&S.keep===40,'HSPR.IMG hält 47 Bilder, Wächter (keep 40) entfernt nichts');
+  ok(S.keys==='40,41,42,43,44,45,46','Pack-Sprites und Jin stehen vorn: bei Speichernot werden sie zuerst verdrängt, die 40 bisherigen behalten ihr Bild');
   ok(S.dims.every(d=>d[0]===214&&d[1]===158&&d[2]),'Pack-Sprites 214×158 (Datenbild, keine Datei)');
   ok(S.bytes<=9*1048576*.99,'Speicher aller Sprites '+S.bytes+' Bytes ≤ Budget bei 2 GB');
   ok(S.diff.every(d=>d[1]>d[0]*.2&&Math.abs(d[2]-d[3])<d[2]*.06),'Pack-Sprites deutlich umgefärbt, Umriss gleich ('+S.diff.map(d=>Math.round(d[1]/d[0]*100)+'%').join(' ')+')');

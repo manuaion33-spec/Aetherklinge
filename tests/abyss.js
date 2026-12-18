@@ -16,7 +16,7 @@ const PN=['Riss-Sturm','Leerenstrudel','Leerenkollaps','Splitterhagel'];
 
 console.log('1) Rolle, Helden, Waffe');
 ok(AB.length===4&&AB.every((h,i)=>h.id===36+i),'genau 4 Abyss-Magier, ids 36–39');
-ok(H.length===46&&RST.GROUPS.length===10&&RST.GROUPS.every(g=>H.filter(h=>h.role===g.role).length>=4),'46 Helden in 10 Rollen zu mindestens 4');
+ok(H.length===47&&H.filter(h=>!h.cat).length===46&&RST.GROUPS.length===10&&RST.GROUPS.every(g=>H.filter(h=>h.role===g.role&&!h.cat).length>=4),'47 Helden (46 regulär + Turm-Held Jin, §110) in 10 Rollen zu mindestens 4');
 {const g=RST.GROUPS[9];ok(g&&g.k==='abyss'&&g.role==='aby'&&g.kurz==='Abyss'&&g.ws.length===1&&g.ws[0]==='rissfokus'&&g.d==='Riss-Fokus'&&/Abyss-Magier/.test(g.n),'10. Rolle „Abyss-Magier“ (RST.GROUPS[9])');
  ok(AB.every(h=>RST.groupOf(h)===g&&h.grp==='abyss'),'groupOf/grp stimmen für alle vier')}
 ok(['Zerath','Kassia','Brontis','Ysolde'].every((nm,i)=>AB[i].name===nm),'Namen: Zerath, Kassia, Brontis, Ysolde');
@@ -95,7 +95,7 @@ ok(MODES.NSTD===46,'Lexikon zählt 46');
 
 console.log('6) Sprites (zur Laufzeit abgeleitet)');
 ok(HSD.n===36&&HSD.list.length===36,'heldsprites.js unverändert: 36 Einträge');
-ok(HSDX&&HSDX.from===36&&HSDX.n===10&&HSDX.list.length===10&&HSDX.list.filter(d=>d.orb).length===4&&Object.isFrozen(HSDX)&&Object.isFrozen(HSDX.list),'HSDX: ab id 36, 10 Einträge (4 Abyss mit Kristall, 6 umgefärbte Pack-Helden), eingefroren');
+ok(HSDX&&HSDX.from===36&&HSDX.n===11&&HSDX.list.length===11&&HSDX.list.filter(d=>d.orb).length===4&&Object.isFrozen(HSDX)&&Object.isFrozen(HSDX.list),'HSDX: ab id 36, 11 Einträge (4 Abyss mit Kristall, 6 umgefärbte Pack-Helden, Jin), eingefroren');
 HSDX.list.forEach((d,j)=>{const b=HSD.list[d.src]||{};
   ok(Number.isInteger(d.src)&&d.src>=0&&d.src<36&&d.flip===1,'#'+(36+j)+': Basis-Bild '+d.src+' aus dem Bogen, gespiegelt');
   ok(d.neck===b.neck&&d.bh===b.bh&&d.cy===b.cy&&d.neck>.2&&d.neck<.8,'#'+(36+j)+': Hals, Körperhöhe, Körpermitte von der Basis übernommen');
@@ -179,8 +179,8 @@ if(!PORT){console.log(`abyss: ${n} Prüfungen, ${bad} Fehler (ohne Browser)`);pr
         const [hu,s,v]=hsv(a[i],a[i+1],a[i+2]);if(hu>=SK.h0&&hu<=SK.h1&&s>=SK.s0&&s<=SK.s1&&v>=SK.v0){sk++;l0+=L0;l1+=L1;ln++;if(Math.abs(a[i]-q[i])<=2&&Math.abs(a[i+1]-q[i+1])<=2&&Math.abs(a[i+2]-q[i+2])<=2&&Math.abs(a[i+3]-q[i+3])<=2)same++}}
       Object.assign(r,{op,df,sk,same,face0:ln?l0/ln:0,face1:ln?l1/ln:0,head0:hn2?hl0/hn2:0,head1:hn2?hl1/hn2:0});o.img.push(r)}
     return o});
-  ok(S.size===46&&S.ok===36,'HSPR.IMG hält 46 Bilder (36 geladen, 10 abgeleitet)');
-  ok(S.map&&S.keep===40&&S.after===46,'Wächter: Helden-Sprites mit keep 40 angemeldet, nach dem Aufräumen weiter 46 (passt ins Budget)');
+  ok(S.size===47&&S.ok===36,'HSPR.IMG hält 47 Bilder (36 geladen, 11 abgeleitet)');
+  ok(S.map&&S.keep===40&&S.after===47,'Wächter: Helden-Sprites mit keep 40 angemeldet, nach dem Aufräumen weiter 47 (passt ins Budget)');
   for(const r of S.img){ok(r.w===267&&r.h===198&&r.data,'#'+r.id+': abgeleitetes Bild 267×198 (Datenbild, keine Datei)');
     ok(r.df>r.op*.25,'#'+r.id+': deutlich anders als die gespiegelte Basis ('+r.df+' von '+r.op+' Pixeln)');
     ok(r.sk>=30&&r.same/r.sk>=.95,'#'+r.id+': Hautpixel im Gesicht unverändert ('+r.same+'/'+r.sk+')');

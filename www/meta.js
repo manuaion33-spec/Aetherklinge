@@ -21,8 +21,10 @@ const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
 const wbInfo=()=>MODES.wbBoss(save.wb.lv);
 const wbPeek=k=>k==='normal'?save.wb:(save.wbs&&save.wbs[k])||{lv:1,hp:0,mhp:0};
 const wbState=k=>{if(k==='normal')return save.wb;const W=save.wbs||(save.wbs={});return W[k]||(W[k]={lv:1,hp:0,mhp:0})};
+/* Wochenheld nur aus Standard-Helden (Patch 4.59, §110): RST.pool() ist ohne Turm-Helden dieselbe Liste in derselben Reihenfolge (ids 0–45), die Rotation bleibt gleich. */
+const evHero=w=>{const P=typeof RST!=='undefined'?RST.pool():HEROES;return P[(w*5+3)%P.length]};
 function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=HEROES[(w*5+3)%HEROES.length];   /* ab 0.22: Wochenheld aus dem Roster */
-  const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
+  const left=7-((new Date().getDay()+6)%7);return{h:evHero(w),c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
   ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
 function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
@@ -98,6 +100,7 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
     if(o.base){if(o.base.kris){R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+o.base.kris}if(o.base.ess)R.ess[fl.el]=(R.ess[fl.el]||0)+o.base.ess;   /* Basis-Material bis 14★ (Aetherkristall, Essenz des Themen-Elements), Staffelung data.js TMAT_BANDS (§106) */
       R.lines.push(`Turm-Material · ${esc(o.band)}: ${o.base.kris?`${BIT.kris.ic} +${o.base.kris} Aetherkristall`:''}${o.base.kris&&o.base.ess?' · ':''}${o.base.ess?`+${o.base.ess} ${ESSN[fl.el]}`:''}`)}
+    {const g=RST.towerGift(T.best,save.dex);if(g){R.hero=g.h;R.heroTier=g.tier;R.lines.push(`✦ ${esc(g.h.name)}, ${esc(g.h.epi)}, schließt sich dir an (${stars(g.tier)})`)}}   /* Turm-Held (§110): einmalig, Merker ist save.dex (setzt gainHero), kein neues Feld */
     if(sd.tsoK){const a=TSO.award(T,sd.tsoK,F,fl.L,Date.now()),t=TSO.T[a.k];if(a.gold)R.gold+=a.gold;
       R.lines.push(`<b style="color:${t.col}">${t.n} besiegt: +${a.p} % ${t.txt} · +${TSO.fmtT(a.added)} (Rest ${TSO.fmtT(a.rest)})${a.gold?` · +${fmt(a.gold)} Gold`:''}</b>`);TSOFX.pulse(a.k,a.added)}
     R.lines.push(`${floorName(F)} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
@@ -209,7 +212,7 @@ function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*
 const FUS={low:2,goldPer:100};
 function fusXPtoMax(h){const o=save.owned[h.id],max=maxLv(h);let n=-o.xp;for(let lv=o.lv;lv<max;lv++)n+=need(h,lv);return Math.max(0,n)}
 function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*effR(h),
-    c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
+    c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>H&&!H.cat).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
   const sum=()=>{let xp=0;for(const id of sel)xp+=fodXP(HEROES[id],h);return{xp,cost:sel.size*per}};
   const mark=root=>root.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(+t.dataset.h)));
   const upd=()=>{const {xp,cost}=sum(),maxed=o.lv>=maxLv(h),rest=fusXPtoMax(h),sh=$('sheet');
@@ -323,9 +326,9 @@ const cdxActs=o=>Object.assign({th:()=>openDex(),tf:()=>openFDex(),tw:()=>openWh
 const cdxWrap=(tab,body,acts)=>{modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
   /* Fokus bleibt auf dem gewählten Reiter (modal() setzt ihn sonst auf den ersten Knopf = „Helden“) */
   const sel=$('sheet').querySelector('[role=tab][aria-selected=true]');if(sel)try{sel.focus({preventScroll:true})}catch(e){}};
-function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?SND.isSonder(h):h.el===dexF&&!h.cat);
-  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
-    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
+function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?SND.isSonder(h):dexF==='turm'?h.cat==='turm':h.el===dexF&&!h.cat);
+  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length}/${SND.list().length} · `:''}${dexF==='turm'?`Turm-Helden kommen nicht aus dem Tor, sondern einmalig aus dem Endlosen Turm (${HEROES.filter(h=>h.cat==='turm').map(h=>`${esc(h.name)} ab Etage ${(RST.giftOf(h)||{}).from||'?'}`).join(', ')}). `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
+    <div class="chips">${['alle',...ELS,...(HEROES.some(h=>h.cat==='turm')?['turm']:[])].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':e==='turm'?'🗼 Turm':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
     <div class="grid dgrid"></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
   /* Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
@@ -569,7 +572,7 @@ function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[
     <div class="acts"><button class="btn" data-a="team" type="button">Zu den Helden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,{team:()=>goView('vTeam','#grid')})}
 function openStarFuse(h){const o=save.owned[h.id],x=effR(h),max=maxLv(h),cost=sfCost(x);
   if(x>=SUMMON_MAX)return info('Sternenfusion',x>=MAXR?'Dieser Held hat bereits die höchste Stufe erreicht.':'Die Sternenfusion reicht bis 14★. Weiter geht es nur über die Evolution (ab Stufe 15 mit Turm-Material).');
-  const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
+  const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>H&&!H.cat&&effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
   const ready=o.lv>=max;
   modal(`<h2>⭐ Sternenfusion</h2><p class="sub">${esc(h.name)} <b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> + ein zweiter ${rn(x)}-Held → <b style="color:${RAR[x+1].c}">neuer ${stars(x+1)} ${rn(x+1)}-Held</b></p>
     <p class="sub small">Beide Helden müssen auf Max. Level sein und verschwinden. Ausrüstung und Talismane kommen zurück ins Inventar. Helden im Team können nicht als Partner gewählt werden.</p>

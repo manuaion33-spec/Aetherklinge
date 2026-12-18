@@ -33,8 +33,8 @@ const SV=(()=>{
   /* Die alte Form STI[k]=[Zeichen,Name,Farbe] bleibt für Schwebetexte erhalten (eine Quelle für beide). */
   const STI=Object.freeze(Object.fromEntries(KEYS.map(k=>[k,Object.freeze([DEF[k].g,DEF[k].n,DEF[k].c])])));
   /* Effekt-Stapel (ABIL.addFx): Kürzel je Wert */
-  const FXN=Object.freeze({atk:'A',def:'V',crit:'K',gauge:'L',dmg:'S',taken:'E'});      /* kurze Kürzel, damit die Marke schmal bleibt */
-  const FXT=Object.freeze({atk:'Angriff',def:'Verteidigung',crit:'Krit-Chance',gauge:'Kunstladung',dmg:'Schaden',taken:'Erlittener Schaden'});
+  const FXN=Object.freeze({atk:'A',def:'V',crit:'K',gauge:'L',dmg:'S',taken:'E',aspd:'T'});      /* kurze Kürzel, damit die Marke schmal bleibt */
+  const FXT=Object.freeze({atk:'Angriff',def:'Verteidigung',crit:'Krit-Chance',gauge:'Kunstladung',dmg:'Schaden',taken:'Erlittener Schaden',aspd:'Angriffstempo'});
   const FXC=Object.freeze({up:'#8fffc0',down:'#ff9a6a'});
   /* Zähler-Quellen, die das Spiel anmeldet (keine Namen von Helden): link hängt einen Zähler an einen Zustand, add legt eine eigene Marke an. */
   const LN=[],LK=[],ST=[];

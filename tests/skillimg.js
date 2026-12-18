@@ -153,7 +153,7 @@ async function browser(){
       if(h.w==='rissfokus'){o.aby++;if(SKIM.profile(h)==='aby'&&['art','ms','ult'].every((k,t)=>SKIM.pick(h,k)===(SKIM.ABY[h.el]||SKIM.ABY.std)[t]))o.abyOk++}
       for(const k of['art','ms','ult']){const nm=SKIM.pick(h,k),he=(h.el==='hain'||h.el==='erde')&&!(h.w==='dolche'&&k==='art')&&SKIM.profile(h)!=='aby';if(he){if(nm)o.miss.push(h.name+k)}else if(!nm)o.miss.push(h.name+k)}}
     o.noHE=HEROES.filter(h=>(h.el==='hain'||h.el==='erde')&&SKIM.profile(h)!=='aby').length;return o});
-  ok(C.n===46,'46 Helden im Roster (24 + 4 Alchemisten + 4 Fluchweber + 4 Berserker + 4 Abyss-Magier + 6 Pack-Helden)');ok(C.aby===4&&C.abyOk===4,'alle 4 Abyss-Magier haben das Profil Abyss und ihre Abyss-Zeile ('+C.abyOk+'/'+C.aby+')');ok(C.hex===5&&C.hexOk===5,'alle 5 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
+  ok(C.n===47,'47 Helden im Roster (24 + 4 Alchemisten + 4 Fluchweber + 4 Berserker + 4 Abyss-Magier + 6 Pack-Helden + Turm-Held Jin)');ok(C.aby===4&&C.abyOk===4,'alle 4 Abyss-Magier haben das Profil Abyss und ihre Abyss-Zeile ('+C.abyOk+'/'+C.aby+')');ok(C.hex===5&&C.hexOk===5,'alle 5 Hexenmeister haben das Profil Hexenmeister ('+C.hexOk+'/'+C.hex+')');
   ok(C.miss.length===0,'jeder Held bekommt auf allen Stufen ein Bild (außer Hain/Erde: '+C.noHE+' Helden bleiben bei den bestehenden Effekten) '+C.miss.slice(0,3).join(','));
   /* g) Zeit je Bild: 10 belegte Plätze */
   const T=await pg.evaluate(()=>{const cv=document.createElement('canvas');cv.width=412;cv.height=640;const c=cv.getContext('2d');let best=1e9;

@@ -18,7 +18,7 @@ const so=H0.filter(h=>h.cat==='sonder');ok(so.length===198&&so[0].id===866&&so[1
 ok(ctx.__NEV.length===5&&ctx.__NEV.map(h=>h.id).join()==='1064,1065,1066,1067,1068','alte Event-Helden 1064–1068');
 ok(ctx.__EV.length===11&&ELS.every(e=>ctx.__EV.filter(h=>h.el===e).length===1),'genau ein alter Event-Held je Element');
 ok(ctx.__RST.OLDN===1069,'Umwandlungs-Tabelle kennt alle 1069 alten Helden');
-ok(H.length===46&&H.every((h,i)=>h.id===i),'Roster: 46 Helden, ID = Position');
+ok(H.length===47&&H.every((h,i)=>h.id===i),'Roster: 47 Helden (46 regulär + Turm-Held), ID = Position');
 ok(M.NSTD===46,'Lexikon zählt den Roster (46)');
 /* Zweites Laden ergibt dieselben Helden (fester Zufallsstrom) */
 {const c2={console,Math};vm.createContext(c2);for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',c2);

@@ -200,7 +200,19 @@ const RST=(()=>{
     {n:'Thessa',g:'assassine',epi:'die Dornklinge',el:'hain',w:'dolche',f:'Gift-Finisher',t:'multi',pat:'Dornenkombo',an:'Dornenstoß',
       bonus:[{if:{tHpLt:.4},k:.4},{if:{foeSt:'gift'},k:.2}],extra:[],pas:[{op:'status',k:'gift',n:1,to:'foeLow'}],
       ult:{bonus:[{if:{tHpLt:.4},k:.5},{if:{foeSt:'gift'},k:.3}]},
-      lead:[L('eva',5),L('atk',12,{role:'spd'}),L('crit',6,{el:'hain'})],look:['#eebc94','#46c463','short','#1f5a22','dark','hood']}];
+      lead:[L('eva',5),L('atk',12,{role:'spd'}),L('crit',6,{el:'hain'})],look:['#eebc94','#46c463','short','#1f5a22','dark','hood']},
+    /* Turm-Einzelheld (Patch 4.59, §110), id 46: Kategorie 'turm' (nicht im Tor, in keinem Pool, kein Wochenheld, kein Seelenbund), einmalig als Turm-Belohnung (tw: ab Turm-Rekord from, Stufe tier).
+       Schatten-Beschwörungen als Daten: Kunst = Eisritter Igron, Meisterkunst = Schwarmfürst Vex (Twists mit Bedingung kind), Ultra = Abyss Marschall (spec.ult.extra: Angriffstempo +200 %, Deckel ABIL.LIM.aspd).
+       nm = Namen je Kunstart (Einblendung), sum = optische Beschwörung je Kunstart (summonfx.js). */
+    {n:'Jin',g:'assassine',cat:'turm',epi:'Nachtklinge des Abgrunds',el:'schatten',w:'dolche',f:'Schatten-Beschwörungen',t:'multi',pat:'Schattenruf',an:'Eisritter Igron',
+      nm:{art:'Eisritter Igron',ms:'Schwarmfürst Vex',ult:'Abyss Marschall'},sum:{art:'igron',ms:'vex',ult:'marschall'},tw:{from:100,tier:5},
+      bonus:[{if:{foeSt:'frier'},k:.3},{if:{tHpLt:.4},k:.2}],
+      extra:[{op:'dmg',k:1.2,to:'foeFront',shake:8,if:{kind:['art','sig','leg']}},{op:'status',k:'frier',n:1,to:'foeFront',if:{kind:['art','sig','leg']}},
+        {op:'fx',stat:'def',v:12,n:2,to:'team',stack:{mode:'refresh',max:1},if:{kind:['art','sig','leg']}},
+        {op:'dmg',k:.3,to:'foeAll',hits:{base:3,perEr:0},nofx:1,gap:70,shake:3,if:{kind:'ms'}},{op:'status',k:'gift',n:2,to:'foeAll',if:{kind:'ms'}},{op:'status',k:'sog',n:2,to:'foeAll',if:{kind:'ms'}}],
+      pas:[{op:'gauge',v:5,to:'self'}],
+      ult:{bonus:[{if:{foeSt:'sog'},k:.4},{if:{foesN:{gte:3}},k:.2}],extra:[{op:'fx',stat:'aspd',v:200,n:3,to:'self',stack:{mode:'refresh',max:1}},{op:'status',k:'sog',n:2,to:'foeAll'}]},
+      lead:[L('crit',6),L('atk',10,{role:'spd'}),L('dmg',10,{el:'schatten'})],look:['#e8c4a0','#141228','short','#3a1020','dark','hood']}];
   const N=DEF.length;
   /* Namen der Anführerfähigkeiten (Anzeige), in DEF-Reihenfolge */
   const LN=['Eiswacht','Glutschwur','Felsenschwur','Sonnengelübde','Donnerruf','Mondurteil','Glutbanner','Waldbund',   /* Reihenfolge wie DEF */
@@ -210,7 +222,8 @@ const RST=(()=>{
     'Fluchbund','Fadenzug','Eisgelübde','Zeitenband',
     'Blutpakt','Bebenpakt','Sturmrausch','Schlachtruf',
     'Leerenpakt','Strudelband','Bruchgelübde','Splitterschwur',
-    'Pestgelübde','Erdenruf','Prismenblick','Reifschwur','Pendelwacht','Dornenpakt'];
+    'Pestgelübde','Erdenruf','Prismenblick','Reifschwur','Pendelwacht','Dornenpakt',
+    'Abgrundpakt'];
 
   /* ── Wachstum über die Stufe (ev = Stufe − 1): Stufe 5 = ×2,5, danach +40 % je Stufe wie früher bei 5★-Helden, Stufe 14 = ×11,5, 15–20 aus STAGE_HI (data.js) ── */
   const grow=ev=>{const s=Math.max(1,Math.min(20,(ev|0)+1));if(s>14)return typeof STAGE_HI!=='undefined'&&STAGE_HI[s]?STAGE_HI[s].grow:2.5*(1+.4*(14-5));return s<=5?1+.375*(s-1):2.5*(1+.4*(s-5))};
@@ -236,13 +249,18 @@ const RST=(()=>{
       look:{skin:lk[0],hair:lk[1],hs:lk[2],acc:lk[3],cape:true,eye:ELEM[d.el].c,metal:lk[4],gear:lk[5],wings:false}};
     if(d.cat)h.cat=d.cat;return h};
   HEROES.length=0;DEF.forEach((d,i)=>HEROES.push(mk(d,i)));
-  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus),curse:d.ult.curse|0}):null,ls:d.ls||0,wut:d.wut?Object.freeze(d.wut):null}));
+  const SPECS=DEF.map(d=>Object.freeze({name:d.n,pat:d.pat,lead:Object.freeze(d.lead),art:Object.freeze({bonus:d.bonus,extra:d.extra}),passive:d.pas,ult:d.ult?Object.freeze({bonus:Object.freeze(d.ult.bonus),curse:d.ult.curse|0,extra:d.ult.extra?Object.freeze(d.ult.extra.map(Object.freeze)):null}):null,ls:d.ls||0,wut:d.wut?Object.freeze(d.wut):null,
+    nm:d.nm?Object.freeze(d.nm):null,sum:d.sum?Object.freeze(d.sum):null}));
   if(typeof ABIL!=='undefined'&&ABIL.setSpecs)ABIL.setSpecs(SPECS);
 
   /* ── Abfragen ── */
   /* Standard-Held = ohne Kategorie. Helden mit cat (z. B. 'turm') stehen in HEROES (Besitz, gainHero), aber nicht im Aethertor,
      in den Rollen-Listen oder in Element-Pools (Inseln). Wochenheld und Lexikon-Chip sind noch offen (§107). Ohne cat-Helden liefert pool() HEROES selbst (gleiche Liste, gleiche Reihenfolge). */
   const isStd=h=>!!h&&!h.cat;
+  /* Turm-Geschenk (Patch 4.59, §110): erster Held mit tw, dessen Schwelle der Turm-Rekord erreicht hat und der noch nie entdeckt wurde (dex = save.dex, wird von gainHero gesetzt
+     und nie gelöscht). Liefert {h,tier,from} oder null. Reine Abfrage, schreibt nichts: so gibt es ihn genau einmal, auch für Spieler, die schon über der Schwelle sind. */
+  const towerGift=(best,dex)=>{for(let i=0;i<DEF.length;i++){const t=DEF[i].tw;if(t&&(best|0)>=t.from&&!(dex&&dex[i])&&HEROES[i])return{h:HEROES[i],tier:t.tier,from:t.from}}return null};
+  const giftOf=h=>h&&DEF[h.id]&&DEF[h.id].tw||null;   /* Anzeige: ab welcher Turm-Etage ein Turm-Held kommt */
   const pool=()=>{for(let i=0;i<HEROES.length;i++)if(HEROES[i].cat)return HEROES.filter(isStd);return HEROES};
   const byGroup=(g,all)=>{const G=GROUPS[g];return G?HEROES.filter(h=>h.grp===G.k&&(all||isStd(h))):[]};
   /* Klasse aus dem Klassenfeld grp (Held, Form, Kampf-Einheit), sonst über den Helden mit derselben id; unbekannt = null, nie GROUPS[id>>2] */
@@ -267,5 +285,5 @@ const RST=(()=>{
     if(!team.length){const k=Object.keys(owned)[0];if(k!=null)team.push(+k)}s.team=team.slice(0,5);
     if(s.arena)s.arena.opp=null;s.rst=VER;return sum}
 
-  return{GROUPS,ROLE_OF,GK,BASE,DEF,N,SC,grow,artP,pool,isStd,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
+  return{GROUPS,ROLE_OF,GK,BASE,DEF,N,SC,grow,artP,pool,isStd,towerGift,giftOf,byGroup,groupOf,ofEl,heroForEl,migrate,VER,oldMap:id=>id>=0&&id<OLDN?OLD[id]:-1,OLDN}})();
 if(typeof module!=='undefined')module.exports={RST};

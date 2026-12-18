@@ -106,7 +106,8 @@ console.log('6) Leitplanken');
  if(base){const ch=(git('diff --name-only '+base+' --')||'').split('\n').filter(Boolean);
   ok(!ch.some(f=>/^android\//.test(f)),'android/ unverändert');
   ok(!ch.includes('tests/sim-unabhaengig.js')&&!ch.includes('www/guard.js'),'tests/sim-unabhaengig.js und www/guard.js unverändert');
-  ok(!ch.some(f=>/^www\/(img|audio)\//.test(f)||/\.css$/.test(f)),'keine Bilder, Klänge oder Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');
+  const cssMD=(git('diff --name-only --diff-filter=MD '+base+' -- "*.css"')||'').split('\n').filter(Boolean);   /* vorhandene Stylesheets; spätere Patches dürfen eigene neue anlegen (z. B. uie.css, §109) */
+  ok(!ch.some(f=>/^www\/(img|audio)\//.test(f))&&!cssMD.length,'keine Bilder, Klänge oder bestehenden Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');
   const add=(git('diff -U0 '+base+' -- www')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
   ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');
   ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'keine neue Zuweisung an den Spielstand (Gutschrift über R.bag/R.ess wie bisher)')}

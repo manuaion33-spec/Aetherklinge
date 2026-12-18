@@ -10,7 +10,10 @@
 
 const ABIL=(()=>{
   /* ── Grenzen: nichts darf unbegrenzt stapeln ── */
-  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5],ultMax:1,ls:.25,wut:{max:8,cap:.6}};  /* ultMax: fester Deckel für den Ultra-Bonus (+100 %), siehe ultCap */
+  const LIM={slots:6,stackMax:3,mul:{atk:[.5,2],def:[.5,2],gm:[.5,2],dmg:[.5,1.8],taken:[.5,1.5]},crit:[-.2,.5],ultMax:1,ls:.25,wut:{max:8,cap:.6},
+    /* Angriffstempo (Patch 4.59, §110): eigener Wert statt gm (gm bleibt bei ×2). max = höchstens +200 %; je volle +100 % ein Nachschlag im Normalangriff, höchstens hits,
+       jeder mit k der Schlagkraft und ohne Leiste; gap = Pause zwischen den Nachschlägen (ms). Keine Zusatzaktion, keine Schleife: fester Deckel je Angriff. */
+    aspd:{max:2,hits:2,k:.55,gap:90}};  /* ultMax: fester Deckel für den Ultra-Bonus (+100 %), siehe ultCap */
   /* Anführer-Regel (ab Patch 0.7), alle Zahlen an einer Stelle:
      teamShare  Anteil des früheren Element-Bonus, den jetzt das ganze Team bekommt (der Rest ist die Element-Förderung; wer das Element hat, bekommt wie vorher den vollen Wert)
      evPer/evMax  Skalierung mit der Entwicklungsstufe des Anführers: +5 % je Stufe über seiner Grundstufe, höchstens ×1.5
@@ -61,7 +64,7 @@ const ABIL=(()=>{
   const stateDmg=(pw,n)=>n>0?1+Math.min(POW.syn.debuff.cap,n*POW.syn.debuff.per*over(pw)):1;
   const lowHeal=(pw,frac)=>frac<POW.syn.low.thr?Math.min(POW.syn.low.cap,POW.syn.low.w*over(pw)):0;
   const durBonus=(pw,own)=>own&&over(pw)>=POW.syn.dur.need?POW.syn.dur.n:0;
-  const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen'};
+  const STATN={atk:'Angriff',hp:'Max. HP',def:'Verteidigung',gauge:'Kunstladung',crit:'Krit-Chance',dmg:'Schaden',taken:'erlittener Schaden',start:'Startleiste',regen:'Regeneration je Runde',eva:'Ausweichen',aspd:'Angriffstempo'};
   const ARTN={aoe:'Flächenkunst',single:'Einzelkunst',multi:'Mehrfachkunst',heal:'Heilkunst',guard:'Schutzkunst',buff:'Stärkungskunst'};
   const STN={brand:'brennt',gift:'vergiftet ist',lahm:'gelähmt ist',fluch:'verflucht ist',frier:'eingefroren ist',brk:'gebrochene Rüstung hat',verz:'im Zeitriss steckt',aeth:'Aetherbruch trägt',seuche:'verseucht ist',blut:'blutet',stun:'betäubt ist',riss:'einen Raumriss trägt',sog:'im Leerensog steckt'};
   const ROLE_N={atk:'Angreifer',bal:'Allrounder',sup:'Unterstützer',spd:'Flinklinge',tank:'Beschützer',alc:'Alchemist',flu:'Fluchweber',hex:'Hexenmeister',ber:'Berserker',aby:'Abyss-Magier'};
@@ -82,7 +85,9 @@ const ABIL=(()=>{
     w:(v,x)=>x.c.w===v, art:(v,x)=>!!x.c.art&&x.c.art.t===v, role:(v,x)=>x.c.role===v,
     foesN:(c,x)=>cmp(x.foes.length,c), turn:(c,x)=>cmp(x.turn|0,c), chain:(c,x)=>cmp(x.chain|0,c), er:(c,x)=>cmp(x.c.er||x.c.r||1,c),
     allyLow:(v,x)=>x.heroes.some(h=>!h.dead&&h.hp<h.mhp*v),
-    teamN:(c,x)=>cmp(x.heroes.reduce((n,h)=>n+(match(h,c)?1:0),0),c)};
+    teamN:(c,x)=>cmp(x.heroes.reduce((n,h)=>n+(match(h,c)?1:0),0),c),
+    /* Kunstart der laufenden Kunst (Patch 4.59, §110): x.kind = artKind aus game.js (art, sig, leg, ms, ult); v = eine Art oder eine Liste. Passive laufen mit 'art'. */
+    kind:(v,x)=>typeof v==='string'?x.kind===v:!!v&&v.indexOf(x.kind)>=0};
   /* unbekannte Bedingung = nicht erfüllt (sicher), tests/faehigkeiten.js prüft, dass alle Daten nur bekannte Bedingungen nutzen */
   function ok(b,x){const c=b.if;if(!c)return true;for(const k in c){const f=CONDS[k];if(!f||!f(c[k],x))return false}return true}
   const TG={self:x=>[x.c],team:x=>x.heroes.filter(h=>!h.dead),foeAll:x=>x.foes.filter(f=>!f.dead),foeT:x=>x.t&&!x.t.dead?[x.t]:[],
@@ -201,6 +206,8 @@ const ABIL=(()=>{
   PATX.aoe.push({n:'Riss-Sturm',d:'Flächenschlag; vorhandene Raumrisse bersten, danach reißen neue auf allen Gegnern auf',steps:[{op:'dmg',k:.9,to:'foeAll',nofx:1,gap:90,shake:6},{op:'pop',st:'riss',k:.55,to:'foeAll'},{op:'status',k:'riss',n:2,to:'foeAll'}]},
     {n:'Leerenstrudel',d:'ein Strudel aus Leere zieht alle Gegner in den Sog (sie verursachen weniger Schaden), Raumrisse bersten dabei',steps:[{op:'dmg',k:.85,to:'foeAll',nofx:1,gap:90,shake:5},{op:'status',k:'sog',n:2,to:'foeAll'},{op:'pop',st:'riss',k:.5,to:'foeAll'}]});
   PATX.multi.push({n:'Splitterhagel',d:'Splitter gebrochenen Lichts treffen mehrmals den schwächsten Gegner und reißen dort einen Raumriss auf',steps:[{op:'dmg',k:.7,to:'foeLow',hits:{base:3,perEr:.4},gap:100,shake:4},{op:'status',k:'riss',n:2,to:'foeLow'}]});
+  /* Turm-Einzelheld Nachtklinge Jin (Patch 4.59, §110): eigener Dolch-Stoß, die Beschwörungen (Kunst/Meister) liegen als Twists mit Bedingung kind im Roster-Eintrag. */
+  PATX.multi.push({n:'Schattenruf',d:'Dolchstöße aus dem Schatten auf das Ziel, danach erscheint eine Schatten-Beschwörung (Kunst: Eisritter Igron, Meisterkunst: Schwarmfürst Vex)',steps:[{op:'dmg',k:.6,to:'foeT',hits:{base:2,perEr:.15},gap:90,shake:4}]});
   Object.values(PATX).forEach(l=>l.forEach(p=>{p.steps.forEach(Object.freeze);Object.freeze(p)}));
   const mixId=id=>{let v=(id|0)*2654435761>>>0;v^=v>>>15;v=Math.imul(v,2246822519)>>>0;v^=v>>>13;return v>>>0};
   function patOf(h){const t=h.art&&h.art.t,l=PAT[t],sp=specOf(h);if(!l)return null;if(sp&&sp.pat)return(PATX[t]&&PATX[t].find(p=>p.n===sp.pat))||l.find(p=>p.n===sp.pat)||l[0];if(sp&&sp.art)return null;return l[mixId(h.id)%l.length]}
@@ -212,7 +219,15 @@ const ABIL=(()=>{
   function bonusK(set,x){let k=0;for(const b of set.bonus)if(ok(b,x))k+=b.k;return k}
   /* Ultra-Bonus (Patch 4.3): optionales spec.ult={bonus:[...]} – gleiche Bedingungen wie bei Kunst-Boni; Helden ohne ult bekommen 0 (Verhalten unverändert). */
   const ultCap=k=>k>LIM.ultMax?LIM.ultMax:k<0?0:k;  /* Deckel: die Summe aller erfüllten Ultra-Bonus-Bedingungen bleibt bei höchstens +100 % */
-  const ultCurse=h=>{const sp=specOf(h),u=sp&&sp.ult;return u&&u.curse|0};   /* Stapel, die die Ultra zusätzlich auf jeden getroffenen Gegner legt (Hexenmeister) */
+  const ultCurse=h=>{const sp=specOf(h),u=sp&&sp.ult;return u&&u.curse|0};
+  /* Daten-Hooks je Held (Patch 4.59, §110), alle optional; ohne Eintrag ändert sich nichts:
+     ultExtra  Bausteine, die die Ultra nach Treffern und Heilung zusätzlich ausführt (spec.ult.extra)
+     nameOf    eigener Name je Kunstart (spec.nm.art | ms | ult; Signatur und Legendäre Kunst nutzen art), sonst ''
+     summonOf  Schlüssel der optischen Beschwörung je Kunstart (spec.sum, gleiche Zuordnung), sonst '' */
+  const KIND_K=Object.freeze({art:'art',sig:'art',leg:'art',ms:'ms',ult:'ult'});
+  const ultExtra=h=>{const sp=specOf(h),u=sp&&sp.ult;return(u&&u.extra)||NONE};
+  const nameOf=(h,kind)=>{const sp=specOf(h),n=sp&&sp.nm;return(n&&n[KIND_K[kind]])||''};
+  const summonOf=(h,kind)=>{const sp=specOf(h),n=sp&&sp.sum;return(n&&n[KIND_K[kind]])||''};   /* Stapel, die die Ultra zusätzlich auf jeden getroffenen Gegner legt (Hexenmeister) */
   /* Berserker (Patch 4.6, Issue #14): Lebensraub und Wut kommen als Daten (spec.ls, spec.wut). Helden ohne diese Felder: ls 0, wut-Faktor 1 (Verhalten unverändert). */
   const lsOf=h=>{const sp=specOf(h);if(!sp||!sp.ls)return 0;return Math.min(LIM.ls,sp.ls*(1+.05*Math.max(0,(h.er||h.r||1)-1)))};
   const wutOf=h=>{const sp=specOf(h);return(sp&&sp.wut)||null};
@@ -223,11 +238,13 @@ const ABIL=(()=>{
   const passivesOf=h=>{const sp=specOf(h);return(sp&&sp.passive)||NONE};
 
   /* ── Wirkende Effekte auf Einheiten: feste Plätze (LIM.slots), Dauer, Stapelregeln ── */
-  const newMods=()=>({atk:1,def:1,gm:1,dmg:1,taken:1,crit:0});
+  const newMods=()=>({atk:1,def:1,gm:1,dmg:1,taken:1,crit:0,aspd:0});
   const MKEY={atk:'atk',def:'def',gauge:'gm',dmg:'dmg',taken:'taken'};
-  function refresh(u){const m=u.m||(u.m=newMods()),b=u.m0;m.atk=m.def=m.gm=1;m.crit=0;m.dmg=b?b.dmg:1;m.taken=b?b.taken:1;
-    const fx=u.fx;if(fx)for(let i=0;i<fx.length;i++){const s=fx[i];if(s.stat==='crit')m.crit+=s.v/100;else if(MKEY[s.stat])m[MKEY[s.stat]]*=1+s.v/100}
-    for(const k in LIM.mul){const r=LIM.mul[k];m[k]=Math.min(r[1],Math.max(r[0],m[k]))}m.crit=Math.min(LIM.crit[1],Math.max(LIM.crit[0],m.crit))}
+  function refresh(u){const m=u.m||(u.m=newMods()),b=u.m0;m.atk=m.def=m.gm=1;m.crit=0;m.aspd=0;m.dmg=b?b.dmg:1;m.taken=b?b.taken:1;
+    const fx=u.fx;if(fx)for(let i=0;i<fx.length;i++){const s=fx[i];if(s.stat==='crit')m.crit+=s.v/100;else if(s.stat==='aspd')m.aspd+=s.v/100;else if(MKEY[s.stat])m[MKEY[s.stat]]*=1+s.v/100}
+    for(const k in LIM.mul){const r=LIM.mul[k];m[k]=Math.min(r[1],Math.max(r[0],m[k]))}m.crit=Math.min(LIM.crit[1],Math.max(LIM.crit[0],m.crit));m.aspd=Math.min(LIM.aspd.max,Math.max(0,m.aspd))}
+  /* Nachschläge aus dem Angriffstempo (§110): je volle +100 % einer, höchstens LIM.aspd.hits. Ohne Angriffstempo 0 (kein Zufall, keine Änderung für andere Helden). */
+  const aspdHits=u=>{const m=u&&u.m;if(!m||!(m.aspd>0))return 0;const n=Math.floor(m.aspd+1e-9);return n<0?0:n>LIM.aspd.hits?LIM.aspd.hits:n};
   const DEF_STACK={mode:'refresh',max:1};
   /* e = {stat, v (%), n (Dauer), stack:{mode:'refresh'|'replace'|'add', max}, id?}; src = Name der Quelle (verhindert Doppel von verschiedenen Quellen nicht) */
   function addFx(u,e,src){const fx=u.fx||(u.fx=[]),id=e.id||e.stat+'|'+(src||''),st=e.stack||DEF_STACK;let s=null;
@@ -243,7 +260,7 @@ const ABIL=(()=>{
     for(let i=fx.length-1;i>=0;i--){fx[i].left-=amount;if(fx[i].left<=0){fx[i]=fx[fx.length-1];fx.pop();ch=true}}if(ch)refresh(u);return ch}
   const clearFx=u=>{if(u.fx&&u.fx.length){u.fx.length=0;refresh(u)}};
   /* Kurzanzeige für die Heldenkarte: ▲ATK ▼RÜST … */
-  const FXI={atk:'▲ANG',def:'▲VER',crit:'▲KRT',gauge:'▲KUN',dmg:'▲SCH',taken:'▼SCH'};
+  const FXI={atk:'▲ANG',def:'▲VER',crit:'▲KRT',gauge:'▲KUN',dmg:'▲SCH',taken:'▼SCH',aspd:'▲TMP'};
   const iconsOf=u=>{const fx=u.fx;if(!fx||!fx.length)return'';let s='';for(const e of fx)s+=' '+(e.stat==='taken'&&e.v>0?'▲SCH':e.stat!=='taken'&&e.v<0?FXI[e.stat].replace('▲','▼'):FXI[e.stat])+(e.stacks>1?'×'+e.stacks:'');return s};
 
   /* ── Echtzeit-Grundlage: feste Schrittweite, unabhängig von der Bildrate; Pause; Abklingzeit und Energie; Auto/Manuell ── */
@@ -259,11 +276,12 @@ const ABIL=(()=>{
   const toSec=n=>n*CLK.ROUND;
 
   /* ── Beschreibungen (für Detailseite und Lexikon) ── */
-  const who=f=>!f?'alle Helden':[f.el&&`${ELEM[f.el].n}-Helden`,f.w&&`${(WK[f.w]||{n:f.w}).n}-Träger`,f.art&&`Helden mit ${ARTN[f.art]}`,f.role&&ROLE_N[f.role],f.cat==='sonder'&&'Sonder-Helden'].filter(Boolean).join(' und ');
+  const who=f=>!f?'alle Helden':[f.el&&`${ELEM[f.el].n}-Helden`,f.w&&`${(WK[f.w]||{n:f.w}).n}-Träger`,f.art&&`Helden mit ${ARTN[f.art]}`,f.role&&ROLE_N[f.role],f.cat==='sonder'&&'Sonder-Helden',f.cat==='turm'&&'Turm-Helden'].filter(Boolean).join(' und ');
   const CTX={hpLt:v=>`wenn der Held unter ${pc(v)} % HP hat`,hpGt:v=>`wenn der Held über ${pc(v)} % HP hat`,tHpLt:v=>`wenn das Ziel unter ${pc(v)} % HP hat`,tHpGt:v=>`wenn das Ziel über ${pc(v)} % HP hat`,
     foeAnySt:v=>v?'wenn das Ziel einen Statuseffekt hat':'wenn das Ziel keinen Statuseffekt hat',foeSt:k=>`wenn das Ziel ${STN[k]||k}`,cursedN:c=>`bei mindestens ${c.gte} Fluch-Stapeln auf dem Ziel`,selfSt:k=>`wenn der Held ${STN[k]||k}`,el:v=>`gegen ${ELEM[v].n}-Ziele`,weak:v=>v?'bei Elementvorteil':'ohne Elementvorteil',boss:v=>v?'gegen Bosse':'gegen Nicht-Bosse',
     w:v=>`mit ${(WK[v]||{n:v}).n}`,art:v=>`mit ${ARTN[v]}`,role:v=>ROLE_N[v],foesN:c=>`bei ${c.gte!=null?'mindestens '+c.gte:'höchstens '+c.lte} Gegnern`,turn:c=>`ab Runde ${c.gte}`,
-    chain:c=>`ab Kette ${c.gte}`,er:c=>`ab ${c.gte}★`,allyLow:v=>`wenn ein Verbündeter unter ${pc(v)} % HP hat`,teamN:c=>`wenn mindestens ${c.gte||1} ${who({el:c.el,w:c.w,art:c.art,role:c.role}).replace('alle Helden','Helden')} im Team sind`};
+    chain:c=>`ab Kette ${c.gte}`,er:c=>`ab ${c.gte}★`,allyLow:v=>`wenn ein Verbündeter unter ${pc(v)} % HP hat`,teamN:c=>`wenn mindestens ${c.gte||1} ${who({el:c.el,w:c.w,art:c.art,role:c.role}).replace('alle Helden','Helden')} im Team sind`,
+    kind:v=>{const l=typeof v==='string'?[v]:v||[];return l.length===1&&l[0]==='ms'?'bei der Meisterkunst':l.length===1&&l[0]==='ult'?'bei der Ultra':'bei Kunst, Signatur und Legendärer Kunst'}};
   const ifText=b=>b.if?Object.keys(b.if).map(k=>CTX[k]?CTX[k](b.if[k]):'').filter(Boolean).join(', '):'';
   const TGN={self:'den Helden',team:'das Team',foeAll:'alle Gegner',foeT:'das Ziel',foeRand:'zufällige Gegner',allyLow:'den schwächsten Verbündeten',foeFront:'den vordersten Gegner',foeBack:'den hintersten Gegner',foeFlank:'die äußeren Gegner',foeAdj:'die Nachbarn des Ziels',foeLow:'den schwächsten Gegner',foeHigh:'den stärksten Gegner',foeChain:'das Ziel, dann springend'};
   const sign=v=>(v>=0?'+':'')+v;
@@ -282,7 +300,7 @@ const ABIL=(()=>{
     return d+(c?', '+c:'')}
   const descBonus=(b,t)=>`+${pc(b.k)} % ${t==='heal'?'Heilung':'Kraft'} ${ifText(b)}`;
   /* Strukturierte Zeilen für die Heldenseite: eine Zeile je Baustein (alle Helden, auch mit altem Anführer) */
-  const CHIP={atk:['ANG','atk'],hp:['HP','hp'],def:['VER','def'],gauge:['LAD','gauge'],crit:['KRT','crit'],dmg:['SCH','dmg'],taken:['RED','taken'],start:['STA','gauge'],regen:['REG','hp'],eva:['AUS','crit']};
+  const CHIP={atk:['ANG','atk'],hp:['HP','hp'],def:['VER','def'],gauge:['LAD','gauge'],crit:['KRT','crit'],dmg:['SCH','dmg'],taken:['RED','taken'],start:['STA','gauge'],regen:['REG','hp'],eva:['AUS','crit'],aspd:['TMP','gauge']};
   const scShort=b=>b.sc?`+${pc(b.sc.per)} % je Stufe ab ${b.sc.from}★ (max. ×${b.sc.max})`:'';
   /* Zeilen für Menüs: zuerst was das ganze Team bekommt (grp 'team'), danach die gezielten Förderungen (grp 'boost') mit Gesamtwert für die geförderten Helden. */
   function leadRows(h){const out=[],bl=leadOf(h),team={};
@@ -377,7 +395,7 @@ const ABIL=(()=>{
   function setSpecs(list){for(const k in SHOW)delete SHOW[k];leadCache.length=0;for(const k in stepCache)delete stepCache[k];list.forEach((sp,id)=>{if(sp)SHOW[id]=sp})}
 
   const setPool=on=>{POOL_ON=!!on;leadCache.length=0};
-  return{SKILL,skMul,curseMul,curseOf,curseN,popMul,sogCut,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,ultCurse,lsOf,wutOf,wutMul,wutAdd,wutTempo,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
+  return{SKILL,skMul,curseMul,curseOf,curseN,popMul,sogCut,PAT,patOf,LPOOL,poolLead,setPool,LIM,POW,pwr,dotMul,markBonus,shieldCut,shieldHits,healCalc,reviveFrac,ultHeal,ultBonus,ultCap,ultCurse,ultExtra,nameOf,summonOf,aspdHits,lsOf,wutOf,wutMul,wutAdd,wutTempo,buffPow,stateDmg,lowHeal,durBonus,LEAD,leaderId,leadText,leadShort,CONDS,TG,ART_TPL,SHOWCASE,CLK,STATN,ok,match,targets,leadOf,scaleOf,bake,applyAura,stepsOf,bonusK,passivesOf,
     newMods,refresh,addFx,tickFx,clearFx,iconsOf,clock,advance,rtState,rtTick,canCast,cast,autoPick,toSec,
     descAura,descStep,descBonus,leadRows,artRows,leadExtra,artExtra,passiveExtra,install,setSpecs,showIds,isShow:h=>!!specOf(h),isArch:h=>!!(h&&h.arch&&ARCH[h.arch]),ARCH}})();
 if(typeof HEROES!=='undefined')ABIL.install(HEROES);
