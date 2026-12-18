@@ -302,10 +302,10 @@ function showLogin(auto){lgbHeal();const L=save.login,st=LGB.state(L,today());if
 
 /* Missionen */
 /* Wochenzähler: wie bisher bei jedem Wochenwechsel geleert (Missionen unverändert). Die Zähler des Sternenstaub-Ladens ('$…', §112) trägt
-   SHOPX.carry weiter, solange die Uhr nicht hinter der Woche des letzten Kaufs liegt. Kein Zähler als Liste oder Text: eine Liste verlöre beim Speichern ihre Schlüssel. */
+   SHOPX.carry immer weiter; ob sie gelten, entscheidet SHOPX.live nach ihrer Woche ('$w'). Kein Zähler als Liste oder Text: eine Liste verlöre beim Speichern ihre Schlüssel. */
 const MISK=Object.freeze(['dc','wc','dcl','wcl']);
 const misObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
-function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){const o=m.wc;m.w=weekNo();m.wc=typeof SHOPX!=='undefined'?SHOPX.carry(o,m.w):{};m.wcl={}}for(const q of MISK)if(!misObj(m[q]))m[q]={};return m}
+function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){const o=m.wc;m.w=weekNo();m.wc=typeof SHOPX!=='undefined'?SHOPX.carry(o):{};m.wcl={}}for(const q of MISK)if(!misObj(m[q]))m[q]={};return m}
 function misBump(k,n){const m=misState();m.dc[k]=(m.dc[k]||0)+n;m.wc[k]=(m.wc[k]||0)+n}
 const rwTxt=x=>x.gems?`<i class="gem"></i>${x.gems}`:x.gold?`<i class="coin"></i>${fmt(x.gold)}`:x.ess?`${x.ess} Essenzen`:x.star?`✦ ${x.star}`:x.book?`📖 ${x.book}`:'';
 function openMissions(){const m=misState(),row=(x,i,c,cl,w)=>{const v=Math.min(x.v,c[x.k]||0),done=v>=x.v;
@@ -446,7 +446,7 @@ function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held 
    Ablauf: Zeile → Bestätigung (beim Helden erst die Wahl) → shxBuy prüft erneut, zieht ab, zählt, vergibt über grant() und speichert in einem Zug. */
 function shxCtx(){const L=typeof LGB!=='undefined'?LGB.state(save.login,today()):null;let ev14=false;
   for(const id in save.owned){const h=HEROES[id];if(h&&effR(h)>=14){ev14=true;break}}
-  return{star:save.star,cleared:save.cleared,best:save.twr&&save.twr.best||0,ev14,items:save.items.length,back:!!(L&&L.back)}}
+  return{week:weekNo(),star:save.star,cleared:save.cleared,best:save.twr&&save.twr.best||0,ev14,items:save.items.length,back:!!(L&&L.back)}}
 function shxWhy(s,st){return st.lock||(st.left?'':'diese Woche gekauft')||(st.lack?`fehlt ✦ ${st.lack}`:'')}
 function shxHTML(){const x=shxCtx(),wc=misState().wc;
   return`<div class="shxh"><b>Wochen-Angebote</b><small>Limits erneuern sich jede Woche</small></div><div class="ilist shx">${SHOPX.SLOTS.map(s=>{const st=SHOPX.state(s,x,wc),why=shxWhy(s,st);
@@ -454,8 +454,9 @@ function shxHTML(){const x=shxCtx(),wc=misState().wc;
     return`<button class="irow shxr${st.left?'':' out'}${st.lock?' lk':''}" type="button" data-a="w" data-k="${s.k}" ${st.can?'':'disabled'} aria-label="${esc(lab)}"><span class="shxi" aria-hidden="true">${s.ic}</span><span class="shxt"><b>${s.n}</b><small>✦ ${s.c} · <i class="shxc">noch ${st.left}/${s.cap}</i></small>${why?`<em class="shxw">${why}</em>`:''}</span></button>`}).join('')}</div>`}
 function shxBuy(k,hid){const m=misState(),b=SHOPX.buy(k,shxCtx(),m.wc);if(!b)return null;let h=null;
   if(b.give.hero){h=HEROES[hid];if(!SHOPX.heroOk(h)||BYR[5].indexOf(h)<0)return null}   /* nur Standard-Helden: kein Turm-Held (§110) */
+  if(b.fresh)for(const q in m.wc)if(q.charAt(0)===SHOPX.CFG.key)delete m.wc[q];   /* Kauf in einer späteren Woche: alte Laden-Zähler verwerfen */
   save.star-=b.cost;m.wc[b.key]=b.used;   /* zuerst abziehen und zählen: ein zweiter Aufruf findet das Limit schon erreicht (Leitplanken-Ausnahme §112) */
-  m.wc[SHOPX.CFG.wk]=SHOPX.wkOf(m.wc,weekNo());   /* Woche des Kaufs: bis dahin bleiben die Zähler auch bei zurückgestellter Uhr */
+  m.wc[SHOPX.CFG.wk]=b.week;   /* Woche der Zähler: bis dahin gelten sie auch bei zurückgestellter Uhr */
   const Rw={gems:0,gold:0,star:0,book:0,ess:{},items:[],lines:[]};
   if(b.give.bag){Rw.bag={};for(const q in b.give.bag)Rw.bag[q]=b.give.bag[q]}if(b.give.akern)Rw.akern=b.give.akern;
   if(b.give.item)Rw.items.push(makeItem(Math.max(60,save.cleared),b.give.item,0));
@@ -467,8 +468,9 @@ function shxBuy(k,hid){const m=misState(),b=SHOPX.buy(k,shxCtx(),m.wc);if(!b)ret
 const SHXL={el:null,t:0};
 $('sheet').addEventListener('click',e=>{const sh=$('sheet');if(SHXL.el&&SHXL.el===sh.firstElementChild&&performance.now()<SHXL.t){e.stopPropagation();e.preventDefault()}},true);
 function shxLock(){SHXL.el=$('sheet').firstElementChild;SHXL.t=performance.now()+SHOPX.CFG.tapMs}
-/* zurück in den Laden: gesperrt und mit Fokus auf „Schließen“ (Enter kauft dort nichts) */
-function shxBack(){openShop();shxLock();const x=$('sheet').querySelector('[data-a="x"]');if(x)x.focus({preventScroll:true})}
+/* zurück in den Laden: gesperrt, bei den Wochen-Angeboten und mit Fokus auf „Schließen“ (Enter kauft dort nichts) */
+function shxBack(){openShop();shxLock();const sh=$('sheet'),hd=sh.querySelector('.shxh'),x=sh.querySelector('[data-a="x"]');
+  if(hd)sh.scrollTop+=hd.getBoundingClientRect().top-sh.getBoundingClientRect().top;if(x)x.focus({preventScroll:true})}   /* bei den Wochen-Angeboten: unter dem Finger liegen keine Sofortkauf-Zeilen */
 function shxDone(s,Rw){SFX.coin();modal(`<h2>Gekauft ✓</h2><p class="sub">${esc(s.n)} für ✦ ${s.c}. Du hast noch <b class="nw" style="color:#fff">✦ ${save.star}</b>.</p>${rewardHTML(Rw)}
   <div class="acts"><button class="btn" data-a="back" type="button">Weiter einkaufen</button><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,{back:shxBack});shxLock()}
 function shxFail(s){const st=SHOPX.state(s,shxCtx(),misState().wc);modal(`<h2>Nicht möglich</h2><p class="sub">${esc(s.n)}: ${esc(shxWhy(s,st)||'nicht verfügbar')}.</p><div class="acts"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,{back:shxBack});shxLock()}
