@@ -1004,10 +1004,21 @@ function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[
   if(save.free!==today())m.push('💎 Deine Gratis-Beschwörung ist heute noch frei!');
   return m}
 let hBanI=0;
+/* 5er-Team-Vorschau im Startmenü (§115). Nur Anzeige, gebaut in renderHome (nie im Bild), kein Zwischenspeicher, schreibt nichts.
+   Porträts über tileImg/lazyPortraits (PCACHE), Rollen-Stein roTag, Resonanz/Band über BNDV.mini (dieselbe Rechnung wie die Team-Zeile). */
+function homeTeam(){const el=$('hTeam');if(!el)return;const T=save.team||[],ld=ABIL.leaderId(T),nm=[];let s='';
+  for(let i=0;i<BONDS.CFG.team;i++){const id=T[i],h=id!=null&&save.owned[id]?HEROES[id]:null;
+    if(!h){s+='<i class="htm0" aria-hidden="true"></i>';continue}
+    const g=RST.groupOf(h),r=effR(h);nm.push(`${h.name} (${r}★, ${g?g.kurz:''}, ${ELEM[h.el].n})${id===ld?' Anführer':''}`);
+    s+=`<i class="htm${id===ld?' ld':''}" style="--ec:${ELEM[h.el].c}" aria-hidden="true">${tileImg(h)}${roTag(h)}<em>${r}★</em></i>`}
+  const B=typeof BNDV!=='undefined'?BNDV.mini():{html:'',label:''},P=teamPower();
+  el.innerHTML=`<button class="htmb" type="button" data-ht="team" aria-label="${esc('Team '+nm.length+' von '+BONDS.CFG.team+': '+(nm.join(', ')||'leer')+'. Antippen öffnet das Team')}">${s}</button>`+
+    `<button class="htbd" type="button" data-ht="bnd" title="Teamstärke ${fmt(P)}" aria-label="${esc('Teamstärke '+fmt(P)+'. Resonanz und Seelenband: '+B.label)}"><b>⚔ ${fmtC(P)}</b><span>${B.html}</span></button>`;
+  if(typeof lazyPortraits==='function')lazyPortraits(el)}
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
   const LY=UIA.layer(R[1]),E=ELEM[R[1]];   /* Wappen mit Ebene der aktuellen Region (UI-Paket A, §99) */
-  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
-    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>`;
+  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>
+    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div></div>`;homeTeam();
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
   const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges();
@@ -1070,6 +1081,7 @@ hcv.addEventListener('click',e=>{const H=HHIT;if(!H.r)return;const h=HEROES[H.id
   SFX.tap();const q=Math.random()<.6?pickA(HQ[h.el]):pickA(HQA),b=$('hSay');
   b.innerHTML=`<b>${esc(h.name)}</b>„${esc(q)}“`;b.hidden=false;b.style.top=Math.max($('hBan').offsetTop+$('hBan').offsetHeight+6,H.y-H.r-60)+'px';clearTimeout(hSayT);hSayT=setTimeout(()=>b.hidden=true,3500)});
 $('hBan').addEventListener('click',()=>{SFX.tap();openSub('adv')});
+$('hTeam').addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(!b)return;SFX.tap();if(b.dataset.ht==='bnd'&&typeof BNDV!=='undefined')BNDV.open('home');else goView('vTeam')});
 $('hNext').addEventListener('click',()=>{if(save.cleared>=MAXST)return;SFX.tap();mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));stageInfo(save.cleared+1);stageBack='vHome'});
 $('vHome').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){SFX.tap();return openSub(b.dataset.sub)}
   const q=e.target.closest('[data-q]');if(!q)return;SFX.tap();({login:()=>showLogin(false),mis:openMissions,ach:openAch,more:()=>openSub('more')})[q.dataset.q]()});

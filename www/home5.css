@@ -1,0 +1,53 @@
+/* home5.css · Startmenü: schmale Spangen und 5er-Team-Vorschau (Patch 4.64, CLAUDE.md §115).
+   Eigenes Stylesheet nach bonds.css, vor uie.css (style.css, uia.css, homehd.css bleiben unberührt). Nur #vHome-Selektoren,
+   keine @keyframes, keine Animation, kein Übergang, keine Bilder, kein Filter. Gebaut wird nur in renderHome (homeTeam), nie im Bild. */
+#vHome{--h5-g:#e8c46a;--h5-dk:#0b0920}
+#vHome .hui{grid-template-rows:auto auto auto auto minmax(0,1fr) auto;grid-template-areas:"prof prof prof" "team team team" "ban ban ban" "rl . rr" ". . ." "low low low"}
+
+/* Top-Spange: Profil auf eine schmale Leiste (Wappen klein, Titel + Ebene in einer Zeile, Fortschritt darunter) */
+#vHome #hProf{gap:7px;padding:4px 8px 4px 6px;border-width:1px;border-radius:12px;background:linear-gradient(#1a1640e6,#0c0a24e0);
+  box-shadow:inset 0 1px 0 #fff2,inset 0 -2px 0 color-mix(in srgb,var(--hh-ec) 40%,#0000),0 2px 0 #000a,0 4px 10px #0007}
+#vHome #hProf::before,#vHome #hProf::after{width:8px;height:8px;border-width:1px}
+#vHome .hwap{width:30px;height:34px}
+#vHome .hwap b{font-size:13px}
+#vHome .hprof .hmp1{display:block;line-height:17px}
+#vHome .hprof .hmp1 b{font-size:14px;line-height:17px;overflow-wrap:normal}
+#vHome .hprof .hlayer{display:inline-block;margin:0 0 0 8px;font-size:9.5px;line-height:17px;vertical-align:top;overflow:visible;text-overflow:clip}   /* fließt hinter die letzte Titelzeile: ein langer Titel kostet höchstens eine Zeile mehr */
+#vHome .hprof .hmbar{height:14px;margin-top:2px;border-radius:7px}
+#vHome .hprof .hmbar em{font-size:10px;line-height:14px}
+
+/* Team-Spange: 5 Medaillons (Element-Ring, Rollen-Stein, Stufe) + Teamstärke und Resonanz/Band. Zwei Tippflächen ≥ 44 px. */
+#vHome .hteam{grid-area:team;display:flex;gap:6px;min-width:0;height:48px}
+#vHome .htmb,#vHome .htbd{position:relative;margin:0;padding:0;border:1px solid #e8c46a55;border-radius:12px;background:linear-gradient(#17143ad9,#0a0820d9);
+  box-shadow:inset 0 1px 0 #fff1,0 2px 0 #000a;color:#fff4d6;cursor:pointer;min-height:44px}
+#vHome .htmb{flex:none;display:flex;align-items:center;gap:4px;padding:0 6px}
+#vHome .htm,#vHome .htm0{position:relative;display:block;flex:none;width:36px;height:36px;border-radius:50%;font-style:normal}
+#vHome .htm{box-shadow:0 0 0 2px var(--ec),0 0 0 3px #000c}
+#vHome .htm.ld{box-shadow:0 0 0 2px var(--ec),0 0 0 3px #000c,0 0 0 5px var(--h5-g)}
+#vHome .htm img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--h5-dk)}
+#vHome .htm0{border:1.5px dashed #e8c46a66;background:#0004}
+#vHome .htm .ubro{position:absolute;left:-3px;top:-3px;width:14px;height:14px}
+#vHome .htm .ubro::after{font-size:8px;line-height:14px}
+#vHome .htm em{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);padding:0 2px;border-radius:5px;background:#0b0920e6;border:1px solid #e8c46a88;
+  font:900 8.5px/11px Nunito,sans-serif;font-style:normal;color:#ffe27a;white-space:nowrap}
+#vHome .htbd{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:3px 7px;text-align:left}
+#vHome .htbd b{display:block;max-width:100%;font:900 12px/14px Nunito,sans-serif;color:#ffe9a8;white-space:nowrap}
+#vHome .htbd span{display:flex;flex-wrap:wrap;gap:2px 5px;max-width:100%}
+#vHome .htbd i{font:800 10px/12px Nunito,sans-serif;font-style:normal;white-space:nowrap}
+#vHome .htbd .hbr{color:color-mix(in srgb,var(--fc) 70%,#fff)}
+#vHome .htbd .hbr::before{content:"";display:inline-block;width:7px;height:7px;margin-right:2px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 1px #000}
+#vHome .htbd .hbb{color:var(--tc)}
+#vHome .htbd .hb0{color:#a8a2c8}
+
+/* Rand-Spange: Ereigniszeile ohne wuchtigen Farbbalken (gleiche Tippfläche, zwei Zeilen, nur dünne Goldkante links) */
+#vHome #hBan{background:linear-gradient(90deg,#140f34d0,#0c0a24b0 70%,#0c0a2480);border:1px solid #e8c46a33;border-left:2px solid #e8c46a;border-radius:10px;
+  box-shadow:inset 0 1px 0 #fff1;font-weight:700;color:#f4ecd4}
+
+@media(max-width:340px){#vHome .hteam{gap:5px}#vHome .htmb{gap:3px;padding:0 5px}#vHome .htm,#vHome .htm0{width:33px;height:33px}#vHome .htbd{padding:3px 5px}}
+@media(max-width:300px){#vHome .htmb{gap:2px;padding:0 4px}#vHome .htm,#vHome .htm0{width:30px;height:30px}#vHome .htm em{font-size:8px}
+  #vHome .htbd b{font-size:11px}#vHome .htbd i{font-size:9.5px}#vHome .hprof .hmp1 b{font-size:12px}#vHome .hprof .hlayer{margin-left:6px}}
+@media(max-height:480px){#vHome .hui{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"prof prof" "team team" "ban ban" "rl rr" ". ." "low low"}}
+
+/* Sparsam: Spangen ohne Schatten und Glanz; Rahmen, Ringe und Texte bleiben */
+#app.qlo #vHome #hProf,#app.qlo #vHome .htmb,#app.qlo #vHome .htbd,#app.qlo #vHome #hBan{box-shadow:none}
+#app.qlo #vHome .htm.ld{box-shadow:0 0 0 2px var(--ec),0 0 0 4px var(--h5-g)}
