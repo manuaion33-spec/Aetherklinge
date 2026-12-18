@@ -59,30 +59,40 @@ ok(SHOPX.buy('gibtsnicht',FULL,{})===null&&SHOPX.byK('h5')===null,'unbekanntes A
 ok(SHOPX.state(S('kris5'),{},{}).lack===120&&SHOPX.state(S('tr3'),{star:100},{}).can,'leerer Spielstand-Auszug: kein Fehler');
 {const H=[{id:1},{id:46,cat:'turm'},{id:9,ex:1},null,undefined];ok(SHOPX.heroOk(H[0])&&!SHOPX.heroOk(H[1])&&!SHOPX.heroOk(H[2])&&!SHOPX.heroOk(H[3])&&!SHOPX.heroOk(H[4]),'Held: nur Standard-Helden (kein cat wie Jin, kein ex)')}
 
-console.log('4b) Wochenregel des Zählers (misState aus meta.js)');
-{const vm=require('vm'),M=rd('meta.js'),a=M.indexOf('const MISWK='),b=M.indexOf('\n',M.indexOf('function misState'));
- const C={save:{mis:{}},T:'2026-1-1',W:100,Object,Array,Number};vm.createContext(C);vm.runInContext('const today=()=>T,weekNo=()=>W;'+M.slice(a,b)+';this.misState=misState;this.misWeek=misWeek;this.MISWK=MISWK',C);
- const st=()=>C.misState(),buy=k=>{const m=st(),x=SHOPX.buy(k,FULL,m.wc);if(x){m.wc[x.key]=x.used;return 1}return 0},many=k=>{let g=0;for(let i=0;i<10;i++)g+=buy(k);return g};
+console.log('4b) Wochenregel des Zählers (misState aus meta.js, SHOPX.carry)');
+{const vm=require('vm'),M=rd('meta.js'),a=M.indexOf('const MISK='),b=M.indexOf('\n',M.indexOf('function misState'));
+ const C={save:{mis:{}},T:'2026-1-1',W:100,SHOPX,Object,Array,Number};vm.createContext(C);vm.runInContext('const today=()=>T,weekNo=()=>W;'+M.slice(a,b)+';this.misState=misState',C);
+ /* wie shxBuy: prüfen, zählen, Kauf-Woche merken */
+ const st=()=>C.misState(),buy=k=>{const m=st(),x=SHOPX.buy(k,FULL,m.wc);if(x){m.wc[x.key]=x.used;m.wc[SHOPX.CFG.wk]=SHOPX.wkOf(m.wc,C.W);return 1}return 0},many=k=>{let g=0;for(let i=0;i<10;i++)g+=buy(k);return g};
  C.W=100;ok(many('kris5')===3,'Woche 100: 3 Käufe');C.W=101;ok(many('kris5')===3,'Uhr eine Woche vor (101): neue Woche, 3 Käufe');
- C.W=100;ok(many('kris5')===0&&C.save.mis.w===101,'Uhr zurück auf 100: keine neuen Käufe, Woche bleibt 101');C.W=101;ok(many('kris5')===0,'wieder vor auf 101: keine neuen Käufe');
+ C.W=100;ok(many('kris5')===0,'Uhr zurück auf 100: keine neuen Käufe');C.W=101;ok(many('kris5')===0,'wieder vor auf 101: keine neuen Käufe');
  let tot=0;for(let r=0;r<20;r++){C.W=r%2?101:100;tot+=many('kris5')}ok(tot===0,'20× hin und her zwischen zwei Wochen: 0 weitere Käufe');
- C.W=101+60;ok(many('kris5')===3,'Uhr 60 Wochen vor: neue Woche, 3 Käufe');C.W=101;ok(many('kris5')===0&&C.save.mis.w===101,'zurück (mehr als '+C.MISWK.ahead+' Wochen): Woche geheilt, Zähler bleiben, 0 Käufe');
- C.W=102;ok(many('kris5')===3,'echte nächste Woche: wieder 3 Käufe');
- for(const bad of[undefined,'x',NaN,null])ok(C.misWeek(bad,5)===1,'gespeicherte Woche '+String(bad)+': neue Woche');ok(C.misWeek(5,5)===0&&C.misWeek(4,5)===1&&C.misWeek(6,5)===0&&C.misWeek(5+C.MISWK.ahead+1,5)===2,'misWeek: gleich 0, vor 1, zurück 0, Uhr-Fehler 2');
- for(const bad of['x',[],null,5]){C.save.mis={d:C.T,w:C.W,wc:bad,dc:bad};const m=st();ok(m.wc&&typeof m.wc==='object'&&!Array.isArray(m.wc)&&!Array.isArray(m.dc),'kaputter Zähler '+JSON.stringify(bad)+' in der laufenden Woche: wird ein Objekt');
+ C.W=101+60;ok(many('kris5')===3,'Uhr 60 Wochen vor: neue Woche, 3 Käufe');
+ tot=0;for(let r=0;r<20;r++){C.W=r%2?161+r*10:101;tot+=many('kris5')}ok(tot===3*10,'großer Sprung hin und her: nur je ein Satz Limits für jede neue, spätere Woche (vorstellen verbraucht künftige Wochen) '+tot);
+ C.W=101;ok(many('kris5')===0,'zurück auf die echte Woche: gesperrt, bis die Zeit die letzte Kauf-Woche erreicht');
+ /* Missionen: wie vor §112, auch bei zurückgestellter Uhr */
+ C.save.mis={};C.W=200;let m=st();m.wc.kills=7;m.wcl[0]=1;C.W=201;m=st();ok(!m.wc.kills&&!m.wcl[0],'Missionen: neue Woche leert Fortschritt und Abholungen');
+ m.wc.kills=4;C.W=200;m=st();ok(!m.wc.kills&&m.w===200,'Missionen: Uhr zurück leert wie bisher (unverändertes Verhalten)');
+ C.save.mis={};C.W=300;st().wc.kills=5;C.W=352;m=st();ok(!m.wc.kills&&m.w===352,'Missionen nach Uhr-Fehler: nächste Woche wieder neu');
+ /* alte Laden-Zähler ohne Kauf-Woche: neue Woche beginnt neu */
+ C.save.mis={d:C.T,w:400,wc:{'$kris5':3}};C.W=401;ok(SHOPX.cnt(st().wc,'kris5')===0,'alter Laden-Zähler ohne Kauf-Woche: nächste Woche neu');
+ ok(JSON.stringify(SHOPX.carry({'$kris5':2,'$w':5,kills:9},5))==='{"$kris5":2,"$w":5}'&&JSON.stringify(SHOPX.carry({'$kris5':2,'$w':5},6))==='{}'&&JSON.stringify(SHOPX.carry([],5))==='{}'&&JSON.stringify(SHOPX.carry({'$w':'9','$h6':1},5))==='{}','carry: nur Laden-Schlüssel, nur bis zur Kauf-Woche, kaputte Woche zählt nicht');
+ ok(SHOPX.wkOf({'$w':9},5)===9&&SHOPX.wkOf({'$w':3},5)===5&&SHOPX.wkOf({},5)===5&&SHOPX.wkOf(null,5)===5,'wkOf: spätere Woche');
+ for(const bad of['x',[],null,5]){C.save.mis={d:C.T,w:C.W,wc:bad,dc:bad};const mm=st();ok(mm.wc&&typeof mm.wc==='object'&&!Array.isArray(mm.wc)&&!Array.isArray(mm.dc),'kaputter Zähler '+JSON.stringify(bad)+' in der laufenden Woche: wird ein Objekt');
    buy('tr3');ok(JSON.parse(JSON.stringify(C.save.mis)).wc['$tr3']===1,'… und der Kauf übersteht das Speichern (JSON)')}}
 
 console.log('5) Quelltext und Leitplanken');
 {const M=rd('meta.js'),G=rd('game.js'),I=rd('index.html'),SX=strip(rd('shopx.js'));
  ok(!/document|window|localStorage|Math\.random|Date\.now\(|new Date\(|new (Map|Set|WeakMap)/.test(SX),'shopx.js: kein DOM, kein Zufall, keine Uhr, kein Zwischenspeicher');
- const B=M.slice(M.indexOf('function shxBuy'),M.indexOf('function shxDone'));
+ const B=M.slice(M.indexOf('function shxBuy'),M.indexOf('/* Tipp-Sperre'));
  ok(/const m=misState\(\),b=SHOPX\.buy\(k,shxCtx\(\),m\.wc\);if\(!b\)return null/.test(B),'Kauf prüft erneut mit dem Wochenzähler der Missionen');
  ok(/\n\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;/.test(B)&&B.indexOf('m.wc[b.key]')<B.indexOf('grant(Rw)')&&/grant\(Rw\);store\(\)/.test(B)&&!/await|setTimeout|Promise/.test(B),'abziehen und zählen vor grant, sofort speichern, ohne Unterbrechung');
  ok(/if\(!SHOPX\.heroOk\(h\)\|\|BYR\[5\]\.indexOf\(h\)<0\)return null/.test(B),'Held nur aus BYR (ohne cat): Turm-Helden abgelehnt');
  ok(/BYR\[5\]\.filter\(SHOPX\.heroOk\)/.test(M),'Helden-Auswahl zeigt nur Standard-Helden');
- ok(/function misState\(\)\{const m=save\.mis;if\(m\.d!==today\(\)\)\{m\.d=today\(\);m\.dc=\{\};m\.dcl=\{\}\}\{const k=misWeek\(m\.w,weekNo\(\)\);if\(k===1\)\{m\.w=weekNo\(\);m\.wc=\{\};m\.wcl=\{\}\}else if\(k===2\)m\.w=weekNo\(\)\}/.test(M),'misState leert den Wochenzähler nur bei einer neuen Woche (misWeek)');
+ ok(/function misState\(\)\{const m=save\.mis;if\(m\.d!==today\(\)\)\{m\.d=today\(\);m\.dc=\{\};m\.dcl=\{\}\}if\(m\.w!==weekNo\(\)\)\{const o=m\.wc;m\.w=weekNo\(\);m\.wc=typeof SHOPX!=='undefined'\?SHOPX\.carry\(o,m\.w\):\{\};m\.wcl=\{\}\}/.test(M),'misState: Wochenwechsel wie bisher, nur Laden-Zähler über SHOPX.carry');
+ ok(/\n\s*m\.wc\[SHOPX\.CFG\.wk\]=SHOPX\.wkOf\(m\.wc,weekNo\(\)\);/.test(B),'Kauf merkt die Kauf-Woche');
  const SL=strip(rd('shopx.js'));ok(/tapMs:\d+/.test(SL)&&SHOPX.CFG.tapMs>=300&&SHOPX.CFG.tapMs<=800,'Doppeltipp-Sperre als Konstante (tapMs '+SHOPX.CFG.tapMs+' ms)');
- const CF=M.slice(M.indexOf('function shxConfirm'),M.indexOf('function shxHero'));ok(/data-a="ok" type="button" disabled>Kaufen/.test(CF)&&/ok:\(\)=>\{if\(used\|\|performance\.now\(\)-t0<SHOPX\.CFG\.tapMs\)return;used=true;/.test(CF),'Bestätigung: „Kaufen“ zuerst gesperrt und im Handler zeitgeprüft');
+ const CF=M.slice(M.indexOf('function shxConfirm'),M.indexOf('function shxHero'));ok(/const t0=performance\.now\(\);shxLock\(\)\}/.test(CF)&&['shxDone','shxFail','shxHero','shxBack'].every(f=>new RegExp('function '+f+'[\\s\\S]*?shxLock\\(\\)').test(M))&&/ok:\(\)=>\{if\(used\|\|performance\.now\(\)-t0<SHOPX\.CFG\.tapMs\)return;used=true;/.test(CF),'jeder Bildschirm im Kaufablauf mit Tipp-Sperre (shxLock), „Kaufen“ zusätzlich zeitgeprüft und einmalig');
  const def=G.slice(G.indexOf('const DEF='),G.indexOf('const DEF=')+3000);ok(!/shop|shx/i.test(def),'kein neues Feld im Standard-Spielstand (DEF)');
  ok(/back:!!\(L&&L\.back\)/.test(M)&&/LGB\.state\(save\.login,today\(\)\)/.test(M),'Uhr-Rücksprung über den Login-Stand (kein eigenes Feld)');
  ok(I.indexOf('shopx.js')>0&&I.indexOf('shopx.js')<I.indexOf('"game.js"'),'shopx.js lädt vor game.js');
@@ -92,15 +102,18 @@ console.log('5) Quelltext und Leitplanken');
  ok(!/url\(|animation|transition|@keyframes/.test(C),'shop.css: keine Bilder, keine Animation (Sparsam-fest)');
  ok(/class="ilist shopl"/.test(M)&&!/class="ilist shopl shx/.test(M)&&/class="ilist shx"/.test(M),'bisheriges Angebot unverändert (eigene Liste .shx, keine .lackn)')}
 {const files=fs.readdirSync(dir).filter(f=>f.endsWith('.js')),src=files.map(f=>strip(rd(f))).join('\n');
- const names=['SHOPX','MISWK','MISK','misObj','misWeek','shxCtx','shxWhy','shxHTML','shxBuy','shxDone','shxFail','shxConfirm','shxHero','shxOpen'];
+ const names=['SHOPX','MISK','misObj','SHXL','shxLock','shxBack','shxCtx','shxWhy','shxHTML','shxBuy','shxDone','shxFail','shxConfirm','shxHero','shxOpen'];
  const dup=names.filter(nm=>(src.match(new RegExp('\\b(?:const|let|var|function)\\s+'+nm+'\\s*[=(]|,\\s*'+nm+'\\s*=(?!=)','g'))||[]).length!==1);
  ok(!dup.length,'neue globale Namen nur einmal deklariert (kein Konflikt mit anderen Dateien) '+dup.join(','))}
+{const E=/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,G=/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/,src=E.source;
+ ok(['heldenseite.js','turm-material.js','uipaket-c.js','uipaket-d.js'].every(f=>fs.readFileSync(path.join(__dirname,f),'utf8').includes("add.replace(/"+src+"/m,'')")),'Leitplanken-Tests: dieselbe enge Ausnahme in allen vier');
+ const t=a=>G.test(a.replace(E,''));ok(!t('+  save.star-=b.cost;m.wc[b.key]=b.used;   /* §112 */')&&t('+  save.star-=b.cost;m.wc[b.key]=b.used;save.gems+=9;')&&t('+ save.star-=b.cost;m.wc[b.key]=b.used; /* x */ save.n=1')&&t('+  save.star-=b.cost;m.wc[b.key]=b.used;\n+  save.star-=b.cost;m.wc[b.key]=b.used;')&&t('+save.gems+=5;'),'Ausnahme nur für genau diese eine Zeile (Zusätze und Kopien schlagen an)')}
 {let s='';try{s=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android www/guard.js tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}
  ok(s.trim()==='','www/img, android/, guard.js und sim-unabhaengig unverändert '+s.trim().slice(0,100))}
 {const A=fs.readFileSync(path.join(dir,'..','android','app','build.gradle'),'utf8');ok(/versionCode 95/.test(A)&&/versionName "3\.8\.1"/.test(A),'Android 95 / 3.8.1')}
 
 (async()=>{
-if(PORT){console.log('6) Im Browser');
+if(PORT)try{console.log('6) Im Browser');
   const {chromium}=require('playwright');const b=await chromium.launch();
   const open=async(w,h,ctx)=>{const c=ctx||await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1});const pg=await c.newPage();pg.errs=[];pg.on('pageerror',e=>pg.errs.push(String(e)));
     await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(900);await pg.evaluate(()=>{try{endStory()}catch(e){}});await pg.waitForTimeout(1300);
@@ -111,15 +124,15 @@ if(PORT){console.log('6) Im Browser');
   /* a) Kauf mit Bestätigung, Mehrfach-Tipp, Limit */
   const A=await pg.evaluate(async s=>{eval(s);const W=ms=>new Promise(z=>setTimeout(z,ms)),tm=SHOPX.CFG.tapMs+80;const k0=save.bag.kris||0,st0=save.star;openShop();
     const row=document.querySelector('#sheet [data-a="w"][data-k="kris5"]');const lab=row.getAttribute('aria-label');row.click();
-    const conf=/Kaufen\?/.test(document.getElementById('sheet').textContent);const ok1=document.querySelector('#sheet [data-a="ok"]'),early=ok1.disabled;
+    const conf=/Kaufen\?/.test(document.getElementById('sheet').textContent);const ok1=document.querySelector('#sheet [data-a="ok"]');ok1.click();const early=(save.bag.kris||0)===k0&&/Kaufen\?/.test(document.getElementById('sheet').textContent);
     mAct.ok();const none=(save.bag.kris||0)===k0&&/Kaufen\?/.test(document.getElementById('sheet').textContent);await W(tm);const late=!ok1.disabled;
     const h=mAct;for(let i=0;i<5;i++)h.ok();   /* derselbe Handler fünfmal: der zweite bis fünfte Aufruf findet den Kauf schon gezählt */
     const done=/Gekauft ✓/.test(document.getElementById('sheet').textContent);const one={kris:(save.bag.kris||0)-k0,star:st0-save.star,cnt:misState().wc['$kris5'],early,none,late};
-    document.querySelector('#sheet [data-a="back"]').click();
-    for(let i=0;i<5;i++){const r=document.querySelector('#sheet [data-a="w"][data-k="kris5"]');if(r.disabled)break;r.click();await W(tm);document.querySelector('#sheet [data-a="ok"]').click();document.querySelector('#sheet [data-a="back"]').click()}
+    await W(tm);document.querySelector('#sheet [data-a="back"]').click();await W(tm);
+    for(let i=0;i<5;i++){const r=document.querySelector('#sheet [data-a="w"][data-k="kris5"]');if(r.disabled)break;r.click();await W(tm);document.querySelector('#sheet [data-a="ok"]').click();await W(tm);document.querySelector('#sheet [data-a="back"]').click();await W(tm)}
     const r2=document.querySelector('#sheet [data-a="w"][data-k="kris5"]');const raw=JSON.parse(localStorage.getItem('aetherklingen-v2')||'{}');
     return{lab,conf,done,one,total:(save.bag.kris||0)-k0,spent:st0-save.star,dis:r2.disabled,txt:r2.textContent,raw:raw.mis&&raw.mis.wc&&raw.mis.wc['$kris5'],keys:Object.keys(raw).filter(k=>/shop|shx/i.test(k))}},setup);
-  ok(A.conf&&A.done,'Zeile → „Kaufen?“ → „Gekauft ✓“');ok(A.one.early&&A.one.none&&A.one.late,'„Kaufen“ erst nach '+SHOPX.CFG.tapMs+' ms antippbar, ein Aufruf davor kauft nichts');ok(A.one.kris===5&&A.one.star===120&&A.one.cnt===1,'Kauf-Handler fünfmal hintereinander: genau ein Kauf (+5 Kristalle, ✦ 120, Zähler 1) '+JSON.stringify(A.one));
+  ok(A.conf&&A.done,'Zeile → „Kaufen?“ → „Gekauft ✓“');ok(A.one.early&&A.one.none&&A.one.late,'„Kaufen“ zählt erst nach '+SHOPX.CFG.tapMs+' ms: Tipp und Handler-Aufruf davor kaufen nichts, die Taste ist dabei nicht grau');ok(A.one.kris===5&&A.one.star===120&&A.one.cnt===1,'Kauf-Handler fünfmal hintereinander: genau ein Kauf (+5 Kristalle, ✦ 120, Zähler 1) '+JSON.stringify(A.one));
   ok(A.total===15&&A.spent===360&&A.dis&&/noch 0\/3/.test(A.txt)&&/diese Woche gekauft/.test(A.txt),'Limit 3: danach gesperrt mit „noch 0/3 · diese Woche gekauft“ ('+A.total+' Kristalle)');
   ok(/noch 3 von 3 diese Woche/.test(A.lab),'Vorlesetext nennt den Rest ('+A.lab+')');ok(A.raw===3&&A.keys.length===0,'gespeichert im Wochenzähler (mis.wc.$kris5 = 3), kein neues Spielstand-Feld');
   /* a2) echter Doppeltipp mit dem Finger (Touch) auf Zeile und Helden-Kachel */
@@ -135,10 +148,27 @@ if(PORT){console.log('6) Im Browser');
      const t=await tp.evaluate(()=>document.getElementById('sheet').textContent);ok(!/Gekauft/.test(t),w+'×'+h+' Doppeltipp auf eine Helden-Kachel: nichts gekauft');
      await tp.evaluate(()=>{const H=HEROES.find(x=>!x.cat);shxConfirm(SHOPX.byK('h6'),H)})}
     const st1=await tp.evaluate(()=>save.star);ok(st1===st0,w+'×'+h+' nach allen Doppeltipps: kein Sternenstaub ausgegeben');
-    await tp.waitForTimeout(SHOPX.CFG.tapMs+80);const ok2=await tp.evaluate(()=>{const e=document.querySelector('#sheet [data-a="ok"]');const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,dis:e.disabled}});
+    /* sechs schnelle Tipps auf dieselbe Stelle über dem 6★-Angebot (Auswahl, Kachel, Bestätigung): nichts gekauft */
+    {await tp.evaluate(()=>openShop());await tp.waitForTimeout(SHOPX.CFG.tapMs+80);const p=await pt('h6');const s0=await tp.evaluate(()=>save.star);
+     for(let i=0;i<6;i++){await tp.touchscreen.tap(p.x,p.y);await tp.waitForTimeout(80)}const s1=await tp.evaluate(()=>({st:save.star,t:document.getElementById('sheet').textContent}));
+     ok(s1.st===s0&&!/Gekauft/.test(s1.t),w+'×'+h+' sechs schnelle Tipps über das 6★-Angebot: nichts gekauft')}
+    /* nach dem Kauf mehrfach auf „Kaufen“ weitertippen: nur der eine Wochen-Kauf, kein normales Angebot nebenbei */
+    {await tp.evaluate(()=>{openShop()});await tp.waitForTimeout(SHOPX.CFG.tapMs+80);const p=await pt('tr3');await tp.touchscreen.tap(p.x,p.y);await tp.waitForTimeout(SHOPX.CFG.tapMs+80);
+     const k=await tp.evaluate(()=>{const e=document.querySelector('#sheet [data-a="ok"]').getBoundingClientRect();return{x:e.left+e.width/2,y:e.top+e.height*.3,books:save.books,ess:Object.values(save.ess).reduce((a,b)=>a+b,0),st:save.star,h:Object.keys(save.owned).length}});
+     for(let i=0;i<6;i++){await tp.touchscreen.tap(k.x,k.y);await tp.waitForTimeout(120)}
+     const e=await tp.evaluate(()=>({books:save.books,ess:Object.values(save.ess).reduce((a,b)=>a+b,0),st:save.star,h:Object.keys(save.owned).length,tr:misState().wc['$tr3']}));
+     ok(e.st===k.st-100&&e.books===k.books&&e.ess===k.ess&&e.h===k.h&&e.tr===1,w+'×'+h+' sechs Tipps auf „Kaufen“: genau ein Trank-Set, kein Kunstbuch, keine Essenzen, kein Held '+JSON.stringify({st:k.st-e.st,b:e.books-k.books,e:e.ess-k.ess}))}
+    await tp.evaluate(()=>{const H=HEROES.find(x=>!x.cat);shxConfirm(SHOPX.byK('h6'),H)});
+    await tp.waitForTimeout(SHOPX.CFG.tapMs+80);const ok2=await tp.evaluate(()=>{const e=document.querySelector('#sheet [data-a="ok"]');const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,dis:e.disabled,st:save.star}});
     await tp.touchscreen.tap(ok2.x,ok2.y);await tp.waitForTimeout(80);const fin=await tp.evaluate(()=>({t:document.getElementById('sheet').textContent,st:save.star}));
-    ok(!ok2.dis&&/Gekauft ✓/.test(fin.t)&&fin.st===st0-800,w+'×'+h+' bewusster Tipp auf „Kaufen“ danach: gekauft');
+    ok(!ok2.dis&&/Gekauft ✓/.test(fin.t)&&fin.st===ok2.st-800,w+'×'+h+' bewusster Tipp auf „Kaufen“ danach: gekauft');
     ok(!tp.errs.length,w+'×'+h+' Touch: keine Seitenfehler');await tc.close()}
+  /* a2b) Tastatur: Enter mehrfach vom Wochen-Angebot aus kauft nichts ohne Bestätigung */
+  {const kp=await open(360,640);await kp.evaluate(s=>{eval(s);openShop()},setup);await kp.waitForTimeout(SHOPX.CFG.tapMs+80);
+   const s0=await kp.evaluate(()=>{document.querySelector('#sheet [data-k="kris5"]').focus();return{st:save.star,h:Object.keys(save.owned).length}});
+   for(let i=0;i<8;i++){await kp.keyboard.press('Enter');await kp.waitForTimeout(SHOPX.CFG.tapMs+80)}
+   const s1=await kp.evaluate(()=>({st:save.star,h:Object.keys(save.owned).length}));ok(s1.st===s0.st&&s1.h===s0.h,'Tastatur: 8× Enter vom Wochen-Angebot aus: nichts gekauft (Fokus auf „Zurück“ bzw. „Schließen“)');
+   ok(!kp.errs.length,'Tastatur: keine Seitenfehler');await kp.close()}
   /* a3) echte Uhr: zwei Wochen hin und her (Systemzeit gestellt) */
   {const cc=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:1});const cp2=await cc.newPage();cp2.errs=[];cp2.on('pageerror',e=>cp2.errs.push(String(e)));
    const sat=new Date(2026,11,12,12),sun=new Date(2026,11,13,12);await cp2.clock.setFixedTime(sat);
@@ -150,10 +180,10 @@ if(PORT){console.log('6) Im Browser');
    ok(!cp2.errs.length,'Uhr-Test: keine Seitenfehler');await cc.close()}
   /* b) Neuladen: Limit bleibt; Wochenwechsel leert */
   await pg.close();pg=await open(360,640,ctx);
-  const B=await pg.evaluate(()=>{const a=SHOPX.state(SHOPX.byK('kris5'),shxCtx(),misState().wc).left;save.mis.w=save.mis.w-1;const c=misState().wc['$kris5'],l=SHOPX.state(SHOPX.byK('kris5'),shxCtx(),misState().wc).left;return{a,c,l}});
+  const B=await pg.evaluate(()=>{const a=SHOPX.state(SHOPX.byK('kris5'),shxCtx(),misState().wc).left;save.mis.w=save.mis.w-1;save.mis.wc['$w']=save.mis.wc['$w']-1;   /* letzter Kauf in der Vorwoche */const c=misState().wc['$kris5'],l=SHOPX.state(SHOPX.byK('kris5'),shxCtx(),misState().wc).left;return{a,c,l}});
   ok(B.a===0,'nach Neuladen: Limit bleibt erreicht');ok(B.c===undefined&&B.l===3,'neue Woche: Zähler leer, wieder 3/3');
   /* c) 6★-Held: Auswahl ohne Turm-Helden, Stufe 6, Limit 1 */
-  const C=await pg.evaluate(async s=>{eval(s);openShop();document.querySelector('#sheet [data-a="w"][data-k="h6"]').click();
+  const C=await pg.evaluate(async s=>{eval(s);openShop();document.querySelector('#sheet [data-a="w"][data-k="h6"]').click();await new Promise(z=>setTimeout(z,SHOPX.CFG.tapMs+80));
     const ids=[...document.querySelectorAll('#sheet .dgrid .tile')].map(t=>+t.dataset.h);const anyCat=ids.some(i=>HEROES[i].cat);
     const pick=HEROES.find(h=>!h.cat&&!save.owned[h.id]);document.querySelector(`#sheet .tile[data-h="${pick.id}"]`).click();const conf=/auf 6★/.test(document.getElementById('sheet').textContent);
     await new Promise(z=>setTimeout(z,SHOPX.CFG.tapMs+80));document.querySelector('#sheet [data-a="ok"]').click();const got=save.owned[pick.id],t=document.getElementById('sheet').textContent;
@@ -180,11 +210,11 @@ if(PORT){console.log('6) Im Browser');
   await ctx.addInitScript(()=>{if(sessionStorage.getItem('shxT'))return;sessionStorage.setItem('shxT','1');const raw=JSON.parse(localStorage.getItem('aetherklingen-v2'));raw.mis={d:'2020-1-1',w:1};raw.star=500;localStorage.setItem('aetherklingen-v2',JSON.stringify(raw))});
   pg=await open(360,640,ctx);
   const E=await pg.evaluate(()=>{openShop();const r=document.querySelector('#sheet [data-k="kris5"]');const t=r.textContent;const ok1=shxBuy('kris5',0)!==null;closeModal();return{t,ok1,wc:JSON.stringify(misState().wc)}});
-  ok(/noch 3\/3/.test(E.t)&&E.ok1&&E.wc==='{"$kris5":1}','alter Stand ohne Wochenzähler: lädt, Limit voll, Kauf zählt '+E.wc);
+  ok(/noch 3\/3/.test(E.t)&&E.ok1&&JSON.parse(E.wc)['$kris5']===1,'alter Stand ohne Wochenzähler: lädt, Limit voll, Kauf zählt '+E.wc);
   {const c3=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:1});const p3=await open(360,640,c3);
    const F=await p3.evaluate(async()=>{save.mis={d:today(),w:weekNo(),wc:[],dc:'x'};save.star=500;store();const a=shxBuy('kris5',-1)!==null;store();closeModal();return{a}});
    await p3.reload();await p3.waitForTimeout(1500);const G=await p3.evaluate(()=>({wc:JSON.stringify(misState().wc),left:SHOPX.state(SHOPX.byK('kris5'),shxCtx(),misState().wc).left}));
-   ok(F.a&&G.wc==='{"$kris5":1}'&&G.left===2,'laufende Woche mit kaputtem Zähler (Liste): Kauf zählt und übersteht das Neuladen '+G.wc);ok(!p3.errs.length,'kaputter Zähler: keine Seitenfehler');await c3.close()}
+   ok(F.a&&JSON.parse(G.wc)['$kris5']===1&&G.left===2,'laufende Woche mit kaputtem Zähler (Liste): Kauf zählt und übersteht das Neuladen '+G.wc);ok(!p3.errs.length,'kaputter Zähler: keine Seitenfehler');await c3.close()}
   ok(!pg.errs.length,'keine Seitenfehler '+pg.errs.slice(0,2).join(' | '));await pg.close();
   /* f) Passform und Sparsam */
   for(const [w,h] of[[360,640],[320,568],[280,520]])for(const q of[0,2]){const p2=await open(w,h);
@@ -207,5 +237,5 @@ if(PORT){console.log('6) Im Browser');
     ok(R.old===6&&R.lackn===2,tag+': bisheriges Angebot unverändert (6 Zeilen, 2 „fehlt“-Hinweise)');
     ok(R.an.split(',').every(a=>/^none(0s)+$/.test(a)),tag+': keine Animation, kein Übergang');
     ok(!p2.errs.length,tag+': keine Seitenfehler');await p2.close()}
-  await b.close()}
+  await b.close()}catch(e){ok(false,'Browser-Teil abgebrochen: '+String(e&&e.message||e).split('\n')[0])}
 console.log(bad?`sternenladen: ${n} Prüfungen, ${bad} Fehler${PORT?'':' (ohne Browser)'}`:`sternenladen: ${n} Prüfungen, 0 Fehler${PORT?'':' (ohne Browser)'}`);process.exit(bad?1:0)})();

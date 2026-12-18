@@ -90,7 +90,7 @@ ok(meds.includes('@media(max-width:340px)')&&meds.includes('@media(max-height:60
     ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
-    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;.*$/gm,'')),   /* einzige Ausnahme: Kauf im Sternenstaub-Laden (§112) */
+    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */
     'keine Zuweisung an den Spielstand in den Änderungen');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|startBattle|makeHeroes|gatePull|gainHero|forge|bulkDo)\b/.test(add),'keine Änderung an Kampf-, Zug- oder Spielstand-Funktionen');
     const dg=(git('diff -U0 '+BASE+' -- doorgate.js')||'').split('\n').filter(l=>/^[+-][^+-]/.test(l));

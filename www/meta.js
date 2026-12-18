@@ -301,13 +301,11 @@ function showLogin(auto){lgbHeal();const L=save.login,st=LGB.state(L,today());if
      cell:b=>{const d=+b.dataset.d,h=$('sheet').querySelector('.lgbh');if(h&&d>=1&&d<=LGB.CFG.days)h.innerHTML=`Tag ${d}${LGB.isMs(d)?` ★ ${esc(LGB.MSN[d])}`:''}: ${esc(LGB.text(LGB.R[d-1]))}`}});   /* Antippen eines Feldes zeigt seine Belohnung (Tooltips gibt es auf dem Handy nicht), ohne Neuaufbau */return true}   /* nach dem Abholen dasselbe Fenster neu: Feld abgehakt, Taste weg (Mehrfach-Tipp ohne Wirkung) */
 
 /* Missionen */
-/* Wochenzähler (Missionen, Wochen-Angebote §112): nur leeren, wenn die Woche vorwärts geht. Steht die Uhr in einer früheren Woche, bleiben Woche und
-   Zähler stehen (Uhr hin und her gibt keine neuen Limits). Liegt die gespeicherte Woche mehr als MISWK.ahead Wochen voraus (Uhr-Fehler), gilt wieder
-   die echte Woche, die Zähler bleiben aber (sonst gäbe ein großer Sprung hin und zurück neue Limits). misWeek: 1 = neue Woche, 2 = nur Woche heilen, 0 = nichts. */
-const MISWK=Object.freeze({ahead:53}),MISK=Object.freeze(['dc','wc','dcl','wcl']);
-const misObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);   /* Zähler nur als echtes Objekt: eine Liste verlöre beim Speichern ihre Schlüssel */
-const misWeek=(w,now)=>!(typeof w==='number'&&Number.isFinite(w))||now>w?1:w-now>MISWK.ahead?2:0;
-function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}{const k=misWeek(m.w,weekNo());if(k===1){m.w=weekNo();m.wc={};m.wcl={}}else if(k===2)m.w=weekNo()}for(const q of MISK)if(!misObj(m[q]))m[q]={};return m}
+/* Wochenzähler: wie bisher bei jedem Wochenwechsel geleert (Missionen unverändert). Die Zähler des Sternenstaub-Ladens ('$…', §112) trägt
+   SHOPX.carry weiter, solange die Uhr nicht hinter der Woche des letzten Kaufs liegt. Kein Zähler als Liste oder Text: eine Liste verlöre beim Speichern ihre Schlüssel. */
+const MISK=Object.freeze(['dc','wc','dcl','wcl']);
+const misObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){const o=m.wc;m.w=weekNo();m.wc=typeof SHOPX!=='undefined'?SHOPX.carry(o,m.w):{};m.wcl={}}for(const q of MISK)if(!misObj(m[q]))m[q]={};return m}
 function misBump(k,n){const m=misState();m.dc[k]=(m.dc[k]||0)+n;m.wc[k]=(m.wc[k]||0)+n}
 const rwTxt=x=>x.gems?`<i class="gem"></i>${x.gems}`:x.gold?`<i class="coin"></i>${fmt(x.gold)}`:x.ess?`${x.ess} Essenzen`:x.star?`✦ ${x.star}`:x.book?`📖 ${x.book}`:'';
 function openMissions(){const m=misState(),row=(x,i,c,cl,w)=>{const v=Math.min(x.v,c[x.k]||0),done=v>=x.v;
@@ -457,25 +455,33 @@ function shxHTML(){const x=shxCtx(),wc=misState().wc;
 function shxBuy(k,hid){const m=misState(),b=SHOPX.buy(k,shxCtx(),m.wc);if(!b)return null;let h=null;
   if(b.give.hero){h=HEROES[hid];if(!SHOPX.heroOk(h)||BYR[5].indexOf(h)<0)return null}   /* nur Standard-Helden: kein Turm-Held (§110) */
   save.star-=b.cost;m.wc[b.key]=b.used;   /* zuerst abziehen und zählen: ein zweiter Aufruf findet das Limit schon erreicht (Leitplanken-Ausnahme §112) */
+  m.wc[SHOPX.CFG.wk]=SHOPX.wkOf(m.wc,weekNo());   /* Woche des Kaufs: bis dahin bleiben die Zähler auch bei zurückgestellter Uhr */
   const Rw={gems:0,gold:0,star:0,book:0,ess:{},items:[],lines:[]};
   if(b.give.bag){Rw.bag={};for(const q in b.give.bag)Rw.bag[q]=b.give.bag[q]}if(b.give.akern)Rw.akern=b.give.akern;
   if(b.give.item)Rw.items.push(makeItem(Math.max(60,save.cleared),b.give.item,0));
   if(h){Rw.hero=h;Rw.heroTier=Math.min(SUMMON_MAX,b.give.hero)}
   grant(Rw);store();updGems();renderSummon();return Rw}
+/* Tipp-Sperre: im Kaufablauf liegt die nächste Taste oft unter dem Finger. Tipps (und Enter) auf einen Bildschirm des Ablaufs zählen erst
+   SHOPX.CFG.tapMs nach dem Öffnen; davor verwirft ein Klick-Filter vor dem Fenster-Handler sie. Unsichtbar (kein Grau-Blitz), gilt nur für genau
+   diesen Fensterinhalt (ein neues Fenster ersetzt ihn). */
+const SHXL={el:null,t:0};
+$('sheet').addEventListener('click',e=>{const sh=$('sheet');if(SHXL.el&&SHXL.el===sh.firstElementChild&&performance.now()<SHXL.t){e.stopPropagation();e.preventDefault()}},true);
+function shxLock(){SHXL.el=$('sheet').firstElementChild;SHXL.t=performance.now()+SHOPX.CFG.tapMs}
+/* zurück in den Laden: gesperrt und mit Fokus auf „Schließen“ (Enter kauft dort nichts) */
+function shxBack(){openShop();shxLock();const x=$('sheet').querySelector('[data-a="x"]');if(x)x.focus({preventScroll:true})}
 function shxDone(s,Rw){SFX.coin();modal(`<h2>Gekauft ✓</h2><p class="sub">${esc(s.n)} für ✦ ${s.c}. Du hast noch <b class="nw" style="color:#fff">✦ ${save.star}</b>.</p>${rewardHTML(Rw)}
-  <div class="acts"><button class="btn" data-a="back" type="button" data-focus>Weiter einkaufen</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,{back:openShop})}
-function shxFail(s){const st=SHOPX.state(s,shxCtx(),misState().wc);modal(`<h2>Nicht möglich</h2><p class="sub">${esc(s.n)}: ${esc(shxWhy(s,st)||'nicht verfügbar')}.</p><div class="acts"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,{back:openShop})}
+  <div class="acts"><button class="btn" data-a="back" type="button">Weiter einkaufen</button><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,{back:shxBack});shxLock()}
+function shxFail(s){const st=SHOPX.state(s,shxCtx(),misState().wc);modal(`<h2>Nicht möglich</h2><p class="sub">${esc(s.n)}: ${esc(shxWhy(s,st)||'nicht verfügbar')}.</p><div class="acts"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,{back:shxBack});shxLock()}
 function shxConfirm(s,h){const st=SHOPX.state(s,shxCtx(),misState().wc);if(!st.can)return shxFail(s);
   const what=h?`${esc(h.name)} auf ${s.give.hero}★`:esc(s.n);let used=false;   /* der Handler kauft höchstens einmal */
   modal(`<h2>Kaufen?</h2><p class="sub">${what} für <b class="nw" style="color:#fff">✦ ${s.c}</b>. Danach noch ${st.left-1}/${s.cap} diese Woche, du behältst ✦ ${save.star-s.c}.</p>${h&&save.owned[h.id]?'<p class="sub">Besitzt du ihn schon, steigt er auf diese Stufe (falls niedriger) und zählt als Doppelter.</p>':''}
-    <div class="acts stick"><button class="btn" data-a="ok" type="button" disabled>Kaufen</button><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
-    {back:h?()=>shxHero(s):openShop,ok:()=>{if(used||performance.now()-t0<SHOPX.CFG.tapMs)return;used=true;const Rw=shxBuy(s.k,h?h.id:-1);if(!Rw)return shxFail(s);shxDone(s,Rw)}});
-  /* Doppeltipp: „Kaufen“ liegt oft unter dem Finger, der die Zeile angetippt hat. Erst nach tapMs antippbar (Taste gesperrt und Zeitprüfung im Handler). */
-  const t0=performance.now(),okb=$('sheet').querySelector('[data-a="ok"]');setTimeout(()=>{if(okb.isConnected)okb.disabled=false},SHOPX.CFG.tapMs)}
+    <div class="acts stick"><button class="btn" data-a="ok" type="button">Kaufen</button><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
+    {back:h?()=>shxHero(s):shxBack,ok:()=>{if(used||performance.now()-t0<SHOPX.CFG.tapMs)return;used=true;const Rw=shxBuy(s.k,h?h.id:-1);if(!Rw)return shxFail(s);shxDone(s,Rw)}});
+  const t0=performance.now();shxLock()}   /* Zeitprüfung zusätzlich im Handler (auch für Aufrufe ohne Tipp) */
 function shxHero(s){const r=s.give.hero;modal(`<h2>${r}★-Held wählen</h2><p class="sub">Wochen-Angebot, kostet ✦ ${s.c}. Nur Helden aus dem Aethertor.</p>
   <div class="grid dgrid pick">${BYR[5].filter(SHOPX.heroOk).map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st pel" style="--ec:${ELEM[h.el].c}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}</span>${save.owned[h.id]?'<span class="tm">Hast du</span>':''}</button>`).join('')}</div>
   <div class="acts stick"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
-  {back:openShop,p:b=>shxConfirm(s,HEROES[+b.dataset.h])});lazyPortraits($('sheet').querySelector('.dgrid'))}
+  {back:shxBack,p:b=>shxConfirm(s,HEROES[+b.dataset.h])});shxLock();lazyPortraits($('sheet').querySelector('.dgrid'))}
 function shxOpen(k){const s=SHOPX.byK(k);if(!s)return;const st=SHOPX.state(s,shxCtx(),misState().wc);if(!st.can)return shxFail(s);
   if(s.give.hero)return shxHero(s);shxConfirm(s,null)}
 function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet ✦ ${c}. Besitzt du ihn schon, erwacht er.</p>

@@ -70,7 +70,7 @@ ok(has(/^#vTower \.twcp$/,/height:5px/)&&has(/^#vEvent \.evpb$/,/width:44px;heig
     ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
-    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;.*$/gm,'')),   /* einzige Ausnahme: Kauf im Sternenstaub-Laden (§112) */
+    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */
     'keine Zuweisung an den Spielstand in den Änderungen');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|runTower|runHunt|runGiant|runArena|runEvent|runIsland)\b/.test(add),'keine Änderung an Kampf- oder Start-Funktionen')}}
 try{ok(/versionCode 95\b/.test(fs.readFileSync(path.join(W,'..','android','app','build.gradle'),'utf8')),'Android-Version unverändert (versionCode 95)')}catch(e){ok(false,'build.gradle lesbar')}
