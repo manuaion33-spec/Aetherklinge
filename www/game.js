@@ -535,7 +535,7 @@ function mkFoe(d,i){const g=sd.g;
   if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk;f.prsA=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
-  if(d.trial){f.trial=1;f.cdM=3;f.cd=3}
+  if(d.trial){f.trial=1;f.cdM=f.cd=d.tcd||3;f.tim=d.tim||.5}   /* Wächterprüfung: Verheerung alle tcd Runden, Elementschild ab tim Leben (Stufen I–V: jagdwacht.js, §117) */
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
   const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
@@ -606,7 +606,7 @@ function hitFoe(h,f,k,o){o=o||{};
   if(!f||f.dead)return null;const r=strike(h,f,k*(o.sync?1.3:1)),p=foePos(f),E=ELEM[h.el];
   dmgDone+=Math.min(r.d,f.hp);if(h.ls)lifesteal(h,Math.min(r.d,f.hp));f.hp-=r.d;f.flash=ANIM.foeFlash(SKX.kind(),r.crit);chain++;if(chain>chainMax)chainMax=chain;
   if(r.crit&&STUNW[h.w]&&!o.nost&&f.hp>0&&!f.metal&&Math.random()<(f.boss?.15:.35)){addSt(f,'stun',1);f.intent={k:'stun'}}
-  if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*.5){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
+  if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*(f.tim||.5)){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
     if(!f.ends&&f.hp<f.mhp*.25){f.ends=1;f.endPend=1;banner('Endschlag naht!','#5a0010');tone(60,1,'sawtooth',.05,40)}}
   if(f.imm&&h.el===f.imm&&f.hp>0)float(p.x-26,p.y-(f.r*1.6+36)*p.s,'Immun!','#c8c8d8',13);
   if(f.boss&&!f.rage&&f.hp>0&&f.hp<f.mhp*.5){f.rage=1;Music.boost(2);f.atk*=1.3;if(f.cdM){f.cdM=Math.max(2,f.cdM-1);f.cd=Math.min(f.cd,f.cdM)}banner(f.name.replace('★ ','')+' wird wütend!','#8a1020');shake=Math.max(shake,12);tone(90,.8,'sawtooth',.05,60);burst(p.x,p.y-40*p.s,'#ff3a3a',30,220)}const kb=ANIM.kick(SKX.kind(),r.crit)*p.s*(f.boss?.4:1);f.kx=kb;tween(f,{kx:0},240);
@@ -786,6 +786,7 @@ async function enemyTurn(){
   if(alive(heroes).some(isHealer)&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}if(h.lreg>0&&h.hp<h.mhp){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.lreg));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#a6ffcf',3,50)}}
   if(!alive(heroes).length)return defeat();
+  if(sd.hj)huntRound();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
   chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
@@ -900,6 +901,10 @@ function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp)
 const winGold=sd=>Math.round(15+sd.L*2.5);
 function winBuff(Rw){if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`)}
 const upsHTML=ups=>ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''
+/* Jagd-Punkte am Rundenende (jagdwacht.js, §117): Schaden der Runde mit dem Runden-Multiplikator, Breakpoints nach Boss-Leben.
+   Schreibt nur in sd.hj (Kampfzustand); die Wertung macht das Ende der Jagd (meta.js). Text entsteht nur hier, nie im Bild. */
+function huntRound(){if(typeof JGW==='undefined')return;const b=foes.find(f=>f.boss),n=JGW.tick(sd.hj,dmgDone,turn,b?b.hp/b.mhp:1);
+  float(FW/2,FH*.3,JGW.mText(sd.hj),'#ffd36a',14);if(n)float(FW/2,FH*.36,JGW.bpText(sd.hj)+'!','#7ae0ff',17)}
 async function victory(){
   phase='end';const seq=bseq;SFX.win();
   if(sd.hunt&&sd.endModal){await wait(900);if(seq===bseq)sd.endModal('win');return}

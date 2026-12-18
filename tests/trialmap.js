@@ -23,7 +23,7 @@ ok(/@media \(max-height:700px\)\{\.view\.trial/.test(css),'Regeln für kleine Bi
 /* ── Logik bleibt ── */
 ok(/const TRIAL=\{tries:3,Lk:1\.25,Ladd:15,hpm:1\.3,bossWaveMin:60,eliteP:\.5,/.test(modes)&&/first:\{gems:50,ess:20\},again:\{ess:8,gold:2000,goldL:40\},recLv:20,heroTier:5\}/.test(modes),'Prüfungswerte (3 Versuche, Stärke, Belohnungen) unverändert in modes.js');
 ok((modes.match(/\{el:'[a-z]+',(reg:\d,)?t:'[a-z]+',u:\d+\}/g)||[]).length===11&&/trialReward=\(T,first\)=>first\?\{hero:'el5'/.test(modes),'elf Prüfungen (je Element eine) und trialReward unverändert');
-ok(/function openTrial\(i\)\{const T=TRIALS\[i\]/.test(meta)&&/MODES\.MECH\.map\(m=>/.test(meta)&&/function runTrial\(i\)/.test(meta)&&/useDay\('trial'\)/.test(meta)&&/MODES\.trialReward\(T,first\)/.test(meta)&&/if\(first\)tr\[i\]=1/.test(meta),'openTrial, runTrial, Zähler, Belohnung und „bestanden“ unverändert in meta.js');
+ok(/function openTrial\(i\)\{const T=TRIALS\[i\]/.test(meta)&&/MODES\.MECH\.map\(m=>/.test(meta)&&/function runTrial\(i(,s)?\)/.test(meta)&&/useDay\('trial'\)/.test(meta)&&/MODES\.trialReward\(T,first\)/.test(meta)&&/if\(first\)tr\[i\]=1/.test(meta),'openTrial, runTrial (seit §117 mit Stufe s), Zähler, Belohnung und „bestanden“ unverändert in meta.js');
 ok((meta.match(/back:'vTrial'/g)||[]).length===1&&/kind:'trial',back:'vTrial',title:/.test(meta),'einzige Änderung am Kampf: er kehrt in die Map zurück (back:vTrial)');
 ok(!/save\.(dun|trial|gems|gold|ess)\s*(=[^=]|\+=|-=|\+\+)/.test(trv)&&!/useDay|store\(\)/.test(trv),'trialview.js verändert keinen Spielstand');
 ok(!/requestAnimationFrame|setInterval|getContext|new Image|createElement\('canvas'\)|new Map|new Float32Array/.test(trv),'trialview.js zeichnet nicht im Bild und hält keinen Zwischenspeicher (§36)');

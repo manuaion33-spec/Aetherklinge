@@ -881,19 +881,37 @@ const loreNew=h=>{const lo=save.lore||{};return lo[h.id]!=null&&effR(h)>lo[h.id]
 /* Wächterprüfungen: Bosse mit festen Mustern */
 const TRIALS=MODES.TRIALS;   /* Daten, Muster und Belohnungen der Wächterprüfungen: modes.js */
 const trialN=T=>'Echo von '+REGIONS[T.reg][2];
-function openTrial(i){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]];
-  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · empfohlen: Stufe ${T.u+MODES.TRIAL.recLv}+</p>
-  <ul class="pat">${MODES.MECH.map(m=>`<li><span>${m.ic} ${m.when}</span><span class="mut">${m.txt.replace('{st}',ELST[T.el]?`<b>${STI[ELST[T.el]][1]}</b>`:'<b>Fluch</b>').replace('{imm}',`<b style="color:${imm.l}">${imm.n}</b>`)}</span></li>`).join('')}</ul>
-  <p class="small mut">Tipp: Wische die Karten nach unten, bevor der Endschlag fällt, und setze Unterstützer-Künste (Läuterung, Bollwerk, Konter-Schild) davor ein.</p>
-  <div class="acts"><button class="btn" type="button" data-a="go">Antreten</button><button class="btn alt" type="button" data-a="x">Zurück</button></div>`,{go:()=>{closeModal();runTrial(i)},x:closeModal})}
-function runTrial(i){const T=TRIALS[i],L=MODES.trialL(T),boss={t:T.t,el:T.el,boss:1,named:1,nm:trialN(T),trial:1};
+function openTrial(i){const T=TRIALS[i];trialSheet(i,JGW.pick(T,(save.trial||{})[i],save.cleared))}
+/* Prüfungsfenster mit Stufenwahl (Wave B, §117): Grundprüfung und Stufen I–V mit je einer Zusatz-Auflage. Die Wahl lebt nur im Fenster. */
+function trialSheet(i,s){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]],v=(save.trial||{})[i],lv=JGW.lv(v),
+    S=s?JGW.stage(s):null,B=JGW.boss(s)||{},L=JGW.L(MODES.trialL(T),s),can=JGW.open(T,s,v,save.cleared),first=s?lv===s:!lv,
+    left=MODES.TRIAL.tries-dayCount('trial'),W=s?JGW.reward(T,s,first,L,MODES.TRIAL.again):null,
+    chip=k=>{const o=JGW.open(T,k,v,save.cleared),d=k?lv>k:lv>0;return`<button type="button" class="${k?'':'g0 '}${k===s?'on ':''}${d?'won':o?'go':'lock'}" data-a="st" data-s="${k}" aria-pressed="${k===s}" aria-label="${k?'Stufe '+JGW.stage(k).n:'Grundprüfung'}: ${d?'bestanden':o?'offen':'gesperrt'}">${k?JGW.stage(k).n:'Grund'}<small>${d?'◆':o?'':'🔒'}</small></button>`},
+    wtxt=W?(first?`Siegel ${S.n}: +${W.gems} Juwelen · +${W.ess[T.el]} ${E.n}-Essenz${W.bag?' · +'+W.bag.kris+' '+BIT.kris.n:''}${W.emblem?' · Emblem '+E.n+' (+'+W.star+' Sternenstaub)':''}`:`Wiederholung: +${W.ess[T.el]} ${E.n}-Essenz · +${fmt(W.gold)} Gold`)
+      :lv?'Wiederholung: Essenzen und Gold':`Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`,
+    why=!can?'':left<=0?'Heute keine Versuche mehr':'',go=can&&left>0,
+    lockTxt=s&&lv<s?`Erst Stufe ${s>1?JGW.stage(s-1).n:'Grund'} bestehen`:`🔒 ab Stufe ${JGW.needOf(T,s)}`;
+  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · ${S?'Stufe '+S.n:'Grundprüfung'} · Gegnerstufe ${Math.round(L)} · empfohlen: Stufe ${T.u+MODES.TRIAL.recLv}+</p>
+  <div class="trst" role="group" aria-label="Stufe wählen">${[0,1,2,3,4,5].map(chip).join('')}</div>
+  <p class="trau">${S?`<b>Zusatz-Auflage: ${S.t}</b> ${S.txt}`:'<b>Grundprüfung</b> ohne Zusatz-Auflage'} <span class="trsg" aria-label="Siegel ${JGW.seals(v)} von ${JGW.TR.max}">${JGW.sealStr(v)}</span>${JGW.emblem(v)?' 🏅':''}</p>
+  <ul class="pat">${MODES.MECH.map(m=>`<li><span>${m.ic} ${m.k==='rot'&&B.tcd?'Alle '+B.tcd+' Runden':m.k==='imm'&&B.tim?'Ab '+Math.round(B.tim*100)+' % HP':m.when}</span><span class="mut">${m.txt.replace('{st}',ELST[T.el]?`<b>${STI[ELST[T.el]][1]}</b>`:'<b>Fluch</b>').replace('{imm}',`<b style="color:${imm.l}">${imm.n}</b>`)}</span></li>`).join('')}</ul>
+  <p class="small trrw">${wtxt}</p>
+  <div class="acts stick"><button class="btn" type="button" data-a="go" ${go?'':'disabled'}>${go?'Antreten':can?why:lockTxt}</button><button class="btn alt" type="button" data-a="x" data-focus>Zurück</button></div>`,{go:()=>{if(!go)return;closeModal();runTrial(i,s)},x:closeModal,st:b=>trialSheet(i,+b.dataset.s)})}
+function runTrial(i,s){s=s|0;const T=TRIALS[i];if(s&&!JGW.open(T,s,(save.trial||{})[i],save.cleared))return;
+  const L=JGW.L(MODES.trialL(T),s),boss=Object.assign({t:T.t,el:T.el,boss:1,named:1,nm:trialN(T),trial:1},JGW.boss(s));   /* Stufe I–V: Gegnerstufe und Boss-Auflage aus jagdwacht.js (§117) */
   if(dayCount('trial')>=MODES.TRIAL.tries)return;useDay('trial');store();
   const el=T.el,pool=POOL.slice(0,7),mob=()=>({t:pickA(pool),el,elite:Math.random()<MODES.TRIAL.eliteP?1:0});
-  const sd=customStage({L,el,kind:'trial',back:'vTrial',title:'Wächterprüfung · '+trialN(T),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});
+  const sd=customStage({L,el,kind:'trial',back:'vTrial',title:'Wächterprüfung · '+trialN(T)+(s?' · Stufe '+JGW.stage(s).n:''),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});if(s)sd.rule=JGW.rule(s);
   sd.win=R=>{const tr=save.trial||(save.trial={}),first=!tr[i],W=MODES.trialReward(T,first);if(first)tr[i]=1;
-    if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
-    R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];bump('trial');if(view==='vAdv')renderAdv()};
+    if(s)trialStageWin(R,T,tr,i,s,L);else{if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
+    R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e]}bump('trial');if(view==='vAdv')renderAdv()};
   startBattle(sd)}
+/* Sieg auf Stufe s (I–V): beim ersten Mal Siegel (und mit Stufe V das Emblem), Stand im vorhandenen save.trial[i] (1+s), sonst Wiederholung */
+function trialStageWin(R,T,tr,i,s,L){const S=JGW.stage(s),first=JGW.lv(tr[i])===s,W=JGW.reward(T,s,first,L,MODES.TRIAL.again);
+  if(first){tr[i]=s+1;R.lines.push(`Siegel ${S.n} errungen · ${trialN(T)}`);if(W.emblem)R.lines.push(`<b>Emblem ${ELEM[T.el].n}</b> · alle fünf Siegel`);R.title=W.emblem?'Emblem errungen!':'Siegel errungen!'}
+  else R.lines.push(`Stufe ${S.n} erneut bestanden`);
+  R.gems+=W.gems||0;R.gold+=W.gold||0;R.star+=W.star||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];
+  if(W.bag){R.bag=R.bag||{};for(const k in W.bag)R.bag[k]=(R.bag[k]||0)+W.bag[k]}}
 
 /* Event-Inseln (Daten und Regeln: MODES in modes.js). Fortschritt je Insel in save.isl, bleibt über die Wochen erhalten. */
 const islState=()=>save.isl||(save.isl={});
@@ -908,19 +926,28 @@ function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;
     if(view==='vAdv')renderAdv()};
   sd.again=()=>runIsland(k);startBattle(sd)}
 
+/* Jagd-Bosse (Wave B, §117): Punkte über den Runden-Multiplikator und Breakpoints (sd.hj, jagdwacht.js), Wertung beim Ende der Jagd.
+   Jagdwoche und Breakpoint-Essenzen nur als Schlüssel im Wochenzähler der Missionen (misState().wc: #jP, #jM, #jE, verfallen mit der Woche). */
+function huntEnd(sd,md,killed){const s=sd.hj||JGW.start(md),b=foes.find(f=>f.boss);JGW.tick(s,dmgDone,turn,killed?0:b?b.hp/b.mhp:1);return s}
+function huntWeek(Rw,sc,bp,el){const m=misState(),K=JGW.WK.keys,Lt=JGW.loot(sc,bp,m.wc[K.e]),wk=JGW.week(m.wc[K.p],m.wc[K.m],sc);
+  m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  if(Lt.ess){m.wc[K.e]=(m.wc[K.e]|0)+Lt.ess;Rw.ess[el]=(Rw.ess[el]||0)+Lt.ess;Rw.lines.push(`Breakpoints ${bp}/${JGW.HJ.bp.length}: +${Lt.ess} ${ELEM[el]?ELEM[el].n:''}-Essenz`)}
+  for(const h of wk.hit){const g=h.give;Rw.gems+=g.gems||0;Rw.star+=g.star||0;if(g.bag){Rw.bag=Rw.bag||{};for(const k in g.bag)Rw.bag[k]=(Rw.bag[k]||0)+g.bag[k]}
+    Rw.lines.push(`Jagdwoche: ${fmt(h.at)} Punkte erreicht`)}}
 /* Großjagd: Daten, Punkte und Beute in MODES (modes.js); Wochenstand in save.gh */
 const ghState=()=>{const w=weekNo();let G=save.gh;if(!G||G.w!==w)G=save.gh={w,best:0,ms:0};return G};
 function runGiant(){if(dayCount('giant')>=MODES.GIANT.tries)return;const g=MODES.giantOf(weekNo());useDay('giant');store();
   const sd=customStage({L:MODES.giantL(save.cleared),el:g.el,kind:'hunt',back:'vHunt',title:'Großjagd · '+g.n,n:1,waves:[[{t:g.t,el:g.el,boss:1,named:1,nm:g.n,sz:g.sz}]],music:'boss',
     extra:{hunt:true,noRetry:true,retreat:true,hpAbs:MODES.giantHP(teamPower()),camZ:MODES.GIANT.camZ}});
-  sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
-function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',o={dmg:dmgDone,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:MODES.speedLeft(turn,MODES.GIANT.par)};
-  const parts=MODES.giantParts(o),sc=MODES.giantScore(o),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),rec=sc>G.best;if(rec)G.best=sc;
-  const Rw={gems:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreGiant(tier)};
+  sd.hj=JGW.start('giant');sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
+function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',hj=huntEnd(sd,'giant',killed),o={dmg:hj.w,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:MODES.speedLeft(turn,MODES.GIANT.par)};
+  const parts=MODES.giantParts(o);parts[0]=JGW.dmgPart(hj);parts.splice(1,0,JGW.bpPart(hj));   /* Schaden mit Runden-Multiplikator, Breakpoints (jagdwacht.js, §117) */
+  const sc=parts.reduce((a,p)=>a+p[1],0),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),Lp=JGW.loot(sc,hj.bp,0),rec=sc>G.best;if(rec)G.best=sc;
+  const Rw={gems:0,gold:Lp.gold,star:Lp.star,items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreGiant(tier)};
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
-  lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}
@@ -936,21 +963,27 @@ function huntInfo(){const w=weekNo(),P=huntPicks();let H=save.hunt;if(!H||H.w!==
 function runHunt(){if(dayCount('hunt')>=3)return;const I=huntInfo(),L=Math.max(20,save.cleared*1.05)+10;useDay('hunt');store();
   const hp=Math.round(Math.max(30000,teamPower()*34));
   const sd=customStage({L,el:I.el,kind:'hunt',back:'vHunt',title:'Bestienjagd · '+I.n,n:1,waves:[[{t:I.t,el:I.el,boss:1,named:1,nm:I.n}]],music:'boss',extra:{hunt:true,noRetry:true,retreat:true,hpAbs:hp}});
-  sd.endModal=how=>finishHunt(how,sd);sd.timeUp=()=>finishHunt('time',sd);startBattle(sd)}
-function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.filter(h=>!h.dead).length,killed=how==='win';
-  const parts=[['Schaden',Math.round(dmgDone/10)],['Gleichklang ×'+sparkN,sparkN*300],['Längste Kette '+chainMax,chainMax*60],['Überlebende Helden '+alive_,alive_*500]];
+  sd.hj=JGW.start('hunt');sd.endModal=how=>finishHunt(how,sd);sd.timeUp=()=>finishHunt('time',sd);startBattle(sd)}
+function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.filter(h=>!h.dead).length,killed=how==='win',hj=huntEnd(sd,'hunt',killed);
+  const parts=[JGW.dmgPart(hj),JGW.bpPart(hj),['Gleichklang ×'+sparkN,sparkN*300],['Längste Kette '+chainMax,chainMax*60],['Überlebende Helden '+alive_,alive_*500]];
   if(killed)parts.push(['Bestie erlegt!',5000+MODES.speedLeft(turn,MODES.HUNT.par)*2000]);
   const sc=parts.reduce((a,p)=>a+p[1],0),prev=H.best[0]?H.best[0].s:0,rec=sc>prev;
   H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
-  const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
+  const Lt=JGW.loot(sc,hj.bp,0),Rw={gems:rec?10:0,gold:Lt.gold,star:Lt.star,items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
   while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
-  lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,I.el);lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}${huntListHTML(H)}
   <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vHunt')}})}
+/* Jagdwoche und Regeln (Wave B, §117): Punkte aller Jagden der Woche, Meilensteine, Multiplikator, Breakpoints, Beute-Deckel */
+function huntWeekHTML(){const W=JGW.weekState(misState().wc),H=JGW.HJ,g=m=>[m.gems?m.gems+'💎':'',m.star?m.star+'✦':'',m.bag?Object.keys(m.bag).map(k=>m.bag[k]+(BIT[k]?BIT[k].ic:'')).join(''):''].filter(Boolean).join(' ');
+  return`<div class="hjw"><b>Jagdwoche ${W.m}/${W.n}</b><small>${fmt(W.p)} Punkte aus allen Jagden dieser Woche${W.next?' · nächstes Ziel '+fmt(W.next):' · alle Ziele erreicht'}</small>
+  <div class="hjbar" role="progressbar" aria-label="Jagdwoche" aria-valuemin="0" aria-valuemax="${W.max}" aria-valuenow="${W.p}"><i style="width:${Math.round(W.p/W.max*100)}%"></i></div>
+  <div class="hjms">${JGW.WK.ms.map((m,i)=>`<span class="${W.m>i?'on':''}">${fmt(m.at)}<small>${g(m)}</small></span>`).join('')}</div>
+  <p class="small mut">Runden-Multiplikator ×${String(H.m0.toFixed(2)).replace('.',',')} + ${String(H.step).replace('.',',')} je Runde + ${String(H.bpAdd).replace('.',',')} je Breakpoint, höchstens ×${String(H.mMax.toFixed(2)).replace('.',',')} · Breakpoints bei ${H.bp.map(x=>Math.round(x*100)).join(' / ')} % Boss-Leben · Beute je Jagd höchstens ${fmt(H.cap.gold)} Gold und ${H.cap.star} Sternenstaub, Breakpoint-Essenzen ${W.ess}/${H.cap.essWeek} diese Woche</p></div>`}
 function huntListHTML(H){return`<div class="hlist"><b>Bestenliste dieser Woche</b>${H.best.length?H.best.map((x,i)=>`<span class="${x.n?'new':''}"><i>${i+1}.</i>${fmt(x.s)} Punkte<small>${x.d}</small></span>`).join(''):'<span class="mut">Noch keine Jagd</span>'}</div>`}
-function openHuntList(){const I=huntInfo();modal(`<h2>Bestenliste</h2><p class="sub">${esc(I.n)} · Woche ${I.w%52+1}</p>${huntListHTML(I.H)}<div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:closeModal})}
+function openHuntList(){const I=huntInfo();modal(`<h2>Bestenliste</h2><p class="sub">${esc(I.n)} · Woche ${I.w%52+1}</p>${huntListHTML(I.H)}${huntWeekHTML()}<div class="acts stick"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:closeModal})}
 
 /* Legenden-Netz */
 const LBOND={Geschwister:'{N} und {P} teilen mehr als nur Blut. Als Kinder versprachen sie einander, nie gegeneinander zu kämpfen – ein Versprechen, das {F} einst auf eine harte Probe stellte. Seit beide wieder vereint sind, kämpfen sie Rücken an Rücken.',
