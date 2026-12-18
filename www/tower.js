@@ -40,8 +40,8 @@ const TOWER=(()=>{
     fok:Object.freeze({n:'Fokus',t:'Gegner zielen öfter auf die Hinterreihe',flank:.1}),
     pen:Object.freeze({n:'Panzerbrecher',t:'Durchschlag +8 Punkte',pen:.08}),
     wnd:Object.freeze({n:'Wundstoß',t:'Wundstoß ×1,5',wnd:1.5})});
-  /* Boss-Phasen im Turmdruck: Phasenwechsel mit eigener Haltung (Zorn · Schildbruch, Raserei · Tempo-Druck, Letzter Atem · Blutrausch) */
-  const PHX=Object.freeze(['Schildbruch','Tempo-Druck','Blutrausch']);
+  /* Boss-Phasen im Turmdruck: Phasenwechsel mit eigener Haltung (Zorn · Schildbruch, Raserei · Tempo-Druck, Letzter Atem · Todeswut) */
+  const PHX=Object.freeze(['Schildbruch','Tempo-Druck','Todeswut']);
   /* Hinterreihe/Unterstützer: Rollen, die nicht vorn stehen (Heiler kommen über heal dazu) */
   const BACK=Object.freeze({bal:1,mag:1,hex:1,alc:1,flu:1,aby:1});
   const THEMES=Object.freeze([

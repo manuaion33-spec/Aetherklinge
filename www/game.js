@@ -520,7 +520,7 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
     {const rk=ASC.rankOf(save.owned[id],u.er);ASC.initUnit(u,rk);if(rk){u.kl+=ASC.klBonus(rk);u.gauge=Math.max(u.gauge,ASC.startGauge(rk));u.atk*=ASC.synMul(rk,td.filter(x=>x.id!==id&&x.el===B.el).length)}}   /* Aufstieg über 14 (ascend.js) */
     ABIL.applyAura(u,B,ldr,ler,td,mult,lax.cr?GEAR.APX.crown:1,lax.cr);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
     bondApply(u,BP);   /* Resonanz und Seelenband (bonds.js, §113): einmal je Kampf, ersetzt den alten Paar-Bund (+15 %) */
-    if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=sd.prs?sd.prs.start:100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
+    if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=sd.prs?Math.max(u.gauge,sd.prs.start):100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
     u.hp=u.mhp;pimg(b);return u});TSO.apply(heroes,save.twr.buf,Date.now());{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
@@ -531,7 +531,7 @@ function mkFoe(d,i){const g=sd.g;
   if(d.sp)TSO.shape(f,d.sp);   /* Sonder-Monster im Endlosen Turm (tso.js) */
   if(d.ae&&typeof AETH!=='undefined'){AETH.shape(f,d.ae,sd.twF);if(typeof AEFX!=='undefined')AEFX.body(f)}   /* Äther-Boss ab Etage 6000 (aether.js): Kreis, Farben, Zeichen; Körper-Verweis einmal hier, nicht im Bild */
   if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
-  if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
+  if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk;f.prsA=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
   if(d.trial){f.trial=1;f.cdM=3;f.cd=3}
@@ -584,13 +584,13 @@ function strike(att,def,k,elem){
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1;
   const tb=att.isHero&&att.er>=TURBO.er,PR=!att.isHero&&def.isHero&&sd&&sd.prs?sd.prs:null,dd=(def.m?def.def*def.m.def:def.def)*(tb?1-TURBO.pen:1)*(PR?1-PR.pen:1),red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
-  let ps=1;if(PR){const a0=att.atk/PR.atk,w=def.mhp*PR.wnd*k;ps=d*(a0*a0/(a0+dd/(1-PR.pen)))/(att.atk*red)/(d+w);d+=w}   /* Turmdruck: Durchschlag (oben) und Wundstoß gegen hohe VER/LP, beides vor dem Schutz (§114); ps = Anteil des Treffers ohne Druck */
+  let ps=1,sq=1;if(PR){const a0=att.atk/(att.prsA||1),w=def.mhp*PR.wnd*k;ps=d*(a0*a0/(a0+dd/(1-PR.pen)))/(att.atk*red)/(d+w)/PKX;d+=w}   /* Turmdruck: Durchschlag (oben) und Wundstoß gegen hohe VER/LP, beides vor dem Schutz (§114); ps = Anteil des Treffers ohne jeden Druck (Angriffs-Zuschlag und Todeswut prsA, Flanke/Phasen-Wucht PKX aus foeAttack) */
   if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);let rf=1;if(def.isHero&&def.guard)rf*=.5;if(def.isHero&&def.er>=TURBO.er)rf*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)rf*=.7;if(def.isHero&&def.bdr)rf*=1-def.bdr;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
   if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
-  else{if(shield>0)rf*=1-ABIL.shieldCut(shieldPw)*(PR?PR.shk:1);if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
+  else{if(shield>0){const sc=ABIL.shieldCut(shieldPw);rf*=1-sc*(PR?PR.shk:1);if(PR)sq=(1-sc)/(1-sc*PR.shk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m){if(def.isHero)rf*=def.m.taken;else d*=def.m.taken}
   d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;   /* Schutz zusammen (Band, Resonanz, Schild, Abwehr, Mauer, Talisman, Zähigkeit, Zustände): erlittener Schaden nie unter 25 % (§113) */
-  if(PR&&def.mhp>0)d=Math.max(d*ps,Math.min(d,def.mhp*PR.cap));   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); ohne Druck bleibt der Treffer, wie er war (§114) */
+  if(PR&&def.mhp>0){const fl=BONDS.CFG.drFloor;d=Math.max(d*ps*Math.max(fl,rf*sq)/Math.max(fl,rf),Math.min(d,def.mhp*PR.cap))}   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); Referenz = derselbe Treffer ohne Druck, auch mit vollem Schild (sq, Schildbruch); ohne Druck bleibt er, wie er war (§114) */
   if(def.metal)d=crit?2:1;
   return{d:Math.max(1,Math.round(d)),m,crit}}
 function spawnOrb(x,y,k){const tg=alive(heroes);if(!tg.length)return;const a=Math.random()*6.283;orbs.push({x,y,vx:Math.cos(a)*120,vy:Math.sin(a)*120-60,k,t:0,h:tg[Math.random()*tg.length|0]})}
@@ -750,17 +750,19 @@ async function after(){
     if(wave<sd.waves.length-1){wave++;bgm();turn=1;chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});banner(sd.boss&&wave===sd.waves.length-1?'Bosswelle!':'Welle '+(wave+1),'#b0322a');
       await wait(500);if(seq!==bseq)return;spawnWave();phase='player';syncCards()}else victory();return}
   if(alive(heroes).every(h=>h.acted))enemyTurn()}
-function foeAttack(f,h,k){const r=strike(f,h,k);dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
+/* PKX: Anteil des Turmdrucks in der Schlagkraft k (Flanke, Phasen-Wucht), nur während foeAttack gesetzt (§114) */
+let PKX=1;
+function foeAttack(f,h,k,pk){PKX=pk||1;const r=strike(f,h,k);PKX=1;dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
 async function enemyTurn(){
   phase='enemy';syncCards();const seq=bseq;await wait(350);
   for(const f of alive(foes)){
     if(seq!==bseq)return;bandFlush();if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
     if(f.metal){if(--f.flee<=0){f.fled=true;float(fp.x,fp.y-70*fp.s,'Flieht!','#fff',16);f.dead=true;tween(f,{alpha:0,ox:FW},600);continue}}
     const it=f.intent||{k:'atk'};
-    if(f.boss){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}
+    if(f.boss&&!(f.phQ>0)){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}   /* eine vorgemerkte Phase (z. B. nach Betäubung) wird nicht von der nächsten überschrieben (§114) */
     if(f.st.stun>0){float(fp.x,fp.y-90*fp.s,'Betäubt','#ffb0ff',15);await wait(180);continue}
     if((f.st.lahm||f.st.frier||f.st.verz)&&Math.random()<.6){float(fp.x,fp.y-90*fp.s,f.st.frier?'Eingefroren':f.st.verz?'Zeitriss':'Gelähmt',f.st.frier?'#9ad8ff':f.st.verz?'#5ee8d0':'#ffe066',14);await wait(150);continue}
-    if(f.boss&&f.phQ>0&&!f.charge){const pi=f.phQ-1;f.phQ=0;await bossPhase(f,pi);syncCards();await wait(120);continue}
+    if(f.boss&&f.phQ>0&&!f.charge){const pi=f.phQ-1;f.phQ=0;await bossPhase(f,pi);phMark(f);syncCards();await wait(120);continue}
     if(f.sb&&!f.charge&&f.sbMv){await sbossTurn(f,it);syncCards();await wait(120);continue}
     if(it.k==='guard'&&!f.charge){float(fp.x,fp.y-90*fp.s,'Abwehr','#c8d0e0',14);await wait(120);continue}
     if(f.charge){const ek=f.endK;f.charge=0;f.endK=0;if(f.cdM)f.cd=f.cdM+1;banner(ek?'Endschlag':'Verheerung',ek?'#3a0010':'#6a1020');if(ek){flashW=.8;camPunch(FW*.3,FH*.7,1.12,.6)}await tween(f,{oy:-20},250);await wait(200);
@@ -770,10 +772,10 @@ async function enemyTurn(){
     else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
     else if(RANGEDF[f.type]){const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong',fk=it.k==='flank'&&sd.prs;if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);if(fk)float(fp.x,fp.y-90*fp.s,'Flanke!','#ffb36a',16);
       await tween(f,{ox:-10*fp.s,oy:-6*fp.s},160);fx.push({k:'proj',w:'orb',x0:fp.x-20*fp.s,y0:fp.y-34*fp.s,x1:hp.x,y1:hp.y-34*hp.s,col:ELEM[f.el].c,t:0,d:.22});tone(520,.12,'triangle',.03,260);
-      await wait(220);foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},180)}
+      await wait(220);foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},180)}
     else{const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong',fk=it.k==='flank'&&sd.prs;
       await tween(f,{ox:(hp.x-fp.x)*.62+30*fp.s,oy:(hp.y-fp.y)*.62},210);if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);if(fk)float(fp.x,fp.y-90*fp.s,'Flanke!','#ffb36a',16);
-      foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},220)}
+      foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},220)}
     syncCards();await wait(120)}
   if(seq!==bseq)return;bandFlush();
   for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null)))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};
@@ -809,17 +811,24 @@ async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,f
   await tween(f,{ox:0,oy:0},230)}
 const RANGEDF={magier:1,wisp:1,kristall:1,geist:1};
 const STUNW={hammer:1,axt:1,grossschwert:1,schild:1};
-/* Lage des Phasen-Hinweises (§114) in Feld-Koordinaten: unter der DOM-Boss-Leiste (8 px Rand, 51 px je Zeile wie §101), je Boss eine Zeile */
-const PHY=Object.freeze({top:8,row:51,gap:16,line:15,tso:22});   /* tso: Höhe einer Sonder-Buff-Zeile (#tsoHud), der Hinweis rückt darunter */
-const INTI={atk:['⚔','#ffd0a0'],strong:['💢','#ff6b6b'],charge:['⚠','#ff6b6b'],skill:['✦','#ff9af0'],guard:['🛡','#c8d0e0'],stun:['💫','#ffb0ff'],flee:['💨','#fff'],blast:['☄','#ff4a4a'],flank:['🗡','#ffb36a']};
+/* Lage des Phasen-Hinweises (§114) in Feld-Koordinaten: unter der DOM-Boss-Leiste (8 px Rand, 51 px Zeile + 5 px Abstand wie §101/style.css .bossbar), je Boss eine Zeile */
+const PHY=Object.freeze({top:8,row:56,gap:13,line:15,tso:22});   /* tso: Höhe einer Sonder-Buff-Zeile (#tsoHud), der Hinweis rückt darunter */
+const INTI={atk:['⚔','#ffd0a0'],strong:['💢','#ff6b6b'],charge:['⚠','#ff6b6b'],skill:['✦','#ff9af0'],guard:['🛡','#c8d0e0'],stun:['💫','#ffb0ff'],flee:['💨','#fff'],blast:['☄','#ff4a4a'],flank:['🗡','#ffb36a'],phase:['⚠','#ffb36a']};
+/* Boss-Phase angekündigt, aber noch nicht ausgeführt (§114): vorgemerkt (phQ) oder in stepBattle überschritten (phW ohne ph) */
+const phPend=f=>f.phQ>0||!!((f.phW|0)&~(f.ph|0));
+/* Hinweis-Text der nächsten auszuführenden Phase (die niedrigste offene, wie enemyTurn), nur bei Ereignissen gebaut; null = keine offen */
+function phMark(f){let i=f.phQ>0?f.phQ-1:-1;if(i<0){const q=(f.phW|0)&~(f.ph|0);for(let k=0;k<BSKL.CFG.phases.length;k++)if(q>>k&1){i=k;break}}
+  f._phx=i<0?null:'⚠ '+((f.ae&&AETH.phName(f.aeK,i))||BSKL.PHN[i])+(sd.prs&&i<TOWER.PHX.length?' · '+TOWER.PHX[i]:'');
+  if(i>=0&&phase==='player'&&!f.charge&&f.intent&&f.intent.k!=='stun')f.intent={k:'phase',tg:null,n:null}}
 function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=hs.filter(h=>h.role==='tank');
   for(const f of alive(foes)){const r=Math.random();let k='atk',n=null;
     if(f.st.stun>0)k='stun';else if(f.charge)k='blast';else if(f.metal)k='flee';
+    else if(f.boss&&phPend(f)){k='phase';phMark(f)}   /* angekündigte Phase ersetzt den nächsten Zug (enemyTurn führt sie zuerst aus) */
     else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0;if(k==='skill'||k==='strong')n='✦ '+P.n}
     else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<BSKL.chance(f.rage,spd())&&BSKL.has(f.type))?'skill':r<.58?'strong':'atk'}
     else if(!f.hero)k=r<.13?'guard':r<.3?'strong':'atk';
     let tg=null;if(k==='atk'||k==='strong')tg=tanks.length&&Math.random()<.5?tanks[Math.random()*tanks.length|0]:hs[Math.random()*hs.length|0];
-    if(sd.prs&&!f.sb&&(k==='atk'||k==='strong')&&Math.random()<sd.prs.flank){const fb=TOWER.flankTarget(hs);if(fb){k='flank';tg=fb}}   /* Turmdruck: Flanke auf die Hinterreihe (§114) */
+    if(sd.prs&&!f.sb&&k==='atk'&&Math.random()<sd.prs.flank){const fb=TOWER.flankTarget(hs);if(fb){k='flank';tg=fb}}   /* Turmdruck: Flanke auf die Hinterreihe (§114); nur aus Normalangriffen, ein Wutschlag bleibt Wutschlag */
     if(k==='skill'&&!f.sb)n=BSKL.tele(f.type,f.skN|0,BSK[f.type]);else if(k==='flank')n='Flankenstoß';   /* Telegraphing: Name und Ziele der Fähigkeit stehen vorher fest (dieselbe Wahl wie bossSkill) */
     f.intent={k,tg,n}}}
 const BSK={golem:['Erdbeben','quake'],titan:['Meteorschauer','meteor'],drache:['Feueratem','breath'],hydra:['Giftregen','acid'],ritter:['Klingensturm','blades'],daemon:['Höllenfeuer','hellfire'],kraken:['Flutwelle','tide']};
@@ -841,13 +850,13 @@ async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?B
 async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]||'Phase';banner(pn,(f.pal||ELEM[f.el]).d,2);SFX.bossPhase(pi);Music.boost(pi+1);float(fp.x,fp.y-120*fp.s,pn,f.ae?'#7cf3ff':'#ff9a5a',18);flashW=.45;
   if(f.ae&&typeof AEFX!=='undefined'){flashC='150,110,255';AEFX.burst(fp.x,fp.y,fp.s,f.aeS)}camPunch(FW*.3,FH*.7,1.1,.55);   /* Äther-Boss: eigener Phasenname, Stoß in Äther-Farben (aether.js, aetherfx.js) */
   await tween(f,{oy:-22*fp.s},240);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;
-  const PR=sd.prs;for(const h of al){if(h.dead)continue;foeAttack(f,h,(PR?PR.phK:1)*(f.aeP||1)*BSKL.CFG.phaseMul*(1-(h.pw||0)));if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}
+  const PR=sd.prs;for(const h of al){if(h.dead)continue;foeAttack(f,h,(PR?PR.phK:1)*(f.aeP||1)*BSKL.CFG.phaseMul*(1-(h.pw||0)),PR?PR.phK:1);if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}
     if(f.ae&&!h.dead){const x=AETH.phaseFx(f.aeK,h.pw||0);if(x){if(x.st)addSt(h,x.st,x.t);if(x.drain>0)h.gauge=Math.max(0,Math.round(h.gauge*(1-x.drain)))}}}   /* Äther-Zusatz: Zustand oder Entzug, mit Phasenwacht gedämpft */
   if(f.ae){const x=AETH.phaseFx(f.aeK,0);if(x)float(fp.x,fp.y-146*fp.s,x.n,'#c9a6ff',14)}
   if(PR&&pi<TOWER.PHX.length){f.pst=pi+1;   /* Turmdruck: Phasenwechsel mit Haltung (tower.js PHX, §114) */
     if(pi===0){shield=0;for(const h of alive(heroes))if(h.st.shld>0){h.st.shld=0;h.shc=0}}
     else if(pi===1){for(const h of alive(heroes))h.gauge=Math.max(0,Math.round(h.gauge*(1-PR.tmpDrain)));if(f.cdM)f.cd=Math.max(1,f.cd-1)}
-    else f.atk*=PR.wut;
+    else{f.atk*=PR.wut;f.prsA=(f.prsA||1)*PR.wut}
     float(fp.x,fp.y-(f.ae?164:146)*fp.s,TOWER.PHX[pi],'#ffb36a',15)}
   shake=Math.max(shake,18);vib(70);await tween(f,{oy:0},240)}
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
@@ -1080,7 +1089,7 @@ function drawFoeHud(c,f){const p=foePos(f),named=f.boss||f.elite||f.hero,lo=GQ>=
   if(f.imm){const tx=IMMT[f.imm]||(IMMT[f.imm]='🛡 '+ELEM[f.imm].n+'-immun');c.save();c.font='900 10px Nunito,sans-serif';c.textAlign='left';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(tx,bx,by-(f.rage?20:7));c.fillStyle=ELEM[f.imm].l;c.fillText(tx,bx,by-(f.rage?20:7));c.restore()}
   if(f.charge){const wy=by+bh+(named?40:18),wt=f.endK?'⚠ ENDSCHLAG':'⚠ VERHEERUNG';c.save();c.font='900 15px Nunito,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#000';c.globalAlpha=lo?1:.65+.35*Math.sin(time*10);c.strokeText(wt,p.x,wy);c.fillStyle=f.endK?'#ff3a5a':'#ff6b6b';c.fillText(wt,p.x,wy);c.globalAlpha=1;
     if(phase==='player'){c.font='800 10px Nunito,sans-serif';c.lineWidth=3;c.strokeText('Karte nach unten wischen = Abwehr',p.x,wy+13);c.fillStyle='#ffd0d0';c.fillText('Karte nach unten wischen = Abwehr',p.x,wy+13)}c.restore()}
-  if(!f.charge&&f.boss&&f._phx&&((f.phW|0)&~(f.ph|0))&&phase==='player'){let ri=0;for(let k=0;k<BBAR.ROWS.length;k++)if(BBAR.ROWS[k].f===f)ri=k;const wy=PHY.top+PHY.row*BBAR.COL.n+PHY.gap+PHY.line*ri+(typeof TSOFX!=='undefined'?TSOFX.rows*PHY.tso:0);c.save();c.font='900 12px Nunito,sans-serif';if(f._phn!==f._phx){f._phn=f._phx;f._phw=c.measureText(f._phx).width}const hw=f._phw/2+3,px=Math.max(hw,Math.min(FW-hw,p.x));c.textAlign='center';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#000';c.globalAlpha=lo?1:.75+.25*Math.sin(time*6);c.strokeText(f._phx,px,wy);c.fillStyle=f.ae?'#7cf3ff':'#ffb36a';c.fillText(f._phx,px,wy);c.restore()}   /* angekündigte Phase steht bis zum Boss-Zug fest unter der Boss-Leiste (nicht über anderen Gegnern, nicht unter den Heldenkarten) */
+  if(!f.charge&&f.boss&&f._phx&&phase==='player'){let ri=0;for(let k=0;k<BBAR.ROWS.length;k++)if(BBAR.ROWS[k].f===f)ri=k;const wy=PHY.top+PHY.row*BBAR.COL.n+PHY.gap+PHY.line*ri+(typeof TSOFX!=='undefined'?TSOFX.rows*PHY.tso:0);   /* Grundlinie */c.save();c.font='900 12px Nunito,sans-serif';if(f._phn!==f._phx){f._phn=f._phx;f._phw=c.measureText(f._phx).width}const hw=f._phw/2+3,px=Math.max(hw,Math.min(FW-hw,p.x));c.textAlign='center';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#000';c.globalAlpha=lo?1:.75+.25*Math.sin(time*6);c.strokeText(f._phx,px,wy);c.fillStyle=f.ae?'#7cf3ff':'#ffb36a';c.fillText(f._phx,px,wy);c.restore()}   /* angekündigte Phase steht bis zum Boss-Zug fest unter der Boss-Leiste (nicht über anderen Gegnern, nicht unter den Heldenkarten) */
   if(!f.charge&&f.cdM&&!f.dead&&phase!=='end'){const near=f.cd<=2,up=bx+w+26>FW-19&&!f.rage&&!f.imm,tx=up?Math.min(FW-19,bx+w-17):bx+w+26,ty=up?by-14:by+bh/2,pu=near?(lo?.5:.5+.5*Math.sin(time*7)):0;c.save();c.fillStyle='#000000c8';c.lineWidth=2;rr(c,tx-17,ty-10,34,20,10);c.fill();
     c.strokeStyle=near?'#ff5a5a':'#ffb0a0';c.globalAlpha=near?.7+.3*pu:.67;c.stroke();c.globalAlpha=1;
     if(f._cdv!==f.cd){f._cdv=f.cd;f._cdx='☄ '+f.cd}c.font='900 12px Nunito,sans-serif';c.textAlign='center';c.fillStyle=near?'#ff8a8a':'#ffd8d0';c.fillText(f._cdx,tx,ty+4.5);c.restore()}
@@ -1106,7 +1115,7 @@ function drawChain(c,W,H,dt){
    Zeitlupe/Hitstop-Zeit und Kugeln einsammeln (Leiste, Heilung, Gold). Wird vor drawBattle aufgerufen. */
 let BDT=0;
 function stepBattle(dt){const L=fit(cv);FW=L.W;FH=L.H;if(typeof BBFX!=='undefined')BBFX.sync(foes,phase==='end');if(sd.aeG&&typeof AEFX!=='undefined'&&!AEFX.gateStep(dt))aeGateEnd();   /* Uhr des Äther-Tors (Echtzeit) */
-  if(phase!=='end')for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.boss||f.dead)continue;const pi=BSKL.crossed(f.hp,f.mhp,(f.ph|0)|(f.phW|0));if(pi>=0){f.phW=(f.phW|0)|(1<<pi);const fp=foePos(f);f._phx='⚠ '+((f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi])+(sd.prs&&pi<TOWER.PHX.length?' · '+TOWER.PHX[pi]:'');float(fp.x,fp.y-132*fp.s,f._phx,f.ae?'#7cf3ff':'#ffb36a',15)}}   /* Jeder Boss: die Phase kündigt sich an, bevor er am Zug ist (fair; Text nur beim Überschreiten, §114) */const hs=hitstop>0;BDT=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);const bdt=BDT;
+  if(phase!=='end')for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.boss||f.dead)continue;const pi=BSKL.crossed(f.hp,f.mhp,(f.ph|0)|(f.phW|0));if(pi>=0){f.phW=(f.phW|0)|(1<<pi);const fp=foePos(f);float(fp.x,fp.y-132*fp.s,'⚠ '+((f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]),f.ae?'#7cf3ff':'#ffb36a',15);phMark(f)}}   /* Jeder Boss: die Phase kündigt sich an, bevor er am Zug ist (fair; Text nur beim Überschreiten, §114) */const hs=hitstop>0;BDT=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);const bdt=BDT;
   for(const o of orbs){o.t+=bdt;if(o.t<.28){o.x+=o.vx*bdt;o.y+=o.vy*bdt;o.vx*=.9;o.vy*=.9}else{const tp=heroPos(o.h),tx=tp.x,ty=tp.y-30*tp.s,dx=tx-o.x,dy=ty-o.y,dd=Math.hypot(dx,dy)||1,v=Math.min(dd,(380+o.t*600)*bdt);
       o.x+=dx/dd*v;o.y+=dy/dd*v;if(dd<10){o.done=1;applyOrb(o)}}}
   orbs=orbs.filter(o=>!o.done&&o.t<3);

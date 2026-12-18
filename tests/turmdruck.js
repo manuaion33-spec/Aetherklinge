@@ -8,7 +8,7 @@
      5) Freischaltungen unverändert (Jin ab Rekord 100, Urgewalt-Kern ab 800), Telegraphing-Text = ausgeführte Fähigkeit.
      6) Quelltext und Leitplanken (Android, guard.js, Bilder, sim-unabhaengig, kein Zwischenspeicher, kein Spielstand-Feld, kein Zufall in tower.js).
    Mit Port (Playwright): echte Etagen 100/397/500/1000/1500/3000/6000, Gegner-Leben und Treffer mit/ohne Druck, Deckel 70 % und Schutz-Boden 25 %,
-     Flanke auf die Hinterreihe, Telegraphing, Phasen-Ankündigung und Phasenwechsel (Schildbruch, Tempo-Druck, Blutrausch), Tempo-Druck und „Rausch“,
+     Flanke auf die Hinterreihe, Telegraphing, Phasen-Ankündigung und Phasenwechsel (Schildbruch, Tempo-Druck, Todeswut), Tempo-Druck und „Rausch“,
      Kampfrunden ohne NaN, Turm-Ansicht und Checkpoint auf 360×640, 320×568, 280×520 in Hoch und Sparsam. */
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const {loadGame}=require('./lib/helfer');
@@ -68,8 +68,8 @@ const team=[['tank',15],['alc',14],['mag',13],['spd',17],['flu',16]].map(([ro,t]
  const v=vs[0].R;ok(v[0].inc>1.1&&v[0].inc<1.6,'Ebene 397, ausgewogenes Team: spürbar mehr Schaden (+'+((v[0].inc-1)*100).toFixed(0)+' %), kein Kippen');
  ok(v[1].inc>v[0].inc+.05,'VER-Stapel wird stärker gefordert (+'+((v[1].inc-1)*100).toFixed(0)+' % gegen +'+((v[0].inc-1)*100).toFixed(0)+' %)');
  ok(v[2].b-v[2].a>v[0].b-v[0].a,'LP-Stapel: Wundstoß wächst mit den LP (Zuwachs '+Math.round(v[2].b-v[2].a)+' gegen '+Math.round(v[0].b-v[0].a)+')');
- ok(vs.every(x=>x.R.every(r=>r.mx<=Math.max(.7,r.mx0)+1e-9&&r.e>=r.c-1e-6&&fin(r.b)&&fin(r.e))),'kein neuer One-Shot durch den Druck: Treffer höchstens 70 % der Max-LP oder wie ohne Druck, nie schwächer, alle Werte endlich (397–6000)');
- ok(vs.every(x=>x.R.every(r=>r.hk>=Math.min(2,r.hk0))),'wer ohne Druck zwei Treffer aushielt, hält mit Druck weiter mindestens zwei aus');
+ ok(vs.every(x=>x.R.every(r=>r.mx<=Math.max(.7,r.mx0)+1e-9&&r.e>=r.c-1e-6&&fin(r.b)&&fin(r.e))),'Modell: Treffer höchstens 70 % der Max-LP oder wie ohne Druck, alle Werte endlich (397–6000; die echte Prüfung steht im Browser-Teil)');
+ ok(vs.every(x=>x.R.every(r=>r.hk>=Math.min(2,r.hk0))),'Modell: wer ohne Druck zwei Treffer aushielt, hält weiter mindestens zwei aus');
  ok(vs.every((x,i)=>!i||x.ttk>=vs[i-1].ttk),'Gegner-Leben wächst mit der Etage (×'+vs.map(x=>x.ttk.toFixed(2)).join(' / ')+')')}
 
 console.log('5) Freischaltungen und Telegraphing');
@@ -86,15 +86,17 @@ const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'');
 {const G=rd('game.js'),M=rd('meta.js'),TW=strip(rd('tower.js'));
  ok(!/Math\.random|Date\.now|new Date|document|window|\bsave\b|new (Map|Set)/.test(TW),'tower.js: kein Zufall, keine Uhr, kein DOM, kein Spielstand, kein Zwischenspeicher');
  ok(/sd\.prs=fl\.press;/.test(M)&&/press:press\(F,ru\.k\)/.test(rd('tower.js')),'runTower setzt den Druck aus TOWER.floor (eine Quelle)');
- ok(/if\(sd\.prs&&!metal\)\{f\.mhp=Math\.round\(f\.mhp\*sd\.prs\.hp\);f\.atk\*=sd\.prs\.atk\}/.test(G),'mkFoe: Leben und Angriff aus dem Druck');
+ ok(/if\(sd\.prs&&!metal\)\{f\.mhp=Math\.round\(f\.mhp\*sd\.prs\.hp\);f\.atk\*=sd\.prs\.atk;f\.prsA=sd\.prs\.atk\}/.test(G),'mkFoe: Leben und Angriff aus dem Druck');
  const S=G.slice(G.indexOf('function strike('),G.indexOf('function spawnOrb'));
  ok(/\(PR\?1-PR\.pen:1\)/.test(S)&&/w=def\.mhp\*PR\.wnd\*k;/.test(S)&&/d\+=w\}/.test(S)&&S.indexOf('PR.wnd')<S.indexOf('BONDS.CFG.drFloor'),'strike: Durchschlag und Wundstoß vor dem Schutz (75-%-Deckel aus §113 gilt weiter)');
- ok(S.indexOf('d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;')>0&&S.indexOf('d=Math.max(d*ps,Math.min(d,def.mhp*PR.cap))')>S.indexOf('BONDS.CFG.drFloor'),'strike: One-Shot-Schutz nach dem Schutz-Boden (Druck hebt höchstens auf 70 %, schwächt nie ab)');
+ ok(S.indexOf('d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;')>0&&/d=Math\.max\(d\*ps\*Math\.max\(fl,rf\*sq\)\/Math\.max\(fl,rf\),Math\.min\(d,def\.mhp\*PR\.cap\)\)/.test(S)&&S.indexOf('def.mhp*PR.cap')>S.indexOf('BONDS.CFG.drFloor')&&/\/PKX;d\+=w\}/.test(S)&&/function foeAttack\(f,h,k,pk\)\{PKX=pk\|\|1;const r=strike\(f,h,k\);PKX=1;/.test(G)&&/sq=\(1-sc\)\/\(1-sc\*PR\.shk\)/.test(S),'strike: One-Shot-Schutz nach dem Schutz-Boden; Referenz ohne jeden Druck (Angriff prsA, Flanke/Phase pk, voller Schild sq)');
  const PI=G.slice(G.indexOf('function planIntents'),G.indexOf('const BSK='));ok(/TOWER\.flankTarget\(hs\)/.test(PI)&&/BSKL\.tele\(f\.type,f\.skN\|0,BSK\[f\.type\]\)/.test(PI),'planIntents: Flanke und Telegraphing-Text (Text entsteht hier, nicht im Bild)');
  const DH=G.slice(G.indexOf('function drawFoeHud'),G.indexOf('function drawChain'));ok(/f\._tnn!==tn/.test(DH)&&/f\._phn!==f\._phx/.test(DH)&&!/tele\(|'⚠ '\+/.test(DH),'drawFoeHud: Texte nur gelesen, Breite nur bei Textwechsel gemessen, am Rand festgeklemmt');
  ok(/lo\?1:\.75\+\.25\*Math\.sin/.test(DH),'Sparsam: Phasen-Hinweis ohne Pulsieren');
- const BP=G.slice(G.indexOf('async function bossPhase'),G.indexOf('function tickSt'));ok(/TOWER\.PHX/.test(BP)&&/shield=0/.test(BP)&&/PR\.tmpDrain/.test(BP)&&/f\.atk\*=PR\.wut/.test(BP),'bossPhase: Schildbruch, Tempo-Druck, Blutrausch');
- ok(/if\(!f\.boss\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G),'Phasen-Ankündigung für jeden Boss');
+ const BP=G.slice(G.indexOf('async function bossPhase'),G.indexOf('function tickSt'));ok(/TOWER\.PHX/.test(BP)&&/shield=0/.test(BP)&&/PR\.tmpDrain/.test(BP)&&/f\.atk\*=PR\.wut/.test(BP),'bossPhase: Schildbruch, Tempo-Druck, Todeswut');
+ ok(/if\(!f\.boss\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G)&&/phMark\(f\)\}\}/.test(G)&&/await bossPhase\(f,pi\);phMark\(f\)/.test(G),'Phasen-Ankündigung für jeden Boss, Hinweis nach jeder ausgeführten Phase neu (nächste offene Phase)');
+ ok(/if\(sd\.prs&&!f\.sb&&k==='atk'&&Math\.random\(\)<sd\.prs\.flank\)/.test(PI)&&/else if\(f\.boss&&phPend\(f\)\)\{k='phase';phMark\(f\)\}/.test(PI),'Flanke nur aus Normalangriffen (Wutschlag bleibt), offene Phase ersetzt die Absicht');
+ ok(/if\(rule\.k==='swift'\)u\.gauge=sd\.prs\?Math\.max\(u\.gauge,sd\.prs\.start\):100;/.test(G),'„Rausch“ unter Tempo-Druck senkt keine höhere Startleiste (Ausrüstung, Talisman)');
  const git=a=>{try{return cp.execSync('git '+a,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(e){return null}};
  const base=(git('merge-base HEAD origin/main')||'').trim();
  if(base){const ch=(git('diff --name-only '+base+' -- . ../android ../tests/sim-unabhaengig.js')||'')+(git('status --porcelain -- . ../android ../tests/sim-unabhaengig.js')||'');
@@ -152,7 +154,20 @@ if(PORT)try{console.log('7) Im Browser');
    ok(R.ann==='⚠ Zorn · Schildbruch'&&R.pend===1,'Phase wird angekündigt, bevor der Boss am Zug ist: „'+R.ann+'“');
    ok(R.s0.shield===0&&R.s0.shld===0&&R.s0.pst===1,'Phase 1 (Schildbruch): globaler Schild und Block-Schilde weg');
    ok(R.g1.every((g,i)=>g<=R.g0[i])&&R.cd===3,'Phase 2 (Tempo-Druck): Kunstleiste gesenkt, Verheerung einen Zug früher');
-   ok(Math.abs(R.ar-1.12)<1e-9&&R.pst===3&&R.ok,'Phase 3 (Blutrausch): Boss-Angriff ×1,12')}
+   ok(Math.abs(R.ar-1.12)<1e-9&&R.pst===3&&R.ok,'Phase 3 (Todeswut): Boss-Angriff ×1,12')}
+  /* mehrere Schwellen auf einmal, Betäubung, Phasen-Absicht */
+  {await go(1000,1);const R=await pg.evaluate(async()=>{const f=foes.find(x=>x.boss);for(const x of foes)if(x!==f){x.hp=0;x.dead=true}f.hp=Math.round(f.mhp*.2);await new Promise(r=>setTimeout(r,250));
+      const a={phx:f._phx,k:f.intent.k};f.st.stun=1;for(const h of heroes){h.hp=h.mhp=1e12;h.eva=0}await enemyTurn();const b={phx:f._phx,ph:f.ph,phQ:f.phQ,k:f.intent.k};f.st={};await enemyTurn();
+      const c={phx:f._phx,ph:f.ph,phQ:f.phQ,k:f.intent.k};return{a,b,c}});
+   ok(R.a.phx==='⚠ Zorn · Schildbruch'&&R.a.k==='phase','Treffer über drei Schwellen: Hinweis nennt die Phase, die zuerst kommt („'+R.a.phx+'“), Absicht wird zur Phase');
+   ok(R.b.phQ===1&&R.b.phx==='⚠ Zorn · Schildbruch'&&R.b.k==='phase','Boss betäubt: Phase bleibt vorgemerkt und angekündigt '+JSON.stringify(R.b));
+   ok(R.c.phx==='⚠ Raserei · Tempo-Druck'&&(R.c.ph&1)===1&&R.c.phQ!==1,'nach der Phase: Hinweis springt auf die nächste offene Phase ('+R.c.phx+')')}
+  /* kein neuer One-Shot über alle Druck-Quellen: Angriff, Todeswut, Flanke, Schildbruch, Durchschlag, Wundstoß */
+  {await go(397);const R=await pg.evaluate(()=>{const mr=Math.random;Math.random=()=>.5;const P=sd.prs,f=foes[0],h=heroes[0],at=f.atk,pa=f.prsA;h.guard=0;h.st.wall=0;shield=3;shieldPw=9;
+      const ref=A=>{sd.prs=null;f.atk=A;const d=strike(f,h,1).d;sd.prs=P;return d},prs=A=>{f.prsA=P.atk*P.wut;f.atk=A*f.prsA;PKX=P.flankK;const d=strike(f,h,P.flankK).d;PKX=1;f.prsA=pa;return d};
+      let bad=[],n70=0;for(let i=0;i<40;i++){const A=at*Math.pow(1.35,i-12),v0=ref(A),v1=prs(A);if(v1<v0-1||(v1>Math.round(.7*h.mhp)+1&&Math.abs(v1-v0)>1))bad.push([i,v0,v1]);if(v0<.7*h.mhp&&v1>=.69*h.mhp)n70++}
+      f.atk=at;shield=0;Math.random=mr;return{bad,n70,shb:P.shb}});
+   ok(R.shb&&R.bad.length===0&&R.n70>0,'40 Angriffsstärken mit Schild, Schildbruch, Flanke und Todeswut: nie schwächer als ohne Druck, über 70 % LP nur wie ohne Druck '+JSON.stringify(R.bad.slice(0,3)))}
   /* Tempo-Druck und „Rausch“ */
   {const sw=await pg.evaluate(()=>{for(let F=251;F<1000;F++)if(TOWER.floor(F).rule.k==='swift'&&!TOWER.floor(F).boss)return F;return 0});await go(sw);
    const R=await pg.evaluate(()=>{const h=heroes.find(x=>!x.dead&&x.er<6);const g=heroes.map(x=>x.gauge);if(!h)return{g};h.st={};h.gauge=0;gain(h,10);return{g,inc:h.gauge,gm:h.gm*(h.m?h.m.gm:1),k:sd.prs.gk}});
@@ -176,13 +191,13 @@ if(PORT)try{console.log('7) Im Browser');
     ok(R.cp&&R.cpx<=0,L+'Checkpoint nennt den Turmdruck, nichts ragt heraus');
     if(q)ok(R.anim===0,L+'keine Animation in der Turm-Ansicht');
     /* Telegraph im Kampf auf dieser Breite */
-    const K=await p2.evaluate(async q=>{closeModal();__ae.save.opt.q=q;syncQ();runTower(6010,true);AEFX.gateSkip();AEFX.gateSkip();await new Promise(r=>setTimeout(r,400));wave=sd.waves.length-1;spawnWave();intro=0;await new Promise(r=>setTimeout(r,150));const f=foes.find(x=>x.boss);const mr=Math.random;Math.random=()=>0;f.cd=5;planIntents();Math.random=mr;
+    const K=await p2.evaluate(async q=>{closeModal();__ae.save.opt.q=q;syncQ();runTower(6010,true);AEFX.gateSkip();AEFX.gateSkip();await new Promise(r=>setTimeout(r,400));wave=sd.waves.length-1;spawnWave();intro=0;await new Promise(r=>setTimeout(r,150));const f=foes.find(x=>x.boss);const mr=Math.random;Math.random=()=>0;f.cd=5;f.phW=f.ph=0;f.phQ=0;f._tnn=null;planIntents();Math.random=mr;await new Promise(r=>setTimeout(r,150));const tnw=f._tnw;
       f.hp=Math.round(f.mhp*.7);const now=Date.now();__ae.save.twr.buf={gold:{p:50,u:now+6e5},aether:{p:15,u:now+6e5}};TSOFX.refresh();await new Promise(r=>setTimeout(r,250));
       const ct=cv.getBoundingClientRect().top,th=document.getElementById('tsoHud'),tb=th&&!th.hidden?th.getBoundingClientRect().bottom-ct:0,bb=document.getElementById('bossBar').getBoundingClientRect().bottom-ct;
       let ri=0;for(let k=0;k<BBAR.ROWS.length;k++)if(BBAR.ROWS[k].f===f)ri=k;const wy=PHY.top+PHY.row*BBAR.COL.n+PHY.gap+PHY.line*ri+TSOFX.rows*PHY.tso;__ae.save.twr.buf={};TSOFX.refresh();
-      return{tn:f._tnw,ph:f._phw,FW,lo:GQ>=2,top:wy-12,tb,bb,rows:TSOFX.rows}},q);
+      return{tn:tnw,ph:f._phw,FW,lo:GQ>=2,top:wy-12,tb,bb,rows:TSOFX.rows,k:f.intent.k}},q);
     ok(K.top>=K.bb&&K.top>=K.tb-1,L+'Phasen-Hinweis liegt unter Boss-Leiste und Sonder-Buffs (Oberkante '+Math.round(K.top)+', Leiste '+Math.round(K.bb)+', Buffs '+Math.round(K.tb)+')');
-    ok(K.tn>0&&K.tn<K.FW-6&&K.ph>0&&K.ph<K.FW-6,L+'Telegraph und Phasen-Hinweis passen auf das Kampffeld ('+Math.round(K.tn)+'/'+Math.round(K.ph)+' px von '+K.FW+')');
+    ok(K.tn>0&&K.tn<K.FW-6&&K.ph>0&&K.ph<K.FW-6&&K.k==='phase',L+'Telegraph und Phasen-Hinweis passen auf das Kampffeld ('+Math.round(K.tn)+'/'+Math.round(K.ph)+' px von '+K.FW+')');
     if(q)ok(K.lo,L+'Kampf zeichnet in Sparsam');
     if(p2!==pg)await p2.context().close()}
   ok(errs.length===0,'keine Seitenfehler '+JSON.stringify(errs.slice(0,3)));
