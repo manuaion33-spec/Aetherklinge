@@ -1,0 +1,20 @@
+/* Resonanz und Seelenband (Patch 4.62, CLAUDE.md §113): Zeile im Team und Tipp-Fenster. Keine Animation, keine Bilder, kein Übergang. */
+#vTeam .bndb{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;min-height:26px;height:26px;margin:5px auto 0;padding:0 8px;max-width:calc(100% - 16px);border:1px solid #4a3d6a;border-radius:13px;background:#120e26;color:#e9dcc0;font:800 11px/1 Nunito,sans-serif;cursor:pointer}
+#vTeam .bndb i{font-style:normal;white-space:nowrap;padding:3px 7px;border-radius:9px}
+#vTeam .bndb .bnr{border:1px solid var(--fc);color:var(--fc);background:#1b1536}
+#vTeam .bndb .bnt{border:1px solid var(--tc);color:var(--tc);background:#1b1536}
+#vTeam .bndb .bn0{color:#9d93b8;padding:0}
+@media(max-width:300px){#vTeam .bndb{gap:3px;padding:0 5px;font-size:10px}#vTeam .bndb i{padding:3px 5px}}
+#sheet .bndp{margin:4px 0}
+#sheet .bnd h3{margin:10px 0 4px;font:800 14px Nunito,sans-serif;color:#ffd86a}
+#sheet .bnl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+#sheet .bnrow{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:1px solid #3a3058;border-left:3px solid var(--fc,#3a3058);border-radius:8px;background:#151030;color:#cfc4e6;text-align:left}
+#sheet .bnrow.on{border-color:var(--fc,#ffd86a);background:#1d1640}
+#sheet .bnh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
+#sheet .bnh b{color:#fff3d6;font-size:13px;overflow-wrap:break-word;min-width:0}
+#sheet .bnh em{font-style:normal;color:var(--fc,#cfc4e6);font-weight:800;white-space:nowrap}
+#sheet .bnrow small{font-size:11px;line-height:1.35;overflow-wrap:break-word}
+#sheet .bnrow small span{display:block}
+#sheet .bnrow small span.act,#sheet .bnrow .act{color:#9fff9a;font-weight:800}
+#sheet .bnel{color:#8f84aa}
+#sheet .bnrule{font-size:11px;line-height:1.4;margin-top:10px}
