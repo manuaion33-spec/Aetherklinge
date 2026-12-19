@@ -128,12 +128,17 @@ const REGIONS=[
  ['Uhrwerkturm','zeit','Chronos','der Zeitenwächter','titan'],['Sternenleere','aether','Kosmara','die Sternenweberin','hydra'],['Pestmoor','seuche','Morbus','der Seuchenfürst','daemon']];
 const PER=20,MAXST=REGIONS.length*PER;
 const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
+/* Gegnerstufen-Ausgleich (§121): Story-Stufe S (1–600, Nummer unverändert) → Gegnerstufe. Bis STORY_LV.from wie bisher (= S),
+   danach S + k·(S − from)²: Stufe 200 → 240, 400 → 760, Region 30 (581–600) → 1.506–1.600 (zum Vergleich Turm-Etage 511 = 1.839).
+   Nur die Stärke (growth) hängt daran; Belohnungen, Beute und EP rechnen weiter mit der Stufen-Nummer. */
+const STORY_LV=Object.freeze({from:100,k:.004});
+const storyLv=S=>{S=Math.max(1,Math.floor(+S)||1);const x=S-STORY_LV.from;return x>0?Math.round(S+STORY_LV.k*x*x):S};
 /* Patch 1.4: Gegner-Angriff relativ zur Stärke eines typischen Teams (per Simulation abgestimmt) */
 const foeAtkK=g=>g<6?(1.5+2.1*(g-1)/5)*(1+.12*(g-1)/5):Math.max(2.45,(3.6-.012*(g-6))*1.12);
 
 function stageData(L){
   const R=rng(L*7919+101),pick=a=>a[Math.floor(R()*a.length)],ri=Math.floor((L-1)/PER),RG=REGIONS[ri],el=RG[1];
-  const g=growth(L),named=L%PER===0,boss=L%10===0,elite=L%10===5,pk=Math.min(POOL.length,3+Math.floor(L/10)),pool=POOL.slice(Math.max(0,pk-8),pk);
+  const lv=storyLv(L),g=growth(lv),named=L%PER===0,boss=L%10===0,elite=L%10===5,pk=Math.min(POOL.length,3+Math.floor(L/10)),pool=POOL.slice(Math.max(0,pk-8),pk);
   const nW=L<4?2:named?4:3,waves=[];
   for(let w=0;w<nW;w++){
     const last=w===nW-1;
@@ -145,7 +150,7 @@ function stageData(L){
     waves.push(wv);
   }
   const RF=rng(L*31+7),field=L>=8&&!named&&RF()<.22?(RF()<.6?el:ELS[Math.floor(RF()*ELS.length)]):null;
-  return{L,ri,el,g,boss,named,elite,waves,field,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
+  return{L,lv,ri,el,g,boss,named,elite,waves,field,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
 }
 
 /* Ausrüstung */
@@ -169,18 +174,43 @@ RAR[6]={c:'#7cf3ff',rate:0,max:120};RAR[7]={c:'#ffffff',rate:0,max:150};RAR[8]={
 /* Entwicklungsstufen 15–20 (Patch 4.30, CLAUDE.md §80). Nur Zahlen: Name, Farbe, Höchstlevel, Wachstumsfaktor (Faktor auf HP, ANG und VER, Stufe 14 = ×11,5),
    Zusatz-Krit (Punkte, wächst je Stufe um 2) und Zusatz-Kunstleiste. Beschwören bleibt bei 1–14; 15–20 erreicht man nur über die Evolution. */
 const STAGE_HI=Object.freeze({
-  15:Object.freeze({n:'Urgewaltig',   c:'#ffc89a',max:265,grow:12.5,crit:.02,gauge:.02,tk:'tm15',tn:'Urgewalt-Kern',ti:'🔥',tf:1000,tc:10}),
-  16:Object.freeze({n:'Gottgleich',   c:'#8affd8',max:280,grow:13.6,crit:.04,gauge:.04,tk:'tm16',tn:'Götterfunke',ti:'🌿',tf:1500,tc:15}),
-  17:Object.freeze({n:'Schöpferisch', c:'#ffe27a',max:295,grow:14.8,crit:.06,gauge:.06,tk:'tm17',tn:'Schöpfungssplitter',ti:'✨',tf:3000,tc:20}),
-  18:Object.freeze({n:'Prismatisch',  c:'#ff9ae8',max:310,grow:16.1,crit:.08,gauge:.08,tk:'tm18',tn:'Prismenscherbe',ti:'🌈',tf:4000,tc:30}),
-  19:Object.freeze({n:'Jenseitig',    c:'#9ad0ff',max:325,grow:17.5,crit:.10,gauge:.10,tk:'tm19',tn:'Jenseitsstern',ti:'🌌',tf:5000,tc:40}),
-  20:Object.freeze({n:'Unvergänglich',c:'#fff2c8',max:340,grow:19.0,crit:.12,gauge:.12,tk:'tm20',tn:'Ewigkeitskristall',ti:'👑',tf:6000,tc:50})});
+  15:Object.freeze({n:'Urgewaltig',   c:'#ffc89a',max:265,grow:12.5,crit:.02,gauge:.02,tk:'tm15',tn:'Urgewalt-Kern',ti:'🔥',tc:10}),
+  16:Object.freeze({n:'Gottgleich',   c:'#8affd8',max:280,grow:13.6,crit:.04,gauge:.04,tk:'tm16',tn:'Götterfunke',ti:'🌿',tc:15}),
+  17:Object.freeze({n:'Schöpferisch', c:'#ffe27a',max:295,grow:14.8,crit:.06,gauge:.06,tk:'tm17',tn:'Schöpfungssplitter',ti:'✨',tc:20}),
+  18:Object.freeze({n:'Prismatisch',  c:'#ff9ae8',max:310,grow:16.1,crit:.08,gauge:.08,tk:'tm18',tn:'Prismenscherbe',ti:'🌈',tc:30}),
+  19:Object.freeze({n:'Jenseitig',    c:'#9ad0ff',max:325,grow:17.5,crit:.10,gauge:.10,tk:'tm19',tn:'Jenseitsstern',ti:'🌌',tc:40}),
+  20:Object.freeze({n:'Unvergänglich',c:'#fff2c8',max:340,grow:19.0,crit:.12,gauge:.12,tk:'tm20',tn:'Ewigkeitskristall',ti:'👑',tc:50})});
 for(const t in STAGE_HI)RAR[t]={c:STAGE_HI[t].c,rate:0,max:STAGE_HI[t].max,n:STAGE_HI[t].n};
 const hiBonus=er=>STAGE_HI[er|0]||null;   /* Zusatzwerte einer Stufe ab 15, sonst null */
-/* Turm-Materialien der Stufen 15–20 (tk = Schlüssel im Beutel des Spielstands, tn Name, ti Symbol, tf = ab welcher Turm-Etage es fällt, tc = Menge für die Entwicklung auf diese Stufe).
-   Es fällt auf jeder Boss-Etage (alle 10) ab tf: Erstbesteigung TMAT_DROP.first, Wiederholung TMAT_DROP.again (tower.js). Reine Daten, kein DOM. */
-const TMAT_DROP=Object.freeze({first:2,again:1});
-const TMAT=Object.freeze(Object.keys(STAGE_HI).map(t=>Object.freeze({st:+t,k:STAGE_HI[t].tk,n:STAGE_HI[t].tn,ic:STAGE_HI[t].ti,floor:STAGE_HI[t].tf,need:STAGE_HI[t].tc})));
+/* Turm-Materialien der Stufen 15–20 (tk = Schlüssel im Beutel des Spielstands, tn Name, ti Symbol, tc = Menge für die Entwicklung auf diese Stufe).
+   Wo sie fallen, steht seit Balance 4.55 (CLAUDE.md §106) nur in TMAT_BANDS. Reine Daten, kein DOM. */
+/* Turm-Staffelung der Entwicklungs-Materialien (Balance 4.55, CLAUDE.md §106). EINE Tabelle für alles, was der Endlose Turm an Entwicklungs-Material gibt.
+   Abschnitte nach Etage (from = erste Etage des Abschnitts, aufsteigend). Je Eintrag:
+     k   Material: 'kris' (Aetherkristall, Entwicklung bis 14★), 'ess' (Essenz des Themen-Elements der Etage) oder 'tm15'…'tm20' (TMAT)
+     st  für welche Entwicklungsstufe (nur Anzeige und Prüfung)
+     ro  Rolle: 'kern' (fällt auf jeder Boss-Etage), 'selten' (Vorbote der nächsten Stufe), 'neben' (älteres Material in kleiner Nebenrolle)
+     b1  Menge auf einer Boss-Etage bei Erstbesteigung (Meilenstein), b2 bei Wiederholung
+     pb  Chance auf einer Boss-Etage (Teile von 1.000.000; 1.000.000 = immer)
+     pn  Chance auf einer normalen Etage, Menge 1 (Etagenwächter × TMAT_DROP.ward %), fehlt = nie
+   Erstbesteigung einer Boss-Etage: Chancen unter 1.000.000 × TMAT_DROP.firstP %. Gleiche Schlüssel im selben Abschnitt werden addiert.
+   Die Etagen folgen dem Fortschrittsmodell in tests/turm-material.js (Heldenstärke je Stufe auf Max-Level gegen Gegnerstärke je Etage):
+   Heimat-Etage 10★ ≈ 100, 11★ ≈ 190, 12★ ≈ 320, 13★ ≈ 500, 14★ ≈ 770, 15★ ≈ 1120, 16★ ≈ 1600, 17★ ≈ 2250, 18★ ≈ 3150, 19★ ≈ 4360, 20★ ≈ 6000 (Äther). */
+const TMAT_DROP=Object.freeze({firstP:200,ward:200});
+const TMAT_BANDS=(()=>{const E=(k,st,ro,b1,b2,pb,pn)=>Object.freeze(pn?{k,st,ro,b1,b2,pb,pn}:{k,st,ro,b1,b2,pb}),A=1000000;
+  return Object.freeze([
+  Object.freeze({from:1,   n:'Einstieg',            st:'9★–11★', m:Object.freeze([E('kris',10,'kern',2,1,A,40000),E('ess',10,'kern',5,2,A),E('kris',11,'selten',2,1,150000)])}),
+  Object.freeze({from:150, n:'Unteres Mittelfeld',  st:'11★–13★',m:Object.freeze([E('kris',12,'kern',3,1,A,50000),E('ess',12,'kern',6,3,A),E('kris',13,'selten',3,1,150000)])}),
+  Object.freeze({from:400, n:'Oberes Mittelfeld',   st:'13★–14★',m:Object.freeze([E('kris',13,'kern',4,2,A,60000),E('ess',13,'kern',7,3,A),E('kris',14,'selten',4,2,120000)])}),
+  Object.freeze({from:800, n:'Hoher Turm',          st:'14★–15★',m:Object.freeze([E('tm15',15,'kern',2,1,A,30000),E('kris',14,'kern',4,2,A),E('ess',14,'kern',8,4,A),E('tm16',16,'selten',1,1,100000)])}),
+  Object.freeze({from:1500,n:'Sehr hoher Turm',     st:'16★–17★',m:Object.freeze([E('tm16',16,'kern',2,1,A,30000),E('tm17',17,'kern',1,1,A),E('tm15',15,'neben',1,1,350000),E('kris',14,'neben',2,1,300000)])}),
+  Object.freeze({from:3000,n:'Tiefer Turm',         st:'18★',    m:Object.freeze([E('tm18',18,'kern',2,1,A,30000),E('tm17',17,'neben',1,1,350000),E('tm19',19,'selten',1,1,120000),E('kris',14,'neben',2,1,300000)])}),
+  Object.freeze({from:4000,n:'Tiefer Turm · Abgrund',st:'19★–20★',m:Object.freeze([E('tm19',19,'kern',2,1,A,30000),E('tm18',18,'kern',1,1,A),E('tm20',20,'selten',1,1,100000),E('tm17',17,'neben',1,1,250000),E('kris',14,'neben',2,1,300000)])}),
+  Object.freeze({from:6000,n:'Äther',               st:'19★–20★',m:Object.freeze([E('tm20',20,'kern',2,1,A,30000),E('tm19',19,'kern',2,1,A),E('tm18',18,'neben',1,1,350000),E('kris',14,'neben',2,1,300000)])})])})();
+/* Abschnitt einer Etage (reine Rechnung) */
+const tmatBand=F=>{F=Math.max(1,Math.floor(+F)||1);let b=TMAT_BANDS[0];for(const x of TMAT_BANDS)if(F>=x.from)b=x;return b};
+/* Wo fällt ein Material? core = erste Etage, ab der es auf jeder Boss-Etage fällt (Rolle kern), rare = erste Etage mit irgendeiner Chance; b1/b2 = Mengen dort */
+const tmatSpot=k=>{let core=0,rare=0,b1=0,b2=0;for(const B of TMAT_BANDS)for(const e of B.m)if(e.k===k){if(!rare)rare=B.from;if(e.ro==='kern'&&!core){core=B.from;b1=e.b1;b2=e.b2}}return{core,rare:rare||core,b1,b2}};
+const TMAT=Object.freeze(Object.keys(STAGE_HI).map(t=>{const S=tmatSpot(STAGE_HI[t].tk);return Object.freeze({st:+t,k:STAGE_HI[t].tk,n:STAGE_HI[t].tn,ic:STAGE_HI[t].ti,floor:S.core,rare:S.rare,need:STAGE_HI[t].tc})}));
 const tmatOf=k=>{for(const m of TMAT)if(m.k===k)return m;return null};
 /* Stufe-20-Turbo (nur Helden auf Stufe 20): Durchschlag (pen = Anteil der gegnerischen Verteidigung, der ignoriert wird), Zusatzschaden gegen Bosse (boss) und
    Zähigkeit (tough = Faktor auf erlittenen Schaden). Angewendet in game.js strike(); Zahlen bewusst mäßig, siehe CLAUDE.md §80. */
@@ -188,7 +218,7 @@ const TURBO=Object.freeze({er:20,pen:.30,boss:1.15,tough:.88});
 /* Vorschau einer Stufe für Menüs: Material, Etagen-Schwelle und Effekte in Worten (reine Daten) */
 const stagePreview=er=>{const H=STAGE_HI[er|0];if(!H)return null;const lines=['Max. Level '+H.max,'Alle Werte ×'+(H.grow/ (STAGE_HI[(er|0)-1]?STAGE_HI[(er|0)-1].grow:11.5)).toFixed(2).replace('.',','),'Krit +'+Math.round(H.crit*100)+' % und Kunstleiste +'+Math.round(H.gauge*100)+' % (gesamt)'];
   if(er>=18)lines.push('Regenbogen-Glanzwisch auf der Rüstung');if(er===TURBO.er)lines.push('Turbo: ignoriert '+Math.round(TURBO.pen*100)+' % Verteidigung, +'+Math.round((TURBO.boss-1)*100)+' % Schaden gegen Bosse, −'+Math.round((1-TURBO.tough)*100)+' % erlittener Schaden');
-  return{er,name:H.n,c:H.c,mat:H.tk,matN:H.tn,ic:H.ti,floor:H.tf,need:H.tc,lines}};
+  const M=TMAT[(er|0)-15];return{er,name:H.n,c:H.c,mat:H.tk,matN:H.tn,ic:H.ti,floor:M.floor,rare:M.rare,need:H.tc,lines}};
 
 ['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär','Mythisch','Göttlich','Astral','Himmlisch','Ewig','Kosmisch','Transzendent','Unendlich','Allmächtig'].forEach((n,i)=>RAR[i+1].n=n);
 const MAXR=20,SUMMON_MAX=14,rn=r=>RAR[Math.max(1,Math.min(MAXR,r))].n;   /* SUMMON_MAX: höchste Stufe der regulären Beschwörung und der Sternenfusion; 15–20 über die Entwicklung mit Turm-Material oder selten über einen Sonder-Zug am Tor (rates.js SUMMON.RIFT) */
@@ -254,7 +284,6 @@ const BUILD=[{k:'mine',n:'Kristallmine',d:'Fördert Element-Essenzen',u:'Essenze
 const bCost=lv=>Math.round(400*lv*lv);
 
 /* Login, Missionen, Erfolge */
-const LOGIN=[{n:'5 Juwelen',gems:5},{n:'3000 Gold',gold:3000},{n:'12 Essenzen',ess:12},{n:'10 Juwelen',gems:10},{n:'60 Sternenstaub',star:60},{n:'2 Kunstbücher',book:2},{n:'Garantierter 4★-Held',hero4:1}];
 const MISD=[{k:'kills',n:'Besiege 40 Gegner',v:40,gems:2},{k:'arts',n:'Setze 8 Künste ein',v:8,gold:1500},{k:'stages',n:'Gewinne 6 Kämpfe',v:6,gems:3},
   {k:'dungeon',n:'Schließe 2 Dungeons ab',v:2,ess:6},{k:'collect',n:'Sammle im Dorf ein',v:1,gold:1000}];
 const MISW=[{k:'kills',n:'Besiege 400 Gegner',v:400,gems:10},{k:'stages',n:'Gewinne 50 Kämpfe',v:50,gems:10},{k:'arts',n:'Setze 80 Künste ein',v:80,star:50},

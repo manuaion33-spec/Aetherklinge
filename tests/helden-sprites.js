@@ -16,10 +16,10 @@ HSD.list.forEach((m,i)=>{ok(m.f==='img/hero/hero_'+String(i+1).padStart(2,'0')+'
   ok(m.row===(i>>2)+1&&m.col===(i&3)+1,'hero_'+(i+1)+': Zeile '+m.row+' Spalte '+m.col);
   ok(RST.groupOf(H[i])===RST.GROUPS[m.row-1],'hero_'+(i+1)+' ('+H[i].name+') gehört zur Rolle der Zeile '+m.row);
   ok(m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30,'hero_'+(i+1)+': Hals und Körpermitte plausibel')});
-/* ab 4.44 (§95): die vier Abyss-Magier (36–39) werden zur Laufzeit aus vorhandenen Bildern abgeleitet (HSDX), HSD bleibt bei 36 */
-ok(HSDX&&HSDX.from===HSD.n&&HSDX.n===4&&HSDX.list.length===4&&HSD.n+HSDX.n===H.length,'HSDX: 4 abgeleitete Sprites ab id '+(HSDX&&HSDX.from)+', zusammen '+(HSD.n+(HSDX?HSDX.n:0))+' = Heldenzahl '+H.length);
+/* ab 4.44 (§95): die vier Abyss-Magier (36–39), ab 4.57 (§108) die sechs Pack-Helden (40–45) werden zur Laufzeit aus vorhandenen Bildern abgeleitet (HSDX), HSD bleibt bei 36 */
+ok(HSDX&&HSDX.from===HSD.n&&HSDX.n===11&&HSDX.list.length===11&&HSD.n+HSDX.n===H.length,'HSDX: 11 abgeleitete Sprites ab id '+(HSDX&&HSDX.from)+', zusammen '+(HSD.n+(HSDX?HSDX.n:0))+' = Heldenzahl '+H.length);
 HSDX.list.forEach((m,j)=>{const id=HSDX.from+j,b=HSD.list[m.src];
-  ok(RST.groupOf(H[id])===RST.GROUPS[9]&&RST.GROUPS[9].role==='aby','abgeleitet '+id+' ('+H[id].name+') gehört zum Abyss-Magier');
+  ok(m.orb?RST.groupOf(H[id])===RST.GROUPS[9]&&RST.GROUPS[9].role==='aby':id>=40&&(id===46?H[id].cat==='turm'&&!!m.dg&&!!m.eye:!H[id].cat)&&m.sc>0&&m.sc<1,'abgeleitet '+id+' ('+H[id].name+') '+(m.orb?'gehört zum Abyss-Magier':id===46?'ist der Turm-Held (umgefärbt mit Reliktdolch und Augen, verkleinert, §110)':'ist ein Pack-Held (umgefärbt, verkleinert, §108)'));
   ok(b&&m.src>=0&&m.src<HSD.n&&m.flip===1,'abgeleitet '+id+': Basis hero_'+(m.src+1)+' vorhanden, gespiegelt');
   ok(m.neck===b.neck&&m.bh===b.bh&&m.cy===b.cy&&m.gx===-(b.gx||0)&&m.fx===-(b.fx||0),'abgeleitet '+id+': Maße von der Basis, waagrechte Mitten gespiegelt');
   ok(m.neck>.2&&m.neck<.8&&m.bh>100&&m.cy>30,'abgeleitet '+id+': Hals und Körpermitte plausibel')});
@@ -79,7 +79,7 @@ console.log('3) Werkzeug');
 console.log('4) Quelltext');
 const D=rd('draw.js'),G=rd('guard.js'),I=rd('index.html');
 const ord=['roster.js','heldsprites.js','draw.js'].map(f=>I.indexOf('src="'+f+'"'));ok(ord.every((v,i)=>v>0&&(i===0||v>ord[i-1])),'Ladereihenfolge roster → heldsprites → draw');
-ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(G),'Sprites in guard.js angemeldet (9 MB, 40 bleiben immer: 36 aus HSD + 4 abgeleitete aus HSDX)');
+ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(G),'Sprites in guard.js angemeldet (9 MB, 40 bleiben immer; guard.js unverändert, die 6 Pack-Sprites sind verkleinert und werden zuerst verdrängt, §108)');
 ok(I.indexOf('src="abysprites.js"')>I.indexOf('src="heldsprites.js"')&&I.indexOf('src="abysprites.js"')<I.indexOf('src="draw.js"'),'abysprites.js direkt nach heldsprites.js, vor draw.js');
 ok(/const hsdE=id=>/.test(D),'Zugriff hsdE für Sprite-Maße (HSD oder HSDX)');
 {const a=D.indexOf('if(SP){const K=HSPR.K'),b=D.indexOf('else if(isArt)',a);const blk=D.slice(a,b);
@@ -106,7 +106,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     const sd=customStage({L:10,el:'glut',kind:'test',title:'Test',n:1,waves:[[{t:'golem',el:'erde'}]],music:'battle'});startBattle(sd);await W(800);
     out.battle=heroes.length;openDetail(HEROES[7]);await W(600);out.detail=!document.getElementById('detail').hidden;
     out.pc=typeof PCACHE!=='undefined'?PCACHE.size:-1;return out});
-  ok(r.n===36&&r.nx===4&&r.n+r.nx===r.nh&&r.ok===r.n&&r.dv===r.nx&&r.size===r.nh,'alle '+r.nh+' Sprites geladen ('+r.ok+' Dateien + '+r.dv+' abgeleitete, Map '+r.size+', Helden '+r.nh+')');   /* seit 4.44 (§95) 36 aus HSD + 4 aus HSDX */
+  ok(r.n===36&&r.nx===11&&r.n+r.nx===r.nh&&r.ok===r.n&&r.dv===r.nx&&r.size===r.nh,'alle '+r.nh+' Sprites geladen ('+r.ok+' Dateien + '+r.dv+' abgeleitete, Map '+r.size+', Helden '+r.nh+')');   /* seit 4.44 (§95) 36 aus HSD + 4 aus HSDX */
   const f0=r.feet[0];ok(r.feet.every(v=>Math.abs(v-f0)<=2),'gleiche Fußlinie für alle '+r.feet.length+' im Zeichner ('+Math.min(...r.feet)+'–'+Math.max(...r.feet)+')');
   ok(r.box.every(v=>v===r.box[0]),'gleicher Fußpunkt im Layout (HLAY)');
   ok(r.dark.every(([a,z])=>z<a),'Stufe 14 dunkler als Stufe 9 (schwarze Rüstung)');

@@ -27,7 +27,7 @@ const UIA=(()=>{
     return{done,cur,full:done>=per,end:cur>=0?cur:done-1}}
   const pts=(a,b)=>{let s='';for(let i=a;i<=b;i++)s+=(i>a?' ':'')+nx(i).toFixed(2)+','+ny(i);return s};
   /* Gegnerstärke wie stageData (growth aus data.js), eine Nachkommastelle */
-  const danger=L=>Math.round((typeof growth==='function'?growth(L):1)*10)/10;
+  const danger=L=>Math.round((typeof growth==='function'?growth(typeof storyLv==='function'?storyLv(L):L):1)*10)/10;
   const KN=Object.freeze({boss:'Boss',elite:'Elite'});
   const kindOf=L=>L%10===0?'boss':L%10===5?'elite':'';
   /* Weg: dunkle Unterlage, gestrichelter Rest, goldener Fortschritt bis zum nächsten Knoten, fließendes letztes Stück */

@@ -47,12 +47,12 @@ console.log('4) Exekution, Ultra-Bonus (gedeckelt), Anführer');
    ok(b>a&&b<=ABIL.LIM.ultMax,h.name+': Ultra mit Blutung größer ('+a+' → '+b+'), gedeckelt')}
  ok(/tHpLt:\.3[^}]*\}[^]*?k:\.6/.test(rd('roster.js').slice(rd('roster.js').indexOf("n:'Grimmar'"),rd('roster.js').indexOf("n:'Hrodgar'"))),'Grimmar: Exekutions-Bonus (+60 % bei Ziel unter 30 % Leben) als Daten')}
 ok(!/doppelaxt|role===.ber.|Grimmar|Hrodgar|Skarn|Valka/.test(rd('game.js')),'keine Sonderfälle für den Berserker in game.js (alles über Bausteine, Wut/Lebensraub über Spec)');
-ok(new Set(BR.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 40 vorhanden');
+ok(new Set(BR.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle '+H.length+' vorhanden');
 for(const h of BR){const L=ABIL.leadOf(h);ok(L.length>=3&&L.some(b=>b.to&&b.to.role==='ber')&&L.some(b=>b.to&&b.to.el===h.el)||h.name==='Valka'&&L.some(b=>b.to&&b.to.role==='ber'),h.name+': Team-Basis + Bonus für Berserker'+(L.some(b=>b.to&&b.to.el===h.el)?' + Bonus für das eigene Element':''))}
 
 console.log('5) Pool, Lexikon, Stufen');
-{const P=gatePool();ok(P.length===40&&BR.every(h=>P.includes(h)),'Das eine Tor zieht aus 40 Helden, Berserker inklusive')}
-ok(MODES.NSTD===40,'Lexikon zählt 40');
+{const P=gatePool();ok(P.length===46&&BR.every(h=>P.includes(h)),'Das eine Tor zieht aus 46 Helden, Berserker inklusive')}
+ok(MODES.NSTD===46,'Lexikon zählt 46');
 ok(BR.every(h=>{const s=ABIL.isShow(h);return s}),'alle vier haben eine eigene Fähigkeitsbeschreibung (Show-Spec)');
 
 console.log('6) Sprites (ÜBERGANGSLÖSUNG)');
@@ -65,7 +65,7 @@ for(let i=32;i<36;i++){const m=HSD.list[i],f=path.join(dir,m.f);
 {const T=fs.readFileSync(path.join(dir,'..','tools','berserker.py'),'utf8');ok(/ÜBERGANGSLÖSUNG/.test(T),'Werkzeug tools/berserker.py kennzeichnet die Sprites als Übergangslösung');
  ok(/Doppeläxte/.test(T)&&!/hsd\['list'\]\[sp\['base'\]\].*flamm/i.test(T),'Werkzeug zeichnet die Doppeläxte selbst')}
 {const C=fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8');ok(/Übergangslösung/i.test(C.slice(C.indexOf('## 53'))),'CLAUDE.md §53 kennzeichnet die Sprites als Übergangslösung')}
-{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,40\]/.test(G),'Sprite-Speicher in guard.js für 40 angemeldet (36 aus dem Bogen, 4 abgeleitet)')}
+{const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,40\]/.test(G),'Sprite-Speicher in guard.js mit 40 Pflicht-Einträgen angemeldet (guard.js unverändert; 36 aus dem Bogen, 10 abgeleitet)')}
 {const A=ctx.X&&vm.runInContext('typeof WFX!=="undefined"?WFX:null',ctx);}
 {const W=rd('weaponfxdata.js');ok(/doppelaxt:F\(/.test(W),'Waffen-Glow für die Doppeläxte vorhanden')}
 

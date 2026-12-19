@@ -1,0 +1,18 @@
+/* Übergänge (CLAUDE.md §119): eine feste Deckschicht #tx über den Ansichten, unter Fenstern (.ov, z-index 8) und Geschichte (.story, 9).
+   Nur Deckkraft über einen CSS-Übergang (keine Keyframes), nie antippbar (pointer-events:none). game.js setzt „go“ (sofort sichtbar mit --txa)
+   und gleich danach „fd“ (blendet in --txd auf 0 aus, dann unsichtbar). Sparsam (#app.qlo) und „weniger Bewegung“: keine Deckschicht. */
+#app #tx{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;visibility:hidden;background:#05030c;contain:strict}
+#app #tx.go{visibility:visible;opacity:var(--txa,0);transition:none}
+#app #tx.fd{opacity:0;visibility:hidden;transition:opacity var(--txd,.4s) ease-out,visibility 0s linear var(--txd,.4s)}
+#app #tx.tdk{background:#05030c}
+#app #tx.tbs{background:linear-gradient(90deg,#120206 0,#3a0612e6 16%,#3a061200 40% 60%,#3a0612e6 84%,#120206 100%)}
+#app #tx.twn{background:radial-gradient(ellipse at 50% 45%,#e8c46a00 42%,#e8c46a59 78%,#a8781ea6 100%)}
+#app #tx.tls{background:radial-gradient(ellipse at 50% 45%,#05030c00 32%,#05030cc7 78%,#000 100%)}
+/* Fenster: kurz einblenden, nur beim Öffnen (nicht bei jedem neuen Inhalt eines offenen Fensters), nur Deckkraft */
+#app #modal>.sheet{transition:opacity .14s ease-out}
+@starting-style{#app #modal>.sheet{opacity:0}}
+/* Sparsam: sofort, ohne Neuaufbau (Klasse am #app aus syncQ) */
+#app.qlo #tx{display:none}
+#app.qlo .view.enter{animation:none}
+#app.qlo #modal>.sheet{transition:none}
+@media (prefers-reduced-motion:reduce){#app #tx{display:none}#app #modal>.sheet{transition:none}}

@@ -20,7 +20,7 @@ ok(/function build\(/.test(U)&&!/createLinearGradient/.test(loop),'Verläufe ent
 ok(I.indexOf('bannertier.js')>I.indexOf('animfx.js')&&I.indexOf('bannertier.js')<I.indexOf('bannerfx.js')&&I.indexOf('bannerfx.js')<I.indexOf('game.js'),'Ladereihenfolge: bannertier.js, bannerfx.js vor game.js');
 ok(/function drawCut\(c,W,H,dt\)\{cut\.t\+=dt;if\(cut\.t\/cut\.d>=1\)\{cut=null;return\}BNFX\.draw\(/.test(G),'drawCut zeichnet über BNFX und beendet die Einblendung sauber (cut=null)');
 ok(/cut=\{h,kind:kd,/.test(G),'doCut gibt die Art der Einblendung (kind) an');
-ok(/banner\('Meisterkunst!','#6a1a9a',1\)/.test(G)&&/banner\(ULTN\[h\.el\],E\.d,2\)/.test(G),'Textband: Meisterkunst = Stufe 1, Ultra = Stufe 2');
+ok(/banner\('Meisterkunst!','#6a1a9a',1\)/.test(G)&&/banner\((ABIL\.nameOf\(h,'ult'\)\|\|)?ULTN\[h\.el\],E\.d,2\)/.test(G),'Textband: Meisterkunst = Stufe 1, Ultra = Stufe 2');
 ok(/data-t="1"/.test(C)&&/data-t="2"/.test(C)&&/@keyframes bn1/.test(C)&&/@keyframes bn2/.test(C)&&/prefers-reduced-motion[^}]*\{[^}]*data-t/.test(C),'Textband-Stile je Stufe, ruhige Bewegung berücksichtigt');
 ok(!/\b(hp|mhp|dead|gauge|cd)\s*=[^=]/.test(strip(U)+strip(L)),'Einblendung verändert keinen Spielzustand');
 ok(!/crown|krone/i.test(L+U),'keine Krone');

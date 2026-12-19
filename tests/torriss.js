@@ -13,7 +13,7 @@ const ok=(c,m)=>{n++;if(!c){bad++;console.log('FEHLER:',m)}};
 
 const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Float32Array,Float64Array,Uint16Array,Uint32Array};vm.createContext(ctx);
 for(const f of['data.js','abilities.js','rates.js','sonder.js','modes.js','roster.js','doorgate.js','doorgatefx.js'])vm.runInContext(rd(f)+'\n',ctx,{filename:f});
-vm.runInContext('this.X={SUMMON,gatePull,pullTier,pullTierX,riftRoll,riftKind,riftName,riftPct,riftCheck,rollWeighted,RIFT_M,SUMMON_MAX,MAXR,DOOR,DOORFX,RST}',ctx);
+vm.runInContext('this.X={SUMMON,gatePull,pullTier,pullTierX,riftRoll,riftKind,riftName,riftPct,riftCheck,tierPct,rollWeighted,RIFT_M,SUMMON_MAX,MAXR,DOOR,DOORFX,RST}',ctx);
 const X=ctx.X,{SUMMON,gatePull,riftRoll,riftKind,riftCheck,rollWeighted,DOOR,DOORFX}=X,RIFT=SUMMON.RIFT,DAY='2026-12-17';
 
 console.log('1) Konfiguration SUMMON.RIFT');
@@ -24,13 +24,18 @@ console.log('1) Konfiguration SUMMON.RIFT');
  ok(ks.every(k=>Number.isInteger(W[k])&&W[k]>0),'ganzzahlige positive Gewichte');
  ok(ks.reduce((a,k)=>a+W[k],0)===1000000,'Gewichte ergeben 1.000.000');
  ok(ks.every((k,i)=>!i||W[k]<W[ks[i-1]]),'jede höhere Stufe ist seltener');
- ok(W[17]/W[16]<.6&&W[18]/W[17]<.5&&W[19]/W[18]<.5&&W[20]/W[19]<.5,'ab 17★ fällt die Chance steil (17 < 60 % von 16, 18–20 je < 50 %)');
+ {const P=[14,15,16,17,18,19,20].map(t=>X.tierPct(t)),q=P.slice(1).map((v,i)=>v/P[i]);   /* Balance 4.55 (§106): stetige Kurve ab 14★ */
+  ok(P[1]<P[0],'15★ ist je Zug seltener als 14★ ('+P[1].toFixed(4)+' % < '+P[0].toFixed(4)+' %), kein Sprung mehr');
+  ok(q.every(x=>x<1)&&q.every((x,i)=>i===3?x<=RIFT.curve.edge:x>=RIFT.curve.lo&&x<=RIFT.curve.hi),'jeder Schritt 14★ → 20★ seltener, Faktor '+RIFT.curve.lo+'…'+RIFT.curve.hi+', Grenze 17★ → 18★ ≤ '+RIFT.curve.edge+' ('+q.map(x=>x.toFixed(3)).join(' / ')+')');
+  ok(q[3]===Math.min(...q),'die Grenze Lichtbruch → Riss-Zug ist der steilste Schritt');
+  const L=W[15]+W[16]+W[17];ok(L>=800000&&L<=900000,'Lichtbruch 80–90 % der Sonder-Züge, Riss-Zug 10–20 % ('+L/1e4+' % / '+(1e6-L)/1e4+' %)');
+  let tot=0;for(let t=1;t<=20;t++)tot+=X.tierPct(t);ok(Math.abs(tot-100)<1e-9,'alle 20 Stufen je Zug ergeben 100 % ('+tot+')')}
  ok(Number.isInteger(RIFT.trigger)&&RIFT.trigger>0&&RIFT.trigger<=20000,'Auslöser ganzzahlig und selten (≤ 2 %): '+RIFT.trigger+' von 1.000.000');
  const p20=RIFT.trigger/1e6*W[20]/1e6;ok(p20<=1/20000,'20★ höchstens 1 zu 20 000 je Zug (1 zu '+Math.round(1/p20)+')');
  ok(X.SUMMON_MAX===14&&X.MAXR===20,'reguläre Beschwörung endet weiter bei 14★, Höchststufe 20★');
  ok(riftKind(14)===''&&riftKind(15)==='light'&&riftKind(17)==='light'&&riftKind(18)==='rift'&&riftKind(20)==='rift','Lichtbruch 15–17, Riss-Zug 18–20');
  ok(X.riftName(15)==='Lichtbruch'&&X.riftName(19)==='Riss-Zug'&&X.riftName(9)==='','Namen');
- ok(Math.abs(X.riftPct(20)-.0025)<1e-9&&Math.abs(X.riftPct(15)-.225)<1e-9,'Anzeige-Prozent aus der Tabelle (20★ 0,0025 %, 15★ 0,225 %)')}
+ ok(Math.abs(X.riftPct(20)-.0025)<1e-9&&Math.abs(X.riftPct(15)-.044)<1e-9&&X.tierPct(15)===X.riftPct(15),'Anzeige-Prozent aus der Tabelle (20★ 0,0025 %, 15★ 0,044 %)')}
 
 console.log('2) Kalkulation mit festem Seed');
 {ok(riftRoll(()=>0)===0,'niedrigster Wurf ist nie ein Sonder-Zug');
@@ -57,7 +62,7 @@ console.log('3) Züge am Tor: Garantie, 10er, Felder');
  ok(wrong===0,'Feld rift passt immer zur Stufe (15–20 nur als Sonder-Zug)');
  ok(floor,'10er-Boden bleibt Stufe '+SUMMON.ten.std);
  ok(pityOk&&maxRun<=SUMMON.pityAfter-1,'Garantie hält (längste Strecke ohne ≥'+SUMMON.pityMin+': '+maxRun+')');
- const share=rifts/all;ok(share>.0035&&share<.0065,'Anteil Sonder-Züge '+(share*100).toFixed(3)+' % von '+all);
+ const share=rifts/all,ex=RIFT.trigger/1e6,sd=Math.sqrt(ex*(1-ex)/all);ok(Math.abs(share-ex)<4*sd,'Anteil Sonder-Züge '+(share*100).toFixed(3)+' % von '+all);
  ok((cnt[15]||0)>(cnt[17]||0)&&(cnt[17]||0)>(cnt[19]||0),'15★ häufiger als 17★, 17★ häufiger als 19★ ('+[15,16,17,18,19,20].map(t=>cnt[t]||0).join('/')+')');
  const st={gems:1e9,pity:40,free:''},seq=[.9999999,.5,.5,.5,.5,.5,.5];let k=0;const r=gatePull(st,1,false,DAY,()=>seq[k++%seq.length]);
  ok(r[0].tier>=15&&r[0].rift&&st.pity===0,'ein Sonder-Zug setzt den Garantiezähler zurück (Stufe '+r[0].tier+', Zähler '+st.pity+')');

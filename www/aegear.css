@@ -1,0 +1,5 @@
+/* Äther-Ausrüstung (Block 2, CLAUDE.md §120): Rahmen der Kacheln für Stufe 15–20 und Filter-Chips ohne Umbruch im Text.
+   Nur Selektoren mit #vGear (davor höchstens #app.qlo), keine Animation, kein Übergang, keine Bilder. Lädt vor uie.css. */
+#vGear .chips button{white-space:nowrap}
+#vGear .tile.iae{box-shadow:0 0 0 1.5px var(--rc),inset 0 0 0 2px #7cf3ff66,0 0 10px -2px #c58cff}
+#app.qlo #vGear .tile.iae{box-shadow:0 0 0 1.5px var(--rc),inset 0 0 0 2px #7cf3ff66}

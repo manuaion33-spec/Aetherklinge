@@ -13,7 +13,7 @@ const {SUMMON,GATE,gateCost,gateCan,gatePool,gatePull,rateTotal,RST,riftKind}=ct
 const seeded=seed=>{let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
 const DAY='2026-12-14',W=SUMMON.weights,TOT=rateTotal(),POOL=gatePool();
 /* Chi-Quadrat-Schranken bei p = 0,001 (Tabellenwerte) */
-const CHI={13:34.53,31:61.10,39:72.05};
+const CHI={13:34.53,31:61.10,39:72.05,45:80.08};
 const chi=(obs,exp)=>obs.reduce((a,o,i)=>a+(o-exp[i])*(o-exp[i])/exp[i],0);
 
 console.log('0) Regelwerte nicht abgeschwächt');
@@ -44,9 +44,10 @@ console.log('1) 10 000 Zehnerzüge, je frischer Spielstand');
   ok(Math.abs(p5-e5)<.5,'Anteil Stufe ≥5: '+p5.toFixed(2)+' % (erwartet '+e5.toFixed(2)+' %)')}
  {const ids=POOL.map(h=>h.id),obs=ids.map(id=>heroes.get(id)),total=obs.reduce((a,b)=>a+b,0),exp=ids.map(()=>total/ids.length),c=chi(obs,exp);
   ok(total===N*10,'Heldenzahl insgesamt '+total);
-  ok(ids.length===40&&c<CHI[39],'Heldenverteilung gleichmäßig über '+ids.length+' Helden: χ² '+c.toFixed(1)+' < '+CHI[39]);
+  ok(ids.length===46&&c<CHI[45],'Heldenverteilung gleichmäßig über '+ids.length+' Helden: χ² '+c.toFixed(1)+' < '+CHI[45]);
   const rc=RST.GROUPS.map(g=>roles.get(g)||0);   /* Gruppen sind Objekte: nach Identität zählen */
-  ok(rc.length===10&&rc.every(c=>Math.abs(c-total/10)/(total/10)<.03),'jede der 10 Rollen bekommt etwa ein Zehntel ('+rc.join(', ')+')')}}
+  const ex=RST.GROUPS.map(g=>total*POOL.filter(h=>RST.groupOf(h)===g).length/POOL.length);
+  ok(rc.length===10&&rc.every((c,i)=>Math.abs(c-ex[i])/ex[i]<.03),'jede der 10 Rollen bekommt ihren Anteil nach Heldenzahl ('+rc.join(', ')+')')}}
 
 console.log('2) Ein durchgehender Spielstand: Garantie über Zuggrenzen hinweg');
 {const N=10000,rnd=seeded(77),s={gems:GATE.c10*N,pity:0,free:''},start=s.gems;let run=0,maxRun=0,low=0,all=0,floorOk=true;
@@ -95,6 +96,6 @@ console.log('6) Keine Seiteneffekte auf Daten');
 {const w0=JSON.stringify(SUMMON.weights),g0=JSON.stringify(GATE),p0=POOL.map(h=>h.id).join();
  const s={gems:1e6,pity:0,free:''},rnd=seeded(31);for(let i=0;i<500;i++)gatePull(s,10,false,DAY,rnd);
  ok(JSON.stringify(SUMMON.weights)===w0&&JSON.stringify(GATE)===g0,'Gewichte und Tor-Daten nach 5 000 Zügen unverändert');
- ok(gatePool().map(h=>h.id).join()===p0&&gatePool().length===40,'Pool nach 5 000 Zügen unverändert (40 Helden)')}
+ ok(gatePool().map(h=>h.id).join()===p0&&gatePool().length===46,'Pool nach 5 000 Zügen unverändert (46 Helden)')}
 
 console.log(bad?`\n${bad} von ${n} Prüfungen FEHLGESCHLAGEN`:`Alle ${n} Beschwörungs-Batch-Tests bestanden`);process.exit(bad?1:0);

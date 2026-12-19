@@ -1,0 +1,26 @@
+/* 30-Tage-Login-Brett (Patch 4.60, CLAUDE.md §111). Nur Selektoren mit .lgb… im Fenster (#sheet). Keine Bilder.
+   Bewegung nur am heute abholbaren Feld (ruhiger Schein); Sparsam (#app.qlo) und prefers-reduced-motion: keine Animation, kein Schein. */
+#sheet .lgbs{margin:2px 0 6px}
+#sheet .lgb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:6px 0 4px}
+#sheet .lgc{position:relative;cursor:pointer;min-width:0;min-height:44px;border-radius:8px;border:2px solid var(--line);background:#0c0f1e;padding:2px 1px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow:hidden}
+#sheet .lgc b{font:900 10px/1.1 Cinzel,serif;color:#b9b2d8}
+#sheet .lgc .lgi{font-size:13px;line-height:15px;height:15px;display:flex;align-items:center;justify-content:center}
+#sheet .lgc .lgi .gem,#sheet .lgc .lgi .coin,#sheet .lgc .lgi .edot{transform:scale(.85)}
+#sheet .lgc em{font:800 10px/1.1 Nunito,sans-serif;font-style:normal;color:#f2ecff;white-space:nowrap;max-width:100%}
+#sheet .lgc.ms{border-color:#c9972e;background:linear-gradient(#2a1f0a,#120d04)}
+#sheet .lgc.ms b{color:var(--gold)}
+#sheet .lgc.ms::before{content:'★';position:absolute;top:0;right:2px;font:900 9px/1 Nunito,sans-serif;color:var(--gold)}
+#sheet .lgc.got{border-color:#2aa86a;background:#0f2a1c;opacity:.78}
+#sheet .lgc.got.ms{border-color:#2aa86a}
+#sheet .lgc .lgk{position:absolute;left:2px;top:1px;font:900 10px/1 Nunito,sans-serif;font-style:normal;color:#5cff9e}
+#sheet .lgc.now{border-color:var(--gold);background:#2a2208;box-shadow:0 0 0 1px #ffcc4d,0 0 10px #ffcc4d88;animation:lgbNow 1.8s ease-in-out infinite}
+#sheet .lgc.fut{opacity:.92}
+@keyframes lgbNow{50%{box-shadow:0 0 0 1px #ffcc4d,0 0 4px #ffcc4d44}}
+#sheet .lgbh{margin:6px 0 2px;font:800 12px/1.35 Nunito,sans-serif;color:#f2ecff;overflow-wrap:anywhere}
+#sheet .lgbn{margin:2px 0 4px;overflow-wrap:anywhere}
+#sheet .lgbmsg{margin:6px 0 2px;padding:5px 8px;border-radius:8px;border:1px solid #c9972e;background:#1d1606;color:var(--gold);font:800 12px/1.35 Nunito,sans-serif;overflow-wrap:anywhere}
+#sheet .lgbmsg.end{border-color:#7cf3ff;background:#0b1c24;color:#bff7ff}
+#app.qlo #sheet .lgc.now{animation:none;box-shadow:0 0 0 1px #ffcc4d}
+@media(prefers-reduced-motion:reduce){#sheet .lgc.now{animation:none}}
+@media(max-width:340px){#sheet .lgb{gap:3px}#sheet .lgc{min-height:40px;border-width:1px;border-radius:6px}#sheet .lgc b,#sheet .lgc em{font-size:9px}#sheet .lgc .lgi{font-size:12px}}
+@media(max-width:300px){#sheet .lgb{gap:2px}#sheet .lgc{min-height:38px;padding:1px 0 2px}#sheet .lgc em{font-size:8.5px;letter-spacing:-.2px}#sheet .lgc.ms::before{font-size:8px;right:1px}#sheet .lgc .lgk{left:1px;font-size:7px}}

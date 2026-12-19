@@ -105,10 +105,18 @@ const dayNo3=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e
 const wkNo3=()=>Math.floor((dayNo3()+3)/7);
 const festEl=()=>ELS[wkNo3()%ELS.length];
 const vxToday=()=>{const d=dayNo3();return[0,1,2].map(k=>({...VXT[(d*3+k)%VXT.length],id:k,el:ELS[(d+k*4)%ELS.length],el2:ELS[(d*2+k*5+1)%ELS.length]}))};
+/* Element-Ebenen (Wave A, Patch 4.65, §116): jedes Tor liegt auf der Ebene seines Elements und damit im Band einer Familie (bonds.js).
+   Tagesfokus: einmal am Tag eine Familie wählen, dann liegen alle drei Tore auf ihren Ebenen (Merker im Tageszähler save.dun 'vxf' = Familie + 1).
+   Ebenen-Beute und Fokus: abenteuer.js (ABT.gates, ABT.loot). Ohne Fokus bleiben die Tore wie bisher (vxToday). */
+const vxFocus=()=>dayCount('vxf')-1;
+const vxGates=()=>ABT.gates(vxToday(),vxFocus());
+function vxSetFocus(i){if(dayCount('vxf')>0||!BONDS.FAM[i])return false;dunMark('vxf',(i|0)+1);store();return true}
+/* Seelenband-Futter: Helden des Teams in einem aktiven Seelenband ab der Stufe der Seelenpunkte (wie die Kampfbeute) */
+function vxFeed(){const P=bondPlan(save.team),from=LOOT.cfg().BATTLE.sp.from,ids=[];for(const b of P.bands)for(const id of b.mem)if(ids.indexOf(id)<0&&save.owned[id]&&effR(HEROES[id])>=from)ids.push(id);return ids}
 /* Schwierigkeiten der Wirbel-Tore: modes.js (MODES.VX_DIFF, §98). Leicht/Mittel/Schwer rechnen exakt wie bisher. */
 const VXDIFF=MODES.VX_DIFF.map(d=>d.n);
 function runVortex(k,diff){const T=MODES.VX_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const g=vxToday()[k],fe=festEl(),L=MODES.dL(T,diff,lvBase()),m=D.m*(g.el===fe||g.el2===fe?1.25:1);
+  const g=vxGates()[k],fe=festEl(),L=MODES.dL(T,diff,lvBase()),m=D.m*(ABT.fest(g,fe)?1.25:1);
   const sd=diffStage(customStage({L,el:g.el,kind:'vortex',boss:true,mixed:true,title:`${g.n} (${VXDIFF[diff]})`,back:'vVortex'}),D.t,'vortex');
   sd.win=R=>{
     if(g.k==='ess'){R.ess[g.el]=(R.ess[g.el]||0)+Math.round(5*m);R.ess[g.el2]=(R.ess[g.el2]||0)+Math.round(4*m)}
@@ -117,6 +125,8 @@ function runVortex(k,diff){const T=MODES.VX_DIFF;diff=MODES.dOk(T,diff);const D=
     else if(g.k==='gear'){const n=D.gear;for(let i=0;i<n;i++)R.items.push(makeItem(L*2,rollItemR(L*2,D.gb),0))}
     else if(g.k==='gem')R.gems+=Math.round(6*m);
     else if(g.k==='book')R.book+=Math.max(1,Math.round(m));
+    {const B=ABT.loot(g.band,diff,vxFeed());if(B){for(const e in B.ess)R.ess[e]=(R.ess[e]||0)+B.ess[e];for(const b in B.bag)(R.bag=R.bag||{})[b]=(R.bag[b]||0)+B.bag[b];R.star+=B.star;
+      if(B.spN){R.sp=R.sp||{};for(const id in B.sp)R.sp[id]=(R.sp[id]||0)+B.sp[id]}R.lines.push(`${UIA.layer(g.el).n} · Band ${g.bn}${B.spN?` · Seelenpunkte für ${B.spN} Bund-Held${B.spN>1?'en':''}`:''}`)}}   /* Ebenen-Beute (§116) */
     R.gold+=300;useDay('vx'+k);bump('dungeon');
     R.lines.push(`${g.n}: Tor ${k+1} · heute noch ${3-dayCount('vx'+k)}/3`);
     R.again=dayCount('vx'+k)<3?()=>runVortex(k,diff):null};

@@ -9,7 +9,7 @@ const WFXR=(()=>{
     if(!h||!(t>0)||c.globalAlpha<.3||typeof WFX==='undefined'||typeof glow!=='function')return;
     const id=h.id|0,an=WFX.A[id];if(!an)return;
     const gn=WFX.G[id]||1;
-    const P=WFX.W[h.w]||WFX.DEFAULT,G=P.glow,E=ELEM[h.el]||ELEM.aether,gq=typeof GQ!=='undefined'?GQ:0;
+    const P=WFX.W[h.w]||WFX.DEFAULT,G=P.glow,E=(WFX.C&&WFX.C[id])||ELEM[h.el]||ELEM.aether,gq=typeof GQ!=='undefined'?GQ:0;
     const boost=1+((h.gauge>=100||h.ug>=100)?P.boost.ready:0)+((h.dash||h.jz>1)?P.boost.act:0);
     const pu=1+G.pulse*Math.sin(t*3.1+id*.9),op=c.globalCompositeOperation,a0=c.globalAlpha;
     c.globalCompositeOperation='lighter';

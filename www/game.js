@@ -9,7 +9,17 @@ const SKEY='aetherklingen-v2';
 const RST_START=3;
 /* Heiler = Held mit Heilkunst (art.t 'heal'). Seit Patch 4.7 ist das nicht mehr eine Rolle (die Gruppe 6 wirkt Flüche), sondern eine Fähigkeit: nur Maris. Sie ersetzt den früheren Heiler auf dem Starthelden-Platz 5. */
 const isHealer=h=>!!(h&&h.art&&h.art.t==='heal');
-function starters(){const sup=HEROES.find(isHealer);return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
+/* Resonanz und Seelenband (bonds.js, §113): Team als reine Eingabe, Werte einmal je Kampf, Auslöser ab Meisterbund einmal je Kampf und Band (geprüft in enemyTurn über bandFlush) */
+function bondPlan(ids){return BONDS.plan((ids||[]).map(id=>HEROES[id]).filter(Boolean).map(h=>{const b=bondOf(h);return{id:h.id,el:h.el,role:h.role,heal:isHealer(h),r:save.owned[h.id]?effR(h):h.r,p:b?b.p:-1}}))}
+let BTP=null,BTU=null;
+function bondApply(u,P){const s=P.unit[u.id];u.bdr=0;u.bt=null;u.btg=0;if(!s)return;if(s.atk)u.atk*=1+s.atk/100;if(s.hp)u.mhp=Math.round(u.mhp*(1+s.hp/100));if(s.def)u.def*=1+s.def/100;if(s.crit)u.crit+=s.crit/100;if(s.gm)u.gm+=s.gm/100;if(s.dr)u.bdr=s.dr/100;if(s.g)u.gauge=Math.max(u.gauge,s.g);
+  if(P.bands.some(b=>b.mem.indexOf(u.id)>=0))u.bond=1;const t=[];P.trips.forEach((T,i)=>{if(T.mem.indexOf(u.id)>=0)t.push(i)});if(t.length)u.bt=t}
+function bandTrip(h){if(!BTP||!BTU||h.dead||h.hp>=h.mhp*BONDS.CFG.tripAt)return;const C=BONDS.CFG,nh=!!(sd&&sd.rule&&sd.rule.k==='noheal');   /* Dürre: keine Heilung, Leiste bleibt */for(const i of h.bt){if(BTU[i])continue;BTU[i]=1;const T=BTP.trips[i];   /* je Prüfung ein Band (höchste Stufe zuerst), je Held höchstens eine Synergie je Kampf */
+    for(const u of heroes)if(!u.dead&&!u.btg&&T.mem.indexOf(u.id)>=0){u.btg=1;if(!nh)u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*T.heal/100));u.gauge=Math.max(u.gauge,Math.min(C.gaugeMax,u.gauge+T.gauge));const q=heroPos(u);float(q.x,q.y-100*q.s,T.n+'!','#ff8fd0',14)}
+    return}}
+/* Auslöser erst nach der Aktion eines Gegners prüfen (vor dem nächsten und am Ende der Gegnerrunde), damit Lebensraub und Schadensberechnung des Gegners unverfälscht bleiben */
+function bandFlush(){if(!BTP||!BTU||!BTP.trips.length)return;for(const h of heroes)if(h.bt)bandTrip(h)}
+function starters(){const sup=HEROES.find(h=>!h.cat&&isHealer(h));return[0,4,8,12,sup?sup.id:20].filter(id=>HEROES[id])}
 const DEF=()=>({dup:{},gems:30,gold:2000,cleared:0,n:5,items:[],iu:0,dust:0,pity:0,seen:{},ess:Object.fromEntries(ELS.map(e=>[e,0])),star:0,books:0,stat:{},dex:{},fdex:{},
   vil:{mine:1,tower:1,hall:1,vault:1,forge:1,t:{}},tower:0,twr:{best:0,ms:{},tsp:0,dn:0,runs:0},wb:{lv:1,hp:0,day:'',n:0},arena:{pts:0,win:0,day:'',n:0,opp:null},login:{day:0,last:''},mis:{},ach:{},
   opt:{auto:false,spd:1},hs:{},evc:{},free:'',bag:{},tals:[],tu:0,gate:SUMMON.GATE.k});
@@ -36,15 +46,17 @@ if(!save||typeof save!=='object'||Array.isArray(save))save=fresh();
 if(!save.owned||typeof save.owned!=='object'||Array.isArray(save.owned))save.owned={};
 for(const id in save.owned){const o=save.owned[id];if(!HEROES[id]||!o||typeof o!=='object'||Array.isArray(o)){delete save.owned[id];continue}
   o.lv=Math.max(1,Math.min(999,Number.isFinite(o.lv)?Math.floor(o.lv):1));if(!Number.isFinite(o.xp)||o.xp<0)o.xp=0;o.aw=Math.max(0,Math.min(5,Number.isFinite(o.aw)?Math.floor(o.aw):0));
-  if(o.ev!=null)o.ev=Math.max(0,Math.min(MAXR-1,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]}
+  if(o.ev!=null)o.ev=Math.max(0,Math.min(MAXR-1,Number.isFinite(o.ev)?Math.floor(o.ev):0));if(o.kl!=null)o.kl=Math.max(1,Math.min(10,Number.isFinite(o.kl)?Math.floor(o.kl):1));if(o.eq!=null&&!Array.isArray(o.eq))o.eq=[]
+  {const mx=RAR[Math.min(MAXR,HEROES[id].r+(o.ev||0))].max;if(o.lv>mx)o.lv=mx}}   /* Block 2 (§120): Level nie über dem Max-Level der Stufe (wie maxLv; 20★ = 340) */
 if(!Array.isArray(save.team))save.team=[];
 if(Array.isArray(save.items)&&save.items.length>600)save.items.length=600;if(Array.isArray(save.tals)&&save.tals.length>600)save.tals.length=600;
 for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinite(save[k])||save[k]<0)save[k]=0;
 save.cleared=Math.min(save.cleared,MAXST);
 /* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
 save.twr=TSO.migrate(TOWER.migrate(save.twr,save.tower),Date.now());if(typeof AETH!=='undefined')AETH.migrate(save.twr);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);for(const id in save.owned){const o=save.owned[id];if(o.eq!=null)o.eq=GEAR.fixEq(o.eq,save.items)}ASC.migrate(save);   /* ab 4.31: o.eq hat fünf Plätze, alte Stände mit zwei werden aufgefüllt */
+  if(typeof AEAU!=='undefined')AEAU.fix(save.twr.ae,save.owned);   /* Äther-Auren (aeaura.js): Trage-Schlüssel ohne gekaufte Aura oder Helden fallen weg */
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
-stockMigrate(save);LOAD.fix(save);for(const id in save.owned){const o=save.owned[id];if(o&&o.sn)SOUL.fix(o.sn)}   /* Seelenpfad (4.26): Stufen auf ganze Zahlen 0..1000, unbekannte Knoten fallen weg */   /* Lager (Issue #31): alte Spielstände ohne dup bekommen {}, ungültige Einträge und alles über STOCK.cap fallen weg */
+stockMigrate(save);LOAD.fix(save);if(typeof LGB!=='undefined')LGB.fix(save.login);for(const id in save.owned){const o=save.owned[id];if(o&&o.sn)SOUL.fix(o.sn)}   /* Seelenpfad (4.26): Stufen auf ganze Zahlen 0..1000, unbekannte Knoten fallen weg */   /* Lager (Issue #31): alte Spielstände ohne dup bekommen {}, ungültige Einträge und alles über STOCK.cap fallen weg */
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
 if(!save.team.length)save.team=Object.keys(save.owned).map(Number).slice(0,5);
 if(!save.team.length){const f=fresh();save.owned=f.owned;save.team=f.team}
@@ -68,6 +80,8 @@ const need=(h,lv)=>Math.round(25*lv*(1+.15*(effR(h)-1)));
 const klOf=id=>(save.owned[id]||{}).kl||1;
 const soulOn=h=>effR(h)>=5;
 const fmt=n=>Math.round(n).toLocaleString('de-DE');
+/* Kurzform für Zusatzwerte in engen Kacheln (§109): ab 10.000 „20k“, ab 1 Mio „1,2 Mio“; darunter wie fmt */
+const fmtC=n=>{const a=Math.abs(n);return a>=999500?(Math.round(n/1e5)/10).toLocaleString('de-DE')+' Mio':a>=1e4?Math.round(n/1e3).toLocaleString('de-DE')+'k':fmt(n)};
 const getItem=u=>u==null?null:save.items.find(x=>x.u===u)||null;
 function itemOwner(u){for(const id in save.owned){const e=save.owned[id].eq;if(e&&u!=null&&e.indexOf(u)>=0)return +id}return null}
 /* Ausrüstungsfeld eines Helden mit allen Plätzen (legt es bei Bedarf an oder füllt ein altes Feld auf) */
@@ -148,8 +162,19 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 /* Hintergrundmusik: Szene und Stimmung (menu, battle, boss) aus audioslots.js; im Kampf Boss-Stimmung nur, solange ein Boss in der aktuellen Welle steht.
    bseq als Kennung: ein neuer Kampf setzt die Boss-Steigerung zurück (§105). */
-function bgm(){if(story)return;const B=view==='vBattle'&&sd;
-  Music.want(AUD.sceneOf({view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)}),B?bseq:undefined)}
+function bgm(){if(story)return;const B=view==='vBattle'&&sd,o={view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)};
+  txScene(AUD.sceneOf(o));Music.want(AUD.sceneOf(o),B?bseq:undefined)}
+/* Übergänge (transit.js, transit.css, §119): ein Wechsel der Musik-Stimmung zeigt die Deckschicht #tx (nur Deckkraft, pointer-events:none).
+   Nie blockierend (kein await), gleiche Stimmung = nichts (kein Flackern beim gleichen Ziel), Sparsam und „weniger Bewegung“ = keine Deckschicht.
+   txM ist nur die zuletzt gezeigte Stimmung (Anzeige, nicht im Spielstand). jingle(): Sieg/Niederlage mit Übergang und Musik zugleich. */
+let txM=null;const txRM=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+function txRun(k,a,b){const t=$('tx');if(!t||typeof TRX==='undefined')return;const d=TRX.dur(k,a,b,save.opt.q,!!(txRM&&txRM.matches));
+  if(!d)return;const K=TRX.KIND[k];t.style.setProperty('--txa',K.a);t.style.setProperty('--txd',d+'s');
+  t.className='go '+K.cls;getComputedStyle(t).opacity;t.className='fd '+K.cls}   /* Stil einmal festhalten (kein Layout), dann ausblenden */
+let txQ=0;   /* 1 = nächste Stimmung nur merken (Äther-Tor: der Riss ist selbst der Übergang, §91) */
+function txScene(sc){const m=AUD.moodOf(sc);if(txQ){txQ=0;txM=m;return}if(m===txM)return;const a=txM;txM=m;if(typeof TRX!=='undefined')txRun(TRX.kindOf(a,m,sc),a,m)}
+function txEnter(q){const a=txM;txM='battle';if(q){txQ=1;return}txRun('dark',a,'battle')}   /* neuer Kampf: immer abdunkeln, auch von Kampf zu Kampf; mit Äther-Tor nichts */
+function jingle(sc){txScene(sc);Music.want(sc)}
 /* Stumm-Anzeige am Einstellungs-Knopf: nur eine Klasse (Abzeichen per CSS, keine Größenänderung) und der Vorlesetext */
 function sndMark(){const b=$('mute'),cb=$('oMu');if(cb)cb.checked=!!Music.cfg.mute;if(!b)return;const m=!!Music.cfg.mute;b.classList.toggle('sndoff',m);b.setAttribute('aria-label',m?'Einstellungen (Ton aus)':'Einstellungen')}
 sndMark();
@@ -203,12 +228,12 @@ function prepHTML(sd){const cnt={};for(const w of sd.waves)for(const f of w){con
   const good=save.team.map(id=>HEROES[id]).filter(h=>main.some(e=>BEATS[h.el]===e)).map(h=>h.name),bad=save.team.map(id=>HEROES[id]).filter(h=>main.some(e=>BEATS[e]===h.el&&!PAIRED[e])).map(h=>h.name);
   const allEl=ELS.filter(e=>cnt[e]);const strongEl=[...new Set(main.map(e=>Object.keys(BEATS).find(k=>BEATS[k]===e)))];
   return`<div class="prep">${sd.field?`<p><b style="color:${ELEM[sd.field].l}">${ELEM[sd.field].n}feld:</b> ${ELEM[sd.field].n}-Angriffe (auch die der Gegner) machen 20 % mehr Schaden.</p>`:''}
-    ${leadLine()}
+    ${leadLine()}${typeof BNDV!=='undefined'?BNDV.line():''}
     <p><b>Gegner:</b> ${allEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n} ${Math.round(cnt[e]/tot*100)} %`).join(' · ')}</p>
     <p><b>Stark hier:</b> ${strongEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`).join(', ')}${good.length?` · aus deinem Team: <b style="color:#9fff9a">${good.map(esc).join(', ')}</b>`:' · niemand aus deinem Team'}</p>
     ${bad.length?`<p><b style="color:#ff9a8a">Im Nachteil:</b> ${bad.map(esc).join(', ')}</p>`:''}</div>`}
 function stageInfo(L){const sd=stageData(L),first=L>save.cleared;warmStageArt(sd);
-  modal(`<h2>Stufe ${L}</h2><p class="sub">${esc(sd.name)}${sd.boss?' · Bosskampf':sd.elite?' · Elitegegner':''} · Gegnerstärke ×${sd.g.toFixed(1).replace('.',',')}</p>
+  modal(`<h2>Stufe ${L}</h2><p class="sub">${esc(sd.name)}${sd.boss?' · Bosskampf':sd.elite?' · Elitegegner':''} · Gegnerstufe ${fmt(sd.lv||L)} · Gegnerstärke ×${sd.g.toFixed(1).replace('.',',')}</p>
     ${foeList(sd.waves)}${prepHTML(sd)}<p class="sub">${first?`Erstsieg: <b style="color:#fff">${sd.gems}</b> Juwelen · `:''}${sd.xp} EP pro Held · Gold und Essenzen</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Kämpfen</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{closeModal();startStage(L)}})}
@@ -224,8 +249,7 @@ const tileHTML=(h,extra)=>{const o=save.owned[h.id],ti=save.team.indexOf(h.id),e
     ${ti===0?'<span class="tm ld">Anf.</span>':ti>0?'<span class="tm">Team</span>':''}${SND.isSonder(h)?'<span class="sb" title="'+esc(SND.archName(h))+'">S</span>':''}<span class="st">${stars(er)}</span><span class="tn">${esc(h.name)}</span>${extra||''}</button>`};
 function renderTeam(){
   renderFormation();
-  const bonds=save.team.filter(id=>{const b=bondOf(HEROES[id]);return b&&save.team.includes(b.p)}).length/2;
-  $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>'+(bonds?` · ${bonds} Bund${bonds>1?'e':''} aktiv`:'');
+  $('pow').innerHTML='Stärke <b>'+fmt(teamPower())+'</b>';if(typeof BNDV!=='undefined')BNDV.bar();
   const ids=Object.keys(save.owned).map(Number);{const so=SND.owned(save);$('colN').textContent=`${ids.length-so}/${STOCK.cap}`+(so?` · Sonder ${so}/${SND.list().length}`:'')+` · Lager ${stockUsed(save)} / ${STOCK.cap}`;{const dn=stockDup(save),b=$('stockBtn');b.hidden=!dn;if(dn)b.textContent=`Lager räumen (${fmt(dn)})`}}
   $('chips').innerHTML=['alle',...ELS].map(e=>`<button type="button" data-f="${e}" class="${filt===e?'on':''}">${e==='alle'?'Alle':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('');
   let list=ids.map(id=>HEROES[id]).filter(h=>(filt==='alle'||h.el===filt)&&(typeof heroQ!=='function'||heroQ(h)));
@@ -239,11 +263,11 @@ $('stockBtn').addEventListener('click',()=>{const n=stockSpend();store();renderT
 for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
-let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0,detFreeL=0,detFreeR=0;   /* detFreeL/R: freie Spalte zwischen linker Leiste und Aktionen (CSS-px, nur beim Messen gelesen) */
+let detAA=0,det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0,detFreeL=0,detFreeR=0;   /* detFreeL/R: freie Spalte zwischen linker Leiste und Aktionen (CSS-px, nur beim Messen gelesen) */
 function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;detBand='lead';reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 /* Anzeige der Fähigkeits-Bausteine: eine Zeile je Baustein (Chip · Wert · Ziel · Bedingung) */
 function abRows(rows,head){if(!rows.length)return'';return `<div class="abh">${head}</div>`+rows.map(r=>`<div class="abr${r.extra?' ex':''}${r.grp?' g-'+r.grp:''}"><i class="abc c-${r.cls}">${r.chip}</i>${r.val?`<b>${r.val}</b>`:''}<span>${r.who}</span>${r.cond?`<em>${r.cond}</em>`:''}${r.sc?`<small>${r.sc}</small>`:''}</div>`).join('')}
-function renderDetail(){
+function renderDetail(){if(det&&typeof AEAU!=='undefined')detAA=AEAU.on(save.twr.ae,det.id);
   const h=det,s=stats(h),er=effR(h),E=ELEM[h.el],max=maxLv(h),ti=save.team.indexOf(h.id),nx=s.lv>=max?null:need(h,s.lv),ev=evOf(h.id),mx=maxEv(h),kl=klOf(h.id);
   {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
   $('dHud').innerHTML=`<div class="hp1"><div class="ht">Abenteurer</div><div class="hr"><span class="hl">Rang</span><b>${rk}</b><span class="hl">Splitter</span><b>${Math.floor(save.cleared/PER)}</b></div>
@@ -252,15 +276,20 @@ function renderDetail(){
     <div class="hp1 r"><div class="ht">${esc(REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))][0])}</div><div class="hres"><i class="rg"></i><b>${fmt(save.gems)}</b></div><div class="hres"><i class="ro"></i><b>${fmt(save.gold)}</b></div><div class="hres"><i class="rs"></i><b>${fmt(save.star)}</b></div></div>`}
   $('dNo').textContent='Nr. '+String(h.id+1).padStart(3,'0');$('dStars').textContent=stars(er);$('dStars').style.color=RAR[er].c;
   $('dEl').style.setProperty('--ec',E.c);$('dName').textContent=h.epi?`${h.epi} ${h.name}`:h.name;
-  const gi=gearInfo(h),tl=(k,v,b,cls,g,gt)=>`<div class="st ${cls||''}"><span class="kr">${k}${b>0?`<b>+${fmt(b)}</b>`:''}${g?`<b class="eqb" title="Ausrüstung und Wächterstein">${gt||'+'+fmt(g)}</b>`:''}</span><span class="v">${v}</span></div>`,
+  /* Werte-Kachel (§109): Zeile 1 Name + Zusatzwerte (Kurzform, nie umbrechend; reicht der Platz nicht, entfallen sie nach Rang data-p), Zeile 2 Wert.
+     Rang: 1 allgemeiner Bonus (gelb), 2 Ausrüstung (grün), 3 Wächterstein (grün, bleibt immer). Die volle Angabe steht im Tooltip und erscheint beim Antippen (detStatTip). */
+  const gi=gearInfo(h),tl=(k,v,b,cls,g,gt,tg)=>{const bx=b>0?'+'+fmtC(b):'',gx=g?gt||'+'+fmtC(g):'',tx=tg?'−'+tg+' %':'',
+      tt=[k+': '+String(v).replace(/<[^>]*>/g,'')].concat(bx?['Bonus +'+fmt(b)]:[],gx?['Ausrüstung '+(gt||'+'+fmt(g))]:[],tx?['Wächterstein −'+tg+' % Schaden']:[]).join(' · '),
+      cs=(bx?`<b data-p="1">${bx}</b>`:'')+(gx?`<b class="eqb" data-p="2">${gx}</b>`:'')+(tx?`<b class="eqb gd" data-p="3">${tx}</b>`:'');
+    return`<div class="st ${cls||''}" title="${esc(tt)}"><span class="kr"><i class="kl">${k}</i>${cs?`<span class="kx">${cs}</span>`:''}</span><span class="v">${v}</span></div>`},
     tg=gi.tal&&gi.tal.e==='guard'?gi.tal.v:0;
   $('dStats').innerHTML=tl('Typ',SND.isSonder(h)?SND.archName(h):roTag(h)+((typeof RST!=='undefined'&&RST.groupOf(h))?RST.groupOf(h).kurz:ROLEN[h.role]),0,'gold')+tl('Lv.',`${s.lv}<small>/${max}</small>`)+tl('Nächstes',nx?fmt(nx-s.xp):'– –')+tl('Kraft',fmt(power(h)),0,'pw')+
-    tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def||tg,gi.def?(tg?`+${fmt(gi.def)} · −${tg} %`:''):`−${tg} % Schaden`)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
+    tl('HP',fmt(s.hp),s.bhp-gi.hp,'',gi.hp)+tl('Ang',fmt(s.atk),s.batk-gi.atk,'',gi.atk)+tl('Ver',fmt(s.def),s.bdef-gi.def,'',gi.def,'',tg)+tl('Krit',Math.round(s.crit*100)+' %',0,'',gi.crit,gi.crit?`+${gi.crit} %`:'');
   const wth=['schwert','grossschwert','dolche','schild'].includes(h.w)?WTHN[wTheme(h)]+'-':'';
   /* Alle fünf Ausrüstungsplätze im selben Kartenschema (Bild, Titel, Kurzzeile); der Apex-Platz hat goldenen Rahmen und das Kürzel APEX */
   const eqp=i=>{const sl=GEAR.SLOTS[i],it=GEAR.at(save.owned[h.id].eq,i,getItem);
     return pillHTML({attrs:`data-eq="${i}"`,cls:sl.apex?'apx':'',col:it?(RAR[it.r]?RAR[it.r].c:'#9ab0ff'):sl.apex?'#e8c46a':'#3a3f6a',img:it?itemURL(it):null,empty:!it,ic:!it&&sl.apex?'◆':'',
-      title:it?itemName(it):sl.n,sub:it?itemDesc(it):sl.apex?`Nur Stufe ${GEAR.APEX_R}`:'Leer',badge:sl.apex?'<em class="apxt">APEX</em>':''})};
+      title:it?itemName(it):sl.n,sub:it?itemDesc(it):sl.apex?`Ab Stufe ${GEAR.APEX_R}`:'Leer',badge:sl.apex?'<em class="apxt">APEX</em>':''})};
   $('dSide').innerHTML=pillHTML({tag:'div',col:E.c,ic:WK[h.w].n[0],title:wth+WK[h.w].n,sub:'⏱ '+TEMPN(h.w)})+eqp(0)+eqp(1)+eqp(2)+eqp(3)+eqp(4)+(typeof setPill==='function'?setPill(h):'')+talPill(h)+
     pillHTML({tag:'div',col:'#c58cff',ic:s.aw,title:'Erwachen',sub:'◆'.repeat(s.aw)+'◇'.repeat(5-s.aw)});
   let act='';
@@ -282,11 +311,11 @@ function renderDetail(){
 function renderDetBands(){const h=det,er=effR(h),kl=klOf(h.id);
   const so=soulOf(h),bd=bondOf(h),ult=er>=6,son=soulOn(h);
   const BD={lead:{l:'Anführer',c:'lead',n:h.lead?esc(h.lead.n):h.leadN?esc(h.leadN):'–',get d(){return abRows(ABIL.leadRows(h),'Anführer-Bonus: gilt den ganzen Kampf, wenn dieser Held an Platz 1 steht')||leadDesc(h)}},
-    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(isSig(h)?SIGN[h.el]:h.art.n),get x(){return `<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`},
+    art:{l:isSig(h)?'✦ Signatur':'Kunst',c:'art2',n:esc(ABIL.nameOf(h,isSig(h)?'sig':'art')||(isSig(h)?SIGN[h.el]:h.art.n)),get x(){return `<div class="bmeta">${a2Tog(h)}<span class="bv">Stufe ${kl}/10</span></div>`},
       get d(){return `${a2On(h)?'Kunst II „'+art2(h.art).n+'“: '+artDesc({...h,art:art2(h.art)}):artDesc0(h)}${abRows(ABIL.artRows(h),'Twists dieser Kunst')}${isSig(h)?' · Signatur: +10 % Kraft, eigene Animation':''}${kl>1?` · Kraft +${(kl-1)*6} %`:''}${er>=5?' · belegt Gegner mit Statuseffekten · <b>✦ Meisterkunst</b> bei 200 %: ×1,6 und Team ANG/KRIT ↑':''}`}},
-    ult:{l:'Ultra',c:'ult',n:ult?ULTN[h.el]:'ab 6★',off:!ult,get d(){return ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance':'Wird mit der Aetherform freigeschaltet'}},
+    ult:{l:'Ultra',c:'ult',n:ult?esc(ABIL.nameOf(h,'ult')||ULTN[h.el]):'ab 6★',off:!ult,get d(){return ult?'Riesenangriff auf alle Gegner, heilt das Team um 30 % und erhöht 3 Runden lang die Krit-Chance'+ABIL.ultExtra(h).map(s=>' · '+ABIL.descStep(s)).join('')+(typeof ULTR!=='undefined'&&ULTR.of(h,er)?' · Klassen-Ultra „'+esc(ULTR.label(h,er))+'“: '+ULTR.steps(h,er).map(s=>ABIL.descStep(s)).join(', '):''):'Wird mit der Aetherform freigeschaltet'}},
     soul:{l:'Seelenband',c:'soul',n:esc(so.n),off:!son,get x(){return son?'':'<div class="bmeta"><span class="bv">ab 5★</span></div>'},
-      get d(){return `${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (+15 % ANG und HP, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}}};
+      get d(){return `${so.d}${bd?` · <b>Bund:</b> ${bd.n} mit ${esc(HEROES[bd.p].name)} (${(()=>{const P=HEROES[bd.p],t=BONDS.tierOf(Math.min(effR(h),save.owned[bd.p]?effR(P):P.r)),T=BONDS.TIERS[t];return`${T.n}: +${BONDS.BANDS[0].v.atk[t]} % ANG und HP`})()}, wenn beide im Team sind)${save.owned[bd.p]?'':' – noch nicht gefunden'}`:''}`}}};
   if(er>=ASC.NEED_ER){const ar=ASC.rankOf(save.owned[h.id],er);BD.asc={l:'Aufstieg',c:'ascb',n:ar?ASC.label(ar).replace('Aufstieg ',''):'bereit',d:ar?`<b>${ASC.label(ar)}</b>: ${ASC.rows(ar).join(' · ')}`:'Dieser Held hat Stufe 14 erreicht und kann mit Aufstiegskernen in 5 Rängen weiter wachsen. Tippe auf „◆ Aufstieg“.'}}
   if(!BD[detBand])detBand='lead';const bs=BD[detBand];
   $('dBands').innerHTML=`<div class="btabs">${Object.keys(BD).map(k=>{const b=BD[k];return`<button type="button" class="btab${k===detBand?' on':''}${b.off?' off':''}" data-bt="${k}"><span class="bl ${b.c}">${b.l}</span><span class="bn">${b.n}</span></button>`}).join('')}</div><div class="bpanel">${bs.x||''}${bs.d}</div>`;
@@ -298,15 +327,36 @@ function stageHint(er,have){const P=stagePreview(er);if(!P)return'';const st=er<
   return`<small class="fprev" title="${st}: ${P.need}× ${esc(P.matN)}, Turm ab ${floorName(P.floor,fmt,1)}${er===TURBO.er?', Turbo':''}">${er<=have?'✓ ':''}${P.ic} ${P.need}× · ${floorName(P.floor,fmt,1)}${er===TURBO.er?' ⚡':''}</small>`}
 function renderDetForms(){const h=det,ev=evOf(h.id),mx=maxEv(h);
   const cur=detForm??ev;
-  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em>${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  $('dForms').innerHTML=mx?`<button type="button" data-f="-1" aria-label="Vorherige Form" ${cur<=0?'disabled':''}>‹</button><span><b style="color:${RAR[h.r+cur].c}">${stars(h.r+cur)}${stageHint(h.r+cur,h.r+ev)}</b><em title="${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}">${cur>ev?'Vorschau · ':''}${rn(h.r+cur)} · ${EVON[h.r+cur]||'Grundform'}</em></span><button type="button" data-f="1" aria-label="Nächste Form" ${cur>=mx?'disabled':''}>›</button>`:'';
+  detTipHide();if(!detFormRaf)detFormRaf=requestAnimationFrame(()=>{detFormRaf=0;for(const e of $('dForms').querySelectorAll('span b,span em'))fitLine(e)})   /* einpassen im nächsten Bild: der Tipp selbst erzwingt kein Layout (§37) */
 }
-function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px');fitSide()});}
-/* Linke Spalte (ab 4.31): neun Karten passen nicht überall. Reihenfolge der Größen: normal → d2 (28 px, zwei Zeilen) → d1 (22 px, eine Zeile); die erste, die bis zur Band-Leiste reicht, gilt. Nur beim Aufbau, nie im Frame-Loop. */
-function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
+function detMeasure(){if(detMeasureRaf)return;detMeasureRaf=requestAnimationFrame(()=>{detMeasureRaf=0;const dv=$('detail');dv.style.setProperty('--bh',$('dBands').offsetHeight+8+'px');detTop=$('dStats').getBoundingClientRect().bottom-dv.getBoundingClientRect().top;dv.style.setProperty('--dt',detTop+'px');detFitVals();fitSide()});}
+/* Werte-Kacheln (§109): eine zu lange Zahl wird kleiner statt abgeschnitten (höchstens bis HDET.vMin); passen die Zusatzwerte nicht nebeneinander,
+   entfallen sie nach Rang (data-p, kleinster zuerst), der letzte bleibt. Nur beim Aufbau: erst alle zurücksetzen, dann einmal lesen, dann schreiben. */
+const HDET=Object.freeze({vMin:8,lineMin:7.5,chipGap:2,sideMin:3,tipMs:3200});
+function detFitVals(){const S=$('dStats'),vs=S.querySelectorAll('.st .v'),xs=S.querySelectorAll('.st .kx'),q=[],o=[];
+  for(const v of vs)v.style.fontSize='';for(const b of S.querySelectorAll('.kx b'))b.classList.remove('hd');const tp=$('dStTip');if(tp)tp.hidden=true;
+  for(const v of vs)q.push(v.scrollWidth>v.clientWidth+.5?[v.clientWidth/v.scrollWidth,parseFloat(getComputedStyle(v).fontSize)]:null);
+  for(const x of xs){const c=[...x.children].map(b=>[b,b.scrollWidth,+b.dataset.p||0]).sort((a,b)=>a[2]-b[2]),av=x.clientWidth,hide=[];let sum=c.reduce((t,e)=>t+e[1],0)+HDET.chipGap*(c.length-1);
+    for(let i=0;i<c.length-1&&sum>av+.5;i++){hide.push(c[i][0]);sum-=c[i][1]+HDET.chipGap}o.push(hide)}
+  vs.forEach((v,i)=>{if(q[i])v.style.fontSize=Math.max(HDET.vMin,Math.floor(q[i][1]*q[i][0]*10)/10-.2)+'px'});for(const h of o)for(const b of h)b.classList.add('hd')}
+/* Antippen einer Werte-Kachel zeigt ihre volle Angabe (der Tooltip erscheint auf Touch-Geräten nicht). Nur Anzeige. */
+function detStatTip(t){let e=$('dStTip');if(!e){e=document.createElement('div');e.id='dStTip';e.className='dstip';e.setAttribute('role','status');e.hidden=true;$('detail').appendChild(e)}
+  clearTimeout(detStatTip.t);if(!e.hidden&&e.textContent===t.title){e.hidden=true;return}e.textContent=t.title;e.hidden=false;detStatTip.t=setTimeout(()=>{e.hidden=true},HDET.tipMs)}
+function detTipHide(){const e=$('dStTip');if(e){e.hidden=true;clearTimeout(detStatTip.t)}}
+/* Eine Textzeile mit fester Breite: zu langer Text wird kleiner statt gekürzt (bis HDET.lineMin). Nur beim Aufbau der Formleiste. */
+function fitLine(e){e.style.fontSize='';if(e.scrollWidth>e.clientWidth+.5){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=Math.max(HDET.lineMin,Math.floor(f*e.clientWidth/e.scrollWidth*10)/10-.2)+'px'}}
+/* Scroll-Spalte: unten nur ausgeblendet, solange noch etwas folgt */
+function sideEnd(){const sd=$('dSide');sd.classList.toggle('dend',sd.scrollTop+sd.clientHeight>=sd.scrollHeight-1)}
+/* Gleiche Größe für jeden Helden (§109): die Reiterleiste hält immer Platz für alle Reiter frei (uie.css), damit ist der Platz für jeden Helden gleich.
+   Reicht auch d1 nicht, scrollt die Spalte (Kartenhöhe bleibt); sie zeigt dabei mindestens HDET.sideMin Karten, auch wenn sie dann unter die Reiter reicht. */
+function fitSide(){const sd=$('dSide'),bd=$('dBands');if(!sd||!bd||$('detail').hidden)return;sd.classList.remove('dscr');sd.style.maxHeight='';const room=bd.getBoundingClientRect().top-sd.getBoundingClientRect().top-2;
   for(const c of['','d2','d1']){sd.classList.remove('d2','d1');if(c)sd.classList.add(c);if(sd.getBoundingClientRect().height<=room)break}
+  if(sd.getBoundingClientRect().height>room){const k=sd.firstElementChild,mn=k?HDET.sideMin*k.getBoundingClientRect().height:0;sd.classList.add('dscr');sd.style.maxHeight=Math.floor(Math.max(room,mn))+'px';sd.scrollTop=0;sideEnd()}
+  for(const b of $('dAct').querySelectorAll('.go'))if(!b.title&&b.scrollWidth>b.clientWidth+.5)b.title=b.textContent.replace(/\s+/g,' ').trim();   /* gekürzte Knöpfe: voller Text im Tooltip */
   if(sd.classList.contains('d1'))for(const e of sd.children)e.title=e.textContent.replace(/\s+/g,' ').trim();
   const L0=$('detail').getBoundingClientRect().left;detFreeL=sd.getBoundingClientRect().right-L0;detFreeR=$('dAct').getBoundingClientRect().left-L0}   /* freie Spalte für die Klassen-Aura (§93), nur beim Aufbau gemessen */
-let detMeasureRaf=0,detWarmT=0;
+let detMeasureRaf=0,detWarmT=0,detFormRaf=0;
 /* Zeichnet die Heldenseite im nächsten Bild sofort neu (sie läuft sonst mit 30 Bildern/s) */
 function detKick(){if(typeof detStep==='function')detStep(-1)}
 /* Maße der Nachbarformen im Leerlauf holen, damit der nächste Formwechsel nichts mehr messen muss (höchstens 2, LRU in HLAY) */
@@ -316,8 +366,9 @@ $('dForms').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 let actFold=false;
 function toggleAct(){actFold=!actFold;const a=$('dAct'),t=a.querySelector('.dtog');a.classList.toggle('fold',actFold);if(t){t.setAttribute('aria-expanded',String(!actFold));t.setAttribute('aria-label','Aktionen '+(actFold?'aufklappen':'zuklappen'))}}
 const setClean=v=>{$('detail').classList.toggle('clean',v);$('dEye').setAttribute('aria-pressed',v)};
-$('dEye').addEventListener('click',()=>setClean(!$('detail').classList.contains('clean')));$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
+$('dEye').addEventListener('click',()=>{detTipHide();setClean(!$('detail').classList.contains('clean'))});$('dcv').addEventListener('click',()=>{if($('detail').classList.contains('clean'))setClean(false)});
 $('dBack').addEventListener('click',()=>{setClean(false);$('detail').hidden=true;det=null;evoFx=null;$('detail').classList.remove('evoing');if(reModal){$('modal').hidden=false;reModal=false}if(view==='vTeam')renderTeam()});
+$('dStats').addEventListener('click',e=>{const t=e.target.closest('.st');if(t&&t.title)detStatTip(t)});$('dSide').addEventListener('scroll',sideEnd,{passive:true});   /* §109: volle Angabe einer Werte-Kachel */
 $('dSide').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b&&det)return equipPick(det,+b.dataset.eq);const st=e.target.closest('[data-set]');if(st&&det)openSetInfo(det)});
 /* Einheitliche Karte der linken Spalte im Heldenmenü (ab 4.31): Waffe, Ausrüstungsplätze, Apex, Set, Talisman und Erwachen laufen alle hier durch.
    Bild oder Badge links, Titel, Kurzzeile; fehlt ein Text oder steht „undefined“ darin, kommt der Ersatztext. Kein Zugriff auf den Spielstand. */
@@ -329,10 +380,10 @@ const itemRow=it=>{const ow=itemOwner(it.u);return`<button class="irow" type="bu
 function equipPick(h,slot){const o=save.owned[h.id],eq=eqOf(o),sl=GEAR.SLOTS[slot],cur=GEAR.at(eq,slot,getItem);   /* eq nur zum Lesen beim Aufbau; Ändern immer über eqOf(o), siehe Handler */
   const mis=it=>RELIC.isRelic(it.t)&&RELIC.clsOf(it.t)!==h.role?1:0;   /* Klassen-Relikt einer anderen Rolle: wirkt hier nicht, steht ganz unten */
   const list=GEAR.pickable(slot,save.items.filter(it=>eq.indexOf(it.u)<0)).sort((a,b)=>mis(a)-mis(b)||(itemOwner(a.u)!=null)-(itemOwner(b.u)!=null)||b.r-a.r||b.v-a.v);
-  modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(itemName(cur))}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile der Höchststufe (${GEAR.label(GEAR.APEX_R)}). Wertet Teile in der Schmiede auf.`:''}</p>
+  modal(`<h2>Ausrüstung</h2><p class="sub">${sl.n} von ${esc(h.name)}${cur?` · trägt: ${esc(itemName(cur))}`:''}${sl.apex?`<br>Der Apex-Platz nimmt nur Teile ab Stufe ${GEAR.APEX_R} (${GEAR.label(GEAR.APEX_R)} und Äther-Ausrüstung bis ${GEAR.MAXR}★). Wertet Teile in der Schmiede auf.`:''}</p>
     ${cur?'<div class="acts" style="margin:0 0 10px"><button class="btn alt" data-a="off" type="button">Ablegen</button></div>':''}
     <div class="ilist">${list.map(it=>{const d=eqPreview(h,slot,it.u),f=(v,n,pc)=>v?`<i class="${v>0?'up':'dn'}">${v>0?'+':'−'}${fmt(Math.abs(v))}${pc?' %':''} ${n}</i>`:'';
-      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||`<p class="sub">${sl.apex?'Noch kein Teil der Höchststufe frei. Werte Ausrüstung in der Schmiede bis Stufe '+GEAR.APEX_R+' auf.':'Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.'}</p>`}</div>
+      return itemRow(it).replace(/<\/button>$/,`<span class="eqd">${f(d.atk,'ANG')}${f(d.hp,'HP')}${f(d.def,'VER')}${f(d.crit,'KRT',1)}${mis(it)?`<i class="dn">wirkt nur bei ${RELIC.TAB[RELIC.clsOf(it.t)].role}</i>`:RELIC.isRelic(it.t)?'<i class="up">passt zu dieser Rolle</i>':''}</span></button>`)}).join('')||`<p class="sub">${sl.apex?'Noch kein freies Teil ab Stufe '+GEAR.APEX_R+'. Werte Ausrüstung in der Schmiede bis Stufe '+GEAR.APEX_R+' auf.':'Noch keine freie Ausrüstung. Gegner lassen sie fallen, und Brom schmiedet sie in der Schmiede im Dorf.'}</p>`}</div>
     <div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
     {off:()=>{eqOf(o)[slot]=null;store();SFX.tap();closeModal();renderDetail()},
      eq:b=>{const u=+b.dataset.u,it=getItem(u);if(!GEAR.fits(slot,it))return;   /* Apex-Regel auch hier, nicht nur in der Liste */
@@ -355,12 +406,12 @@ let gateSig='';
 function gateInfo(){const G=RST.GROUPS;
   const own=gatePool().filter(h=>save.owned[h.id]).length;
   return`<p class="mut small c gintro">Alle ${gatePool().length} Helden · jede Entwicklungsstufe von 1★ bis ${stars(14)}, selten durch Lichtbruch oder Riss-Zug bis ${stars(20)} · Doppelte stärken den Helden.<br><b class="gown">Gesammelt: ${own} / ${gatePool().length}</b></p>
-    <div class="groster">${G.map((g,gi)=>`<div class="grow"><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${RST.byGroup(gi).map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h,0)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`).join('')}</div>`}
+    <div class="groster">${(()=>{const LL=G.map((g,gi)=>RST.byGroup(gi)),M=Math.max(4,...LL.map(l=>l.length)),cs=M>4?` style="grid-template-columns:74px repeat(${M},minmax(0,52px))"`:'';return G.map((g,gi)=>{const L=LL[gi];return`<div class="grow"${cs}><span class="gk"><b>${g.kurz}</b><small>${g.d}</small></span>${L.map(h=>`<button type="button" data-h="${h.id}" class="${save.owned[h.id]?'own':''}" title="${esc(h.name)} · ${ELEM[h.el].n}">${tileImg(h,0)}<i class="edot" style="--ec:${ELEM[h.el].c}"></i></button>`).join('')}</div>`}).join('')})()}</div>`}   /* gleiche Spaltenzahl für alle Klassen (bis zu 5 Helden je Klasse, §108) */
 /* Ratentabelle: Sonder-Züge 20★–15★ (Lichtbruch/Riss-Zug, rates.js SUMMON.RIFT) über den regulären Stufen 14★–1★. Einmal gebaut. */
 const pctTxt=v=>v>=1?v.toFixed(2):v.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');   /* 0.0025 bleibt 0.0025, nicht 0.003 */
 function rateRows(){const R=SUMMON.RIFT,row=(r,v,x)=>`<tr${x?' class="rr"':''}><td style="color:${RAR[r].c}">${stars(r)}<br><small>${rn(r)}${x?' · '+x:''}</small></td><td style="white-space:nowrap">${pctTxt(v)} %</td><td>${RAR[r].max}</td></tr>`;
-  return(R.on?`<tr class="rh"><td colspan="3">✦ Sonder-Zug: ${pctTxt(R.trigger/1e4)} % je Zug · Lichtbruch ${stars(15)}–${stars(R.lightMax)} · Riss-Zug ${stars(R.lightMax+1)}–${stars(20)}</td></tr>`+[20,19,18,17,16,15].map(r=>row(r,riftPct(r),riftName(r))).join(''):'')
-    +[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>row(r,ratePct(r)*(R.on?1-R.trigger/1e6:1))).join('')}
+  return(R.on?`<tr class="rh"><td colspan="3">✦ Sonder-Zug: ${pctTxt(R.trigger/1e4)} % je Zug · Lichtbruch ${stars(15)}–${stars(R.lightMax)} · Riss-Zug ${stars(R.lightMax+1)}–${stars(20)}</td></tr>`+[20,19,18,17,16,15].map(r=>row(r,tierPct(r),riftName(r))).join(''):'')
+    +[14,13,12,11,10,9,8,7,6,5,4,3,2,1].map(r=>row(r,tierPct(r))).join('')}   /* je Zug: tierPct (rates.js), eine Quelle für alle 20 Stufen */
 function renderSummon(){const G=SUMMON.GATE,day=today();
   const sg=Object.keys(save.owned).length+'|'+gatePool().length;if(sg!==gateSig){gateSig=sg;$('bInfo').innerHTML=gateInfo();if(typeof lazyPortraits==='function')lazyPortraits($('bInfo'))}
   $('c1').textContent=G.c1;$('c10').textContent=G.c10;
@@ -472,32 +523,39 @@ const GOODST=Object.fromEntries(SV.KEYS.filter(SV.isGood).map(k=>[k,1]));
 const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',licht:null,frost:'frier',erde:'brk',zeit:'verz',aether:'aeth',seuche:'seuche'};
 
 function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[lid]:null,ler=ldr?effR(ldr):0,td=save.team.map(id=>HEROES[id]),rule=sd.rule||{},lo=lid!=null?save.owned[lid]:null,lax=lo&&lo.eq?GEAR.apexFx(GEAR.worn(lo.eq,getItem)):GEAR.APX0;   /* lax: Apex-Teil des Anführers (Krone) */
+  const BP=bondPlan(save.team);BTP=BP;BTU=BP.trips.map(()=>0);
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
+    u.aa=typeof AEAU!=='undefined'?AEAU.on(save.twr.ae,id):0;   /* Äther-Aura (aeaura.js): nur Anzeige, einmal bei Kampfbeginn */
     if(ABIL.wutOf(B)){u.wut=0;u.wutOn=1}{const l=ABIL.lsOf({...B,er:u.er});if(l)u.ls=l}   /* Berserker: Wut und Lebensraub aus den Fähigkeitsdaten */
     u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);{const eo=save.owned[id];u.rl=RELIC.pick(eo&&eo.eq?GEAR.worn(eo.eq,getItem):null,u.role);u.rc=0;u.rres=0;
       const ax=eo&&eo.eq?GEAR.apexFx(GEAR.worn(eo.eq,getItem)):GEAR.APX0;u.pw=ax.pw;   /* Apex: Phasenwacht */
       if(ax.tw&&sd.kind==='tower'){const p=GEAR.apexTower(sd.twF,ax.tw);if(p){u.atk*=1+p/100;u.mhp=Math.round(u.mhp*(1+p/100))}}}   /* Apex: Ätherturm-Siegel */   /* Klassen-Relikt (relics.js) */   /* Ausrüstungs-Bausteine (gear.js) */
     {const rk=ASC.rankOf(save.owned[id],u.er);ASC.initUnit(u,rk);if(rk){u.kl+=ASC.klBonus(rk);u.gauge=Math.max(u.gauge,ASC.startGauge(rk));u.atk*=ASC.synMul(rk,td.filter(x=>x.id!==id&&x.el===B.el).length)}}   /* Aufstieg über 14 (ascend.js) */
     ABIL.applyAura(u,B,ldr,ler,td,mult,lax.cr?GEAR.APX.crown:1,lax.cr);   /* Anführer-Bonus über den gemeinsamen Fähigkeits-Kern (abilities.js) */
-    const bd=bondOf(B);if(bd&&save.team.includes(bd.p)){u.atk*=1.15;u.mhp=Math.round(u.mhp*1.15);u.bond=1}
-    if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
-    u.hp=u.mhp;pimg(b);return u});TSO.apply(heroes,save.twr.buf,Date.now());{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
+    bondApply(u,BP);   /* Resonanz und Seelenband (bonds.js, §113): einmal je Kampf, ersetzt den alten Paar-Bund (+15 %) */
+    if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=sd.prs?Math.max(u.gauge,sd.prs.start):100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
+    if(sd.dr)ABT.unit(u,sd.dr,BP);   /* Tagesregel der Tages-Dungeons (abenteuer.js, §116): Startleiste, Resonanz-Marke; einmal je Kampf */
+    if(sd.bon){const q=sd.bon;u.atk*=q.atk;u.def*=q.def;u.mhp=Math.round(u.mhp*q.hp);u.crit+=q.crit;u.gm*=q.gm;u.gauge=Math.max(u.gauge,q.g0);u.ug=Math.max(u.ug,q.ug0)}   /* Lauf-Faktoren aus endgamerules.js (§124): einmal je Kampf */
+    u.hp=u.mhp;if(sd.hpc&&sd.hpc[id]!=null){u.hp=Math.round(u.mhp*sd.hpc[id]);if(u.hp<=0){u.hp=0;u.dead=true}}if(sd.gc&&sd.gc[id]!=null)u.gauge=Math.max(u.gauge,sd.gc[id]);if(sd.ugc&&sd.ugc[id]!=null)u.ug=Math.max(u.ug,sd.ugc[id]);   /* Lauf-Werte vom vorigen Kampf (§124): Leben, Leiste, Ultra-Leiste */
+    pimg(b);return u});TSO.apply(heroes,save.twr.buf,Date.now());{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
 function mkFoe(d,i){const g=sd.g;
-  if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
+  if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:d.g0|0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
   const f={sz:d.sz||1,type:d.t,el:d.el,boss:!!d.boss,named:!!d.named,elite:!!d.elite,i,r:B.r,name:d.named?'★ '+d.nm:(d.boss?'★ ':'')+(metal?B.n:B.nf||ELEM[d.el].n+B.n),
     mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);if(sd.hpAbs&&f.boss)f.mhp=sd.hpAbs;
   if(d.sp)TSO.shape(f,d.sp);   /* Sonder-Monster im Endlosen Turm (tso.js) */
-  if(d.ae&&typeof AETH!=='undefined'){AETH.shape(f,d.ae,sd.twF);if(typeof AEFX!=='undefined')AEFX.body(f)}   /* Äther-Boss ab Etage 6000 (aether.js): Kreis, Farben, Zeichen; Körper-Verweis einmal hier, nicht im Bild */
+  if(d.ae&&typeof AETH!=='undefined'){AETH.shape(f,d.ae,sd.twF);if(typeof AEFX!=='undefined')AEFX.body(f);if(d.aeu&&typeof AEU!=='undefined')AEU.shape(f)}   /* Äther-Boss ab Etage 6000 (aether.js): Kreis, Farben, Zeichen; Körper-Verweis einmal hier, nicht im Bild */
   if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
+  if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk;f.prsA=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
+  if(sd.bossF>0&&f.boss){f.hp=Math.max(1,Math.round(f.mhp*Math.min(1,sd.bossF)));f.ph=sd.bossPh|0;f.phW=f.ph}   /* Boss-Stand vom vorigen Trupp (§124): Leben und gezeigte Phasen */
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
-  if(d.trial){f.trial=1;f.cdM=3;f.cd=3}
+  if(d.trial){f.trial=1;f.cdM=f.cd=d.tcd||3;f.tim=d.tim||.5}   /* Wächterprüfung: Verheerung alle tcd Runden, Elementschild ab tim Leben (Stufen I–V: jagdwacht.js, §117) */
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
-  const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
+  const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.aeU?'— ÄTHER-ULTRA —':b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
 function buildParty(){
   const lid=ABIL.leaderId(save.team);   /* derselbe Anführer wie in makeHeroes: erster belegter Platz im Team */
   $('party').innerHTML=heroes.map(h=>{const isL=lid!=null&&save.team[h.i]===lid;return`<div class="card${h.er>=10?' tp'+h.er:''}${isL?' isl':''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)}${isL?' (Anführer)':''} angreifen">${gzTag(h.er,h)}
@@ -532,7 +590,7 @@ function banner(txt,col,tier){const b=$('banner');b.textContent=txt;b.style.setP
 const float=(x,y,txt,col,size)=>{let yy=y;for(let i=0;i<3;i++)for(const o of fx)if(o.txt&&o.t<.45&&Math.abs(o.x-x)<54&&Math.abs(o.y-yy)<19)yy-=20;fx.push({x,y:yy,txt,col,size:size||22,t:0})};
 function burst(x,y,col,n,sp){n=Math.ceil(n*PQ());for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:.6+Math.random()*.5,col,r:1.5+Math.random()*2.5})}}
 function souls(x,y,col,n){n=Math.ceil(n*PQ());for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*40,y:y+(Math.random()-.5)*30,vx:(Math.random()-.5)*20,vy:-40-Math.random()*70,l:.7+Math.random()*.6,col,r:1.5+Math.random()*2,fl:1})}
-function gain(h,v){if(h.dead||h.st.fluch||h.st.aeth)return;h.gauge=Math.min(h.er>=5?200:100,h.gauge+v*h.gm*(h.m?h.m.gm:1));if(h.er>=6)h.ug=Math.min(100,h.ug+v*h.gm*.32)}
+function gain(h,v){if(h.dead||h.st.fluch||h.st.aeth)return;const tk=sd&&sd.prs?sd.prs.gk:1;h.gauge=Math.min(h.er>=5?200:100,h.gauge+v*h.gm*(h.m?h.m.gm:1)*tk);if(h.er>=6)h.ug=Math.min(100,h.ug+v*h.gm*.32*tk)}
 /* pw = Kunstkraft des Wirkenden (ABIL.pwr), nur bei Künsten gesetzt; ohne pw gelten die Grundwerte. Kraft und Schildtreffer liegen je Ziel (x.sp, x.shc), Regeln in ABIL.POW. */
 function debuffN(x){let n=0;for(const k in x.st)if(x.st[k]>0&&!GOODST[k])n++;return n}
 function addSt(x,k,n,pw){if(!k||x.dead||(x.isHero&&(x.soul==='pure'||(x.st.rein>0))&&!GOODST[k])||x.metal)return;const was=x.st[k]>0;x.st[k]=Math.max(x.st[k]||0,n);if(k==='stun'&&typeof ATKFX!=='undefined')ATKFX.stun(x);
@@ -542,12 +600,16 @@ function addSt(x,k,n,pw){if(!k||x.dead||(x.isHero&&(x.soul==='pure'||(x.st.rein>
 function strike(att,def,k,elem){
   const m=mult(elem||att.el,def.el),so=att.soul||'',crit=Math.random()<(att.crit||.08)+(att.isHero&&critT>0?att.crit:0)+(att.m?att.m.crit:0);
   const cm=att.isHero?Math.min(2.5,1+.08*chain):1,bf=att.isHero&&buffT>0?1+buffA:1;
-  const tb=att.isHero&&att.er>=TURBO.er,dd=(def.m?def.def*def.m.def:def.def)*(tb?1-TURBO.pen:1),red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
+  const tb=att.isHero&&att.er>=TURBO.er,PR=!att.isHero&&def.isHero&&sd&&sd.prs?sd.prs:null,dd=(def.m?def.def*def.m.def:def.def)*(tb?1-TURBO.pen:1)*(PR?1-PR.pen:1),red=(!att.isHero&&!att.hero)?att.atk/(att.atk+dd):100/(100+dd);
   let d=att.atk*(.9+Math.random()*.2)*m*cm*bf*(crit?(so==='crit'?1.75:1.5)+(att.gx?att.gx.crd:0):1)*k*red;
-  if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);if(def.isHero&&def.guard)d*=.5;if(def.isHero&&def.er>=TURBO.er)d*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)d*=.7;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
-  if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
-  else{if(shield>0)d*=1-ABIL.shieldCut(shieldPw);if(def.tal&&def.tal.e==='guard')d*=1-def.tal.v/100;if(att.st&&att.st.fluch)d*=.7;if(att.st&&att.st.sog>0)d*=1-ABIL.sogCut()}
-  if(att.m)d*=att.m.atk*att.m.dmg;if(def.m)d*=def.m.taken;
+  let ps=1,sq=1;if(PR){const a0=att.atk/(att.prsA||1),w=def.mhp*PR.wnd*k;ps=d*(att.hero?a0*100/(100+dd/(1-PR.pen)):a0*a0/(a0+dd/(1-PR.pen)))/(att.atk*red)/(d+w)/PKX;d+=w}   /* Turmdruck: Durchschlag (oben) und Wundstoß gegen hohe VER/LP, beides vor dem Schutz (§114); ps = Anteil des Treffers ohne jeden Druck (Angriffs-Zuschlag und Todeswut prsA, Seiten- und Phasen-Wucht PKX aus foeAttack); Helden-Gegner (Arena, §116) rechnen mit ihrer eigenen Formel 100/(100+VER) */
+  if(sd&&sd.field&&(elem||att.el)===sd.field)d*=1.2;if(def.st&&def.st.brk>0)d*=1+ABIL.markBonus('brk',def.sp&&def.sp.brk);if(def.st&&def.st.aeth>0)d*=1+ABIL.markBonus('aeth',def.sp&&def.sp.aeth);let rf=1;if(def.isHero&&def.guard)rf*=.5;if(def.isHero&&def.er>=TURBO.er)rf*=TURBO.tough;if(def.isHero&&def.st&&def.st.wall>0)rf*=.7;if(def.isHero&&def.bdr)rf*=1-def.bdr;if(def.imm&&(elem||att.el)===def.imm)d*=.1;
+  if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150;if(tl.e==='conv'&&m<1)d*=WIS.convMul(m,tl.v)}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
+  else{if(shield>0){const sc=ABIL.shieldCut(shieldPw),sk=PR?(sd.prsShb?Math.min(PR.shk,TOWER.MODS.shb.shk):PR.shk):1;rf*=1-sc*sk;if(PR)sq=(1-sc)/(1-sc*sk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
+  if(sd&&sd.dr){if(att.isHero)d*=ABT.heroK(sd.dr,att,turn);else if(def.isHero){d*=ABT.foeK(sd.dr,turn);rf*=1-ABT.ward(sd.dr)}}   /* Tagesregel (§116): Fenster und Fokus nach Runde der Welle; Schutz zählt zum Deckel darunter (nie unter 25 %) */
+  if(att.m)d*=att.m.atk*att.m.dmg;if(def.m){if(def.isHero)rf*=def.m.taken;else d*=def.m.taken}
+  d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;   /* Schutz zusammen (Band, Resonanz, Schild, Abwehr, Mauer, Talisman, Zähigkeit, Zustände): erlittener Schaden nie unter 25 % (§113) */
+  if(PR&&def.mhp>0){const fl=BONDS.CFG.drFloor;d=Math.max(def.shbX>0?0:d*ps*Math.max(fl,rf*sq)/Math.max(fl,rf),Math.min(d,def.mhp*PR.cap))}   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); Referenz = derselbe Treffer ohne Druck, auch mit vollem Schild (sq) und mit den Block-Treffern, die Schildbruch genommen hat (shbX: ohne Druck geblockt); ohne Druck bleibt er, wie er war (§114) */
   if(def.metal)d=crit?2:1;
   return{d:Math.max(1,Math.round(d)),m,crit}}
 function spawnOrb(x,y,k){const tg=alive(heroes);if(!tg.length)return;const a=Math.random()*6.283;orbs.push({x,y,vx:Math.cos(a)*120,vy:Math.sin(a)*120-60,k,t:0,h:tg[Math.random()*tg.length|0]})}
@@ -560,8 +622,9 @@ function gainWut(h){const n=ABIL.wutAdd(h),q=heroPos(h);float(q.x-12*q.s,q.y-98*
 function hitFoe(h,f,k,o){o=o||{};
   if(!f||f.dead)return null;const r=strike(h,f,k*(o.sync?1.3:1)),p=foePos(f),E=ELEM[h.el];
   dmgDone+=Math.min(r.d,f.hp);if(h.ls)lifesteal(h,Math.min(r.d,f.hp));f.hp-=r.d;f.flash=ANIM.foeFlash(SKX.kind(),r.crit);chain++;if(chain>chainMax)chainMax=chain;
+  if(h.tal&&h.tal.e==='hban')f.hcut=Math.max(f.hcut||0,h.tal.v/100);   /* Taktik-Talisman (weltinsel.js, §118): Heilung des Ziels sinkt bis Kampfende */
   if(r.crit&&STUNW[h.w]&&!o.nost&&f.hp>0&&!f.metal&&Math.random()<(f.boss?.15:.35)){addSt(f,'stun',1);f.intent={k:'stun'}}
-  if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*.5){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
+  if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*(f.tim||.5)){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
     if(!f.ends&&f.hp<f.mhp*.25){f.ends=1;f.endPend=1;banner('Endschlag naht!','#5a0010');tone(60,1,'sawtooth',.05,40)}}
   if(f.imm&&h.el===f.imm&&f.hp>0)float(p.x-26,p.y-(f.r*1.6+36)*p.s,'Immun!','#c8c8d8',13);
   if(f.boss&&!f.rage&&f.hp>0&&f.hp<f.mhp*.5){f.rage=1;Music.boost(2);f.atk*=1.3;if(f.cdM){f.cdM=Math.max(2,f.cdM-1);f.cd=Math.min(f.cd,f.cdM)}banner(f.name.replace('★ ','')+' wird wütend!','#8a1020');shake=Math.max(shake,12);tone(90,.8,'sawtooth',.05,60);burst(p.x,p.y-40*p.s,'#ff3a3a',30,220)}const kb=ANIM.kick(SKX.kind(),r.crit)*p.s*(f.boss?.4:1);f.kx=kb;tween(f,{kx:0},240);
@@ -596,9 +659,10 @@ async function heroAct(h,mode){
     const now=performance.now(),sync=ANIM.spark(now-lastHit);lastHit=now;
     const tg=pickTarget(),r=hitFoe(h,tg,1,{sync});if(r&&tg&&!tg.dead)fx.push({k:'syncw',f:tg,t:0,d:.38});if(r)gain(h,22+(r.m>1?10:0)+(r.crit?6:0)+(sync?10:0));
     if(r&&h.role==='spd'&&Math.random()<.25&&pickTarget()){await wait(110);const q=heroPos(h);float(q.x,q.y-92*q.s,'Doppelschlag!','#9ff6ff',14);hitFoe(h,pickTarget(),.6,{})}
+    {const xa=r?ABIL.aspdHits(h):0;for(let i=0;i<xa&&pickTarget();i++){await wait(ABIL.LIM.aspd.gap);if(!i){const q=heroPos(h);float(q.x,q.y-104*q.s,'Angriffstempo ×'+(xa+1),'#ff5a6a',14)}hitFoe(h,pickTarget(),ABIL.LIM.aspd.k,{})}}   /* Nachschläge aus dem Angriffstempo (§110): fester Deckel LIM.aspd.hits, keine Leiste, keine Zusatzaktion */
     if(rg){await tween(h,{ox:0,lean:0},180)}else{await wait(70);h.dash=1;await arcTo(h,0,0,260,26*s);h.dash=0}}}
   acting--;syncCards();after()}
-async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,kind:kd,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
+async function doCut(h,ult,ms){const lgd=!ult&&!ms&&LEG.ok(h),kd=ult?'ult':ms?'ms':lgd?'leg':isSig(h)?'sig':(h.art.t==='heal'?'heal':(h.art.t==='guard'||h.art.t==='buff')?'buff':'art');cut={h,kind:kd,t:0,d:ult?1.7:ms?1.45:lgd?.95:isSig(h)?1.35:h.er>=5?1.05:.85,ult,ms,sig:!ult&&isSig(h),leg:lgd,name:ABIL.nameOf(h,kd)||(ult?ULTN[h.el]:lgd?LEG.name(h.el):isSig(h)?SIGN[h.el]:h.art.n)};SKX.begin(h,kd,cut.name);await wait(cut.d*1000*(ult?.92:.8))}
 function foeC(){const al=alive(foes);if(!al.length)return{x:FW*.74,y:FH*.8,s:scale()};let x=0,y=0,s=0;for(const f of al){const p=foePos(f);x+=p.x;y+=p.y;s+=p.s}return{x:x/al.length,y:y/al.length,s:s/al.length}}
 function artFx(h,T){const E=ELEM[h.el],hp=heroPos(h),al=alive(foes),tp=T?foePos(T):foeC(),big=h.kl>=10?1.4:1,col=E.c,W=h.w,fc=foeC();
   camPunch(fc.x,fc.y-40*fc.s,1.1,.5);vib(30);
@@ -640,9 +704,9 @@ function sigFx(h){const E=ELEM[h.el],col=E.c,fc=foeC(),al=alive(foes),ps=al.map(
     frost:()=>fx.push({k:'swords',col,l:E.l,t:0,d:1.1,xs,ys}),erde:()=>fx.push({k:'thorns',col,l:E.l,t:0,d:1.1,xs,ys}),
     zeit:()=>fx.push({k:'swords',col,l:E.l,t:0,d:1.1,xs,ys}),aether:()=>fx.push({k:'void',col,l:E.l,t:0,d:1.2,x:fc.x,y:fc.y-40*fc.s}),seuche:()=>fx.push({k:'thorns',col,l:E.l,t:0,d:1.1,xs,ys})})[h.el]()}
 /* ── Ausführer für Baustein-Künste (Kern: abilities.js). Reihenfolge und Zahlen der alten Kunstarten bleiben erhalten. ── */
-function artCtx(h,T){return{c:h,t:T,heroes,foes,turn,chain,mult,rnd:Math.random}}
+function artCtx(h,T){return{c:h,t:T,heroes,foes,turn,chain,mult,rnd:Math.random,kind:artKind}}   /* kind: laufende Kunstart (Bedingung kind, §110) */
 async function runArt(h,p,akl,T,st,noheal){
-  const set=ABIL.stepsOf(h),x=artCtx(h,T),bk=ABIL.bonusK(set,x);
+  const set=ABIL.stepsOf(h),x=artCtx(h,T),bk=ABIL.bonusK(set,x);if(typeof SUMFX!=='undefined')SUMFX.cast(h,ABIL.summonOf(h,artKind),T);   /* optische Beschwörung (§110), nur Anzeige */
   for(const s of set.steps)await runStep(h,s,x,p,akl,st,noheal,bk);
   for(const s of set.extra)if(ABIL.ok(s,x))await runStep(h,s,x,p,akl,st,noheal,0)}
 /* Effekt-Matrix: die Logik meldet nur Typ, Element, Stufe, Quelle, Ziel (vfx.js zeichnet). artKind = Art der laufenden Kunst */
@@ -696,56 +760,61 @@ async function doArt(h,ms){const a=h.art,akl=1+.06*(h.kl-1),p=a.p*ABIL.skMul(ms?
 async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.ult();
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ult'));vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
-  artKind='ult';await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
+  artKind='ult';if(typeof SUMFX!=='undefined')SUMFX.cast(h,ABIL.summonOf(h,'ult'),null);await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
-  artKind='art';critT=3;banner(ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
+  for(const s of ABIL.ultExtra(h)){const x=artCtx(h,pickTarget());if(ABIL.ok(s,x))await runStep(h,s,x,p,1,null,sd.rule&&sd.rule.k==='noheal',0)}   /* Ultra-Zusatz aus den Daten (spec.ult.extra, §110), nach Treffern und Heilung */
+  {const ru=typeof ULTR!=='undefined'?ULTR.of(h):null;if(ru&&alive(foes).length){const q=heroPos(h);float(q.x,q.y-104*q.s,ULTR.label(h),ru.c,15);for(const s of ru.steps){if(!alive(foes).length)break;await runStep(h,s,artCtx(h,pickTarget()),p,1,null,sd.rule&&sd.rule.k==='noheal',0)}}}   /* Klassen-Ultra je Rolle (ultrarole.js, §122), nach dem Ultra-Zusatz */
+  artKind='art';critT=3;banner(ABIL.nameOf(h,'ult')||ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
 async function after(){
   if(acting>0||phase!=='player')return;
   if(!alive(foes).length){phase='busy';const seq=bseq;await wait(500);if(seq!==bseq)return;
     if(wave<sd.waves.length-1){wave++;bgm();turn=1;chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});banner(sd.boss&&wave===sd.waves.length-1?'Bosswelle!':'Welle '+(wave+1),'#b0322a');
       await wait(500);if(seq!==bseq)return;spawnWave();phase='player';syncCards()}else victory();return}
   if(alive(heroes).every(h=>h.acted))enemyTurn()}
-function foeAttack(f,h,k){const r=strike(f,h,k);dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
+/* PKX: Anteil des Turmdrucks in der Schlagkraft k (Flanke, Phasen-Wucht), nur während foeAttack gesetzt (§114) */
+let PKX=1;
+function foeAttack(f,h,k,pk){PKX=pk||1;const r=strike(f,h,k);PKX=1;dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
 async function enemyTurn(){
   phase='enemy';syncCards();const seq=bseq;await wait(350);
   for(const f of alive(foes)){
-    if(seq!==bseq)return;if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
+    if(seq!==bseq)return;bandFlush();if(!alive(heroes).length)break;const fp=foePos(f),roll=Math.random();
     if(f.metal){if(--f.flee<=0){f.fled=true;float(fp.x,fp.y-70*fp.s,'Flieht!','#fff',16);f.dead=true;tween(f,{alpha:0,ox:FW},600);continue}}
     const it=f.intent||{k:'atk'};
-    if(f.boss){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}
+    if(f.boss&&!(f.phQ>0)){const pi=BSKL.crossed(f.hp,f.mhp,f.ph);if(pi>=0){f.ph=(f.ph|0)|(1<<pi);f.phQ=pi+1}}   /* eine vorgemerkte Phase (z. B. nach Betäubung) wird nicht von der nächsten überschrieben (§114) */
     if(f.st.stun>0){float(fp.x,fp.y-90*fp.s,'Betäubt','#ffb0ff',15);await wait(180);continue}
     if((f.st.lahm||f.st.frier||f.st.verz)&&Math.random()<.6){float(fp.x,fp.y-90*fp.s,f.st.frier?'Eingefroren':f.st.verz?'Zeitriss':'Gelähmt',f.st.frier?'#9ad8ff':f.st.verz?'#5ee8d0':'#ffe066',14);await wait(150);continue}
-    if(f.boss&&f.phQ>0&&!f.charge){const pi=f.phQ-1;f.phQ=0;await bossPhase(f,pi);syncCards();await wait(120);continue}
+    if(f.boss&&f.phQ>0&&!f.charge){const pi=f.phQ-1;f.phQ=0;await bossPhase(f,pi);phMark(f);syncCards();await wait(120);continue}
     if(f.sb&&!f.charge&&f.sbMv){await sbossTurn(f,it);syncCards();await wait(120);continue}
     if(it.k==='guard'&&!f.charge){float(fp.x,fp.y-90*fp.s,'Abwehr','#c8d0e0',14);await wait(120);continue}
     if(f.charge){const ek=f.endK;f.charge=0;f.endK=0;if(f.cdM)f.cd=f.cdM+1;banner(ek?'Endschlag':'Verheerung',ek?'#3a0010':'#6a1020');if(ek){flashW=.8;camPunch(FW*.3,FH*.7,1.12,.6)}await tween(f,{oy:-20},250);await wait(200);
       for(const h of alive(heroes)){foeAttack(f,h,ek?3:1.45);if(f.trial)addSt(h,ELST[f.el]||'fluch',2)}shake=ek?22:14;vib(ek?120:60);await tween(f,{oy:0},250)}
     else if(f.boss&&it.k==='skill'&&BSKL.has(f.type)){await bossSkill(f)}
     else if(f.boss&&it.k==='charge'){f.charge=1;float(fp.x,fp.y-120*fp.s,'⚠ lädt auf!','#ff6b6b',17);tone(140,.5,'sawtooth',.04,300);await wait(380)}
-    else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
-    else if(RANGEDF[f.type]){const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong';if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);
+    else if(f.hero&&(f.gauge+=30+Math.random()*20)>=100&&it.k!=='flank'){f.gauge=0;banner(f.art.n,ELEM[f.el].d);await tween(f,{oy:-16},200);for(const h of alive(heroes))foeAttack(f,h,.9);shake=10;await tween(f,{oy:0},200)}
+    else if(RANGEDF[f.type]){const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong',fk=it.k==='flank'&&sd.prs;if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);if(fk)float(fp.x,fp.y-90*fp.s,'Flanke!','#ffb36a',16);
       await tween(f,{ox:-10*fp.s,oy:-6*fp.s},160);fx.push({k:'proj',w:'orb',x0:fp.x-20*fp.s,y0:fp.y-34*fp.s,x1:hp.x,y1:hp.y-34*hp.s,col:ELEM[f.el].c,t:0,d:.22});tone(520,.12,'triangle',.03,260);
-      await wait(220);foeAttack(f,h,strong?1.7:1);await tween(f,{ox:0,oy:0},180)}
-    else{const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong';
-      await tween(f,{ox:(hp.x-fp.x)*.62+30*fp.s,oy:(hp.y-fp.y)*.62},210);if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);
-      foeAttack(f,h,strong?1.7:1);await tween(f,{ox:0,oy:0},220)}
+      await wait(220);foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},180)}
+    else{const tg=alive(heroes),h=it.tg&&!it.tg.dead?it.tg:tg[Math.random()*tg.length|0],hp=heroPos(h),strong=it.k==='strong',fk=it.k==='flank'&&sd.prs;
+      await tween(f,{ox:(hp.x-fp.x)*.62+30*fp.s,oy:(hp.y-fp.y)*.62},210);if(strong)float(fp.x,fp.y-90*fp.s,'Wutschlag!','#ff6b6b',16);if(fk)float(fp.x,fp.y-90*fp.s,'Flanke!','#ffb36a',16);
+      foeAttack(f,h,strong?1.7:fk?sd.prs.flankK:1,fk?sd.prs.flankK:1);await tween(f,{ox:0,oy:0},220)}
     syncCards();await wait(120)}
-  if(seq!==bseq)return;
-  for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null)))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};
+  if(seq!==bseq)return;bandFlush();
+  for(const x of[...alive(foes),...alive(heroes)])tickSt(x);for(const hh of alive(heroes)){ABIL.tickFx(hh,1);if(hh.wutOn&&hh.wut>0)hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ABIL.wutTempo(hh));{const ae=ASC.tick(hh);if(ae==='start'){const q=heroPos(hh);float(q.x,q.y-96*q.s,'ÜBERLADUNG!',ELEM[hh.el].l,17);hh.gauge=Math.min(hh.er>=5?200:100,hh.gauge+ASC.ovGauge(hh.asc));vfxE('dmg',hh,hh);shake=Math.max(shake,6)}}for(const ps of ABIL.passivesOf(hh))if(ABIL.ok(ps,artCtx(hh,null))&&!(ps.op==='heal'&&sd.rule&&sd.rule.k==='noheal'))await runStep(hh,ps,artCtx(hh,null),1,1,null,false,0)};   /* Dürre (noheal): Heil-Passive setzen aus */
   for(const f of alive(foes)){if(f.cdM&&!f.charge)f.cd=Math.max(1,f.cd-1);if(f.endPend){f.endPend=0;f.charge=1;f.endK=1}}
   for(const h of alive(heroes))if(h.soul==='regen'&&!(sd.rule&&sd.rule.k==='noheal')){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.05))}
   if(alive(heroes).some(isHealer)&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}if(h.lreg>0&&h.hp<h.mhp){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.lreg));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#a6ffcf',3,50)}}
   if(!alive(heroes).length)return defeat();
+  if(sd.hj)huntRound();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
-  chain=0;heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
+  chain=chainCarry();heroes.forEach(h=>{h.acted=false;h.guard=0});planIntents();phase='player';syncCards();if(!alive(foes).length)after()}
 /* Zug eines Sprite-Bosses (sboss.js liefert die Zahlen, hier nur Ablauf, Treffer und Rückmeldung).
    f.sbA/f.sbT sind optische Zähler für den Zeichner (welche Animation seit wann). */
 async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,fp=foePos(f),lv=SBOSS.vfxLevel(P,f.rage),col=ELEM[f.el].c;
   f.sbN++;f.sbMv=null;const anim=a=>{f.sbA=a;f.sbT=time};const emit=(t,u)=>{if(typeof VFX!=='undefined')VFX.emit(t,f.el,lv,f,u)};
   if(P.k==='skill'||P.k==='strong'){banner(P.n,ELEM[f.el].d);tone(120,.45,'sawtooth',.045,200)}else float(fp.x,fp.y-118*fp.s,P.n,ELEM[f.el].l||'#fff',15);
-  if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal);if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
+  if(P.k==='guard'){anim(P.seq[0]);const hl=Math.round(f.mhp*P.heal*WIS.healMul(f.hcut));if(hl>0){f.hp=Math.min(f.mhp,f.hp+hl);float(fp.x,fp.y-92*fp.s,'+'+fmt(hl),'#8fffc0',17)}
     emit(P.fx,f);if(P.fx!=='shield')emit('shield',f);burst(fp.x,fp.y-50*fp.s,col,10,90);tone(300,.3,'triangle',.04,520);f.sbCut=0;await wait(420);return}
   const al=alive(heroes);if(!al.length)return;const main=it&&it.tg&&!it.tg.dead?it.tg:al[Math.random()*al.length|0],tgs=P.all?al:[main],hp=heroPos(main);
   let i0=0;if(P.seq[0]==='windup'){anim('windup');tone(180,.35,'triangle',.035,90);await wait(Math.round(SBOSS.dur(f.type,'windup')*1000));if(seq!==bseq)return;i0=1}   /* Ausholen vor Spezialzügen */
@@ -759,20 +828,32 @@ async function sbossTurn(f,it){const P=SBOSS.plan(f.type,f.sbMv,sd.L),seq=bseq,f
   let dealt=0;for(const h of tgs){const h0=h.hp;foeAttack(f,h,P.mul);dealt+=Math.max(0,h0-h.hp);emit('dmg',h);
     if(P.st&&!h.dead&&Math.random()<P.stP){addSt(h,P.st,2,P.pw);emit('debuff',h)}}
   if(P.splash)for(const h of alive(heroes))if(h!==main){const h0=h.hp;foeAttack(f,h,P.mul*P.splash);dealt+=Math.max(0,h0-h.hp)}
-  if(P.drain&&dealt>0){const g=Math.round(dealt*P.drain);f.hp=Math.min(f.mhp,f.hp+g);float(fp.x,fp.y-92*fp.s,'+'+fmt(g),'#8fffc0',16);emit('heal',f)}
+  if(P.drain&&dealt>0){const g=Math.round(dealt*P.drain*WIS.healMul(f.hcut));f.hp=Math.min(f.mhp,f.hp+g);float(fp.x,fp.y-92*fp.s,'+'+fmt(g),'#8fffc0',16);emit('heal',f)}
   if(P.heavy){shake=Math.max(shake,20);hitstop=Math.max(hitstop,.08);camPunch(hp.x,hp.y,1.1,.4);vib(80)}else shake=Math.max(shake,8);
   await tween(f,{ox:0,oy:0},230)}
 const RANGEDF={magier:1,wisp:1,kristall:1,geist:1};
 const STUNW={hammer:1,axt:1,grossschwert:1,schild:1};
-const INTI={atk:['⚔','#ffd0a0'],strong:['💢','#ff6b6b'],charge:['⚠','#ff6b6b'],skill:['✦','#ff9af0'],guard:['🛡','#c8d0e0'],stun:['💫','#ffb0ff'],flee:['💨','#fff'],blast:['☄','#ff4a4a']};
+/* Lage des Phasen-Hinweises (§114) in Feld-Koordinaten: unter der DOM-Boss-Leiste (8 px Rand, 51 px Zeile + 5 px Abstand wie §101/style.css .bossbar), je Boss eine Zeile */
+const PHY=Object.freeze({top:8,row:56,gap:13,line:15,tso:22});   /* tso: Höhe einer Sonder-Buff-Zeile (#tsoHud), der Hinweis rückt darunter */
+const INTI={atk:['⚔','#ffd0a0'],strong:['💢','#ff6b6b'],charge:['⚠','#ff6b6b'],skill:['✦','#ff9af0'],guard:['🛡','#c8d0e0'],stun:['💫','#ffb0ff'],flee:['💨','#fff'],blast:['☄','#ff4a4a'],flank:['🗡','#ffb36a'],phase:['⚠','#ffb36a']};
+/* Boss-Phase angekündigt, aber noch nicht ausgeführt (§114): vorgemerkt (phQ) oder in stepBattle überschritten (phW ohne ph) */
+const phPend=f=>f.phQ>0||!!((f.phW|0)&~(f.ph|0));
+/* Hinweis-Text der nächsten auszuführenden Phase (die niedrigste offene, wie enemyTurn), nur bei Ereignissen gebaut; null = keine offen */
+function phMark(f){let i=f.phQ>0?f.phQ-1:-1;if(i<0){const q=(f.phW|0)&~(f.ph|0);for(let k=0;k<BSKL.CFG.phases.length;k++)if(q>>k&1){i=k;break}}
+  f._phx=i<0?null:'⚠ '+((f.ae&&AETH.phName(f.aeK,i))||BSKL.PHN[i])+(sd.prs&&i<TOWER.PHX.length?' · '+TOWER.PHX[i]:'');
+  if(i>=0&&phase==='player'&&!f.charge&&f.intent&&f.intent.k!=='stun')f.intent={k:'phase',tg:null,n:null}}
 function planIntents(){const hs=alive(heroes);if(!hs.length)return;const tanks=hs.filter(h=>h.role==='tank');
-  for(const f of alive(foes)){const r=Math.random();let k='atk';
+  for(const f of alive(foes)){const r=Math.random();let k='atk',n=null;
     if(f.st.stun>0)k='stun';else if(f.charge)k='blast';else if(f.metal)k='flee';
-    else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0}
+    else if(f.boss&&f.cdM&&f.cd<=1){f.charge=1;k='blast'}   /* Aufladung hat Vorrang vor einer offenen Phase (§85) */
+    else if(f.boss&&phPend(f)){k='phase';phMark(f)}   /* angekündigte Phase ersetzt den nächsten Zug (enemyTurn führt sie zuerst aus) */
+    else if(f.sb&&!(f.cdM&&f.cd<=1)){const mv=SBOSS.moveFor(f.type,f.sbN,f.rage),P=SBOSS.plan(f.type,mv.key,sd.L);f.sbMv=mv.key;k=P.k;f.sbCut=P.k==='guard'?P.cut:0;if(k==='skill'||k==='strong')n='✦ '+P.n}
     else if(f.boss){if(f.cdM&&f.cd<=1){f.charge=1;k='blast'}else k=(r<BSKL.chance(f.rage,spd())&&BSKL.has(f.type))?'skill':r<.58?'strong':'atk'}
     else if(!f.hero)k=r<.13?'guard':r<.3?'strong':'atk';
     let tg=null;if(k==='atk'||k==='strong')tg=tanks.length&&Math.random()<.5?tanks[Math.random()*tanks.length|0]:hs[Math.random()*hs.length|0];
-    f.intent={k,tg}}}
+    if(sd.prs&&!f.sb&&k==='atk'&&Math.random()<sd.prs.flank){const fb=TOWER.flankTarget(hs);if(fb){k='flank';tg=fb}}   /* Turmdruck: Flanke auf die Hinterreihe (§114); nur aus Normalangriffen, ein Wutschlag bleibt Wutschlag */
+    if(k==='skill'&&!f.sb)n=BSKL.tele(f.type,f.skN|0,BSK[f.type]);else if(k==='flank')n='Flankenstoß';   /* Telegraphing: Name und Ziele der Fähigkeit stehen vorher fest (dieselbe Wahl wie bossSkill) */
+    f.intent={k,tg,n}}}
 const BSK={golem:['Erdbeben','quake'],titan:['Meteorschauer','meteor'],drache:['Feueratem','breath'],hydra:['Giftregen','acid'],ritter:['Klingensturm','blades'],daemon:['Höllenfeuer','hellfire'],kraken:['Flutwelle','tide']};
 async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?BSK[f.type]:null,def=sg?null:BSKL.SK[key],n=sg?sg[0]:def.n,k=sg?sg[1]:def.fx,fp=foePos(f),col=(f.pal||ELEM[f.el]).c,seq=bseq;f.skN=(f.skN|0)+1;banner(n,(f.pal||ELEM[f.el]).d,1);SFX.bossSkill();
   float(fp.x,fp.y-120*fp.s,n,'#ffd27a',17);
@@ -792,22 +873,27 @@ async function bossSkill(f){const key=BSKL.pick(f.type,f.skN|0),sg=key==='sig'?B
 async function bossPhase(f,pi){const fp=foePos(f),seq=bseq,al=alive(heroes),pn=(f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]||'Phase';banner(pn,(f.pal||ELEM[f.el]).d,2);SFX.bossPhase(pi);Music.boost(pi+1);float(fp.x,fp.y-120*fp.s,pn,f.ae?'#7cf3ff':'#ff9a5a',18);flashW=.45;
   if(f.ae&&typeof AEFX!=='undefined'){flashC='150,110,255';AEFX.burst(fp.x,fp.y,fp.s,f.aeS)}camPunch(FW*.3,FH*.7,1.1,.55);   /* Äther-Boss: eigener Phasenname, Stoß in Äther-Farben (aether.js, aetherfx.js) */
   await tween(f,{oy:-22*fp.s},240);await wait(160);{const hd=BSKL.hold(spd());if(hd>0)await new Promise(r=>setTimeout(r,hd))}if(seq!==bseq)return;
-  for(const h of al){if(h.dead)continue;foeAttack(f,h,(f.aeP||1)*BSKL.CFG.phaseMul*(1-(h.pw||0)));if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}
+  const PR=sd.prs;for(const h of al){if(h.dead)continue;foeAttack(f,h,(PR?PR.phK:1)*(f.aeP||1)*BSKL.CFG.phaseMul*(1-(h.pw||0)),PR?PR.phK:1);if(!h.dead){h.gauge=BSKL.drain(h.gauge,BSKL.CFG.phaseDrain);const q=heroPos(h);float(q.x,q.y-96*q.s,'−Kunstleiste','#b48cff',14)}
     if(f.ae&&!h.dead){const x=AETH.phaseFx(f.aeK,h.pw||0);if(x){if(x.st)addSt(h,x.st,x.t);if(x.drain>0)h.gauge=Math.max(0,Math.round(h.gauge*(1-x.drain)))}}}   /* Äther-Zusatz: Zustand oder Entzug, mit Phasenwacht gedämpft */
   if(f.ae){const x=AETH.phaseFx(f.aeK,0);if(x)float(fp.x,fp.y-146*fp.s,x.n,'#c9a6ff',14)}
+  if(PR&&pi<TOWER.PHX.length){f.pst=pi+1;   /* Turmdruck: Phasenwechsel mit Haltung (tower.js PHX, §114) */
+    if(pi===0){sd.prsShb=1;for(const h of alive(heroes))if(h.st.shld>0&&(h.shc||1)>1){h.shbX=(h.shbX|0)+h.shc-1;h.shc=1}}   /* Schildbruch bis Kampfende: Schild ×0,6, Block-Schilde halten einen Treffer (die genommenen Treffer merkt shbX für den One-Shot-Schutz) */
+    else if(pi===1){for(const h of alive(heroes))h.gauge=Math.max(0,Math.round(h.gauge*(1-PR.tmpDrain)));if(f.cdM)f.cd=Math.max(1,f.cd-1)}
+    else{f.atk*=PR.wut;f.prsA=(f.prsA||1)*PR.wut}
+    float(fp.x,fp.y-(f.ae?164:146)*fp.s,TOWER.PHX[pi],'#ffb36a',15)}
   shake=Math.max(shake,18);vib(70);await tween(f,{oy:0},240)}
 function tickSt(x){const p=x.isHero?heroPos(x):foePos(x);
   for(const k of['brand','gift','seuche','blut']){if(x.st[k]>0){const d=Math.max(1,Math.round(x.mhp*(x.isHero?.06:x.boss?.02:.05)*ABIL.dotMul(x.sp&&x.sp[k])*(k==='blut'?1:ABIL.curseMul(ABIL.curseOf(x)))));x.hp-=d;dmgDone+=x.isHero?0:d;float(p.x+12,p.y-50*p.s,d,STI[k][2],17);
-    if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
-  if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
+    if(x.hp<=0){if(x.isHero){if(x.guts){x.guts=false;x.hp=1;float(p.x,p.y-90*p.s,'Letzter Wille!','#fff',15)}else{x.hp=0;x.dead=true;x.ko=1;SFX.down();float(p.x,p.y-86*p.s,'K.O.','#fff',18)}}else killFoe(x,p,STI[k][2]);break}}}
+  if(x.st.reg>0&&!x.dead&&!(sd&&sd.rule&&sd.rule.k==='noheal')){const hh=Math.min(x.mhp-x.hp,Math.round(x.mhp*((x.sp&&x.sp.reg)||0)*WIS.healMul(x.hcut)));if(hh>0){x.hp+=hh;float(p.x-12,p.y-50*p.s,'+'+hh,'#8fffc0',15)}}
   for(const k in x.st)if(x.st[k]>0)x.st[k]--;
   if(!(x.st.fluch>0))x.cs=0}   /* Fluch abgelaufen: Stapel weg */
 /* Rückmeldung für Block, Ausweichen, Konter am Helden (Stärke und Häufigkeit: hitfeed.js, Zeichnen: hitfeedfx.js) */
 function feedHero(h,hp,k){const pl=HF.plan(k,0,0,0);if(HF.canTag(h,k,time))float(hp.x+(k===HF.K.counter?20*hp.s:0),hp.y-(k===HF.K.counter?104:86)*hp.s,HF.TXT[k],HF.TCOL[k],HF.TSZ[k]);if(pl.fx>=0)HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[k],60*hp.s);hitstop=HF.stopAdd(hitstop,pl.stop);shake=HF.shakeAdd(shake,pl.shake);if(pl.vib)vib(pl.vib);if(k===HF.K.dodge)SFX.dodge();else if(k===HF.K.counter)SFX.counter()}
-function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1;if(sn>1)h.shc=sn-1;else{h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
-    if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
+function dmgHero(h,r,f){const hp=heroPos(h);if(h.eva>0&&Math.random()<h.eva){feedHero(h,hp,HF.K.dodge);return}if(h.st.shld>0){const sn=h.shc||1,sb=!!(sd.prs&&(sd.prs.shb||sd.prsShb));if(sn>1&&!sb)h.shc=sn-1;else{if(sb&&sn>1)h.shbX=(h.shbX|0)+sn-1;h.st.shld=0;h.shc=0}feedHero(h,hp,HF.K.block);burst(hp.x,hp.y-30*hp.s,'#9ad8ff',12,120);tone(900,.08,'triangle',.03,600);
+    if(h.st.kont>0&&f&&!f.dead&&!f.hero){feedHero(h,hp,HF.K.counter);const q=foePos(f);HFX.spawn(3,q.x,q.y-34*q.s,HF.TCOL[HF.K.counter],60*q.s);hitFoe(h,f,.6,{})}return}if(h.shbX>0)h.shbX--;h.hp-=r.d;ANIM.start(h,4);if(h.wutOn)gainWut(h);gain(h,h.guard?24:10);if(h.guard){const q=heroPos(h);float(q.x+16*q.s,q.y-60*q.s,'🛡','#9ad8ff',16)}SFX.hurt();const hk=r.crit?HF.K.hurtcrit:HF.K.hurt,pl=HF.plan(hk,0,0,0);shake=HF.shakeAdd(shake,pl.shake);h.hurt=.32;h.kx=-14*hp.s;tween(h,{kx:0},280);hitstop=HF.stopAdd(hitstop,pl.stop);if(pl.vib)vib(pl.vib);HFX.spawn(pl.fx,hp.x,hp.y-40*hp.s,HF.TCOL[hk],56*hp.s);if(HF.canTag(h,hk,time))float(hp.x,hp.y-110*hp.s,HF.TXT[hk],HF.TCOL[hk],HF.TSZ[hk]);
   burst(hp.x,hp.y-30*hp.s,ELEM[f.el].c,10,120);float(hp.x,hp.y-86*hp.s,fmt(r.d),HF.NCOL[hk],pl.size);
-  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
+  if(h.hp<=0){if(h.guts){h.guts=false;h.hp=1;float(hp.x,hp.y-90*hp.s,'Letzter Wille!','#fff',15)}else{h.hp=0;h.dead=true;h.ko=1;SFX.down();float(hp.x,hp.y-86*hp.s,'K.O.','#fff',18)}}}
 
 async function startStage(L){
   const ri=Math.floor((L-1)/PER),k='r'+ri;
@@ -816,25 +902,37 @@ async function startStage(L){
   const d=stageData(L);d.kind='main';if(L===MAXST||(d.named&&ri===24))d.music='final';startBattle(d)}
 function startBattle(d){if(typeof HHDFX!=='undefined')HHDFX.drop();SFX.go();warmStageArt(d);
   HFX.reset();bseq++;if(typeof SKIF!=='undefined')SKIF.reset();sd=d;sd.capN=MODES.turnCap(d);sd.bossOpen=!sd.capN&&d.waves.length===1&&MODES.isBossStage(d);sd.goldGain=0;wave=0;turn=1;chain=0;shield=0;shieldPw=0;buffT=0;buffA=0;critT=0;acting=0;ANIM.clear();fx=[];parts=[];tw=[];orbs=[];cut=null;SKX.reset();LEG.reset();if(typeof VFX!=='undefined')VFX.reset();if(typeof AEFX!=='undefined')AEFX.reset();artKind='art';intro=0;hitstop=0;cam.z=cam.tz=1;cam.hold=0;chainPop=0;lastChain=0;chainCall=null;flashW=0;dmgDone=0;sparkN=0;sparkPop=0;chainMax=0;slowmo=0;
-  story=null;closeModal();makeHeroes();show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
+  story=null;closeModal();makeHeroes();txEnter(!!d.aeGate);show('vBattle');buildParty();sharpWarm();if(typeof BBFX!=='undefined')BBFX.reset();spawnWave();$('stName').textContent=(sd.title||`${sd.L} · ${sd.name}`)+(sd.field?' · '+ELEM[sd.field].n+'feld':'');
   $('vBattle').classList.toggle('ae',!!sd.ae);sd.aeG=0;if(sd.aeGate&&typeof AEFX!=='undefined'){AEFX.gateStart(sd.aeGate);sd.aeG=1}   /* Äther: Kennzeichnung und Dimensionsriss beim Betreten (aether.js, aetherfx.js) */
   phase=sd.aeG?'busy':'player';if(!sd.aeG)startFloats();
   syncCards()}
 /* Hinweise zum Kampfbeginn (Banner, Regeln, Feld, Bund); mit Äther-Tor erst, wenn der Riss sich geschlossen hat */
 function startFloats(){const seq=bseq;if(!intro)banner(sd.bannerT||('Stufe '+sd.L),sd.ae?AECOL:ELEM[sd.el].d);if(sd.field)setTimeout(()=>{if(seq===bseq)float(FW/2,FH*.24,ELEM[sd.field].n+'feld: '+ELEM[sd.field].n+' +20 %',ELEM[sd.field].l,17)},900);
   if(sd.rule&&sd.rule.k!=='none')setTimeout(()=>{if(seq===bseq)float(FW/2,FH*.2,sd.rule.n.split(':')[0],'#ffe27a',18)},300);
+  if(sd.prs)setTimeout(()=>{if(seq===bseq)float(FW/2,FH*.26,sd.prs.tag+(sd.prs.txt?' · '+sd.prs.txt:''),'#ffb36a',15)},700);   /* Turmdruck und Modifier der 250er-Stufe (§114) */
   if(sd.bossOpen)setTimeout(()=>{if(seq===bseq)float(FW/2,FH*.3,MODES.BOSS.hint,'#ffd0a0',15)},1300);
   const bonds=heroes.filter(h=>h.bond);if(bonds.length)setTimeout(()=>{if(seq!==bseq)return;for(const h of bonds){const p=heroPos(h);float(p.x,p.y-100*p.s,'Bund!','#ff8fd0',14)}},700)}
 /* Ende des Äther-Tors (aus stepBattle): Kampf freigeben */
 function aeGateEnd(){sd.aeG=0;if(phase==='busy')phase='player';startFloats();syncCards()}
-function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
+function xpTeam(xp,ids){return(ids||save.team).map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
+/* Sieg-Bausteine für victory() und den Schnellabschluss der Tages-Dungeons (meta.js dunSweep, §116), damit beide gleich rechnen und zeigen:
+   Grund-Gold je Gegnerstufe, Zeilen der Sonder-Buffs nach TSO.boost, Liste der Stufenaufstiege. */
+const winGold=sd=>Math.round(15+sd.L*2.5);
+function winBuff(Rw){if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`)}
+const upsHTML=ups=>ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''
+/* Kette am Rundenende: ohne Taktik-Talisman 0 wie bisher, sonst bleibt der größte Anteil eines lebenden Trägers (weltinsel.js, §118) */
+function chainCarry(){let v=0;for(const h of heroes)if(!h.dead&&h.tal&&h.tal.e==='kfen'&&h.tal.v>v)v=h.tal.v;return v?WIS.keep(chain,v):0}
+/* Jagd-Punkte am Rundenende (jagdwacht.js, §117): Schaden der Runde mit dem Runden-Multiplikator, Breakpoints nach Boss-Leben.
+   Schreibt nur in sd.hj (Kampfzustand); die Wertung macht das Ende der Jagd (meta.js). Text entsteht nur hier, nie im Bild. */
+function huntRound(){if(typeof JGW==='undefined')return;const b=foes.find(f=>f.boss),n=JGW.tick(sd.hj,dmgDone,turn,b?b.hp/b.mhp:1);
+  float(FW/2,FH*.3,JGW.mText(sd.hj),'#ffd36a',14);if(n)float(FW/2,FH*.36,JGW.bpText(sd.hj)+'!','#7ae0ff',17)}
 async function victory(){
   phase='end';const seq=bseq;SFX.win();
   if(sd.hunt&&sd.endModal){await wait(900);if(seq===bseq)sd.endModal('win');return}
   for(const h of heroes)if(!h.dead)(async()=>{const q=heroPos(h);for(let i=0;i<8;i++)fx.push({k:'star',x:q.x+(Math.random()-.5)*50,y:q.y-40*q.s-Math.random()*60,col:ELEM[h.el].l,t:-Math.random()*.6,d:.8});for(let i=0;i<2;i++){await tween(h,{oy:-28},170);await tween(h,{oy:0},190)}h.win=1})();
   for(let i=0;i<70;i++)parts.push({x:Math.random()*FW,y:-10-Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,l:2+Math.random(),col:['#ffe27a','#ff8fd0','#7cf3ff','#8fffc0','#fff'][i%5],r:2.4,conf:1});
-  Music.want('victory');await wait(1200);if(seq!==bseq)return;
-  bump('stages');const Rw={gems:0,gold:sd.goldGain+Math.round(15+sd.L*2.5),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
+  jingle('victory');await wait(1200);if(seq!==bseq)return;
+  bump('stages');const Rw={gems:0,gold:sd.goldGain+winGold(sd),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back||stageBack};
   if(sd.kind==='main'){const first=sd.L>save.cleared,S=LOOT.cfg().STORY,rb=LOOT.rbOf('story',sd.lootMods);Rw.gems=(first?sd.gems:0)+(LOOT.hit(S.gem,Math.random)?S.gemN:0);   /* Chancen: loot.js (STORY) */
     const nd=sd.named?S.item.named:sd.boss?S.item.boss:LOOT.hit(S.item.p,Math.random)?1:0;for(let i=0;i<nd;i++)Rw.items.push(makeItem(sd.L,rollItemR(sd.L,(sd.named?S.itemB.named:sd.boss?S.itemB.boss:S.itemB.norm)+rb),0));
     if(LOOT.hit(S.ess,Math.random)||sd.boss)Rw.ess[sd.el]=sd.boss?S.essN.boss:S.essN.norm;if(first)save.cleared=sd.L;mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));
@@ -842,11 +940,11 @@ async function victory(){
     const L=sd.L;if(L<MAXST)Rw.next=()=>startStage(L+1);Rw.again=()=>startStage(L)}
   else if(sd.win)sd.win(Rw);
   if(typeof lootFinish==='function')lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);   /* Zugewinn und Zusatz-Drops (loot.js) */
-  TSO.boost(Rw,save.twr.buf,Date.now());if(Rw.xpB)Rw.lines.push(`<b style="color:#ffd23d">★ EP-Buff: +${fmt(Rw.xpB)} EP</b>`);if(Rw.goldB)Rw.lines.push(`<b style="color:#3fe0a0">◉ Gold-Buff: +${fmt(Rw.goldB)} Gold</b>`);
-  battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();
-  Music.want('victory');
+  TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
+  battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp,sd.squad):[];store();updGems();if(typeof checkAch==='function')checkAch();
+  jingle('victory');
   modal(`<h2>${Rw.title||'Sieg!'}</h2><p class="sub">${esc(sd.title||'Stufe '+sd.L)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}<p class="bstat"><span>✦ Gleichklang ×${sparkN}</span><span>⛓ Längste Kette ${chainMax}</span></p>
-    ${ups.length?`<ul>${ups.map(u=>`<li><span>${esc(u[0].name)} <span style="color:${RAR[effR(u[0])].c}">${stars(effR(u[0]))}</span></span><span>Lv ${u[1]} ${u[2]?'<em>Aufstieg!</em>':u[1]>=maxLv(u[0])?'<span class="mut">Max.</span>':''}</span></li>`).join('')}</ul>`:''}
+    ${upsHTML(ups)}
     <div class="acts">${Rw.next?'<button class="btn" data-a="next" type="button">Weiter</button>':''}${Rw.again?'<button class="btn alt" data-a="again" type="button">Nochmal</button>':''}<button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {next:()=>{closeModal();Rw.next()},again:()=>{closeModal();Rw.again()},back:()=>{closeModal();show(Rw.back)}})}
 function grant(Rw){save.gems+=Rw.gems||0;if(Rw.akern)save.akern=(save.akern||0)+Rw.akern;save.gold+=Rw.gold||0;save.star+=Rw.star||0;save.books+=Rw.book||0;for(const e in Rw.ess)save.ess[e]+=Rw.ess[e];
@@ -857,10 +955,11 @@ function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="ge
   for(const e in Rw.ess)if(Rw.ess[e])chips.push(`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>+${Rw.ess[e]} ${ESSN[e]}</span>`);
   if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
-    (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
+    (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.heroTier||Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.heroTier||Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}
-function defeat(){phase='end';Music.want('defeat');SFX.lose();const back=sd.back||stageBack;
-  if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');
+function defeat(){phase='end';SFX.lose();const back=sd.back||stageBack;
+  if(sd.lose)sd.lose();if(sd.endModal)return sd.endModal('lose');   /* eigenes Ende (meta.js) ruft sein jingle selbst, z. B. Sieg-Jingle bei neuem Rekord */
+  jingle('defeat');
   modal(`<h2>Niederlage</h2><p class="sub">Dein Team ist gefallen. Levele deine Helden, entwickle sie weiter, beschwöre neue oder nutze Elementvorteile.</p>
     <div class="acts">${sd.noRetry?'':'<button class="btn" data-a="again" type="button">Erneut</button>'}<button class="btn alt" data-a="team" type="button">Team</button><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
     {again:()=>{closeModal();sd.again?sd.again():startStage(sd.L)},team:()=>{closeModal();show('vTeam')},back:()=>{closeModal();show(back)}})}
@@ -977,6 +1076,7 @@ function drawHeroUnit(c,h,dt){const p=heroPos(h),dq=c.canvas._d||0;   /* Fußpun
     c.strokeStyle=hexA(col,.6);c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y,24*p.s,7*p.s,0,0,7);c.stroke();c.restore()}
   if(!h.dead&&h.hp<h.mhp*.25){c.save();c.globalAlpha=GQ<2?.25+.2*Math.sin(time*6):.4;c.strokeStyle='#ff3b3b';c.lineWidth=2.5;c.beginPath();c.ellipse(p.x,p.y,22*p.s,6*p.s,0,0,7);c.stroke();c.restore()}
   if(!h.dead&&typeof AURFX!=='undefined')AURFX.under(c,h,p.x,p.y,p.s,time);   /* Entwicklungs-Aura (hinter dem Helden) */
+  if(!h.dead&&h.aa&&typeof AEAUFX!=='undefined')AEAUFX.under(c,h,p.x,p.y,p.s,time,h.aa);   /* Äther-Aura, rein kosmetisch (aeaurafx.js) */
   if(!h.dead&&typeof STAURFX!=='undefined')STAURFX.under(c,h,p.x,p.y,p.s,time);   /* Stufen-Aura 14–20 (stufenaurafx.js) */
   if(!h.dead&&typeof SGLFX!=='undefined')SGLFX.under(c,h,p.x,p.y,p.s,time);   /* Klassen-Aura 14–20 (stufenglanzfx.js, §93) */
   if(h.asc&&typeof ASCFX!=='undefined'&&!h.dead){ASCFX.under(c,h,p.x,p.y,p.s,time);if(h.ovT>0&&GQ<1){c.save();c.globalAlpha=.2;c.globalCompositeOperation='lighter';drawHero(c,h,p.x-(7+3*Math.sin(time*9))*p.s,p.y,p.s,time-.1);c.restore()}}   /* Aufstieg: Siegel, Nachbild in Überladung */
@@ -1018,13 +1118,15 @@ function drawFoeHud(c,f){const p=foePos(f),named=f.boss||f.elite||f.hero,lo=GQ>=
     c.fillStyle='#ffffff30';ell(c,ix,iy-4.5,6.5,3.2);
     c.font='13px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(I[0],ix,iy+4.5);
     const tg=f.intent.tg;if(tg&&!tg.dead){if(f._itg!==tg){f._itg=tg;f._itx='→'+tg.name.slice(0,7)}const rt=ix>FW-44,lx=rt?FW-3:ix;
-      c.font='900 10px Nunito,sans-serif';c.textAlign=rt?'right':'center';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(f._itx,lx,iy+25);c.fillStyle=I[1];c.fillText(f._itx,lx,iy+25)}}
+      c.font='900 10px Nunito,sans-serif';c.textAlign=rt?'right':'center';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(f._itx,lx,iy+25);c.fillStyle=I[1];c.fillText(f._itx,lx,iy+25)}
+    const tn=f.intent.n;if(tn){c.font='900 10px Nunito,sans-serif';if(f._tnn!==tn){f._tnn=tn;f._tnw=c.measureText(tn).width}const hw=f._tnw/2+3,lx=Math.max(hw,Math.min(FW-hw,ix));c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(tn,lx,iy+37);c.fillStyle=I[1];c.fillText(tn,lx,iy+37)}}   /* Telegraphing (§114): Name der schweren Aktion, Text entsteht in planIntents */
   if(f.rage){c.save();c.globalAlpha=lo?.5:.35+.25*Math.sin(time*8);c.strokeStyle='#ff2a2a';c.lineWidth=4;c.beginPath();c.ellipse(p.x,p.y+2,f.r*1.3*p.s,f.r*.38*p.s,0,0,7);c.stroke();c.restore();
     c.font='900 11px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000';c.strokeText('💢 WUT',bx+w-12,by-7);c.fillStyle='#ff6b6b';c.fillText('💢 WUT',bx+w-12,by-7)}
   if(f.imm){const tx=IMMT[f.imm]||(IMMT[f.imm]='🛡 '+ELEM[f.imm].n+'-immun');c.save();c.font='900 10px Nunito,sans-serif';c.textAlign='left';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(tx,bx,by-(f.rage?20:7));c.fillStyle=ELEM[f.imm].l;c.fillText(tx,bx,by-(f.rage?20:7));c.restore()}
   if(f.charge){const wy=by+bh+(named?40:18),wt=f.endK?'⚠ ENDSCHLAG':'⚠ VERHEERUNG';c.save();c.font='900 15px Nunito,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#000';c.globalAlpha=lo?1:.65+.35*Math.sin(time*10);c.strokeText(wt,p.x,wy);c.fillStyle=f.endK?'#ff3a5a':'#ff6b6b';c.fillText(wt,p.x,wy);c.globalAlpha=1;
     if(phase==='player'){c.font='800 10px Nunito,sans-serif';c.lineWidth=3;c.strokeText('Karte nach unten wischen = Abwehr',p.x,wy+13);c.fillStyle='#ffd0d0';c.fillText('Karte nach unten wischen = Abwehr',p.x,wy+13)}c.restore()}
-  else if(f.cdM&&!f.dead&&phase!=='end'){const near=f.cd<=2,up=bx+w+26>FW-19&&!f.rage&&!f.imm,tx=up?Math.min(FW-19,bx+w-17):bx+w+26,ty=up?by-14:by+bh/2,pu=near?(lo?.5:.5+.5*Math.sin(time*7)):0;c.save();c.fillStyle='#000000c8';c.lineWidth=2;rr(c,tx-17,ty-10,34,20,10);c.fill();
+  if(!f.charge&&f.boss&&f._phx&&phase==='player'){let ri=0;for(let k=0;k<BBAR.ROWS.length;k++)if(BBAR.ROWS[k].f===f)ri=k;const wy=PHY.top+PHY.row*BBAR.COL.n+PHY.gap+PHY.line*ri+(typeof TSOFX!=='undefined'?TSOFX.rows*PHY.tso:0);   /* Grundlinie */c.save();c.font='900 12px Nunito,sans-serif';if(f._phn!==f._phx){f._phn=f._phx;f._phw=c.measureText(f._phx).width}const hw=f._phw/2+3,px=Math.max(hw,Math.min(FW-hw,p.x));c.textAlign='center';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#000';c.globalAlpha=lo?1:.75+.25*Math.sin(time*6);c.strokeText(f._phx,px,wy);c.fillStyle=f.ae?'#7cf3ff':'#ffb36a';c.fillText(f._phx,px,wy);c.restore()}   /* angekündigte Phase steht bis zum Boss-Zug fest unter der Boss-Leiste (nicht über anderen Gegnern, nicht unter den Heldenkarten) */
+  if(!f.charge&&f.cdM&&!f.dead&&phase!=='end'){const near=f.cd<=2,up=bx+w+26>FW-19&&!f.rage&&!f.imm,tx=up?Math.min(FW-19,bx+w-17):bx+w+26,ty=up?by-14:by+bh/2,pu=near?(lo?.5:.5+.5*Math.sin(time*7)):0;c.save();c.fillStyle='#000000c8';c.lineWidth=2;rr(c,tx-17,ty-10,34,20,10);c.fill();
     c.strokeStyle=near?'#ff5a5a':'#ffb0a0';c.globalAlpha=near?.7+.3*pu:.67;c.stroke();c.globalAlpha=1;
     if(f._cdv!==f.cd){f._cdv=f.cd;f._cdx='☄ '+f.cd}c.font='900 12px Nunito,sans-serif';c.textAlign='center';c.fillStyle=near?'#ff8a8a':'#ffd8d0';c.fillText(f._cdx,tx,ty+4.5);c.restore()}
   if(f===target&&phase==='player'){const pu=lo?.5:.5+.5*Math.sin(time*6);c.save();c.globalAlpha=.5+.4*pu;c.strokeStyle='#ffe27a';c.lineWidth=2.5;c.beginPath();c.ellipse(p.x,p.y+2,f.r*1.15*p.s,f.r*.32*p.s,0,0,7);c.stroke();c.globalAlpha=1;
@@ -1049,7 +1151,7 @@ function drawChain(c,W,H,dt){
    Zeitlupe/Hitstop-Zeit und Kugeln einsammeln (Leiste, Heilung, Gold). Wird vor drawBattle aufgerufen. */
 let BDT=0;
 function stepBattle(dt){const L=fit(cv);FW=L.W;FH=L.H;if(typeof BBFX!=='undefined')BBFX.sync(foes,phase==='end');if(sd.aeG&&typeof AEFX!=='undefined'&&!AEFX.gateStep(dt))aeGateEnd();   /* Uhr des Äther-Tors (Echtzeit) */
-  if(sd.ae&&phase!=='end')for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.ae||f.dead)continue;const pi=BSKL.crossed(f.hp,f.mhp,(f.ph|0)|(f.phW|0));if(pi>=0){f.phW=(f.phW|0)|(1<<pi);const fp=foePos(f);float(fp.x,fp.y-132*fp.s,'⚠ '+AETH.phName(f.aeK,pi),'#7cf3ff',15)}}   /* Äther-Boss: Phase kündigt sich an, bevor er am Zug ist (fair) */const hs=hitstop>0;BDT=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);const bdt=BDT;
+  if(phase!=='end')for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.boss||f.dead)continue;const pi=BSKL.crossed(f.hp,f.mhp,(f.ph|0)|(f.phW|0));if(pi>=0){f.phW=(f.phW|0)|(1<<pi);const fp=foePos(f);float(fp.x,fp.y-132*fp.s,'⚠ '+((f.ae&&AETH.phName(f.aeK,pi))||BSKL.PHN[pi]),f.ae?'#7cf3ff':'#ffb36a',15);phMark(f)}}   /* Jeder Boss: die Phase kündigt sich an, bevor er am Zug ist (fair; Text nur beim Überschreiten, §114) */const hs=hitstop>0;BDT=hs?0:dt*spd()*(slowmo>0?.35:1);slowmo=Math.max(0,slowmo-dt);const bdt=BDT;
   for(const o of orbs){o.t+=bdt;if(o.t<.28){o.x+=o.vx*bdt;o.y+=o.vy*bdt;o.vx*=.9;o.vy*=.9}else{const tp=heroPos(o.h),tx=tp.x,ty=tp.y-30*tp.s,dx=tx-o.x,dy=ty-o.y,dd=Math.hypot(dx,dy)||1,v=Math.min(dd,(380+o.t*600)*bdt);
       o.x+=dx/dd*v;o.y+=dy/dd*v;if(dd<10){o.done=1;applyOrb(o)}}}
   orbs=orbs.filter(o=>!o.done&&o.t<3);
@@ -1184,6 +1286,7 @@ function drawDetail(dt){GQ=save.opt.q|0;const {W,H,d}=fit(dcv),c=dctx,h=det,E=EL
   if(evoFx&&GQ<2){const t=evoFx.t;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
   if(typeof AURFX!=='undefined')AURFX.under(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
+  if(typeof AEAUFX!=='undefined'&&typeof AEAU!=='undefined')AEAUFX.under(c,fh,x,y,s,time,detAA);   /* Äther-Aura (kosmetisch), nachgeschlagen in renderDetail, nicht im Bild */
   if(typeof STAURFX!=='undefined')STAURFX.under(c,fh,x,y,s,time);   /* Stufen-Aura 14–20, in der Vorschau mit dem Vorschau-Stern */
   if(typeof SGLFX!=='undefined')SGLFX.under(c,fh,x,y,s,time,cln||!detFreeR?0:Math.max(16,Math.min(x-detFreeL,(actFold?W:detFreeR)-x))/s);   /* Klassen-Aura 14–20 (§93), in die freie Spalte eingepasst */
   if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;DASC.id=h.id;DASC.rst=fh.rst;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */
@@ -1206,9 +1309,9 @@ function renderGear(){$('dust').textContent=save.dust;$('gN').textContent=`${sav
   $('f1').disabled=full||l1>0;$('f2').disabled=full||l2>0;$('wf1').textContent=full?'Inventar voll':l1?`Es fehlen ${l1} Staub`:'';$('wf2').textContent=full?'Inventar voll':l2?`Es fehlen ${l2} Juwelen`:'';
   $('gBulk').disabled=!save.items.some(it=>itemOwner(it.u)==null);
   $('bromP').src=portraitURL(CAST.brom.h);$('fLv').textContent=save.vil.forge;
-  $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt'],['leg','Legendär+'],['pr','Prestige 10–14']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
-  const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='leg'?it.r>=5:gfilt==='pr'?it.r>=10:(gfilt==='frei')===(itemOwner(it.u)==null))).sort((a,b)=>b.r-a.r||b.v-a.v);
-  $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}" type="button" data-u="${it.u}" title="${esc(itemName(it))} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
+  $('gchips').innerHTML=[['alle','Alle'],['frei','Frei'],['an','Angelegt'],['leg','Legendär+'],['pr','Prestige 10–14'],['ae','Äther 15–20']].map(([k,n])=>`<button type="button" data-g="${k}" class="${gfilt===k?'on':''}">${n}</button>`).join('');
+  const list=save.items.filter(it=>gfilt==='alle'||(gfilt==='leg'?it.r>=5:gfilt==='pr'?it.r>=10&&!GEAR.isAe(it.r):gfilt==='ae'?GEAR.isAe(it.r):(gfilt==='frei')===(itemOwner(it.u)==null))).sort((a,b)=>b.r-a.r||b.v-a.v);
+  $('igrid').innerHTML=list.map(it=>`<button class="tile${it.r>=10?' ipr':''}${GEAR.isAe(it.r)?' iae':''}" type="button" data-u="${it.u}" title="${esc(itemName(it))} · ${GEAR.label(it.r)}" style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span class="st">${stars(it.r)} <i class="irn">${rn(it.r)}</i></span>
     <span class="tn">${UID.nb(GEAR.short(it))}</span>${itemOwner(it.u)!=null?'<span class="tm">An</span>':''}</button>`).join('')||`<p class="mut">${UID.gearEmpty(gfilt,save.items.length)}</p>`;
   if(typeof renderTalGear==='function')renderTalGear()}
 $('gchips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){gfilt=b.dataset.g;renderGear()}});
@@ -1221,10 +1324,10 @@ function forge(gem){const L=Math.max(1,save.cleared),fb=(save.vil.forge-1)*3;let
     <div class="acts stick"><button class="btn" data-a="x" type="button">Weiter</button></div>`)}
 $('f1').addEventListener('click',()=>forge(false));$('f2').addEventListener('click',()=>forge(true));
 $('igrid').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const it=getItem(+b.dataset.u),ow=itemOwner(it.u),dv=SALV.dust(it);
-  const up=GEAR.upgraded(it),uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&save.twr.tsp>=uc&&save.dust>=ud;
+  const ck=GEAR.upCheck(it,TOWER.maxTier(save.twr.best)),up=ck.why==='cap'?null:ck.up,uc=GEAR.upCost(it.r),ud=GEAR.upDust(it.r),canUp=!!up&&!ck.why&&save.twr.tsp>=uc&&save.dust>=ud;   /* über 14 nur bis zur Fundstufe des Turm-Rekords, nur wenn der Wert steigt, nur mit Turm-Splittern (Block 2, §120) */
   modal(`<h2 style="font-size:24px">${esc(itemName(it))}</h2><img class="bigicon" src="${itemURL(it)}" alt=""><p style="color:${RAR[it.r].c};font-weight:900;margin:8px 0 2px">${GEAR.label(it.r)}</p>
     <p class="sub">${itemDesc(it)}<br>Gefunden auf Stufe ${it.L}${ow!=null?` · angelegt bei ${esc(HEROES[ow].name)}`:''}</p>
-    ${up?`<p class="upline">Aufwerten auf <b style="color:${RAR[up.r].c}">${GEAR.label(up.r)}</b>: ${GEAR.short(it)} → <b>${GEAR.short(up)}</b><br><small>Kosten: ◆ ${uc} Turm-Splitter (du hast ${save.twr.tsp}) · ${ud} Aetherstaub</small></p>`:'<p class="upline"><small>Höchste Stufe erreicht.</small></p>'}
+    ${up?`<p class="upline">Aufwerten auf <b style="color:${RAR[up.r].c}">${GEAR.label(up.r)}</b>: ${GEAR.short(it)} → <b>${GEAR.short(up)}</b><br><small>${ck.why==='tier'?`${up.r}★ erst ab ${floorName(TOWER.tierFrom(up.r),null,true)} (dein Rekord: ${floorName(save.twr.best)}) · ◆ ${uc} Turm-Splitter`:`Kosten: ◆ ${uc} Turm-Splitter (du hast ${save.twr.tsp})${ud?` · ${ud} Aetherstaub`:''}`}</small></p>`:`<p class="upline"><small>${ck.why==='cap'?`Wert am Deckel: über ${GEAR.CLS_R}★ wird dieses Teil nicht stärker.`:'Höchste Stufe erreicht.'}</small></p>`}
     <div class="acts stick">${up?`<button class="btn" data-a="up" type="button" ${canUp?'':'disabled'}>Aufwerten</button>`:''}${ow!=null?'<button class="btn alt" data-a="off" type="button">Ablegen</button>':`<button class="btn alt" data-a="sal" type="button">Zerlegen (+${dv} Staub)</button>`}<button class="btn alt" data-a="x" data-focus type="button">Schließen</button></div>`,
     {up:()=>{if(!canUp)return;save.twr.tsp-=uc;save.dust-=ud;Object.assign(it,GEAR.upgraded(it));store();SFX.tap();closeModal();renderGear();tone(700,.15,'triangle',.04,1200);tone(1100,.25,'sine',.04,1600,.1)},
      off:()=>{const e=save.owned[ow].eq;e[e.indexOf(it.u)]=null;store();closeModal();renderGear()},

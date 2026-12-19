@@ -34,7 +34,7 @@ const MENUV=(()=>{
       return`<li class="frow${open&&!aeNo?' go':' lock'}${D.ae?' ae':''}" style="--tc:${tc}"><div class="fh"><b>${D.n}</b><span>Gegnerstufe ${L}</span></div><div class="fst">${sb}${bn&&open&&!aeNo&&!gotB?UIA.bdg('bon','Wochenbonus offen'):''}</div><small>${rw}</small>${bonus}${pk?`<small class="fg">Grad-Bonus: ${pk}</small>`:''}${D.ae?`<small class="fg">✦ Nur mit ${DIFF.AE.er}★ auf Max-Level</small>`:''}
         ${aeNo?`<button class="btn sm alt" data-a="ae${i}" type="button">Voraussetzung</button>`:`<button class="btn sm${i?' alt':''}" data-a="go${i}" type="button"${open?'':' disabled'}>${open?'Kämpfen':'🔒 ab Stufe '+D.need}</button>`}</li>`}).join('');
     A.back=()=>openSub('adv');
-    modal(`<h2>Wochenfest</h2><p class="sub">${E.n}woche · noch ${days} Tag${days>1?'e':''} · Tore mit ${E.n}: Belohnungen ×1,25</p>
+    modal(`<h2>Wochenfest</h2><p class="sub">${E.n}woche · noch ${days} Tag${days>1?'e':''} · Wirbel-Tore mit ${E.n}: Belohnungen ×1,25 (nicht mit Tagesfokus)</p>
       <ul class="fest">${rows}</ul><p class="sub fnote">${done?'Die Wochenbelohnung ist geholt.':'Der erste Sieg der Woche bringt die Wochenbelohnung.'} Extrem und Ultra schalten mit deinem Story-Fortschritt frei, Äther mit einem Team aus 20★-Helden auf Max-Level.</p>
       <div class="acts stick"><button class="btn alt" data-a="back" type="button">‹ Abenteuer</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,A)}
   /* Antippen der Ressourcen in der Übersicht */

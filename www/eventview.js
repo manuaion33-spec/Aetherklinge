@@ -3,7 +3,8 @@
    der Stand in save.evc (Wochen-Event) und save.isl (Inseln), Start und Belohnung in meta.js (runEvent, runIsland).
    Hier wird nichts berechnet, was dort schon steht, und nichts am Stand verändert.
    Gezeichnet wird nur beim Öffnen und nach einer Aktion (show('vEvent') → EVV.render), nie im Bild.
-   Hintergrund: ein statisches WebP (img/event_map.webp, per CSS), kein Canvas, kein Zwischenspeicher. */
+   Hintergrund: ein statisches WebP (img/event_map.webp, per CSS), kein Canvas, kein Zwischenspeicher.
+   Wave C (Patch 4.67, §118): Regel der Woche je Insel (islRule) neben dem Namen, Inselschatz der Woche in der Fußzeile (weltinsel.js). */
 const EVV=(()=>{
   const CFG=Object.freeze({
     stages:10     /* Stufen des Wochen-Events (wie in runEvent) */
@@ -36,10 +37,11 @@ const EVV=(()=>{
         <small>Belohnung: ${E(W.name)} (5★, nur hier)</small></div>
         <button class="btn twgo" data-ev="week" type="button">${W.label.toUpperCase()}</button></div>
       ${L.map(I=>{const Ei=ELEM[I.el],S=islSt(I);
-        return`<div class="islrow ${S[0]}" style="--ec:${Ei.c}"><img class="evh" src="${portraitURL(fm(I.hero))}" alt=""><div><b>${E(I.n)} ${bd(S)}</b>
+        const R=typeof islRule==='function'?islRule(MODES.ISLANDS.find(x=>x.k===I.k)):null;
+        return`<div class="islrow ${S[0]}" style="--ec:${Ei.c}"><img class="evh" src="${portraitURL(fm(I.hero))}" alt=""><div><b>${E(I.n)}${R?`<em class="isrl" title="${E(R.n)}">⚑ ${E(R.n.split(':')[0])}</em>`:''} ${bd(S)}</b>
           <small><i class="edot" style="--ec:${Ei.c}"></i>${E(I.hero.name)} · ${Ei.n} · ${I.p}/${I.N} ${pb(I.p,I.N,'Etappen')}</small>
           ${hms(I.ms)}<button class="btn sm" data-ev="isl" data-i="${I.k}" type="button" ${I.disabled?'disabled':''}>${I.label}${I.need?`<small>🔒 ab Stufe ${I.need}</small>`:''}</button></div></div>`}).join('')}
-      <p class="small mut evft">${typeof UIA!=='undefined'?UIA.att(left,MODES.ISL.perDay)+' ':''}Heute noch ${left}/${MODES.ISL.perDay} Inselkämpfe · die Inseln wechseln wöchentlich, der Fortschritt bleibt</p>`}
+      <p class="small mut evft" title="Die Inseln wechseln wöchentlich, der Fortschritt bleibt. Jede Insel hat eine Regel der Woche; jeder Inselsieg füllt den Inselschatz der Woche.">${typeof UIA!=='undefined'?UIA.att(left,MODES.ISL.perDay)+' ':''}Heute noch ${left}/${MODES.ISL.perDay} Inselkämpfe${typeof WIS!=='undefined'?(T=>` · Inselschatz ${T.m}/${T.n} (${T.p}/${T.max} P.)`)(WIS.islState(misState().wc)):' · die Inseln wechseln wöchentlich, der Fortschritt bleibt'}</p>`}
   function act(a,b){
     if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='week'){runEvent();return}

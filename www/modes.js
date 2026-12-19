@@ -78,9 +78,13 @@ const MODES=(()=>{
        ESS: ess = Grundmenge der Tages-Essenz (+0…2 wie bisher), ESS_X = zweite zufällige Essenz.
        VX: m = Belohnungsfaktor, tal = Bonus für talR, tal2 = Chance auf einen zweiten Talisman (talR(8)), gear = Anzahl Teile,
        gb = Bonus für rollItemR. need = geräumte Story-Stufen, ae = Äther-Voraussetzung (diff.js DIFF.AE). ── */
+  /* Gegnerstufen-Ausgleich (§121): Extrem/Ultra/Äther der drei Tages-Dungeons kämpfen auf eigener Gegnerstufe lv = [f, a] → f·B + a
+       (bei voller Story B = 600: Extrem 3.000, Ultra 4.500, Äther 5.500; Äther mindestens min). f/a/min bleiben die Belohnungsstufe
+       (sd.L: Gold, EP, Beute unverändert); dLv liefert die Kampf-Gegnerstufe (Stärke growth und Anzeige „Lv“). */
+  const LV_X=Object.freeze([4.9,60]),LV_U=Object.freeze([7.4,60]),LV_A=Object.freeze([9,100]);
   const ESS_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.5,a:2,ess:4,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:.85,a:8,ess:7,need:0},
-    {k:'schwer',n:'Schwer',t:'schwer',f:1.1,a:16,ess:12,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.35,a:26,ess:16,need:120},
-    {k:'ultra',n:'Ultra',t:'ultra',f:1.65,a:40,ess:22,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,ess:30,need:0,ae:1}].map(Object.freeze);
+    {k:'schwer',n:'Schwer',t:'schwer',f:1.1,a:16,ess:12,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.35,a:26,lv:LV_X,ess:16,need:120},
+    {k:'ultra',n:'Ultra',t:'ultra',f:1.65,a:40,lv:LV_U,ess:22,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,lv:LV_A,ess:30,need:0,ae:1}].map(Object.freeze);
   const ESS_X=Object.freeze({p:.3,n:2});
   const VX_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.5,a:2,m:1,tal:0,tal2:0,gear:1,gb:0,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:.8,a:6,m:1.7,tal:12,tal2:0,gear:2,gb:4,need:0},
     {k:'schwer',n:'Schwer',t:'schwer',f:1.05,a:12,m:2.6,tal:24,tal2:.5,gear:3,gb:8,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.3,a:20,m:3.6,tal:36,tal2:.7,gear:3,gb:12,need:120},
@@ -89,13 +93,14 @@ const MODES=(()=>{
        GLIM: Gegnerstufe f·B + a, Erfahrung je Glimmerling ×x, Kristalle ×kr (Mittel: ⌈k/2⌉ wie bisher).
        GOLD: Gegnerstufe f·B + a, Gold (1500 + 45·L) ×g. need/min/ae wie oben. */
   const GLIM_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.7,a:0,x:.7,kr:.5,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:1,a:0,x:1,kr:1,need:0},
-    {k:'schwer',n:'Schwer',t:'schwer',f:1.25,a:6,x:1.4,kr:1.5,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.5,a:14,x:1.9,kr:2,need:120},
-    {k:'ultra',n:'Ultra',t:'ultra',f:1.8,a:24,x:2.5,kr:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.4,a:50,min:900,x:3.4,kr:3.5,need:0,ae:1}].map(Object.freeze);
+    {k:'schwer',n:'Schwer',t:'schwer',f:1.25,a:6,x:1.4,kr:1.5,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.5,a:14,lv:LV_X,x:1.9,kr:2,need:120},
+    {k:'ultra',n:'Ultra',t:'ultra',f:1.8,a:24,lv:LV_U,x:2.5,kr:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.4,a:50,min:900,lv:LV_A,x:3.4,kr:3.5,need:0,ae:1}].map(Object.freeze);
   const GOLD_DIFF=[{k:'leicht',n:'Leicht',t:'leicht',f:.65,a:2,g:.7,need:0},{k:'mittel',n:'Mittel',t:'mittel',f:.9,a:4,g:1,need:0},
-    {k:'schwer',n:'Schwer',t:'schwer',f:1.15,a:10,g:1.4,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.4,a:18,g:1.9,need:120},
-    {k:'ultra',n:'Ultra',t:'ultra',f:1.7,a:30,g:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,g:3.4,need:0,ae:1}].map(Object.freeze);
+    {k:'schwer',n:'Schwer',t:'schwer',f:1.15,a:10,g:1.4,need:0},{k:'extrem',n:'Extrem',t:'extrem',f:1.4,a:18,lv:LV_X,g:1.9,need:120},
+    {k:'ultra',n:'Ultra',t:'ultra',f:1.7,a:30,lv:LV_U,g:2.5,need:250},{k:'aether',n:'Äther',t:'aether',f:2.3,a:60,min:900,lv:LV_A,g:3.4,need:0,ae:1}].map(Object.freeze);
   const dOk=(T,d)=>(d|0)>=0&&(d|0)<T.length?d|0:0;
   const dL=(T,d,B)=>{const D=T[dOk(T,d)],x=D.f*B+D.a;return D.min?Math.max(D.min,x):x};
+  const dLv=(T,d,B)=>{const D=T[dOk(T,d)];if(!D.lv)return dL(T,d,B);const x=D.lv[0]*B+D.lv[1];return D.min?Math.max(D.min,x):x};
   const dOpen=(D,cleared)=>!!D&&cleared>=(D.need|0);
 
   /* ── Großjagden (ab Patch 0.10): Wochen-Riese, spürbar größer als normale Bosse (sz), eigene Bühne (camZ zoomt heraus), Punkte und Beute-Stufen. ── */
@@ -127,4 +132,4 @@ const MODES=(()=>{
   const giantNewMs=(msDone,best)=>{const out=[];for(let i=msDone;i<GIANT.ms.length&&best>=GIANT.ms[i];i++)out.push({i,pts:GIANT.ms[i],gems:GIANT.msGems[i]});return out};
 
   return{EVD,NEWEV,EVALL,get NSTD(){return HEROES.filter(h=>!h.cat).length},islHero,TRIAL,TRIALS,MECH,trialL,trialReward,trialPool,ISL,ISLANDS,islOpen,islL,islBoss,islCanRun,islMilestone,islRepeat,
-    BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,ESS_DIFF,ESS_X,VX_DIFF,GLIM_DIFF,GOLD_DIFF,dOk,dL,dOpen,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();
+    BOSS,HUNT,isBossStage,turnCap,speedLeft,WB,WB_DIFF,WB_BOSSES,ESS_DIFF,ESS_X,VX_DIFF,GLIM_DIFF,GOLD_DIFF,dOk,dL,dLv,dOpen,wbDiff,wbBoss,wbOpen,wbL,wbMHP,wbReward,wbKill,GIANT,GIANTS,giantOf,giantL,giantHP,giantParts,giantScore,giantTier,giantLoot,giantNewMs}})();

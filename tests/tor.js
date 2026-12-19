@@ -28,13 +28,13 @@ for(const f of['game.js','meta.js','portal3.js','sonder.js','index.html']){const
 ok(!/id="bannerT"/.test(src['index.html'])&&/id="bInfo"/.test(src['index.html']),'index.html: keine Tor-Chips, dafür die Heldenübersicht');
 ok(!/\.bannert|\.tixbar|\.tixn|i\.tix/.test(src['style.css']),'style.css: keine Tor-/Ticket-Regeln mehr');
 
-console.log('2) Pool: nur die 40 Helden, alle Stufen 1–14');
-const P=gatePool();ok(P.length===40&&new Set(P.map(h=>h.id)).size===40&&P.every(h=>h.rst),'Pool: genau 40 Roster-Helden');
-ok(RST.GROUPS.every((g,i)=>P.filter(h=>RST.groupOf(h)===RST.GROUPS[i]).length===4),'Pool: 4 je Rolle');
+console.log('2) Pool: nur die 46 Helden, alle Stufen 1–14');
+const P=gatePool();ok(P.length===46&&new Set(P.map(h=>h.id)).size===46&&P.every(h=>h.rst),'Pool: genau 46 Roster-Helden');
+ok(RST.GROUPS.every((g,i)=>P.filter(h=>RST.groupOf(h)===RST.GROUPS[i]).length>=4),'Pool: mindestens 4 je Rolle');
 ok(ELS.length===11&&P.every(h=>ELS.includes(h.el)),'Pool: nur die 11 Elemente');
-ok(gateHero(()=>0)===P[0]&&gateHero(()=>1-2**-53)===P[39]&&gateHero(()=>1)===P[39],'gateHero: Ränder (0, knapp unter 1, 1)');
+ok(gateHero(()=>0)===P[0]&&gateHero(()=>1-2**-53)===P[P.length-1]&&gateHero(()=>1)===P[P.length-1],'gateHero: Ränder (0, knapp unter 1, 1)');
 {const rnd=seeded(3),seen=new Set(),tiers=new Set();for(let i=0;i<40000;i++){const s={gems:1e9,pity:0},r=gatePull(s,1,false,DAY,rnd);seen.add(r[0].h.id);tiers.add(r[0].tier)}
- ok(seen.size===40,'40 000 Züge erreichen alle 40 Helden ('+seen.size+')');ok(tiers.has(1)&&tiers.has(5)&&tiers.has(8),'Stufen 1, 5, 8 kommen vor')}
+ ok(seen.size===46,'40 000 Züge erreichen alle 46 Helden ('+seen.size+')');ok(tiers.has(1)&&tiers.has(5)&&tiers.has(8),'Stufen 1, 5, 8 kommen vor')}
 {const t=new Set();for(let k=0;k<SUMMON.weights&&0;k++);const W=SUMMON.weights;let all=true;for(let tt=1;tt<=14;tt++)if(!(W[tt]>0))all=false;ok(all,'Alle 14 Stufen haben ein Gewicht')}
 
 console.log('3) Währung: Prüfung, Abzug, fehlende Mittel');
@@ -83,7 +83,7 @@ if(PORT){(async()=>{
   await pg.evaluate(()=>{try{endStory()}catch(e){}});await pg.waitForTimeout(1900);await pg.evaluate(()=>{try{closeModal()}catch(e){}});
   await pg.evaluate(()=>{save.gems=500;save.free='';goView('vSummon')});await pg.waitForTimeout(700);
   const st=await pg.evaluate(()=>({gate:save.gate,chips:document.querySelectorAll('#bannerT').length,btn:['s1','s10','sFree'].map(i=>!!document.getElementById(i)),rows:document.querySelectorAll('#bInfo .grow').length,tiles:document.querySelectorAll('#bInfo .grow button').length,old:['banner','bel','stk','spity','sgift'].filter(k=>k in save)}));
-  n++;if(!(st.gate==='aether'&&st.chips===0&&st.btn.every(Boolean)&&st.rows===10&&st.tiles===40&&st.old.length===0)){bad++;console.log('FEHLER: Tor-Bild',JSON.stringify(st))}
+  n++;if(!(st.gate==='aether'&&st.chips===0&&st.btn.every(Boolean)&&st.rows===10&&st.tiles===46&&st.old.length===0)){bad++;console.log('FEHLER: Tor-Bild',JSON.stringify(st))}
   const warte=async()=>{await pg.waitForFunction(()=>!document.getElementById('modal').hidden&&!document.getElementById('s1').disabled,null,{timeout:9000})};
   await pg.evaluate(()=>summon(1,false));await warte();
   const g1=await pg.evaluate(()=>save.gems);n++;if(g1!==495){bad++;console.log('FEHLER: 1× Zug zieht 5 Juwelen ab (Stand',g1,')')}

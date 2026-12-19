@@ -8,7 +8,7 @@
    (u.pw, höchstens 25 %) dämpft sie wie bei jedem Boss, das Ätherturm-Siegel (höchstens +10 %) gilt weiter, weil der Äther Turm bleibt.
    Anzeige-Namen: ab 6000 heißen die Etagen „Äther-Tor“ (6000) und „Äther Ebene k“ (je 10 Etagen, z. B. 6010 = Ebene 1 · Boss); lab/label/ebene/short, nur Anzeige.
    Zeichnen: aetherfx.js (AEFX). Einbindung: meta.js (runTower), game.js (mkFoe, bossPhase, Kampfbeginn), towerview.js (Anzeige).
-   Stand: save.twr.ae = {gate, k} (gate 1 = Tor schon gesehen, k = Siege je Äther-Boss). migrate() repariert alte Stände. */
+   Stand in save.twr.ae: {gate, k} (gate 1 = Tor schon gesehen, k = Siege je Äther-Boss; seit Block 4 auch 'u:'+Boss = Siege über seine Ultra-Fassung (aeultra.js), 'a:'+Boss = gekaufte Äther-Aura, 'w:'+Held = getragene Aura (aeaura.js)). migrate() repariert alte Stände. */
 const AETH=(()=>{
   const FZ=Object.freeze;
   const CFG=FZ({
@@ -96,7 +96,9 @@ const AETH=(()=>{
     if(!a||typeof a!=='object'||Array.isArray(a))a=tw.ae=fresh();
     a.gate=a.gate===1||a.gate===true?1:0;
     if(!a.k||typeof a.k!=='object'||Array.isArray(a.k))a.k={};
-    for(const key of Object.keys(a.k)){const v=+a.k[key];if(!BY[key]||!(v>0)||!isFinite(v))delete a.k[key];else a.k[key]=Math.min(1e9,Math.floor(v))}
+    for(const key of Object.keys(a.k)){const v=+a.k[key],p=key.slice(0,2),r=key.slice(2);   /* Boss-Siege; Block 4: 'u:' Ultra-Siege, 'a:' gekaufte Äther-Aura, 'w:'+Held getragene Aura (1 … 6) */
+      const good=BY[key]||((p==='u:'||p==='a:')&&BY[r])||(p==='w:'&&/^\d{1,6}$/.test(r)&&v===Math.floor(v)&&v<=ROSTER.length);
+      if(!good||!(v>0)||!isFinite(v))delete a.k[key];else a.k[key]=p==='a:'?1:Math.min(1e9,Math.floor(v))}
     return tw}
   /* Tor gesehen; gibt zurück, ob es das erste Mal war (für den Text „Der Äther öffnet sich“) */
   function seen(a){if(!a)return false;const first=a.gate!==1;a.gate=1;return first}

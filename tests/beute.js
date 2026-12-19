@@ -110,6 +110,7 @@ ok(ord.every(x=>x>0)&&ord.every((x,i)=>!i||x>ord[i-1]),'Ladereihenfolge: rates.j
 ok(!/LOOT/.test(rd('guard.js'))&&!/new Map|new Set|const [A-Z]+=new/.test(noCom(LO)),'kein neuer Zwischenspeicher (nichts in guard.js anzumelden)');
 ok(/## 97\. Beute und Belohnungs-Zugewinn/.test(fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8')),'CLAUDE.md beschreibt die Tabellen (§97)');
 
+ok(JSON.stringify(L.RANGE.item)==='[1,14]','Zusatz-Ausrüstung bleibt bei 1–14: Äther-Ausrüstung 15–20 kommt nur aus dem Turm (§120)');
 if(!PORT){console.log(`\nBeute: ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();

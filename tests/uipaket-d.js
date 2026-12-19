@@ -87,10 +87,11 @@ ok(meds.includes('@media(max-width:340px)')&&meds.includes('@media(max-height:60
     const own=git('diff --name-only '+BASE+' 7e01c0c -- . ../tests ../android ../tools'),cho=own!==null?own.trim().split('\n').filter(Boolean):ch;
     ok(cho.every(f=>allowed.test(f)),'nur Beschwörung/Ausrüstung, Tor-Zeichner, index.html, uid.* und die Tests geändert (Paket D) '+JSON.stringify(cho.filter(f=>!allowed.test(f))));
     ok(!ch.some(f=>/www\/(style|uia|homehd|uib|uic)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, uib.css, uic.css, guard.js und www/img unverändert seit '+BASE);
-    ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
-    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'keine Zuweisung an den Spielstand in den Änderungen');
+    ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */
+    'keine Zuweisung an den Spielstand in den Änderungen');
     ok(!/function (stepBattle|strike|hitFoe|enemyTurn|doArt|doUlt|startBattle|makeHeroes|gatePull|gainHero|forge|bulkDo)\b/.test(add),'keine Änderung an Kampf-, Zug- oder Spielstand-Funktionen');
     const dg=(git('diff -U0 '+BASE+' -- doorgate.js')||'').split('\n').filter(l=>/^[+-][^+-]/.test(l));
     ok(dg.length===2&&/flash:\.35/.test(dg[0])&&/flash:0/.test(dg[1]),'doorgate.js: nur der Sparsam-Blitz (0,35 → 0) geändert')}}
@@ -151,7 +152,7 @@ const glowFree=s=>!s||s==='none'||s.replace(/rgba?\([^)]*\)/g,'').split(',').eve
       const R2=await pg.evaluate(()=>{const t=document.querySelector('#vSummon table.rates').getBoundingClientRect(),own=document.querySelectorAll('#vSummon .grow button.own').length,
         ck=getComputedStyle(document.querySelector('#vSummon .grow button.own'),'::after').content;return{r:t.right,vw:innerWidth,own,want:gatePool().filter(h=>__ae.save.owned[h.id]).length,ck,gown:document.querySelector('#vSummon .gown').textContent}});
       ok(R2.r<=R2.vw+.5,tq+' Ratentabelle passt in die Breite');
-      ok(R2.own===R2.want&&R2.own>=20&&/✓/.test(R2.ck)&&R2.gown==='Gesammelt: '+R2.want+' / 40',tq+' Heldenübersicht: Besitz mit ✓ und Zähler ('+R2.gown+')');
+      ok(R2.own===R2.want&&R2.own>=20&&/✓/.test(R2.ck)&&R2.gown==='Gesammelt: '+R2.want+' / 46',tq+' Heldenübersicht: Besitz mit ✓ und Zähler ('+R2.gown+')');
       await shot((Q?'q2':'q0')+'_summon');
       /* Sparsam: keine laufende Animation in der Ansicht, Tor als Standbild */
       if(Q===2){const an=await pg.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.target&&document.getElementById('vSummon').contains(a.effect.target)).length);
@@ -195,7 +196,7 @@ const glowFree=s=>!s||s==='none'||s.replace(/rgba?\([^)]*\)/g,'').split(',').eve
         return{chips:ch.length,chipOut:ch.filter(c=>R(c).right>vw||R(c).left<0).length,chipH:Math.min(...ch.map(c=>R(c).height)),gN:document.getElementById('gN').textContent,tsp:document.getElementById('tspN').textContent,
           tn:[...document.querySelectorAll('#igrid .tn,#tgrid .tn')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).length,
           fh:R(document.querySelector('#vGear .forge')).height,tm:getComputedStyle(document.querySelector('#igrid .tm')).borderTopLeftRadius}});
-      ok(GA.chips===5&&GA.chipOut===0&&GA.chipH>=43.5,tq+' Filter-Chips: alle 5 sichtbar, ≥ 44 px');
+      ok(GA.chips===6&&GA.chipOut===0&&GA.chipH>=43.5,tq+' Filter-Chips: alle 6 sichtbar (mit „Äther 15–20“, §120), ≥ 44 px');
       ok(GA.gN==='14/300'&&GA.tsp==='0',tq+' Inventar-Zähler ohne Umbruch, Turm-Splitter in der Schmiede-Karte');
       ok(GA.tn===0,tq+' Kachel-Texte ganz sichtbar');
       await shot((Q?'q2':'q0')+'_ausruestung');

@@ -24,12 +24,12 @@ for(const [k,w] of Object.entries(WFX.W)){const g=w.glow,f=w.fx,b=w.boost;
   if(typeof w.sheet==='string')ok(fs.existsSync(path.join(dir,'..',w.sheet))||fs.existsSync(path.join(dir,w.sheet)),k+': eingetragene Bilddatei '+w.sheet+' liegt im Repo')}
 for(const [k,t] of Object.entries(WFX.TYPE))ok(t.life>0&&t.size>0&&t.a>0&&t.a<=1&&['dot','ring','dia'].includes(t.shape)&&['c','l'].includes(t.col),'Teilchen-Art '+k+' gültig');
 ok(WFX.DEFAULT.fx===null&&WFX.DEFAULT.glow.a<=.3,'Standard für übrige Waffen: nur dezenter Glow, keine Teilchen');
-ok(WFX.A.length===H.length&&H.length===40,'ein Ankerpunkt-Eintrag je Held (40)');
+ok(WFX.A.length===H.length&&H.length===47,'ein Ankerpunkt-Eintrag je Held (47)');
 WFX.A.forEach((a,i)=>ok(a.length>=1&&a.length<=2&&a.every(p=>p[0]>=0&&p[0]<=267&&p[1]>=0&&p[1]<=198),'Held '+i+': 1–2 Ankerpunkte im Sprite (267×198)'));
 ok(Object.isFrozen(WFX.G)&&Object.entries(WFX.G).every(([k,v])=>+k>=0&&+k<H.length&&v>=.3&&v<=1),'Glow-Stärke je Held: nur Ids 0–'+(H.length-1)+', Werte 0,3–1');
 {const X=vm.runInContext(rd('heldsprites.js')+'\n'+rd('abysprites.js')+'\nHSDX',vm.createContext({Object,Math}));
  ok(H.filter(h=>h.w==='rissfokus').map(h=>h.id).join()==='36,37,38,39','Riss-Fokus: genau die Abyss-Magier 36–39');
- X.list.forEach((d,j)=>{const a=WFX.A[X.from+j];ok(a.length===1&&a[0][0]===d.orb[0]&&a[0][1]===d.orb[1],'Held '+(X.from+j)+': Ankerpunkt auf dem Leerenkristall des abgeleiteten Sprites ('+a[0].join(',')+')')})}
+ X.list.forEach((d,j)=>{if(!d.orb)return;const a=WFX.A[X.from+j];ok(a.length===1&&a[0][0]===d.orb[0]&&a[0][1]===d.orb[1],'Held '+(X.from+j)+': Ankerpunkt auf dem Leerenkristall des abgeleiteten Sprites ('+a[0].join(',')+')')})}
 ok(H.filter(h=>h.w==='dolche').every(h=>WFX.A[h.id].length===2),'Dolche: je ein Ankerpunkt pro Klinge');
 
 console.log('2) Quelltext');
@@ -92,7 +92,7 @@ if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.e
     out.gsp=[gsp0,GSP.size];out.alive=heroes.some(x=>!x.dead);
     return out});
   console.log('Messung: Kosten je Bild ohne/mit Glow (ms) '+r.cost.map(v=>v.toFixed(2)).join(' → ')+', Glow-Speicher '+r.gsp.join(' → '));
-  ok(r.sprites===40&&r.nh===40,'alle 40 Sprites geladen, 4 davon abgeleitet ('+r.sprites+')');
+  ok(r.sprites===47&&r.nh===47,'alle 47 Sprites geladen, 11 davon abgeleitet ('+r.sprites+')');
   ok(r.diff.every(d=>d[1]>2000),'echtes Zeichnen: Glow verändert das Bild bei allen geprüften Waffen ('+r.diff.map(d=>d.join(':')).join(' ')+')');
   ok(r.q[1]>r.q[2]&&r.q[0]>r.q[1],'sparsame Stufe: Glow bleibt sichtbar, aber schwächer als die volle Stufe ('+r.q.join(' / ')+')');
   ok(r.cost[1]-r.cost[0]<1.2,'Mehrkosten je Held und Bild unter 1,2 ms ('+r.cost[0].toFixed(2)+' → '+r.cost[1].toFixed(2)+' ms, Software-Zeichnung)');

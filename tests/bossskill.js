@@ -88,7 +88,7 @@ if(!PORT){console.log(`\nBoss-Fähigkeiten (Quelltext): ${n-bad}/${n} Prüfungen
   {await prep();const r=await pg.evaluate(async()=>{BF.type='unbekannt_typ';BF.skN=0;const hp0=heroes.map(h=>h.hp);await DET(()=>bossSkill(BF));return heroes.filter((h,i)=>h.hp<hp0[i]).length});
    ok(r===2,'unbekannter Boss-Typ: Rückfall-Reihe beginnt mit Kreuzhieb ('+r+' Treffer)')}
   /* Plan: Boss wählt Fähigkeit bei passender Zahl */
-  {const r=await pg.evaluate(()=>{BF.type='vaelgor';BF.cd=9;BF.cdM=4;BF.charge=0;BF.sb=0;const real=Math.random;let k2=0;Math.random=()=>.05;planIntents();k2=BF.intent.k;Math.random=real;return k2});
+  {const r=await pg.evaluate(()=>{BF.type='vaelgor';BF.cd=9;BF.cdM=4;BF.charge=0;BF.sb=0;BF.phQ=0;BF.phW=BF.ph|0;const real=Math.random;   /* seit §114 ersetzt eine offene Phase die Absicht: hier keine offene */let k2=0;Math.random=()=>.05;planIntents();k2=BF.intent.k;Math.random=real;return k2});
    ok(r==='skill','Boss ohne Kennfähigkeit plant jetzt Fähigkeiten (Intent: '+r+')')}
   /* Spielstand */
   {const keys=await pg.evaluate(()=>JSON.stringify(__ae.save).length);ok(await pg.evaluate(()=>!/"ph"|"phQ"|"skN"/.test(localStorage.getItem(SKEY)||'')),'Kampfzustand (ph, phQ, skN) landet nicht im Spielstand')}

@@ -28,18 +28,18 @@ const HTV=(()=>{
   const hms=ms=>`<div class="hms">${ms.map(m=>`<span class="${m.on?'on':''}">${fmt(m.at)}<small>+${m.gems}💎</small></span>`).join('')}</div>`;
   function render(){const bot=$('huBot');if(!bot)return;
     const I=huntInfo(),B=beast(I,dayCount('hunt'),HUNTMS),w=weekNo(),g=MODES.giantOf(w),G=giant(g,ghState(),dayCount('giant')),
-      Eb=ELEM[B.el],Eg=ELEM[G.el];
+      Eb=ELEM[B.el],Eg=ELEM[G.el],wk=typeof JGW!=='undefined'?JGW.weekState(misState().wc):null;   /* Jagdwoche (Wave B, §117) */
     bot.innerHTML=`<div class="huc ${st(B.left)[0]}" style="--ec:${Eb.c}"><img class="huimg" src="${foeURL(B.t,B.el)}" alt="">
         <div><b>Bestienjagd ${bd(B.left)}</b><small>${B.sb?'Herausforderung':'Diese Woche'}: <span style="color:${Eb.l}">${E(B.n)}</span> · Bestwert ${B.best?fmt(B.best):'–'}</small>
         <div class="hpick">${B.picks.map(p=>`<button type="button" class="${p.on?'on':''}" data-hv="pick" data-hp="${p.wk?'':p.t}" style="--ec:${ELEM[p.el].c}"><i class="edot"></i>${p.wk?'Wochenbestie':E(p.n.split(' ')[0])}</button>`).join('')}</div>
         ${hms(B.ms)}</div>
         <div class="huacts"><button class="btn twgo" data-hv="hunt" type="button" ${B.disabled?'disabled':''}>JAGEN <small>${at(B.left,B.tries)}${B.left}/${B.tries} heute</small></button>
-        <button class="btn alt" data-hv="list" type="button">Bestenliste</button></div></div>
+        <button class="btn alt" data-hv="list" type="button">Bestenliste${wk?`<small class="hjwk">Jagdwoche ${wk.m}/${wk.n}</small>`:''}</button></div></div>
       <div class="huc giant ${st(G.left)[0]}" style="--ec:${Eg.c}"><img class="huimg" src="${foeURL(G.t,G.el)}" alt="">
         <div><b>Großjagd ${bd(G.left)}</b><small>Diese Woche: <span style="color:${Eg.l}">${E(G.n)}</span> · Größe ×${G.sz.toFixed(2).replace('.',',')} · Bestwert ${G.best?fmt(G.best):'–'}</small>
         ${hms(G.ms)}</div>
         <div class="huacts"><button class="btn twgo" data-hv="giant" type="button" ${G.disabled?'disabled':''}>JAGEN <small>${at(G.left,G.tries)}${G.left}/${G.tries} heute</small></button></div></div>
-      <p class="small mut huft">${MODES.BOSS.hint} · Punkte für Schaden, Gleichklang und Kette · die Beute wächst mit den Punkten</p>`}
+      <p class="small mut huft">${MODES.BOSS.hint} · Runden-Multiplikator und Breakpoints bei 75/50/25 % · Beute gedeckelt</p>`}
   function act(a,b){
     if(a==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(a==='pick'){huntInfo();save.hunt.sel=b.dataset.hp||null;store();render();return}

@@ -13,6 +13,16 @@
 <link rel="stylesheet" href="uic.css">
 <link rel="stylesheet" href="uid.css">
 <link rel="stylesheet" href="audio.css">
+<link rel="stylesheet" href="login.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="bonds.css">
+<link rel="stylesheet" href="home5.css">
+<link rel="stylesheet" href="abenteuer.css">
+<link rel="stylesheet" href="jagdwacht.css">
+<link rel="stylesheet" href="weltinsel.css">
+<link rel="stylesheet" href="transit.css">
+<link rel="stylesheet" href="aegear.css">
+<link rel="stylesheet" href="uie.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -26,6 +36,7 @@
       <canvas id="hcv" aria-label="Dein Anführer. Antippen für einen Spruch"></canvas>
       <div class="hui">
         <div class="hprof" id="hProf"></div>
+        <div class="hteam" id="hTeam" role="group" aria-label="Aktives Team"></div>
         <button class="hban" id="hBan" type="button"></button>
         <div class="hsay" id="hSay" hidden></div>
         <div class="hquick hrl">
@@ -63,7 +74,7 @@
 
     <section class="view" id="vTeam" hidden>
       <div class="fhead"><h2 class="vh">Dein Team</h2><button class="fbtn" id="fLoad" type="button">Loadouts</button><button class="fbtn" id="fLead" type="button">Anführer<br>wählen</button><button class="fbtn" id="fSwap" type="button">Positionen<br>tauschen</button></div>
-      <div class="fpow"><span id="pow"></span></div>
+      <div class="fpow"><span id="pow"></span><button type="button" id="bndB" class="bndb" aria-label="Resonanz und Seelenband"></button></div>
       <div class="formation" id="formation"><canvas id="fcv"></canvas><div id="fplates"></div><div class="fhint" id="fhint" hidden></div></div>
       <div class="flead" id="flead"></div>
       <div class="colhead"><h2 class="vh">Sammlung <small id="colN"></small></h2>
@@ -93,7 +104,7 @@
     </section>
 
     <section class="view tower" id="vTower" hidden>
-      <div class="twtop"><button class="ib" data-tv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>ENDLOSER TURM</h2></div>
+      <div class="twtop"><button class="ib" data-tv="back" type="button" aria-label="Zurück">‹ Zurück</button><h2>ENDLOSER TURM</h2><button class="ib" id="twUltra" data-tv="ultra" type="button" title="Äther-Endgame: Ultra-Bosse, Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush, Auren" aria-label="Äther-Endgame" style="padding:0 4px;font-size:14px;line-height:1" hidden>✦<small style="display:block;font-size:9px;letter-spacing:.5px">ÄTHER</small></button></div>
       <div class="twmid" id="twMid"></div>
       <div class="twbot" id="twBot"></div>
     </section>
@@ -192,6 +203,7 @@
     <div class="dbands" id="dBands"></div>
   </div>
 
+  <div id="tx" aria-hidden="true"></div>
   <div class="story" id="story" hidden>
     <canvas id="scv"></canvas>
     <button class="skip" id="sSkip" type="button">Überspringen</button>
@@ -210,13 +222,13 @@
 <script src="tbosses.js"></script>
 <script src="sboss.js"></script>
 <script src="bskill.js"></script>
-<script src="relics.js"></script><script src="gear.js"></script>
+<script src="relics.js"></script><script src="ultrarole.js"></script><script src="gear.js"></script>
 <script src="tower.js"></script>
 <script src="salvage.js"></script>
 <script src="tso.js"></script>
 <script src="tsofx.js"></script>
 <script src="aether.js"></script>
-<script src="aetherfx.js"></script>
+<script src="aetherfx.js"></script><script src="aeultra.js"></script><script src="aeaura.js"></script><script src="aeaurafx.js"></script><script src="endgamerules.js"></script>
 <script src="ascend.js"></script>
 <script src="village.js"></script>
 <script src="vfxdata.js"></script>
@@ -261,6 +273,13 @@
 <script src="autonext.js"></script>
 <script src="autonextui.js"></script>
 <script src="loadouts.js"></script>
+<script src="loginboard.js"></script>
+<script src="shopx.js"></script>
+<script src="bonds.js"></script>
+<script src="abenteuer.js"></script>
+<script src="jagdwacht.js"></script>
+<script src="weltinsel.js"></script>
+<script src="transit.js"></script>
 <script src="uia.js"></script>
 <script src="uid.js"></script>
 <script src="homehd.js"></script>
@@ -269,11 +288,12 @@
 <script src="sfx2.js"></script>
 <script src="skillfx.js"></script>
 <script src="atkfx.js"></script>
+<script src="summonfx.js"></script>
 <script src="vfx.js"></script>
 <script src="legend.js"></script>
 <script src="meta.js"></script>
 <script src="diffview.js"></script>
-<script src="towerview.js"></script>
+<script src="towerview.js"></script><script src="aeultraview.js"></script><script src="endgameview.js"></script>
 <script src="eventview.js"></script>
 <script src="huntview.js"></script>
 <script src="arenaview.js"></script>
@@ -285,6 +305,7 @@
 <script src="world3.js"></script>
 <script src="menuview.js"></script>
 <script src="loadoutview.js"></script>
+<script src="bondview.js"></script>
 <script src="portal3.js"></script>
 <script src="tierfx.js"></script>
 <script src="guard.js"></script>

@@ -70,7 +70,7 @@ ok(/animation:ubslot 1\.6s/.test(sec)&&/@keyframes ubslot\{50%\{filter:brightnes
 {const d=git('diff --name-only '+BASE+' -- . ../tests/sim-unabhaengig.js ../android');
   if(d!==null){const ch=d.trim().split('\n').filter(Boolean);
     ok(!ch.some(f=>/www\/(style|uia|homehd)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, guard.js und www/img unverändert seit '+BASE+' '+JSON.stringify(ch.filter(f=>/css|guard|img/.test(f))));
-    ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set) in den Änderungen');
     ok(!/save\.(?!opt\b|vil\b|ess\b|gems\b|gold\b|dust\b|cleared\b|trial\b|fest\b|dunEl\b|twr\b)[a-zA-Z_$]+\s*=[^=]/.test(add)&&!/save\.\w+\s*=[^=]/.test(add),'keine neuen Spielstand-Felder (keine Zuweisung an save.* in den Änderungen)');

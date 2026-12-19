@@ -15,4 +15,8 @@ function loadGame(dir,files,expose){
   const ctx={console,Math,JSON,Object,Array,Set,Map,Int16Array,Uint8Array,Float64Array};vm.createContext(ctx);
   for(const f of files||DEF_FILES)vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8')+'\n',ctx,{filename:f});
   vm.runInContext('this.__X={'+expose.join(',')+'}',ctx);return ctx.__X}
-module.exports={seeded,seededInt,chi,chiCrit,loadGame,DEF_FILES};
+/* Ausdrücklich freigegebene Änderungen in android/ (Block 6, Freunde-APK, §125). Nur diese Pfade passieren die älteren Leitplanken
+   „android/ unverändert“; was darin stehen darf (genau zwei Zeilen in styles.xml), prüft tests/freunde-apk.js. Neue Freigabe = Eintrag hier + Prüfung dort. */
+const ANDROID_FREI=Object.freeze(['android/app/src/main/res/values/styles.xml']);
+function ohneFreigabe(x){const hit=l=>ANDROID_FREI.some(p=>String(l).trim().endsWith(p));if(Array.isArray(x))return x.filter(f=>!hit(f));return String(x).split('\n').filter(l=>!hit(l)).join('\n')}
+module.exports={seeded,seededInt,chi,chiCrit,loadGame,DEF_FILES,ANDROID_FREI,ohneFreigabe};

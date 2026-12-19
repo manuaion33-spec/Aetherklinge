@@ -40,6 +40,9 @@ ok(/phaseMul\*\(1-\(h\.pw\|\|0\)\)/.test(src('game.js')),'bossPhase rechnet den 
 ok(/GEAR\.apexTower\(sd\.twF,ax\.tw\)/.test(src('game.js'))&&/sd\.kind==='tower'/.test(src('game.js')),'Turm-Apex nur im Turm (sd.kind)');
 ok(/applyAura\(u,B,ldr,ler,td,mult,lax\.cr\?GEAR\.APX\.crown:1,lax\.cr\)/.test(src('game.js')),'Krone wirkt über den Anführer (lax)');
 ok(/function applyAura\(u,B,ldr,er,team,mult,am,ac\)/.test(src('abilities.js')),'applyAura mit Kronen-Parametern');
+/* Block 2 (§120): Äther-Ausrüstung 15–20 passt in den Apex-Platz, Apex-Teile behalten auf 15–20 ihre Deckel */
+ok(G.APEX_R===14&&G.MAXR===20&&G.fits(4,{t:'atk',r:20})&&G.fits(4,{t:'ap_wacht',r:17})&&!G.fits(0,{t:'ap_wacht',r:20}),'Äther-Teile 15–20 passen in den Apex-Platz, Apex-Teile weiter nur dort');
+ok(['ap_wacht','ap_turm','ap_krone'].every(t=>G.value(t,20,1e6)<=G.CAP[t]&&G.capOf(t,20)===G.CAP[t]),'Apex-Teile der Stufe 15–20 bleiben bei ihren Deckeln (25/10/15)');
 if(!PORT){console.log((bad?'✗ ':'✓ ')+ok_+' Prüfungen, '+bad+' Fehler');process.exit(bad?1:0)}
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();
   const TUT={tap:1,art:1,target:1,intent:1,team:1,adv:1,vil:1,auto:1,guard:1,master:1,map:1,summon:1,detail:1};

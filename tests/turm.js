@@ -56,7 +56,8 @@ ok(!T.canStart(S(37),5)&&!T.canStart(S(37),39)&&T.canStart(S(37),31)&&T.canStart
 
 /* 3) Ausrüstungsstufen */
 for(let F=2;F<=400;F++)if(T.maxTier(F)<T.maxTier(F-1)){ok(false,'höchste Stufe fällt nie (Etage '+F+')');break}
-ok(T.maxTier(1)===4&&T.maxTier(100)===9&&T.maxTier(120)===10&&T.maxTier(200)===14&&T.maxTier(5000)===14,'Stufen-Rhythmus: 4 → 9 (Etage 100) → 10 (120) → 14 (200), nie über 14');
+ok(T.maxTier(1)===4&&T.maxTier(100)===9&&T.maxTier(120)===10&&T.maxTier(200)===14&&T.maxTier(5999)===14,'Stufen-Rhythmus: 4 → 9 (Etage 100) → 10 (120) → 14 (200), vor dem Äther nie über 14');
+ok(T.maxTier(6000)===15&&T.maxTier(6300)===20&&T.maxTier(1e6)===20,'Äther-Ausrüstung (§120): 15 ab Etage 6000, 20 ab 6300, nie über 20');
 for(const F of[1,10,50,99,100,150,200,333]){const w=T.tierWeights(F,F%10===0),ks=Object.keys(w).map(Number);
   ok(ks.length===T.maxTier(F)&&Math.max(...ks)===T.maxTier(F)&&ks.every(k=>Number.isInteger(w[k])&&w[k]>=1),'Etage '+F+': ganzzahlige Gewichte bis zur Höchststufe')}
 const meanTier=(F,boss)=>{let s=0;for(let i=0;i<3000;i++){const rnd=ctx.rng(T.seedOf(F,i));s+=T.dropSpec(F,boss,rnd).r}return s/3000};
@@ -66,7 +67,7 @@ const meanTier=(F,boss)=>{let s=0;for(let i=0;i<3000;i++){const rnd=ctx.rng(T.se
 /* Werte */
 const OLDV=(t,r,L)=>Math.round(I[t].b*(1+.25*(r-1))*(t==='crit'?1+L/400:1+L/150));
 {let same=true;for(const t of G.OLD)for(let r=1;r<=5;r++)for(let L=1;L<=700;L+=7)if(G.value(t,r,L)!==OLDV(t,r,L)){same=false;console.log(t,r,L,G.value(t,r,L),OLDV(t,r,L));break}ok(same,'Stufe 1–5: alte Teile rechnen exakt wie vorher (Fundstufe 1–700)')}
-ok(G.MUL.length===15&&G.MUL.every((x,i)=>i<2||x>G.MUL[i-1]),'Stärke steigt mit jeder Stufe');
+ok(G.MUL.length===21&&G.MUL.every((x,i)=>i<2||x>G.MUL[i-1]),'Stärke steigt mit jeder Stufe (1–20)');
 ok(Math.min(...[10,11,12,13,14].map(r=>G.MUL[r]-G.MUL[r-1]))>Math.max(...[2,3,4,5,6,7,8,9].map(r=>G.MUL[r]-G.MUL[r-1])),'Stufen 10–14 wachsen in größeren Schritten');
 for(const t of Object.keys(I)){let prev=0,mono=true;for(let r=1;r<=14;r++){const v=G.value(t,r,300);if(v<prev)mono=false;prev=v}ok(mono,t+': Wert steigt mit der Stufe');
   ok(G.value(t,14,600)<=G.CAP[t]&&G.value(t,14,99999)<=G.CAP[t],t+': Obergrenze '+G.CAP[t]);if(G.isApex&&G.isApex(t))ok(G.value(t,14,300)>=G.value(t,5,300),t+': Apex-Teil (nur Stufe 14): nie unter Stufe 5');else ok(G.value(t,14,300)>G.value(t,5,300),t+': Stufe 14 deutlich über Stufe 5')}
@@ -75,8 +76,8 @@ for(const k in G.NEW){const it=G.make(k,12,400,1,'frost');ok(typeof G.desc(it)==
 ok(G.make('def',14,1,1).n==='Allmächtige Panzerplatte'&&G.make('hp',10,1,1).n==='Ewiges Amulett des Lebens'&&G.make('atk',6,1,1).n==='Mythischer Ring der Kraft'&&G.make('elem',11,1,1,'zeit').n==='Kosmisches Zeit-Siegel','Namen mit Stufe und richtiger Endung');
 for(let r=1;r<=14;r++)ok(G.label(r).includes(ctx.__RAR[r].n),'Stufenname '+r+' ('+ctx.__RAR[r].n+') in der Anzeige');
 /* Aufwerten */
-{let it=G.make('heal',1,300,7);for(let r=2;r<=14;r++){const u=G.upgraded(it);if(!u||u.r!==r||u.v<it.v||u.u!==7||u.L!==300){ok(false,'Aufwerten auf Stufe '+r);break}it=u}ok(it.r===14&&G.upgraded(it)===null,'Aufwerten bis höchstens Stufe 14')}
-{let p=0,mono=true;for(let r=1;r<14;r++){if(G.upCost(r)<=p)mono=false;p=G.upCost(r)}ok(mono&&G.upCost(14)===Infinity,'Aufwerten wird je Stufe teurer, ab 14 nicht mehr möglich')}
+{let it=G.make('heal',1,300,7);for(let r=2;r<=20;r++){const u=G.upgraded(it);if(!u||u.r!==r||u.v<it.v||u.u!==7||u.L!==300){ok(false,'Aufwerten auf Stufe '+r);break}it=u}ok(it.r===20&&G.upgraded(it)===null,'Aufwerten bis höchstens Stufe 20')}
+{let p=0,mono=true;for(let r=1;r<20;r++){if(G.upCost(r)<=p)mono=false;p=G.upCost(r)}ok(mono&&G.upCost(20)===Infinity,'Aufwerten wird je Stufe teurer, ab 20 nicht mehr möglich')}
 {const it=G.make('atk',3,100,5),u=G.upgraded(it);ok(it.r===3&&u!==it,'Aufwerten ändert das alte Objekt nicht')}
 /* Bonus und Kampf-Faktoren */
 {const its=[{t:'atk',v:10},{t:'duo',v:5},{t:'crit',v:4},{t:'gauge',v:9},{t:'hp',v:3},{t:'def',v:6}];const b=G.bonus(its,'glut');
@@ -96,7 +97,7 @@ ok(G.fxOf(G.bonus([{t:'atk',v:50}],'glut'))===G.NEUTRAL&&Object.isFrozen(G.NEUTR
 /* Reparatur der Teile im Spielstand */
 {const its=G.migrate([{u:1,t:'atk',r:'3',L:50,v:20,n:'X'},{u:2,t:'xx',r:2},null,{u:3,t:'hp',r:99,L:-5},{u:4,t:'elem',r:0,L:10,v:5},{u:5,t:'crit',r:5,L:200,v:NaN}]);
  ok(its.length===4,'ungültige Teile entfernt');ok(its[0].r===3&&its[0].v===20&&its[0].n==='X','gültiges altes Teil bleibt unverändert');
- ok(its[1].r===14&&its[1].L===1&&Number.isFinite(its[1].v),'Stufe auf 14 begrenzt');ok(its[2].r===1&&its[2].el==='glut','Elementsiegel ohne Element repariert');ok(its[3].v===G.value('crit',5,200),'fehlender Wert neu berechnet')}
+ ok(its[1].r===20&&its[1].L===1&&Number.isFinite(its[1].v),'Stufe auf 20 begrenzt (Äther-Ausrüstung, §120)');ok(its[2].r===1&&its[2].el==='glut','Elementsiegel ohne Element repariert');ok(its[3].v===G.value('crit',5,200),'fehlender Wert neu berechnet')}
 
 /* 4) Quelltext: Trennung, Einbindung, Ladereihenfolge */
 const src=f=>fs.readFileSync(path.join(dir,f),'utf8');const GA=src('game.js'),ME=src('meta.js'),TW=src('tower.js'),GE=src('gear.js'),IX=src('index.html'),GU=src('guard.js');

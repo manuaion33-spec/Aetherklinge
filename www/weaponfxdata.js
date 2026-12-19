@@ -42,7 +42,11 @@ const WFX=(()=>{
     F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),F([F([86,116])]),                        /* 24–27 Alchemist (Kolben) */
     F([F([85,62])]),F([F([87,62])]),F([F([91,62])]),F([F([87,62])]),
     F([F([66,61]),F([29,140])]),F([F([200,61]),F([237,140])]),F([F([44,96]),F([212,96])]),F([F([65,102]),F([230,102])]),
-    F([F([200,50])]),F([F([216,71])]),F([F([191,55])]),F([F([201,50])])]);   /* 36–39 Abyss-Magier: Leerenkristall an der Stabspitze (gespiegelte Basen 15, 23, 14, 20; siehe abysprites.js) */   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
+    F([F([200,50])]),F([F([216,71])]),F([F([191,55])]),F([F([201,50])]),
+    F([F([188,95])]),F([F([206,50])]),F([F([146,128])]),F([F([166,92])]),F([F([38,75])]),F([F([204,135]),F([61,130])]),
+    F([F([218,138]),F([61,145])])]);   /* 46 Nachtklinge Jin (§110): gespiegelte Dolchpunkte der Basis Nyx (16) */   /* 40–45 2er-Packs (§108): gespiegelte Punkte der Basen 22, 12, 8, 7, 2, 18 (x' = 266 − x) */   /* 36–39 Abyss-Magier: Leerenkristall an der Stabspitze (gespiegelte Basen 15, 23, 14, 20; siehe abysprites.js) */   /* 32–35 Berserker (Doppeläxte: Grimmar und Hrodgar ein Doppelblatt am langen Schaft (oberes und unteres Blatt), Skarn und Valka je Hand eine Axt; aus tools/berserker.py) */
   /* Glow-Stärke je Held (Standard 1): Sprites mit eigenem eingebackenem Leuchten (Sonnenstab, Goldschwert, Buch-Aura, Blitz-Axt …) bekommen weniger, damit die Details erhalten bleiben. */
-  const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55,32:.7,33:.7,34:.7,35:.7});
-  return F({TYPE,W,DEFAULT,A,G,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */
+  const G=F({1:.8,3:.7,4:.75,6:.75,14:.55,19:.65,22:.55,32:.7,33:.7,34:.7,35:.7,40:.55,46:.6});   /* 40: Basis 22 mit Buch-Aura; 46: Reliktdolch, schon rot-gold gefärbt */
+  /* Eigene Waffenfarbe je Held statt der Elementfarbe (c Glow, l Kern), #rrggbb: Jins Reliktdolch des Abgrunds ist rot-gold, nicht schattenviolett. */
+  const C=F({46:F({c:'#d81f2a',l:'#ffd36a'})});
+  return F({TYPE,W,DEFAULT,A,G,C,MAXP:8,GQ_PART:2})})();   /* MAXP = höchste Teilchenzahl je Ankerpunkt, GQ_PART = ab dieser Qualitätsstufe keine Teilchen */

@@ -37,7 +37,7 @@ ok(/AEFX\.gateStep\(dt\)\)aeGateEnd\(\)/.test(fnBody(G,'stepBattle')),'Uhr des R
 {const DB=fnBody(G,'drawBattle');
  ok(/AEFX\.gateDraw\(c,W,H,dt\)/.test(DB)&&/AEFX\.tint\(c,W,H,time\)/.test(DB)&&/AEFX\.fxDraw\(c,bdt\)/.test(DB),'drawBattle zeichnet Riss, Tönung und Äther-Stöße');
  ok(!/sd\.aeG\s*=|aeGateEnd\(|gateStep\(|AETH\.(seen|win|migrate|shape)|phase\s*=[^=]/.test(DB),'drawBattle verändert keinen Spielzustand des Äthers (kein Tor-Ende, kein Sieg, kein Spielstand)')}
-ok(/for\(let i=0;i<foes\.length;i\+\+\)\{const f=foes\[i\];if\(!f\.ae\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G),'Ankündigung der Phase: Index-Schleife im Bildtakt (kein Iterator), Text nur beim Überschreiten');
+ok(/for\(let i=0;i<foes\.length;i\+\+\)\{const f=foes\[i\];if\(!f\.(ae|boss)\|\|f\.dead\)continue;const pi=BSKL\.crossed/.test(G)&&/AETH\.phName\(f\.aeK,pi\)/.test(G),'Ankündigung der Phase: Index-Schleife im Bildtakt (kein Iterator), Text nur beim Überschreiten (seit §114 für jeden Boss, Äther-Name bleibt)');
 ok(/phaseMul\*\(1-\(h\.pw\|\|0\)\)/.test(G)&&/\(f\.aeP\|\|1\)\*BSKL\.CFG\.phaseMul/.test(G)&&/AETH\.phaseFx\(f\.aeK,h\.pw\|\|0\)/.test(G),'bossPhase: Kreis-Wucht vor dem Phasen-Faktor, Phasenwacht dämpft Schaden, Zustand und Entzug');
 ok(/addEventListener\('pointerdown',e=>\{if\(sd&&sd\.aeG&&typeof AEFX!=='undefined'&&!e\.target\.closest\('\.bbar'\)\)AEFX\.gateSkip\(\)\},true\)/.test(G),'Antippen kürzt den Riss ab, die Kopfleiste (Flucht, Auto, Tempo) bleibt bedienbar');
 ok(/AETH\.gateFor\(F,fromF\)/.test(M)&&/const fromF=cont\?twLast:\(from\|0\)/.test(M)&&/runTower\(F\+1,false,F\)/.test(M),'Tor nur beim Betreten: Herkunft aus „Nochmal“/„Weiter“ (twLast) oder dem Checkpoint');
@@ -273,7 +273,7 @@ async function browser(){const {chromium}=require('playwright');const b=await ch
      const a=v.querySelector('[data-tv="ms"]').textContent;v.querySelector('[data-tv="ms"]').click();const m=document.getElementById('sheet').innerText;closeModal();
      v.querySelector('[data-tv="rank"]').click();const k=document.getElementById('sheet').innerText;closeModal();
      const chips=[...v.querySelectorAll('.twstart .btn')].map(e=>e.textContent.trim());return{a,m,k,chips}});
-   ok(/Äther Ebene 1\s+14★[\s\S]*abholbar/.test(r.m)&&/Äther Ebene 2\s/.test(r.m)&&/Äther-Tor\s/.test(r.m)&&!/\b60[0-9]0\b/.test(r.m.replace(/\d+\.\d{3}/g,'')),'Belohnungen: Meilensteine als „Äther Ebene k“ statt Etage 6010 … ('+r.a.replace(/\s+/g,' ')+')');
+   ok(/Äther Ebene 1\s+15★[\s\S]*abholbar/.test(r.m)&&/Äther Ebene 2\s/.test(r.m)&&/Äther-Tor\s/.test(r.m)&&!/\b60[0-9]0\b/.test(r.m.replace(/\d+\.\d{3}/g,'')),'Belohnungen: Meilensteine als „Äther Ebene k“ statt Etage 6010 … ('+r.a.replace(/\s+/g,' ')+')');
    ok(/Höchste Etage[\s\S]*Äther Ebene 2 · 4\/10/.test(r.k)&&/Letzter Checkpoint[\s\S]*Äther Ebene 1 · Boss/.test(r.k),'Rangliste: Höchste Etage und Checkpoint als Ebene');
    ok(r.chips.length>0&&r.chips.every(c=>!/\b[6-9]\d{3}\b/.test(c)),'Einstiegsknöpfe ohne Etagennummer ('+r.chips.join(' | ')+')')}
   {await pg.evaluate(()=>{const n0=Date.now();__ae.save.twr.buf={gold:{p:100,u:n0+600000},aether:{p:35,u:n0+600000},glimmer:{p:75,u:n0+600000},wut:{p:25,u:n0+600000}};

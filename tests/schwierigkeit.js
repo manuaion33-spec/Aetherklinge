@@ -113,6 +113,8 @@ ok(!/DIFF|DFV/.test(rd('guard.js')),'kein neuer Zwischenspeicher im Wächter');
 ok(/\[data-dfc\]/.test(rd('dungeonview.js'))&&/\[data-dfc\]/.test(rd('vortexview.js'))&&/data-aei/.test(rd('worldbossview.js'))&&/DFV\.aeInfo/.test(rd('menuview.js')),'Ansichten nutzen die Grad-Auswahl und das Äther-Fenster');
 ok(/## 98\. Schwierigkeitsgrade/.test(fs.readFileSync(path.join(dir,'..','CLAUDE.md'),'utf8')),'CLAUDE.md §98');
 
+{const it=[];for(const k in D.MOD)for(const d of(D.MOD[k]&&D.MOD[k].drops)||[])if(d.k==='item')it.push(Math.max(...Object.keys(d.r).map(Number)));
+ ok(it.length>0&&it.every(r=>r<=14)&&M.WB_DIFF.every(d=>(d.itemR||5)<=14)&&F.list.every(d=>!d.bonus||d.bonus.itemR<=14),'Grade geben Ausrüstung höchstens 14★ (auch Äther-Grad): Äther-Ausrüstung 15–20 nur aus dem Turm (§120)')}
 if(!PORT){console.log(`Schwierigkeitsgrade: ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
 console.log('6) Browser 360×640');

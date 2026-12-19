@@ -11,7 +11,8 @@ function customStage(o){const L=Math.max(1,Math.round(o.L)),el=o.el,pool=o.pool|
     if(o.waves){waves.push(o.waves[w]);continue}
     if(lastW&&o.boss){const wv=[{t:o.bossT||pickA(['golem','ritter','drache','titan','hydra']),el,boss:1,named:o.nm?1:0,nm:o.nm}];if(L>=30)wv.push({t:pickA(pool),el});waves.push(wv);continue}
     waves.push(Array.from({length:1+Math.floor(Math.random()*Math.min(4,2+L/25))},()=>({t:pickA(pool),el:o.mixed&&Math.random()<.4?pickA(ELS):el})))}
-  return{L,ri:o.ri??regOf(el),el,g:growth(L),boss:!!o.boss,named:false,waves,gems:0,xp:o.xp??Math.round(30+L*8),name:o.title,title:o.title,bannerT:o.title,
+  const lv=o.lv>0?Math.max(1,Math.round(o.lv)):L;   /* lv: eigene Kampf-Gegnerstufe (Stärke), L bleibt Belohnungsstufe (§121) */
+  return{L,lv,ri:o.ri??regOf(el),el,g:growth(lv),boss:!!o.boss,named:false,waves,gems:0,xp:o.xp??Math.round(30+L*8),name:o.title,title:o.title,bannerT:o.title,
     kind:o.kind,back:o.back||'vAdv',music:o.music||'dungeon',...(o.extra||{})}}
 
 /* Abenteuer-Übersicht */
@@ -21,12 +22,14 @@ const rankOf=p=>RANKS.filter(r=>p>=r[0]).pop();
 const wbInfo=()=>MODES.wbBoss(save.wb.lv);
 const wbPeek=k=>k==='normal'?save.wb:(save.wbs&&save.wbs[k])||{lv:1,hp:0,mhp:0};
 const wbState=k=>{if(k==='normal')return save.wb;const W=save.wbs||(save.wbs={});return W[k]||(W[k]={lv:1,hp:0,mhp:0})};
+/* Wochenheld nur aus Standard-Helden (Patch 4.59, §110): RST.pool() ist ohne Turm-Helden dieselbe Liste in derselben Reihenfolge (ids 0–45), die Rotation bleibt gleich. */
+const evHero=w=>{const P=typeof RST!=='undefined'?RST.pool():HEROES;return P[(w*5+3)%P.length]};
 function evInfo(){const w=weekNo();if(!save.evc||save.evc.w!==w)save.evc={w,c:0,got:0};const h=HEROES[(w*5+3)%HEROES.length];   /* ab 0.22: Wochenheld aus dem Roster */
-  const left=7-((new Date().getDay()+6)%7);return{h,c:save.evc.c,left}}
+  const left=7-((new Date().getDay()+6)%7);return{h:evHero(w),c:save.evc.c,left}}
 function claimables(){let n=0;if(typeof misState==='function'){const m=misState();MISD.forEach((x,i)=>{if((m.dc[x.k]||0)>=x.v&&!m.dcl[i])n++});MISW.forEach((x,i)=>{if((m.wc[x.k]||0)>=x.v&&!m.wcl[i])n++})}
   ACH.forEach((a,i)=>{if(!save.ach[i]&&achVal(a[2])>=a[3])n++});return n}
 function updBadges(){const n=claimables();const b=document.querySelector('.nav [data-v="vHome"]');if(b)b.dataset.badge=n||'';
-  const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=save.login.last!==today()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
+  const qb=k=>document.querySelector(`.hquick [data-q="${k}"]`),hb=k=>document.querySelector(`.hmain [data-sub="${k}"]`);if(qb('mis')){qb('mis').dataset.badge=n||'';qb('login').dataset.badge=lgbOK()?'!':'';hb('summon').dataset.badge=save.free!==today()?'!':'';hb('vil').dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
   const vb=document.querySelector('.nav [data-v="vVil"]');if(vb)vb.dataset.badge=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1)?'!':''}
 /* Profil-Block (Titel + Teamstärke): gemeinsam für die Abenteuer-Übersicht und das Abenteuer-Kachelmenü */
 /* Ressourcen mit Namen (antippbar: menuview.js, openRes) */
@@ -40,12 +43,12 @@ function profHTML(){return`<div class="prof"><b>${esc(save.title||'Beschwörer')
 /* Rückweg aus allen Abenteuer-Ansichten: direkt ins Kachelmenü „Abenteuer“ (nicht auf die Übersichtsseite) */
 function backToAdv(){closeModal();show('vAdv');openSub('adv')}
 function renderAdv(){const wb=wbInfo(),ev=evInfo(),F=save.twr.best+1,rule=TOWER.rule(F),cl=claimables();
-  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).length-seen;
+  const owned=Object.keys(save.owned).length,seen=Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length,seenS=Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length;
   $('advTop').innerHTML=`<div data-res="all">${profHTML()}</div>${resHTML()}`;
   /* Gruppen im Muster des Abenteuer-Menüs: Überschrift, darunter Kacheln (gleiche Aktionen wie zuvor: data-g, data-wheel) */
   const sec=(id,col,title,sub,tiles)=>`<div class="acard asec" id="${id}" style="--ac:${col}"><div class="ah"><b>${title}</b><small>${sub}</small></div><div class="subg">${tiles}</div></div>`;
   const gt=(a,ic,t,sm,bad,attr)=>`<button class="stile${bad?' hot':''}" ${attr||`data-g="${a}"`} type="button"><i>${ico(ic)}</i><b>${t}</b><small>${sm}</small></button>`;
-  const fseen=Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length,loginOK=save.login.last!==today();
+  const fseen=Object.keys(save.fdex).filter(k=>save.fdex[k]>0).length,loginOK=lgbOK();
   $('advList').innerHTML=
     sec('aMis','#ffd34a','Missionen & Erfolge',cl?`${cl} Belohnung${cl>1?'en':''} abholbar`:'Tägliche und wöchentliche Aufgaben',
       gt('mis','📜','Missionen','Tägliche und wöchentliche Aufgaben',cl>0)+gt('ach','🏆','Erfolge','Titel und Belohnungen')+gt('login','🎁','Login-Bonus',loginOK?'Heute noch abholbar':'Heute geholt',loginOK))+
@@ -67,19 +70,39 @@ const aeState=()=>DIFF.aeCheck(aeTeamList());
 function aeGuard(){const s=aeState();if(s.ok)return true;if(typeof DFV!=='undefined')DFV.aeInfo(s);return false}
 /* Grad an die Kampfstufe hängen: sd.dt (Anzeige), sd.lootMods (loot.js: Zugewinn und Zusatz-Drops). Einmal beim Start, nie im Bild. */
 function diffStage(sd,t,mode){sd.dt=t;sd.lootMods=typeof DIFF!=='undefined'?DIFF.mods(t,mode):null;return sd}
-function runEss(diff){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase());
-  const sd=diffStage(customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess');
-  sd.win=R=>{R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p)R.ess[pickA(ELS)]=(R.ess[pickA(ELS)]||0)+MODES.ESS_X.n;useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
-  sd.again=()=>runEss(diff);startBattle(sd)}
-function runGlim(diff){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const L=MODES.dL(T,diff,lvBase()),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
-  diffStage(sd,D.t,'glim');
-  sd.win=R=>{const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k*D.kr/2);R.xp=k*Math.round((300+L*30)*D.x);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?()=>runGlim(diff):null};
-  sd.again=()=>runGlim(diff);startBattle(sd)}
-function runGold(diff){const T=MODES.GOLD_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const L=MODES.dL(T,diff,lvBase()),sd=diffStage(customStage({L,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');
-  sd.win=R=>{R.gold+=Math.round((1500+L*45)*D.g);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?()=>runGold(diff):null};sd.again=()=>runGold(diff);startBattle(sd)}
+/* Tages-Dungeons (Wave A, Patch 4.65, §116): Tagesregel je Wochentag (abenteuer.js ABT.DR), Rang S und Schnellabschluss.
+   Merker nur im Tageszähler save.dun (S_ess, S_glim, S_gold = bester Grad mit S heute + 1, vxf = Fokus der Wirbel-Tore); er verfällt um Mitternacht. */
+const dunRule=()=>ABT.ruleOf(new Date().getDay());
+function dunPrep(sd){const r=dunRule();sd.dr=r;sd.rule={k:'dun',n:r.n+': '+r.t};return sd}   /* sd.rule k 'dun' wirkt nicht, nur der Name erscheint beim Kampfbeginn */
+function dunMark(k,v){dayCount(k);if((v|0)>(save.dun[k]|0))save.dun[k]=v|0}
+const dunLeft=k=>Math.max(0,DGV.CFG[k]-dayCount(k));
+const dunSOK=(k,d)=>ABT.canSweep(dayCount(ABT.S.keys[k]),d,dunLeft(k));
+/* Rang S nach einem echten Sieg (nicht beim Schnellabschluss): kein Held gefallen (auch nicht wiederbelebt: Marke ko an der Kampf-Einheit),
+   in der Höhle alle Glimmerlinge */
+function dunS(sd,k,d,R){if(sd.sweep)return;if(ABT.isS(k,heroes.filter(h=>h.dead||h.ko).length,sd.glimK)){dunMark(ABT.S.keys[k],(d|0)+1);R.lines.push('<b style="color:#ffe08a">Rang S</b> · Schnellabschluss heute frei')}}
+/* Schnellabschluss: dieselbe Belohnung wie ein Sieg dieses Grads (Dungeon-Belohnung, Grund-Gold, EP, Grad-Beute, Sonder-Buffs), ohne die
+   zufällige Kampfbeute (Trophäen, Kristall-Chance, Seelenpunkte) und ohne Gold aus Kugeln; verbraucht einen Versuch. Nur mit S heute bis zu diesem Grad. */
+function dunSweep(sd,k,d,again){if(!dunSOK(k,d))return;sd.sweep=1;if(k==='glim')sd.glimK=ABT.S.glimAll;
+  const Rw={gems:0,gold:winGold(sd),xp:sd.xp,items:[],ess:{},star:0,book:0,lines:[],next:null,back:sd.back};
+  sd.win(Rw);lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
+  grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();SFX.coin();
+  if(view==='vDungeon'&&typeof DGV!=='undefined')DGV.render();const more=dunSOK(k,d);
+  modal(`<h2>⚡ Schnellabschluss</h2><p class="sub">${esc(sd.title)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}${upsHTML(ups)}
+    <div class="acts">${more?'<button class="btn" data-a="again" type="button">⚡ Nochmal</button>':''}<button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
+    {again:()=>{closeModal();again()},back:()=>{closeModal();show('vDungeon')}})}
+function runEss(diff,sw){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase());
+  const sd=dunPrep(diffStage(customStage({L,lv,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess'));
+  sd.win=R=>{dunS(sd,'ess',diff,R);R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p){const xe=pickA(ELS);R.ess[xe]=(R.ess[xe]||0)+MODES.ESS_X.n}useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
+  sd.again=()=>runEss(diff);if(sw){dunSweep(sd,'ess',diff,()=>runEss(diff,1));return}startBattle(sd)}
+function runGlim(diff,sw){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase()),sd=customStage({L,lv,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
+  dunPrep(diffStage(sd,D.t,'glim'));
+  sd.win=R=>{dunS(sd,'glim',diff,R);const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k*D.kr/2);R.xp=k*Math.round((300+L*30)*D.x);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?()=>runGlim(diff):null};
+  sd.again=()=>runGlim(diff);if(sw){dunSweep(sd,'glim',diff,()=>runGlim(diff,1));return}startBattle(sd)}
+function runGold(diff,sw){const T=MODES.GOLD_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  const L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase()),sd=diffStage(customStage({L,lv,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');dunPrep(sd);
+  sd.win=R=>{dunS(sd,'gold',diff,R);R.gold+=Math.round((1500+L*45)*D.g);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?()=>runGold(diff):null};sd.again=()=>runGold(diff);if(sw){dunSweep(sd,'gold',diff,()=>runGold(diff,1));return}startBattle(sd)}
 /* Endloser Turm (Patch 0.13): Regeln in tower.js, hier nur Start, Belohnung und Anzeige */
 const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 /* twLast: Etage des letzten Turmkampfs (für das Äther-Tor: es öffnet sich nur beim Betreten, nicht bei „Nochmal“ oder innerhalb des Äthers) */
@@ -88,6 +111,7 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
   const fromF=cont?twLast:(from|0),AE=typeof AETH!=='undefined'&&AETH.isAe(F),ab=AE?AETH.bossOf(F):null,al=AE?AETH.lab(F):null;twLast=F;
   const sd=customStage({L:fl.L,el:fl.el,kind:'tower',title:AE?AETH.label(F)+(fl.ward?' · Wächter':''):fl.title,boss:fl.boss||!!fl.ward,bossT:fl.ward||fl.bossT,pool:fl.pool,mixed:true,music:fl.boss||fl.ward?'boss':'dungeon',extra:{twF:F}});
   if(fl.ward)sd.hpm=TOWER.CFG.ward.hpm;   /* Etagenwächter: kleinerer Boss, gleiche Regeln (kein Rundenlimit) */
+  sd.prs=fl.press;   /* Turmdruck ab Etage 250 (tower.js, §114): null darunter */
   /* Äther ab Etage 6000 (aether.js): Kennzeichnung, Boss der Riege statt des Themen-Bosses, Tor beim Betreten */
   if(AE){AETH.migrate(T);sd.ae=1;sd.bannerT=al.name+' · '+(fl.ward?'Wächter':al.pos);if(ab){const wv=sd.waves[sd.waves.length-1];wv[0].t=ab.k;wv[0].el=ab.el;wv[0].ae=ab.k;sd.aeK=ab.k}
     if(AETH.gateFor(F,fromF)){const first=AETH.seen(T.ae);sd.aeGate=Object.assign({seed:F},AETH.gateText(F,first))}}
@@ -96,6 +120,9 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
     if(tk){const wv=sd.waves[Math.min(1,sd.waves.length-1)];wv[wv.length-1]={t:fl.pool[(F+sp.n)%fl.pool.length],el:fl.el,elite:1,sp:tk};sd.tsoK=tk}
     store()}
   sd.rule=fl.rule;sd.win=R=>{const o=TOWER.clear(T,F,twMk);save.tower=T.best;R.gems+=o.gems;{const ak=ASC.coreTower(F,o.first,o.boss);if(ak){R.akern=(R.akern||0)+ak}}for(const it of o.items)R.items.push(it);if(o.mats){R.bag=R.bag||{};for(const k in o.mats){R.bag[k]=(R.bag[k]||0)+o.mats[k];const M=tmatOf(k);R.lines.push(`${M.ic} +${o.mats[k]} ${M.n}`)}}
+    if(o.base){if(o.base.kris){R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+o.base.kris}if(o.base.ess)R.ess[fl.el]=(R.ess[fl.el]||0)+o.base.ess;   /* Basis-Material bis 14★ (Aetherkristall, Essenz des Themen-Elements), Staffelung data.js TMAT_BANDS (§106) */
+      R.lines.push(`Turm-Material · ${esc(o.band)}: ${o.base.kris?`${BIT.kris.ic} +${o.base.kris} Aetherkristall`:''}${o.base.kris&&o.base.ess?' · ':''}${o.base.ess?`+${o.base.ess} ${ESSN[fl.el]}`:''}`)}
+    {const g=RST.towerGift(T.best,save.dex);if(g){R.hero=g.h;R.heroTier=g.tier;R.lines.push(`✦ ${esc(g.h.name)}, ${esc(g.h.epi)}, schließt sich dir an (${stars(g.tier)})`)}}   /* Turm-Held (§110): einmalig, Merker ist save.dex (setzt gainHero), kein neues Feld */
     if(sd.tsoK){const a=TSO.award(T,sd.tsoK,F,fl.L,Date.now()),t=TSO.T[a.k];if(a.gold)R.gold+=a.gold;
       R.lines.push(`<b style="color:${t.col}">${t.n} besiegt: +${a.p} % ${t.txt} · +${TSO.fmtT(a.added)} (Rest ${TSO.fmtT(a.rest)})${a.gold?` · +${fmt(a.gold)} Gold`:''}</b>`);TSOFX.pulse(a.k,a.added)}
     R.lines.push(`${floorName(F)} bezwungen${o.first?'':' (Wiederholung)'}${o.tsp?` · ◆ +${o.tsp} Turm-Splitter`:''}`);
@@ -104,15 +131,23 @@ function runTower(F,cont,from){const T=save.twr;F=Math.max(1,Math.floor(+F)||T.b
     if(o.ms){R.gems+=o.ms.gems;R.items.push(o.ms.item);R.lines.push(`<b style="color:#ffe08a">Meilenstein ${floorName(F)}: Checkpoint gespeichert · ${GEAR.label(o.ms.tier)}-Teil · ◆ +${o.ms.tsp}</b>`)}
     if(o.cp){R.title='Checkpoint erreicht!';R.next=()=>openTowerCP(F)}else R.next=()=>runTower(F+1,true)};
   sd.again=()=>runTower(F,true);startBattle(sd)}
+/* Mengen eines Turm-Materials als Text (data.js tmatSpot, eine Quelle) */
+const tmatTxt=k=>{const S=tmatSpot(k);return`Erstbesteigung ${S.b1}, Wiederholung ${S.b2}`};
+/* Entwicklungs-Material eines Turm-Abschnitts in einer Zeile (Checkpoint-Fenster, Tooltip der Vorschau): Kern zuerst, dann selten und Nebenrolle */
+function tmatLine(F){const B=tmatBand(F),nm=e=>e.k==='ess'?'Essenz':e.k==='kris'?BIT.kris.ic+' Aetherkristall':(tmatOf(e.k).ic+' '+tmatOf(e.k).n),R={kern:'',selten:'selten: ',neben:'neben: '};
+  return B.n+' ('+B.st+'): '+['kern','selten','neben'].map(r=>B.m.filter(e=>e.ro===r).map(e=>R[r]+nm(e)+' für '+e.st+'★').join(' · ')).filter(Boolean).join(' · ')}
 function towerPreview(F){const fl=TOWER.floor(F),E=ELEM[fl.el];
   if(typeof AETH!=='undefined'&&AETH.isAe(F)){const A=AETH.info(F,save.twr&&save.twr.ae),b=AETH.bossOf(F);   /* Äther ab Etage 6000: Boss der Riege, Kreis, nächster Boss */
     return`<div class="twprev ae" style="--ec:#7cf3ff"><b>${esc(AETH.label(F))}<i>✦ ${esc(A.ring)}</i></b><span>${b?`${esc(b.n)}, ${esc(b.tt)}`:`${fl.ward?'Wächter · ':''}${esc(fl.theme)} · Stufe ${fmt(fl.L)}`}</span><small title="${esc(fl.rule.n)}">Nächster Äther-Boss: ${esc(A.next.n)} · ${esc(A.next.eb.replace(/^Äther /,''))}</small></div>`}
-  return`<div class="twprev" style="--ec:${E.c}"><b>Etage ${F}${fl.boss?' · Boss':''}</b><span>${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
+  const P=fl.press;   /* Turmdruck (§114): kurzes Kennzeichen im Kopf, Modifier und Werte als Tooltip */
+  return`<div class="twprev" style="--ec:${E.c}"><b${P?` title="${esc(pressLine(P))}"`:''}>Etage ${F}${fl.boss?' · Boss':''}${P?' · '+esc(P.tag):''}</b><span title="Turm-Material · ${esc(tmatLine(F))}">${esc(fl.theme)} · ${E.n} · Gegnerstufe ${fmt(fl.L)}</span><small>${esc(fl.rule.n)}</small></div>`}
+/* Turmdruck als Text (Tooltip, Checkpoint): Werte aus tower.js, hier nur formatiert */
+function pressLine(P){return`${P.n}: Gegner-Leben ×${P.hp.toFixed(2)}, Angriff ×${P.atk.toFixed(2)}, Durchschlag ${Math.round(P.pen*100)} %, Wundstoß ${(P.wnd*100).toFixed(1)} % LP, Flanke ${Math.round(P.flank*100)} %${P.txt?' · '+P.txt:''} · kein Treffer über ${Math.round(P.cap*100)} % LP`}
 /* Turm-Übersicht = Bildschirm vTower (towerview.js, Patch 4.14); das frühere Modal und die Karte im Abenteuer-Bildschirm entfallen */
 function openTower(){goView('vTower')}
 function openTowerCP(F){const fl=TOWER.floor(F+1);
   modal(`<h2>🏁 Checkpoint ${floorName(F,0,1)}</h2><p class="sub">Gespeichert. Du kannst jederzeit ab ${floorName(F+1,0,1)} wieder einsteigen.</p>${towerPreview(F+1)}
-    <p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
+    <p class="mut small tmline" style="margin:6px 0">Turm-Material · ${esc(tmatLine(F+1))}</p>${fl.press?`<p class="mut small tmline" style="margin:6px 0">${esc(pressLine(fl.press))}</p>`:''}<p class="mut" style="margin:6px 0">Passe hier Team und Ausrüstung an, bevor es weitergeht. Der Turm merkt sich deinen Fortschritt.</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Weiter: ${floorName(F+1,0,1)}</button><button class="btn alt" data-a="team" type="button">Team anpassen</button><button class="btn alt" data-a="gear" type="button">Ausrüstung</button><button class="btn alt" data-a="tw" type="button">Turm-Übersicht</button></div>`,
     {go:()=>{closeModal();runTower(F+1,false,F)},team:()=>goView('vTeam'),gear:()=>goView('vGear','#igrid'),tw:()=>{closeModal();openTower()}})}
 function claimTowerMs(){const T=save.twr,R={gems:0,gold:0,items:[],ess:{},lines:[]};
@@ -125,25 +160,50 @@ function runWB(k){k=k||'normal';const d=MODES.wbDiff(k);if(dayCount('wb')>=MODES
   const sd=customStage({L,el:w.el,kind:'wb',back:'vWBoss',title:`Weltboss · ${w.n}${tag}`,n:1,waves:[[{t:w.t,el:w.el,boss:1,named:1,nm:w.n}]],music:'boss',extra:{wb:true,wbS:S,noRetry:true,retreat:true}});diffStage(sd,d.t||'mittel','wb');
   const rec=()=>{const b=foes.find(f=>f.boss);if(b){S.hp=Math.max(1,Math.round(b.hp))}store()};
   /* Ende ohne Sieg (Team gefallen oder Rückzug): Schaden wird gewertet, HP des Bosses bleiben */
-  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();Music.want('defeat');
+  sd.endModal=how=>{phase='end';rec();const r=MODES.wbReward(Math.round(dmgDone),S.mhp,d),Rw={gems:0,gold:r.gold,star:r.star,items:[],ess:{},book:0,lines:[],xp:0,akern:ASC.coreWB(d.k,false,dmgDone,S.mhp)};wbWeek(Rw,dmgDone,S.mhp,d,false);lootFinish(Rw,'wb',sd.lootMods,L,w.el);grant(Rw);store();updGems();jingle('defeat');
     modal(`<h2>${how==='flee'?'Rückzug':'Team gefallen'}</h2><p class="sub">Du hast ${w.n}${tag} <b style="color:#fff">${fmt(dmg2(dmgDone))}</b> Schaden zugefügt. Verbleibende HP: ${fmt(S.hp)} / ${fmt(S.mhp)}</p>${rewardHTML(Rw)}
       <div class="acts"><button class="btn" data-a="back" type="button">Zurück</button></div>`,{back:()=>{closeModal();show('vWBoss')}})};
   sd.timeUp=()=>sd.endModal('lose');sd.flee=rec;sd.lose=rec;
-  sd.win=R=>{const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
+  sd.win=R=>{wbWeek(R,dmgDone,S.mhp,d,true);const K=MODES.wbKill(d);R.gems+=K.gems;{const ak=ASC.coreWB(d.k,true,0,0);if(ak)R.akern=(R.akern||0)+ak}R.star+=K.star;R.items.push(makeItem(Math.max(MODES.WB.kill.itemMin,save.cleared),K.itemR,0));
     for(let i=0;i<K.tal;i++)(R.tals=R.tals||[]).push(makeTal(talR(20)));R.lines.push(`${w.n} besiegt! Ein stärkerer Weltboss erscheint.`);S.lv++;S.hp=0;S.mhp=0;R.title='Weltboss besiegt!'};
   startBattle(sd)}
 const dmg2=x=>Math.round(x);
-function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2);
+/* Weltboss-Woche (Wave C, §118): Anteil Boss-Leben je Versuch (gewichtet nach Grad) im Wochenzähler (#wP, #wM), Meilensteine mit
+   Taktik-Talismanen, Siegfund ab Schwer höchstens WIS.WB.dropWeek je Woche (#wT). Zähler zuerst, dann Gutschrift (grant danach).
+   Juwelen und Sternenstaub der Meilensteine sind feste Gaben (R.fix): lootFinish rechnet sie erst nach dem Grad-Zugewinn dazu. */
+function wbWeek(R,dmg,mhp,d,won){const m=misState(),K=WIS.WB.keys,w=weekNo(),wk=WIS.wbWeek(m.wc[K.p],m.wc[K.m],WIS.wbPts(dmg,mhp,d.t||'mittel'));
+  m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  for(const h of wk.hit){const g=h.give,F=R.fix=R.fix||{};F.gems=(F.gems||0)+(g.gems||0);F.star=(F.star||0)+(g.star||0);if(g.tal){const t=makeTalX(WIS.kindOf(w,h.i),g.tal);(R.tals=R.tals||[]).push(t);R.lines.push(`Weltboss-Woche ${h.at} %: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}else R.lines.push(`Weltboss-Woche ${h.at} % erreicht`)}
+  if(won){const x=WIS.drop(d.t,m.wc[K.t],Math.random);if(x){m.wc[K.t]=WIS.wbState(m.wc).drops+1;const t=makeTalX(x.e,x.r);(R.tals=R.tals||[]).push(t);R.lines.push(`Siegfund: ${TAL[t.e].n} ${'★'.repeat(t.r)}`)}}}
+/* Arena-Gegner (Wave A, §116): kuratierte Archetypen statt reiner Zufallslisten (abenteuer.js ABT.AR: Rausch, Flanke, Hybrid 3+2, Anti-Heal).
+   Stärke wie bisher (myP, Punkte, Stufen rMin–rMax); der Archetyp verteilt die Werte nur um, das Budget Σ(ANG+VER+LP/6) bleibt gleich (ABT.shape).
+   Der Archetyp steht im Namen des Gegners (kein neues Feld im Spielstand). */
+function oppTeam(){const pts=save.arena.pts,myP=teamPower(),R=Math.random,rMin=pts>=900?4:pts>=400?3:2,rMax=Math.min(5,rMin+2),A=ABT.AR[Math.floor(R()*ABT.AR.length)%ABT.AR.length];
   /* ab 0.22: Gegner aus dem Roster, Stufe rMin–rMax als Entwicklung (alle Roster-Helden haben Grundstufe 1) */
-  const pool=HEROES.filter(h=>!h.ex&&!h.cat),team=Array.from({length:5},()=>pool[Math.floor(R()*pool.length)]),tier=team.map(()=>rMin+Math.floor(R()*(rMax-rMin+1)));
+  const pool=HEROES.filter(h=>!h.ex&&!h.cat),team=ABT.team(pool,A,R),tier=team.map(()=>rMin+Math.floor(R()*(rMax-rMin+1)));
   const base=team.reduce((s,h)=>s+h.atk+h.def+h.hp/6,0),k=myP*(.82+R()*.3+Math.min(.25,pts/4000))/base,ev=pts>=1400?2:pts>=700?1:0;
-  const names=['Kael der Kühne','Die Sturmkrähen','Orden der Glut','Mondwächter','Die Splitterjäger','Haus Valoria','Klingen des Ostens','Aetherbund'];
-  return{n:pickA(names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:team.map((h,i)=>({id:h.id,ev:Math.min(tier[i]-h.r+ev,SUMMON_MAX-h.r),hp:Math.round(h.hp*k*1.6),atk:Math.round(h.atk*k*.95),def:Math.round(h.def*k)}))}}
+  const raw=team.map(h=>({h,hp:h.hp*k*1.6,atk:h.atk*k*.95,def:h.def*k}));
+  const P=A.fam?BONDS.plan(team.map((h,i)=>({id:h.id,el:h.el,role:h.role,heal:isHealer(h),r:Math.min(tier[i]+ev,SUMMON_MAX),p:-1}))):null,L=ABT.shape(raw,A,P?team.map(h=>P.unit[h.id]):null);   /* Hybrid: Resonanz und Rollen-Bänder der Gegner (bonds.js) */
+  return{n:pickA(A.names),pts:Math.max(0,pts+Math.round((R()-.5)*120)),list:L.map((x,i)=>{const h=x.h;return{id:h.id,ev:Math.min(tier[i]-h.r+ev,SUMMON_MAX-h.r),hp:x.hp,atk:x.atk,def:x.def}})}}
 function arenaOpp(){if(!save.arena.opp){save.arena.opp=oppTeam();store()}return save.arena.opp}
 function openArena(){arenaOpp();goView('vArena')}
 function runArena(){const o=save.arena.opp,L=lvBase(),sd=customStage({L,el:HEROES[o.list[0].id].el,kind:'arena',back:'vArena',title:`Arena · ${o.n}`,n:1,waves:[o.list.map(x=>({hero:HEROES[x.id],ev:x.ev,hp:x.hp,atk:x.atk,def:x.def}))],music:'battle',xp:Math.round(20+L*4)});
+  ABT.arenaStage(sd,o);   /* Arena-Archetyp (§116): Startleiste (Rausch), Flanke, Anti-Heal; einmal beim Start */
   sd.win=R=>{save.arena.pts+=25;save.arena.win++;bump('arena');if(dayCount('arena')<5){useDay('arena');R.gems+=2}R.gold+=800;save.arena.opp=null;R.lines.push(`+25 Arena-Punkte · Rang ${rankOf(save.arena.pts)[1]}`);R.next=openArena};
+  {const w0=sd.win;sd.win=R=>{w0(R);arenaNote(R)}}   /* nach dem Sieg: Hinweis auf Herausforderer-Kiste und Wochen-Kern */
   sd.lose=()=>{save.arena.pts=Math.max(0,save.arena.pts-10);save.arena.opp=null;store()};sd.noRetry=true;startBattle(sd)}
+/* Herausforderer-Kiste (täglich ab 3 gewerteten Siegen) und Wochen-Kern (ab 10 Arena-Siegen in der Woche), Werte in ABT.BOX.
+   Merker nur in den vorhandenen Zählern: Tageszähler save.dun (arK) und Wochenzähler der Missionen (#arK, verfällt mit der Woche). */
+function arenaBox(){const m=misState(),B=ABT.BOX;return{day:ABT.boxState('day',dayCount('arena'),dayCount(B.keys.day)),week:ABT.boxState('week',m.wc.arena|0,m.wc[B.keys.week]|0)}}
+function arenaNote(R){const b=arenaBox();if(b.day.ready||b.week.ready)R.lines.push(`<b style="color:#ffe08a">${b.day.ready?'Herausforderer-Kiste':'Wochen-Kern'} bereit</b> · in der Arena abholen`)}
+const arenaCore=()=>Object.keys(save.owned).some(id=>HEROES[id]&&effR(HEROES[id])>=ABT.BOX.week.core);
+/* Abholen: Zähler zuerst setzen, dann gutschreiben und sofort speichern (kein zweites Abholen durch Doppeltipp oder Neuladen) */
+function arenaClaim(k){const S=arenaBox()[k];if(!S||!S.ready)return false;const B=ABT.BOX,G=k==='day'?B.day.give:ABT.weekGive(arenaCore());
+  if(k==='day')useDay(B.keys.day);else misState().wc[B.keys.week]=1;
+  const Rw={gems:G.gems||0,gold:G.gold||0,star:G.star||0,akern:G.akern||0,book:0,items:[],ess:{},lines:[]};if(G.bag)Rw.bag=Object.assign({},G.bag);
+  grant(Rw);store();updGems();SFX.coin();if(view==='vArena'&&typeof ARV!=='undefined')ARV.render();
+  modal(`<h2>${k==='day'?'Herausforderer-Kiste':'Wochen-Kern'}</h2><p class="sub">${k==='day'?'Für '+B.day.need+' Arena-Siege heute':'Für '+B.week.need+' Arena-Siege in dieser Woche'}${k==='week'&&!G.akern?' · Aufstiegskern ab einem Helden mit '+B.week.core+'★':''}</p>${rewardHTML(Rw)}
+    <div class="acts"><button class="btn" data-a="ok" type="button" data-focus>OK</button></div>`,{ok:closeModal});return true}
 function runEvent(){const ev=evInfo(),i=Math.min(9,ev.c),h=ev.h,L=Math.max(12,save.cleared*.75)+i*6,last=i===9;
   const sd=customStage({L,el:h.el,kind:'event',back:'vEvent',title:`Event-Insel · ${i+1}/10`,boss:last||i===4,nm:last?h.name+'s Prüfung':undefined,bossT:last?'drache':undefined,music:last?'boss':'dungeon'});
   sd.win=R=>{if(save.evc.c<10){save.evc.c=Math.max(save.evc.c,i+1);R.gems+=2}if(last){R.hero=h;R.heroTier=5;R.lines.push(`${h.name} schließt sich dir an!`)}if(save.evc.c<10)R.next=runEvent};
@@ -176,7 +236,7 @@ function openEvo(h){const o=save.owned[h.id],ev=o.ev||0,er=h.r+ev,nx=er+1,c=evoC
     <div class="evo2"><img src="${portraitURL(formOf(h,ev),true)}" alt="Jetzt"><span>➜</span><img src="${portraitURL(formOf(h,ev+1),true)}" alt="Danach"></div>
     <ul>${gains.map(g=>`<li><span>${g}</span><span>✓</span></li>`).join('')}</ul>
     <div class="rw cost"><span class="${ready?'':'no'}">Level ${o.lv}/${max}</span><span class="${have.ess?'':'no'}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]}/${c.ess} ${ESSN[h.el]}</span>
-      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt auf jeder Boss-Etage des Endlosen Turms ab ${floorName(TM.floor,fmt,1)} (Erstbesteigung ${TMAT_DROP.first}, Wiederholung ${TMAT_DROP.again}). Dein Turm-Rekord: ${floorName(save.twr.best,fmt)}.</p>`:''}
+      <span class="${have.gold?'':'no'}"><i class="coin"></i>${fmt(c.gold)}</span>${c.gems?`<span class="${have.gems?'':'no'}"><i class="gem"></i>${c.gems}</span>`:''}${c.kris?`<span class="${have.kris?'':'no'}">💠 ${save.bag.kris||0}/${c.kris}</span>`:''}${TM?`<span class="${have.tm?'':'no'}">${TM.ic} ${save.bag[c.tk]||0}/${c.tn} ${TM.n}</span>`:''}</div>${TM?`<p class="sub small">${TM.n} fällt im Endlosen Turm ab ${floorName(TM.floor,fmt,1)} auf jeder Boss-Etage (${tmatTxt(TM.k)})${TM.rare<TM.floor?`, selten schon ab ${floorName(TM.rare,fmt,1)}`:''}. Dein Turm-Rekord: ${floorName(save.twr.best,fmt)}.</p>`:''}
     <p class="sub">${ready?'Der Held beginnt danach wieder bei Level 1, ist aber deutlich stärker.':'Erreiche zuerst das Max. Level, zum Beispiel mit Fusion, in der Glimmerling-Höhle oder in der Trainingshalle.'} Essenzen gibt es im Tages-Dungeon und in der Kristallmine.</p>
     <div class="acts"><button class="btn" data-a="go" type="button" ${ok?'':'disabled'}>Entwickeln</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{if(!ok)return;save.ess[h.el]-=c.ess;save.gold-=c.gold;save.gems-=c.gems;if(c.kris)save.bag.kris-=c.kris;if(c.tn)save.bag[c.tk]-=c.tn;o.ev=ev+1;o.lv=1;o.xp=0;bump('evos');store();updGems();closeModal();
@@ -189,7 +249,7 @@ function openAscend(h){const o=save.owned[h.id],er=effR(h),max=maxLv(h),r=ASC.ra
   const cur=r?`<p class="sub"><b>${ASC.label(r)}</b> ${pips(r)}<br>${ASC.rows(r).join('<br>')}</p>`:`<p class="sub">Noch kein Aufstieg ${pips(0)}</p>`;
   const nxt=nx?`<h3 style="margin:6px 0 2px">Nächster Rang: ${ASC.label(nx)}</h3><p class="sub">${ASC.rows(nx).join('<br>')}</p>
     <div class="rw cost"><span class="${k.why==='level'?'no':''}">Level ${o.lv}/${max}</span><span class="${k.have&&!k.have.kern?'no':''}">◆ ${save.akern||0}/${k.c.kern} Kerne</span><span class="${k.have&&!k.have.gold?'no':''}"><i class="coin"></i>${fmt(k.c.gold)}</span><span class="${k.have&&!k.have.ess?'no':''}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${save.ess[h.el]||0}/${k.c.ess} ${ESSN[h.el]}</span></div>
-    <p class="sub">${k.why==='level'?'Erreiche zuerst das Max. Level. ':''}Aufstiegskerne gibt es auf Turm-Boss-Etagen ab Etage 100, beim Weltboss (Schwer, Albtraum), für erlegte Bestien und für hohe Großjagd-Wertungen. Das Level bleibt beim Aufstieg erhalten.</p>`:'<p class="sub">Höchster Rang erreicht.</p>';
+    <p class="sub">${k.why==='level'?'Erreiche zuerst das Max. Level. ':''}Aufstiegskerne gibt es auf Turm-Boss-Etagen ab Etage 100, beim Weltboss (ab Schwer), selten im Äther-Grad, für erlegte Bestien, für hohe Großjagd-Wertungen, im Arena-Wochen-Kern, am Tag 30 des Login-Bretts und im Sternenstaub-Laden. Das Level bleibt beim Aufstieg erhalten.</p>`:'<p class="sub">Höchster Rang erreicht.</p>';
   modal(`<h2>◆ Aufstieg</h2>${cur}${nxt}<div class="acts">${nx?`<button class="btn" data-a="go" type="button" ${k.ok?'':'disabled'}>Aufsteigen</button>`:''}<button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{const k2=ASC.apply(o,er,max,{kern:save.akern||0,gold:save.gold,ess:save.ess[h.el]||0});if(!k2)return;
       save.akern-=k2.kern;save.gold-=k2.gold;save.ess[h.el]-=k2.ess;o.asc=k2.asc;bump('asc');store();updGems();closeModal();
@@ -202,7 +262,7 @@ function fodXP(f,h){const o=save.owned[f.id];return Math.round((80+o.lv*12)*f.r*
 const FUS={low:2,goldPer:100};
 function fusXPtoMax(h){const o=save.owned[h.id],max=maxLv(h);let n=-o.xp;for(let lv=o.lv;lv<max;lv++)n+=need(h,lv);return Math.max(0,n)}
 function openFusion(h){const sel=new Set(),o=save.owned[h.id],per=FUS.goldPer*effR(h),
-    c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
+    c=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>H&&!H.cat).sort((a,b)=>effR(a)-effR(b)||save.owned[a.id].lv-save.owned[b.id].lv);
   const sum=()=>{let xp=0;for(const id of sel)xp+=fodXP(HEROES[id],h);return{xp,cost:sel.size*per}};
   const mark=root=>root.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',sel.has(+t.dataset.h)));
   const upd=()=>{const {xp,cost}=sum(),maxed=o.lv>=maxLv(h),rest=fusXPtoMax(h),sh=$('sheet');
@@ -262,15 +322,40 @@ function openBuilding(k){const B=BUILD.find(b=>b.k===k),lv=save.vil[k],cost=bCos
      up:()=>{if(save.gold<cost||maxed)return;if(B.rate)collect(k);save.gold-=cost;save.vil[k]++;store();updGems();tone(400,.3,'square',.04,800);openBuilding(k);renderVil()}})}
 
 /* Login-Bonus */
-function showLogin(auto){const L=save.login;
-  if(auto){if(L.last===today())return false;L.day=L.day%7+1;L.last=today();const r=LOGIN[L.day-1],Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
-    if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.hero4){Rw.hero=pickA(BYR[4]);Rw.heroTier=4}grant(Rw);store();updGems();L.lastRw=rewardHTML(Rw)}
-  modal(`<h2>Täglicher Login-Bonus</h2><p class="sub">Tag ${L.day} von 7. Komm jeden Tag wieder: An Tag 7 wartet ein garantierter 4★-Held.</p>
-    <div class="login">${LOGIN.map((r,i)=>`<div class="${i<L.day?'got':''} ${i===L.day-1?'now':''}"><b>Tag ${i+1}</b><span>${r.n}</span></div>`).join('')}</div>${auto?L.lastRw:''}
-    <div class="acts"><button class="btn" data-a="x" type="button">${auto?'Abholen':'OK'}</button></div>`);return true}
+/* 30-Tage-Login-Brett (Patch 4.60, §111): Regeln in loginboard.js (LGB), hier nur Anzeige, Abholen und Speichern. Spielstand: das Feld save.login mit {day, last} wie bisher. */
+let lgbRw='';   /* Belohnung der gerade erfolgten Abholung, wird einmal direkt danach gezeigt (früher als HTML im Spielstand: save.login.lastRw) */
+const lgbOK=()=>LGB.state(save.login,today()).can;
+const lgbHeal=()=>{if(LGB.heal(save.login,today()))store()};   /* Abholtag weit in der Zukunft (Uhr-Fehler, bearbeiteter Spielstand) auf heute begrenzen, §111 */
+function lgbGrant(r){const Rw={gems:r.gems||0,gold:r.gold||0,star:r.star||0,book:r.book||0,ess:{},items:[],lines:[]};
+  if(r.ess)for(let i=0;i<r.ess;i++){const e=pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+1}if(r.bag){Rw.bag={};for(const k in r.bag)Rw.bag[k]=r.bag[k]}if(r.akern)Rw.akern=r.akern;
+  if(r.item)Rw.items.push(makeItem(Math.max(60,save.cleared),r.item,0));
+  if(r.hero){Rw.hero=pickA(BYR[Math.min(5,r.hero)]);Rw.heroTier=Math.min(SUMMON_MAX,r.hero)}   /* nur Standard-Helden (BYR ohne cat): kein Turm-Held, Turm-Hürden bleiben (§110) */
+  return Rw}
+function lgbClaim(){const L=save.login,c=LGB.claim(L,today());if(!c)return false;
+  L.day=c.day;L.last=c.last;const Rw=lgbGrant(c.reward);grant(Rw);store();updGems();updBadges();   /* day/last vor grant: ein zweiter Tipp findet den Tag schon abgeholt; store() sofort: Neuladen holt nichts doppelt */
+  lgbRw=(c.ms?`<p class="lgbmsg">★ Meilenstein Tag ${c.day}: ${LGB.MSN[c.day]}</p>`:'')+(c.cycleEnd?`<p class="lgbmsg end">✦ Zyklus abgeschlossen: alle 30 Tage abgeholt! Ab morgen beginnt das Brett wieder bei Tag 1.</p>`:'')+(c.newCycle?'<p class="lgbmsg end">✦ Neuer Zyklus: Das Brett beginnt wieder bei Tag 1.</p>':'')+rewardHTML(Rw);
+  return true}
+function lgbCell(i,st){const d=i+1,r=LGB.R[i],m=LGB.main(r),got=d<=st.shown,now=st.can&&d===st.next,ms=LGB.isMs(d);
+  const ic=m[0]==='gems'?'<i class="gem"></i>':m[0]==='gold'?'<i class="coin"></i>':m[0]==='ess'?'<i class="edot" style="--ec:#9a7cff"></i>':
+    ({hero:'🦸',item:'⚔',akern:'◆',book:'📖',star:'✦',bag_kris:'💠',bag_tHP:'❤',bag_tATK:'🗡',bag_tDEF:'🛡'})[m[0]]||'✦';
+  const lab=`Tag ${d}${ms?' (Meilenstein)':''}: ${esc(LGB.text(r))}${got?' (abgeholt)':now?' (heute abholbar)':''}`;
+  return`<div class="lgc${got?' got':now?' now':' fut'}${ms?' ms':''}" role="listitem" data-a="cell" data-d="${d}" title="${lab}" aria-label="${lab}"><b>${d}</b><span class="lgi">${ic}</span><em>${m[1]}</em>${got?'<i class="lgk" aria-hidden="true">✓</i>':''}</div>`}
+function showLogin(auto){lgbHeal();const L=save.login,st=LGB.state(L,today());if(auto&&!st.can)return false;const rw=lgbRw;lgbRw='';
+  const todayR=st.can?LGB.R[st.next-1]:null,nm=st.nextMs,shown=st.shown;
+  const head=st.can?`Heute: <b>Tag ${st.next}</b> · ${esc(LGB.text(todayR))}`:st.back?'Die Geräte-Uhr steht vor deiner letzten Abholung. Abgeholte Tage bleiben abgeholt.':st.done?'Zyklus abgeschlossen (30/30). Morgen beginnt das Brett wieder bei Tag 1.':`Heute abgeholt · morgen Tag ${st.next}`;
+  modal(`<h2>${ico('🎁','h')} Login-Brett</h2><p class="sub lgbs">${shown}/${LGB.CFG.days} abgeholt · nächster Meilenstein Tag ${nm} (${esc(LGB.MSN[nm])})</p>${rw}
+    <div class="lgb" role="list" aria-label="30-Tage-Login-Brett">${LGB.R.map((r,i)=>lgbCell(i,st)).join('')}</div>
+    <p class="lgbh">${head}</p><p class="mut small lgbn">Verpasste Tage verfallen nicht: Jeder neue Kalendertag schaltet den nächsten Tag frei. ★ = Meilenstein (Tag 7, 14, 21, 30).</p>
+    <div class="acts stick">${st.can?'<button class="btn" data-a="claim" type="button">Abholen</button>':rw?'<button class="btn" type="button" disabled>Abgeholt ✓</button>':''}<button class="btn ghost" data-a="x" type="button"${st.can?'':' data-focus'}>${st.can?'Später':'OK'}</button></div>`,
+    {claim:()=>{lgbClaim();showLogin(false)},   /* nach dem Abholen bleibt die Tastenreihe gleich („Abgeholt ✓“ an der Stelle von „Abholen“): ein schneller zweiter Tipp schließt nichts */
+     cell:b=>{const d=+b.dataset.d,h=$('sheet').querySelector('.lgbh');if(h&&d>=1&&d<=LGB.CFG.days)h.innerHTML=`Tag ${d}${LGB.isMs(d)?` ★ ${esc(LGB.MSN[d])}`:''}: ${esc(LGB.text(LGB.R[d-1]))}`}});   /* Antippen eines Feldes zeigt seine Belohnung (Tooltips gibt es auf dem Handy nicht), ohne Neuaufbau */return true}   /* nach dem Abholen dasselbe Fenster neu: Feld abgehakt, Taste weg (Mehrfach-Tipp ohne Wirkung) */
 
 /* Missionen */
-function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){m.w=weekNo();m.wc={};m.wcl={}}m.dc=m.dc||{};m.wc=m.wc||{};m.dcl=m.dcl||{};m.wcl=m.wcl||{};return m}
+/* Wochenzähler: wie bisher bei jedem Wochenwechsel geleert (Missionen unverändert). Die Zähler des Sternenstaub-Ladens ('$…', §112) trägt
+   SHOPX.carry immer weiter; ob sie gelten, entscheidet SHOPX.live nach ihrer Woche ('$w'). Kein Zähler als Liste oder Text: eine Liste verlöre beim Speichern ihre Schlüssel. */
+const MISK=Object.freeze(['dc','wc','dcl','wcl']);
+const misObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+function misState(){const m=save.mis;if(m.d!==today()){m.d=today();m.dc={};m.dcl={}}if(m.w!==weekNo()){const o=m.wc;m.w=weekNo();m.wc=typeof SHOPX!=='undefined'?SHOPX.carry(o):{};m.wcl={}}for(const q of MISK)if(!misObj(m[q]))m[q]={};return m}
 function misBump(k,n){const m=misState();m.dc[k]=(m.dc[k]||0)+n;m.wc[k]=(m.wc[k]||0)+n}
 const rwTxt=x=>x.gems?`<i class="gem"></i>${x.gems}`:x.gold?`<i class="coin"></i>${fmt(x.gold)}`:x.ess?`${x.ess} Essenzen`:x.star?`✦ ${x.star}`:x.book?`📖 ${x.book}`:'';
 function openMissions(){const m=misState(),row=(x,i,c,cl,w)=>{const v=Math.min(x.v,c[x.k]||0),done=v>=x.v;
@@ -316,9 +401,9 @@ const cdxActs=o=>Object.assign({th:()=>openDex(),tf:()=>openFDex(),tw:()=>openWh
 const cdxWrap=(tab,body,acts)=>{modal(`<div class="cdx">${UIA.cdxHead(tab,cdxCounts())}${body}</div><div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,cdxActs(acts));
   /* Fokus bleibt auf dem gewählten Reiter (modal() setzt ihn sonst auf den ersten Knopf = „Helden“) */
   const sel=$('sheet').querySelector('[role=tab][aria-selected=true]');if(sel)try{sel.focus({preventScroll:true})}catch(e){}};
-function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?!!h.cat:h.el===dexF&&!h.cat);
-  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>HEROES[i]&&HEROES[i].cat).length}/${SND.list().length} · `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
-    <div class="chips">${['alle',...ELS].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
+function openDex(){const list=HEROES.filter(h=>dexF==='alle'?!h.cat:dexF==='sonder'?SND.isSonder(h):dexF==='turm'?h.cat==='turm':h.el===dexF&&!h.cat);
+  cdxWrap('h',`<p class="sub">${dexF==='sonder'?`Sonder ${Object.keys(save.dex).filter(i=>SND.isSonder(HEROES[i])).length}/${SND.list().length} · `:''}${dexF==='turm'?`Turm-Helden kommen nicht aus dem Tor, sondern einmalig aus dem Endlosen Turm (${HEROES.filter(h=>h.cat==='turm').map(h=>`${esc(h.name)} ab Etage ${(RST.giftOf(h)||{}).from||'?'}`).join(', ')}). `:''}Unbekannte Helden erscheinen als Schatten. Tippe einen entdeckten Helden für seine Akte.</p>
+    <div class="chips">${['alle',...ELS,...(HEROES.some(h=>h.cat==='turm')?['turm']:[])].map(e=>`<button type="button" data-a="f" data-f="${e}" class="${dexF===e?'on':''}">${e==='alle'?'Alle':e==='sonder'?'Sonder':e==='turm'?'🗼 Turm':`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`}</button>`).join('')}</div>
     <div class="grid dgrid"></div>`,
     {f:b=>{dexF=b.dataset.f;openDex()},h:b=>{const h=HEROES[+b.dataset.h];if(save.dex[h.id])showDex(h,true)}});
   /* Kacheln in Etappen einfügen, damit das Öffnen nicht ein Bild lang blockiert */
@@ -401,11 +486,56 @@ function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held 
   modal(`<h2>Sternenstaub-Laden</h2><p class="sub">Jede Beschwörung gibt Sternenstaub. Du hast <b class="nw" style="color:#fff">✦ ${save.star}</b> und <b class="nw"><i class="coin"></i>${fmt(save.gold)}</b>.</p>
     <div class="ilist shopl">${it.map(([k,n,c])=>`<button class="irow" type="button" data-a="b" data-k="${k}" ${save.star<c?'disabled':''}><span><b>${n}</b><small>✦ ${c}</small></span>${save.star<c?`<em class="lackn">fehlt ✦ ${UID.lack(save.star,c)}</em>`:''}</button>`).join('')}
       <button class="irow" type="button" data-a="g" ${save.gold<4000?'disabled':''}><span><b>8 Essenzen nach Wahl</b><small><i class="coin"></i>4.000</small></span>${save.gold<4000?`<em class="lackn">fehlt ${fmt(UID.lack(save.gold,4000))}</em>`:''}</button></div>
+    ${shxHTML()}${typeof AEUV!=='undefined'?AEUV.shopRow():''}
     <div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
+    {aeau:()=>AEUV.auras('shop'),w:b=>shxOpen(b.dataset.k),b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
       if(k==='h5'||k==='h4')return pickHero(k==='h5'?5:4,c);if(k==='ess')return pickEss(10,()=>{save.star-=c});
       save.star-=c;if(k==='book')save.books++;if(k==='gems')save.gems+=5;store();updGems();SFX.coin();openShop();renderSummon()},
      g:()=>{if(save.gold<4000)return;pickEss(8,()=>{save.gold-=4000})}})}
+/* Wochen-Angebote (Patch 4.61, §112): Regeln in shopx.js (SHOPX), Zähler im Wochenzähler der Missionen (misState().wc, Schlüssel '$'+k).
+   Ablauf: Zeile → Bestätigung (beim Helden erst die Wahl) → shxBuy prüft erneut, zieht ab, zählt, vergibt über grant() und speichert in einem Zug. */
+function shxCtx(){const L=typeof LGB!=='undefined'?LGB.state(save.login,today()):null;let ev14=false;
+  for(const id in save.owned){const h=HEROES[id];if(h&&effR(h)>=14){ev14=true;break}}
+  return{week:weekNo(),star:save.star,cleared:save.cleared,best:save.twr&&save.twr.best||0,ev14,items:save.items.length,back:!!(L&&L.back)}}
+function shxWhy(s,st){return st.lock||(st.left?'':'diese Woche gekauft')||(st.lack?`fehlt ✦ ${st.lack}`:'')}
+function shxHTML(){const x=shxCtx(),wc=misState().wc;
+  return`<div class="shxh"><b>Wochen-Angebote</b><small>Limits erneuern sich jede Woche</small></div><div class="ilist shx">${SHOPX.SLOTS.map(s=>{const st=SHOPX.state(s,x,wc),why=shxWhy(s,st);
+    const lab=`${s.n}, ✦ ${s.c}, noch ${st.left} von ${s.cap} diese Woche${why?', '+why:''}`;
+    return`<button class="irow shxr${st.left?'':' out'}${st.lock?' lk':''}" type="button" data-a="w" data-k="${s.k}" ${st.can?'':'disabled'} aria-label="${esc(lab)}"><span class="shxi" aria-hidden="true">${s.ic}</span><span class="shxt"><b>${s.n}</b><small>✦ ${s.c} · <i class="shxc">noch ${st.left}/${s.cap}</i></small>${why?`<em class="shxw">${why}</em>`:''}</span></button>`}).join('')}</div>`}
+function shxBuy(k,hid){const m=misState(),b=SHOPX.buy(k,shxCtx(),m.wc);if(!b)return null;let h=null;
+  if(b.give.hero){h=HEROES[hid];if(!SHOPX.heroOk(h)||BYR[5].indexOf(h)<0)return null}   /* nur Standard-Helden: kein Turm-Held (§110) */
+  if(b.fresh)for(const q in m.wc)if(q.charAt(0)===SHOPX.CFG.key)delete m.wc[q];   /* Kauf in einer späteren Woche: alte Laden-Zähler verwerfen */
+  save.star-=b.cost;m.wc[b.key]=b.used;   /* zuerst abziehen und zählen: ein zweiter Aufruf findet das Limit schon erreicht (Leitplanken-Ausnahme §112) */
+  m.wc[SHOPX.CFG.wk]=b.week;   /* Woche der Zähler: bis dahin gelten sie auch bei zurückgestellter Uhr */
+  const Rw={gems:0,gold:0,star:0,book:0,ess:{},items:[],lines:[]};
+  if(b.give.bag){Rw.bag={};for(const q in b.give.bag)Rw.bag[q]=b.give.bag[q]}if(b.give.akern)Rw.akern=b.give.akern;
+  if(b.give.item)Rw.items.push(makeItem(Math.max(60,save.cleared),b.give.item,0));
+  if(h){Rw.hero=h;Rw.heroTier=Math.min(SUMMON_MAX,b.give.hero)}
+  grant(Rw);store();updGems();renderSummon();return Rw}
+/* Tipp-Sperre: im Kaufablauf liegt die nächste Taste oft unter dem Finger. Tipps (und Enter) auf einen Bildschirm des Ablaufs zählen erst
+   SHOPX.CFG.tapMs nach dem Öffnen; davor verwirft ein Klick-Filter vor dem Fenster-Handler sie. Unsichtbar (kein Grau-Blitz), gilt nur für genau
+   diesen Fensterinhalt (ein neues Fenster ersetzt ihn). */
+const SHXL={el:null,t:0};
+$('sheet').addEventListener('click',e=>{const sh=$('sheet');if(SHXL.el&&SHXL.el===sh.firstElementChild&&performance.now()<SHXL.t){e.stopPropagation();e.preventDefault()}},true);
+function shxLock(){SHXL.el=$('sheet').firstElementChild;SHXL.t=performance.now()+SHOPX.CFG.tapMs}
+/* zurück in den Laden: gesperrt, bei den Wochen-Angeboten und mit Fokus auf „Schließen“ (Enter kauft dort nichts) */
+function shxBack(){openShop();shxLock();const sh=$('sheet'),hd=sh.querySelector('.shxh'),x=sh.querySelector('[data-a="x"]');
+  if(hd)sh.scrollTop+=hd.getBoundingClientRect().top-sh.getBoundingClientRect().top;if(x)x.focus({preventScroll:true})}   /* bei den Wochen-Angeboten: unter dem Finger liegen keine Sofortkauf-Zeilen */
+function shxDone(s,Rw){SFX.coin();modal(`<h2>Gekauft ✓</h2><p class="sub">${esc(s.n)} für ✦ ${s.c}. Du hast noch <b class="nw" style="color:#fff">✦ ${save.star}</b>.</p>${rewardHTML(Rw)}
+  <div class="acts"><button class="btn" data-a="back" type="button">Weiter einkaufen</button><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,{back:shxBack});shxLock()}
+function shxFail(s){const st=SHOPX.state(s,shxCtx(),misState().wc);modal(`<h2>Nicht möglich</h2><p class="sub">${esc(s.n)}: ${esc(shxWhy(s,st)||'nicht verfügbar')}.</p><div class="acts"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,{back:shxBack});shxLock()}
+function shxConfirm(s,h){const st=SHOPX.state(s,shxCtx(),misState().wc);if(!st.can)return shxFail(s);
+  const what=h?`${esc(h.name)} auf ${s.give.hero}★`:esc(s.n);let used=false;   /* der Handler kauft höchstens einmal */
+  modal(`<h2>Kaufen?</h2><p class="sub">${what} für <b class="nw" style="color:#fff">✦ ${s.c}</b>. Danach noch ${st.left-1}/${s.cap} diese Woche, du behältst ✦ ${save.star-s.c}.</p>${h&&save.owned[h.id]?'<p class="sub">Besitzt du ihn schon, steigt er auf diese Stufe (falls niedriger) und zählt als Doppelter.</p>':''}
+    <div class="acts stick"><button class="btn" data-a="ok" type="button">Kaufen</button><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
+    {back:h?()=>shxHero(s):shxBack,ok:()=>{if(used||performance.now()-t0<SHOPX.CFG.tapMs)return;used=true;const Rw=shxBuy(s.k,h?h.id:-1);if(!Rw)return shxFail(s);shxDone(s,Rw)}});
+  const t0=performance.now();shxLock()}   /* Zeitprüfung zusätzlich im Handler (auch für Aufrufe ohne Tipp) */
+function shxHero(s){const r=s.give.hero;modal(`<h2>${r}★-Held wählen</h2><p class="sub">Wochen-Angebot, kostet ✦ ${s.c}. Nur Helden aus dem Aethertor.</p>
+  <div class="grid dgrid pick">${BYR[5].filter(SHOPX.heroOk).map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st pel" style="--ec:${ELEM[h.el].c}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}</span>${save.owned[h.id]?'<span class="tm">Hast du</span>':''}</button>`).join('')}</div>
+  <div class="acts stick"><button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
+  {back:shxBack,p:b=>shxConfirm(s,HEROES[+b.dataset.h])});shxLock();lazyPortraits($('sheet').querySelector('.dgrid'))}
+function shxOpen(k){const s=SHOPX.byK(k);if(!s)return;const st=SHOPX.state(s,shxCtx(),misState().wc);if(!st.can)return shxFail(s);
+  if(s.give.hero)return shxHero(s);shxConfirm(s,null)}
 function pickHero(r,c){modal(`<h2>${r}★-Held wählen</h2><p class="sub">Kostet ✦ ${c}. Besitzt du ihn schon, erwacht er.</p>
   <div class="grid dgrid pick">${BYR[r].map(h=>`<button class="tile" type="button" data-a="p" data-h="${h.id}" style="--rc:${RAR[r].c}"><img src="${PXL}" data-p="${h.id}" alt=""><span class="st pel" style="--ec:${ELEM[h.el].c}"><i class="edot" style="--ec:${ELEM[h.el].c}"></i>${ELEM[h.el].n}</span><span class="tn">${esc(h.name)}</span>${save.owned[h.id]?'<span class="tm">Hast du</span>':''}</button>`).join('')}</div>
   <div class="acts"><button class="btn alt" data-a="back" type="button">Zurück</button></div>`,
@@ -469,7 +599,11 @@ const TAL={boss:{n:'Drachentöter',ic:'🐲',s:v=>`+${v} % Schaden gegen Bosse`}
   orb:{n:'Kugelseele',ic:'🔮',s:v=>`Aetherkugeln laden ${v} % mehr`}};
 const TALV={boss:[10,15,20,30],regen:[2,3,4,6],crit:[15,25,35,50],start:[20,30,40,60],weak:[10,15,20,30],guard:[5,8,12,16],orb:[20,35,50,75]};
 const talR=b=>LOOT.talR(b,Math.random);   /* Schwellen in loot.js (LOOT.DEF.TAL_R) */
-const makeTal=r=>{const e=pickA(Object.keys(TAL));return{e,r,v:TALV[e][r-2]}};
+/* Taktik-Talismane (Wave C, §118): drei weitere Arten aus weltinsel.js für dieselbe Tabelle; Schmiede und alle anderen Funde ziehen
+   weiter nur aus den sieben Grund-Arten (TALB), Taktik-Talismane gibt es nur bei Weltbossen (makeTalX). */
+const TALB=Object.keys(TAL);Object.assign(TAL,WIS.talDefs());Object.assign(TALV,WIS.talVals());
+const makeTal=r=>{const e=pickA(TALB);return{e,r,v:TALV[e][r-2]}};
+const makeTalX=(e,r)=>WIS.make(e,r);
 const getTal=u=>u==null?null:save.tals.find(t=>t.u===u)||null;
 function talOwner(u){for(const id in save.owned)if(save.owned[id].tal===u)return +id;return null}
 const ALT2={aoe:'single',single:'aoe',multi:'aoe',heal:'buff',guard:'heal',buff:'guard'},ART2N={single:'Durchbruch',aoe:'Weitschlag',heal:'Lebensquell',guard:'Bollwerk',buff:'Kampfruf'};
@@ -490,7 +624,8 @@ function lootMake(Rw,d,L,el){const n=d.n,bag=(k,m)=>{Rw.bag=Rw.bag||{};Rw.bag[k]
     case'ess':{const e=ELS.includes(d.el)?d.el:ELS.includes(el)?el:pickA(ELS);Rw.ess[e]=(Rw.ess[e]||0)+n;return`+${n} ${ESSN[e]}`}}
   return''}
 function lootFinish(Rw,src,mods,L,el){if(!Rw||typeof LOOT==='undefined')return[];Rw.ess=Rw.ess||{};Rw.items=Rw.items||[];Rw.lines=Rw.lines||[];
-  LOOT.gainR(Rw,src,mods);const D=LOOT.roll(src,mods,Math.random),t=[];
+  LOOT.gainR(Rw,src,mods);if(Rw.fix){for(const k in Rw.fix)Rw[k]=(Rw[k]||0)+Rw.fix[k];delete Rw.fix}   /* feste Gaben (z. B. Weltboss-Woche, §118) ohne Zugewinn */
+  const D=LOOT.roll(src,mods,Math.random),t=[];
   for(const d of D){const s=lootMake(Rw,d,L,el);if(s)t.push(s)}
   if(t.length)Rw.lines.push(`<b style="color:#ffe08a">Zusatz-Beute: ${t.join(' · ')}</b>`);return D}
 /* Kampfbeute nach jedem Sieg. Chancen und Mengen: loot.js (LOOT.cfg().BATTLE), hier nur Ziehen und Eintragen. */
@@ -499,7 +634,7 @@ function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]|
     if(sd.named){(Rw.tals=Rw.tals||[]).push(makeTal(Math.max(A.talNamedMin,talR(A.talNamedB))));add(tr(),1)}if(hit(A.kris))add('kris',1)}
   else{if(hit(B.other.trophy))add(tr(),1);if(hit(B.other.kris))add('kris',1)}
   for(const k in Rw.bag)if(!Rw.bag[k])delete Rw.bag[k];if(!Object.keys(Rw.bag).length)delete Rw.bag;
-  const P=B.sp,k=sd.named?P.named:sd.boss?P.boss:P.norm,sp={};let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=P.from){sp[id]=k*(effR(H)-(P.from-1));n++}}
+  const P=B.sp,k=sd.named?P.named:sd.boss?P.boss:P.norm,sp=Object.assign({},Rw.sp);let n=0;for(const id of save.team){const H=HEROES[id];if(H&&effR(H)>=P.from){sp[id]=(sp[id]||0)+k*(effR(H)-(P.from-1));n++}}   /* vorhandene Seelenpunkte (Ebenen-Beute der Wirbel-Tore, §116) werden addiert */
   if(n){Rw.sp=sp;Rw.lines.push(`Seelenpunkte für ${n} Held${n>1?'en':''} ab ${P.from}★`)}}
 /* Schmiede: Talismane und Alchemie */
 function bestEss(){return ELS.reduce((a,e)=>save.ess[e]>save.ess[a]?e:a,ELS[0])}
@@ -552,7 +687,7 @@ function useKris(h){const o=save.owned[h.id];if(!(save.bag.kris>0)||o.lv>=maxLv(
 
 /* Sternenfusion: zwei Helden gleicher Sterne (Max. Level) ergeben einen neuen Helden mit +1★ */
 const sfCost=x=>x*x*800;
-function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360);
+function sfTarget(x,el){const r=x+1,base=Math.min(5,r),ev=r-base,pool=HEROES.filter(H=>H.r===base&&H.id<360&&!H.cat);
   const fresh=pool.filter(H=>!save.owned[H.id]),pick=l=>l.length?l[Math.random()*l.length|0]:null;
   return{h:pick(fresh.filter(H=>H.el===el))||pick(fresh)||pick(pool.filter(H=>H.el===el))||pick(pool),ev,r}}
 function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[id],o=save.owned[id];if(o.lv>=maxLv(H)&&effR(H)<SUMMON_MAX)(byS[effR(H)]=byS[effR(H)]||[]).push(H)}
@@ -562,7 +697,7 @@ function starFuseInfo(){const byS={};for(const id in save.owned){const H=HEROES[
     <div class="acts"><button class="btn" data-a="team" type="button">Zu den Helden</button><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,{team:()=>goView('vTeam','#grid')})}
 function openStarFuse(h){const o=save.owned[h.id],x=effR(h),max=maxLv(h),cost=sfCost(x);
   if(x>=SUMMON_MAX)return info('Sternenfusion',x>=MAXR?'Dieser Held hat bereits die höchste Stufe erreicht.':'Die Sternenfusion reicht bis 14★. Weiter geht es nur über die Evolution (ab Stufe 15 mit Turm-Material).');
-  const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
+  const cand=Object.keys(save.owned).map(Number).filter(id=>id!==h.id&&!save.team.includes(id)).map(id=>HEROES[id]).filter(H=>H&&!H.cat&&effR(H)===x).sort((a,b)=>save.owned[b.id].lv-save.owned[a.id].lv);
   const ready=o.lv>=max;
   modal(`<h2>⭐ Sternenfusion</h2><p class="sub">${esc(h.name)} <b style="color:${RAR[x].c}">${stars(x)} ${rn(x)}</b> + ein zweiter ${rn(x)}-Held → <b style="color:${RAR[x+1].c}">neuer ${stars(x+1)} ${rn(x+1)}-Held</b></p>
     <p class="sub small">Beide Helden müssen auf Max. Level sein und verschwinden. Ausrüstung und Talismane kommen zurück ins Inventar. Helden im Team können nicht als Partner gewählt werden.</p>
@@ -731,7 +866,7 @@ const LORE={
 const ARCK=Object.keys(LORE.arcs);
 const gen=n=>/[sxzß]$/i.test(n)?n+'’':n+'s';
 function loreCtx(h){const id=Math.abs(h.id|0),hr=k=>((Math.sin((id+3)*91.7+k*37.3)*43758.5453)%1+1)%1;
-  const regs=REGIONS.map((r,i)=>[r,i]).filter(x=>x[0][1]===h.el&&x[1]<24),rg=regs[Math.floor(hr(1)*regs.length)][0];
+  const r0=REGIONS.map((r,i)=>[r,i]).filter(x=>x[0][1]===h.el),r1=r0.filter(x=>x[1]<24),regs=r1.length?r1:r0.length?r0:REGIONS.map((r,i)=>[r,i]),rg=regs[Math.floor(hr(1)*regs.length)][0];   /* Elemente ohne Region unter 24 (Frost, Erde, Zeit, Aether, Seuche): spätere Regionen statt Absturz */
   const bd=bondOf(h),P=bd?HEROES[bd.p]:HEROES[(id+7)%HEROES.length];
   const fe=ELS.find(e=>e!==h.el&&mult(e,h.el)>1)||ELS[(ELS.indexOf(h.el)+1)%6],fs=HEROES.filter(x=>x.el===fe&&x.id!==P.id&&x.id<360),F=fs[Math.floor(hr(2)*fs.length)];
   const ms=HEROES.filter(x=>x.el===h.el&&x.r>=5&&x.id!==h.id&&x.id<360),mi=Math.floor(hr(3)*3),M=mi===0?'Ilara':mi===1?'Brom':(ms[Math.floor(hr(4)*ms.length)]||{name:'Ilara'}).name;
@@ -759,19 +894,37 @@ const loreNew=h=>{const lo=save.lore||{};return lo[h.id]!=null&&effR(h)>lo[h.id]
 /* Wächterprüfungen: Bosse mit festen Mustern */
 const TRIALS=MODES.TRIALS;   /* Daten, Muster und Belohnungen der Wächterprüfungen: modes.js */
 const trialN=T=>'Echo von '+REGIONS[T.reg][2];
-function openTrial(i){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]];
-  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · empfohlen: Stufe ${T.u+MODES.TRIAL.recLv}+</p>
-  <ul class="pat">${MODES.MECH.map(m=>`<li><span>${m.ic} ${m.when}</span><span class="mut">${m.txt.replace('{st}',ELST[T.el]?`<b>${STI[ELST[T.el]][1]}</b>`:'<b>Fluch</b>').replace('{imm}',`<b style="color:${imm.l}">${imm.n}</b>`)}</span></li>`).join('')}</ul>
-  <p class="small mut">Tipp: Wische die Karten nach unten, bevor der Endschlag fällt, und setze Unterstützer-Künste (Läuterung, Bollwerk, Konter-Schild) davor ein.</p>
-  <div class="acts"><button class="btn" type="button" data-a="go">Antreten</button><button class="btn alt" type="button" data-a="x">Zurück</button></div>`,{go:()=>{closeModal();runTrial(i)},x:closeModal})}
-function runTrial(i){const T=TRIALS[i],L=MODES.trialL(T),boss={t:T.t,el:T.el,boss:1,named:1,nm:trialN(T),trial:1};
+function openTrial(i){const T=TRIALS[i];trialSheet(i,JGW.pick(T,(save.trial||{})[i],save.cleared))}
+/* Prüfungsfenster mit Stufenwahl (Wave B, §117): Grundprüfung und Stufen I–V mit je einer Zusatz-Auflage. Die Wahl lebt nur im Fenster. */
+function trialSheet(i,s){const T=TRIALS[i],E=ELEM[T.el],imm=ELEM[ELS.find(e=>mult(e,T.el)>1)||ELS[(ELS.indexOf(T.el)+3)%6]],v=(save.trial||{})[i],lv=JGW.lv(v),
+    S=s?JGW.stage(s):null,B=JGW.boss(s)||{},L=JGW.L(MODES.trialL(T),s),can=JGW.open(T,s,v,save.cleared),first=s?lv<=s:!lv,
+    left=MODES.TRIAL.tries-dayCount('trial'),W=s?JGW.reward(T,s,first,MODES.trialL(T),MODES.TRIAL.again):null,
+    chip=k=>{const o=JGW.open(T,k,v,save.cleared),d=k?lv>k:lv>0;return`<button type="button" class="${k?'':'g0 '}${k===s?'on ':''}${d?'won':o?'go':'lock'}" data-a="st" data-s="${k}" aria-pressed="${k===s}" aria-label="${k?'Stufe '+JGW.stage(k).n:'Grundprüfung'}: ${d?'bestanden':o?'offen':'gesperrt'}">${k?JGW.stage(k).n:'Grund'}<small>${d?'◆':o?'':'🔒'}</small></button>`},
+    wtxt=W?(first?`Siegel ${S.n}: +${W.gems} Juwelen · +${W.ess[T.el]} ${E.n}-Essenz${W.bag?' · +'+W.bag.kris+' '+BIT.kris.n:''}${W.emblem?' · Emblem '+E.n+' (+'+W.star+' Sternenstaub)':''}`:`Wiederholung: +${W.ess[T.el]} ${E.n}-Essenz · +${fmt(W.gold)} Gold`)
+      :lv?'Wiederholung: Essenzen und Gold':`Erstbelohnung: ${MODES.TRIAL.heroTier}★-Held + ${MODES.TRIAL.first.gems} Juwelen`,
+    why=!can?'':left<=0?'Heute keine Versuche mehr':'',go=can&&left>0,
+    lockTxt=s&&lv<s?`Erst ${s>1?'Stufe '+JGW.stage(s-1).n:'Grundprüfung'} bestehen`:`🔒 ab Stufe ${JGW.needOf(T,s)}`;
+  modal(`<h2>${esc(trialN(T))}</h2><p class="sub">Wächterprüfung · ${E.n} · ${S?'Stufe '+S.n:'Grundprüfung'} · Gegnerstufe ${Math.round(L)} · empfohlen: Stufe ${JGW.L(T.u+MODES.TRIAL.recLv,s)}+</p>
+  <div class="trst" role="group" aria-label="Stufe wählen">${[0,1,2,3,4,5].map(chip).join('')}</div>
+  <p class="trau">${S?`<b>Zusatz-Auflage: ${S.t}</b> ${S.txt}`:'<b>Grundprüfung</b> ohne Zusatz-Auflage'} <span class="trsg" aria-label="Siegel ${JGW.seals(v)} von ${JGW.TR.max}">${JGW.sealStr(v)}</span>${JGW.emblem(v)?' 🏅':''}</p>
+  <ul class="pat">${MODES.MECH.map(m=>`<li><span>${m.ic} ${m.k==='rot'&&B.tcd?'Alle '+B.tcd+' Runden':m.k==='imm'&&B.tim?'Ab '+Math.round(B.tim*100)+' % HP':m.when}</span><span class="mut">${m.txt.replace('{st}',ELST[T.el]?`<b>${STI[ELST[T.el]][1]}</b>`:'<b>Fluch</b>').replace('{imm}',`<b style="color:${imm.l}">${imm.n}</b>`)}</span></li>`).join('')}</ul>
+  <p class="small trrw">${wtxt}</p>
+  <div class="acts stick"><button class="btn" type="button" data-a="go" ${go?'':'disabled'}>${go?'Antreten':can?why:lockTxt}</button><button class="btn alt" type="button" data-a="x" data-focus>Zurück</button></div>`,{go:()=>{if(!go)return;closeModal();runTrial(i,s)},x:closeModal,st:b=>trialSheet(i,+b.dataset.s)})}
+function runTrial(i,s){s=s|0;const T=TRIALS[i];if(s&&!JGW.open(T,s,(save.trial||{})[i],save.cleared))return;
+  const L=JGW.L(MODES.trialL(T),s),boss=Object.assign({t:T.t,el:T.el,boss:1,named:1,nm:trialN(T),trial:1},JGW.boss(s));   /* Stufe I–V: Gegnerstufe und Boss-Auflage aus jagdwacht.js (§117) */
   if(dayCount('trial')>=MODES.TRIAL.tries)return;useDay('trial');store();
   const el=T.el,pool=POOL.slice(0,7),mob=()=>({t:pickA(pool),el,elite:Math.random()<MODES.TRIAL.eliteP?1:0});
-  const sd=customStage({L,el,kind:'trial',back:'vTrial',title:'Wächterprüfung · '+trialN(T),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});
+  const sd=customStage({L,el,kind:'trial',back:'vTrial',title:'Wächterprüfung · '+trialN(T)+(s?' · Stufe '+JGW.stage(s).n:''),n:3,waves:[[mob(),mob(),mob()],[mob(),mob(),{t:pickA(pool),el,elite:1}],L>=MODES.TRIAL.bossWaveMin?[boss,{t:pickA(pool),el,elite:1}]:[boss]],music:'boss',extra:{hpm:MODES.TRIAL.hpm,noRetry:true}});if(s)sd.rule=JGW.rule(s);
   sd.win=R=>{const tr=save.trial||(save.trial={}),first=!tr[i],W=MODES.trialReward(T,first);if(first)tr[i]=1;
-    if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
-    R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];bump('trial');if(view==='vAdv')renderAdv()};
+    if(s)trialStageWin(R,T,tr,i,s);else{if(W.hero){R.hero=pickA(MODES.trialPool(el));R.heroTier=MODES.TRIAL.heroTier;R.lines.push(`Prüfung bestanden! ${R.hero.name} schließt sich dir an.`);R.title='Prüfung bestanden!'}else R.lines.push('Prüfung erneut bestanden');
+    R.gems+=W.gems||0;R.gold+=W.gold||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e]}bump('trial');if(view==='vAdv')renderAdv()};
   startBattle(sd)}
+/* Sieg auf Stufe s (I–V): beim ersten Mal Siegel (und mit Stufe V das Emblem), Stand im vorhandenen save.trial[i] (1+s), sonst Wiederholung */
+function trialStageWin(R,T,tr,i,s){const S=JGW.stage(s),first=JGW.lv(tr[i])===s,W=JGW.reward(T,s,first,MODES.trialL(T),MODES.TRIAL.again);
+  if(first){tr[i]=s+1;R.lines.push(`Siegel ${S.n} errungen · ${trialN(T)}`);if(W.emblem)R.lines.push(`<b>Emblem ${ELEM[T.el].n}</b> · alle fünf Siegel`);R.title=W.emblem?'Emblem errungen!':'Siegel errungen!'}
+  else R.lines.push(`Stufe ${S.n} erneut bestanden`);
+  R.gems+=W.gems||0;R.gold+=W.gold||0;R.star+=W.star||0;for(const e in W.ess)R.ess[e]=(R.ess[e]||0)+W.ess[e];
+  if(W.bag){R.bag=R.bag||{};for(const k in W.bag)R.bag[k]=(R.bag[k]||0)+W.bag[k]}}
 
 /* Event-Inseln (Daten und Regeln: MODES in modes.js). Fortschritt je Insel in save.isl, bleibt über die Wochen erhalten. */
 const islState=()=>save.isl||(save.isl={});
@@ -780,25 +933,40 @@ function runIsland(k){const I=MODES.ISLANDS.find(x=>x.k===k),N=MODES.ISL.stages;
   const st=islState(),p=st[k]||0,done=p>=N,i=done?N-1:p;if(!done&&!MODES.islCanRun(i,save.cleared))return;
   const h=HEROES[I.hero],boss=MODES.islBoss(i);useDay('isl');store();
   const sd=customStage({L:MODES.islL(i,save.cleared),el:I.el,kind:'event',back:'vEvent',title:`${I.n} · ${done?'Wiederholung':(i+1)+'/'+N}`,boss,nm:boss?h.name+'s Prüfung':undefined,bossT:boss?'drache':undefined,music:boss?'boss':'dungeon'});
-  sd.win=R=>{const st=islState();
-    if(!done&&(st[k]||0)===i){st[k]=i+1;const m=MODES.islMilestone(i+1);if(m){if(m.gems)R.gems+=m.gems;if(m.tier){R.hero=h;R.heroTier=m.tier;R.lines.push(m.tier>h.r?`${h.name} steigt direkt auf ${m.tier}★!`:`${h.name} schließt sich dir an!`)}}}
+  sd.win=R=>{const st=islState(),nw=!done&&(st[k]||0)===i;
+    if(nw){st[k]=i+1;const m=MODES.islMilestone(i+1);if(m){if(m.gems)R.gems+=m.gems;if(m.tier){R.hero=h;R.heroTier=m.tier;R.lines.push(m.tier>h.r?`${h.name} steigt direkt auf ${m.tier}★!`:`${h.name} schließt sich dir an!`)}}}
     else R.gems+=MODES.islRepeat(i).gems;
-    if(view==='vAdv')renderAdv()};
-  sd.again=()=>runIsland(k);startBattle(sd)}
+    islTreasure(R,I,nw,boss);if(view==='vAdv')renderAdv()};
+  sd.again=()=>runIsland(k);sd.rule=islRule(I);startBattle(sd)}
+/* Event-Inseln (Wave C, §118): Regel der Woche je offener Insel (vorhandene Kampfregeln, die zwei Inseln nie gleich) und Inselschatz der Woche
+   (Punkte je Inselsieg im Wochenzähler #iP/#iM, drei Meilensteine mit Essenzen der Insel, Sternenstaub und Juwelen). */
+function islRule(I){const w=weekNo(),ix=Math.max(0,MODES.islOpen(w).indexOf(I)),k=WIS.ruleKey(w,ix),T=TRULES.find(r=>r.k===k)||TRULES[0];
+  return k==='bless'?{k,el:I.el,n:`Segen: ${ELEM[I.el].n} macht +50 % Schaden, alle anderen −30 %`}:{k,n:T.n}}
+function islTreasure(R,I,nw,boss){const m=misState(),K=WIS.IS.keys,wk=WIS.islWeek(m.wc[K.p],m.wc[K.m],WIS.islPts(nw,boss));m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  for(const h of wk.hit){const g=h.give;R.gems+=g.gems||0;R.star=(R.star||0)+(g.star||0);if(g.ess)R.ess[I.el]=(R.ess[I.el]||0)+g.ess;R.lines.push(`Inselschatz: ${h.at} Punkte erreicht`)}}
 
+/* Jagd-Bosse (Wave B, §117): Punkte über den Runden-Multiplikator und Breakpoints (sd.hj, jagdwacht.js), Wertung beim Ende der Jagd.
+   Jagdwoche und Breakpoint-Essenzen nur als Schlüssel im Wochenzähler der Missionen (misState().wc: #jP, #jM, #jE, verfallen mit der Woche). */
+function huntEnd(sd,md,killed){const s=sd.hj||JGW.start(md),b=foes.find(f=>f.boss);JGW.tick(s,dmgDone,turn,killed?0:b?b.hp/b.mhp:1);return s}
+function huntWeek(Rw,sc,bp,el){const m=misState(),K=JGW.WK.keys,Lt=JGW.loot(sc,bp,m.wc[K.e]),wk=JGW.week(m.wc[K.p],m.wc[K.m],JGW.weekAdd(sc,bp));
+  m.wc[K.p]=wk.p;m.wc[K.m]=wk.m;
+  if(Lt.ess){m.wc[K.e]=(m.wc[K.e]|0)+Lt.ess;Rw.ess[el]=(Rw.ess[el]||0)+Lt.ess;Rw.lines.push(`Breakpoints ${bp}/${JGW.HJ.bp.length}: +${Lt.ess} ${ELEM[el]?ELEM[el].n:''}-Essenz`)}
+  for(const h of wk.hit){const g=h.give;Rw.gems+=g.gems||0;Rw.star+=g.star||0;if(g.bag){Rw.bag=Rw.bag||{};for(const k in g.bag)Rw.bag[k]=(Rw.bag[k]||0)+g.bag[k]}
+    Rw.lines.push(`Jagdwoche: ${fmt(h.at)} Punkte erreicht`)}}
 /* Großjagd: Daten, Punkte und Beute in MODES (modes.js); Wochenstand in save.gh */
 const ghState=()=>{const w=weekNo();let G=save.gh;if(!G||G.w!==w)G=save.gh={w,best:0,ms:0};return G};
 function runGiant(){if(dayCount('giant')>=MODES.GIANT.tries)return;const g=MODES.giantOf(weekNo());useDay('giant');store();
   const sd=customStage({L:MODES.giantL(save.cleared),el:g.el,kind:'hunt',back:'vHunt',title:'Großjagd · '+g.n,n:1,waves:[[{t:g.t,el:g.el,boss:1,named:1,nm:g.n,sz:g.sz}]],music:'boss',
     extra:{hunt:true,noRetry:true,retreat:true,hpAbs:MODES.giantHP(teamPower()),camZ:MODES.GIANT.camZ}});
-  sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
-function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',o={dmg:dmgDone,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:MODES.speedLeft(turn,MODES.GIANT.par)};
-  const parts=MODES.giantParts(o),sc=MODES.giantScore(o),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),rec=sc>G.best;if(rec)G.best=sc;
-  const Rw={gems:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreGiant(tier)};
+  sd.hj=JGW.start('giant');sd.endModal=how=>finishGiant(how,sd,g);sd.timeUp=()=>finishGiant('time',sd,g);startBattle(sd)}
+function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',hj=huntEnd(sd,'giant',killed),o={dmg:hj.w,sparks:sparkN,chain:chainMax,alive:heroes.filter(h=>!h.dead).length,killed,turnsLeft:MODES.speedLeft(turn,MODES.GIANT.par)};
+  const parts=MODES.giantParts(o);parts[0]=JGW.dmgPart(hj);parts.splice(1,0,JGW.bpPart(hj));   /* Schaden mit Runden-Multiplikator, Breakpoints (jagdwacht.js, §117) */
+  const sc=parts.reduce((a,p)=>a+p[1],0),tier=MODES.giantTier(sc),Lt=MODES.giantLoot(tier),Lp=JGW.loot(sc,hj.bp,0),rec=sc>G.best;if(rec)G.best=sc;
+  const Rw={gems:0,gold:Lp.gold,star:Lp.star,items:[],ess:{[g.el]:Lt.ess||0},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreGiant(tier)};
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
-  lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}
@@ -814,21 +982,27 @@ function huntInfo(){const w=weekNo(),P=huntPicks();let H=save.hunt;if(!H||H.w!==
 function runHunt(){if(dayCount('hunt')>=3)return;const I=huntInfo(),L=Math.max(20,save.cleared*1.05)+10;useDay('hunt');store();
   const hp=Math.round(Math.max(30000,teamPower()*34));
   const sd=customStage({L,el:I.el,kind:'hunt',back:'vHunt',title:'Bestienjagd · '+I.n,n:1,waves:[[{t:I.t,el:I.el,boss:1,named:1,nm:I.n}]],music:'boss',extra:{hunt:true,noRetry:true,retreat:true,hpAbs:hp}});
-  sd.endModal=how=>finishHunt(how,sd);sd.timeUp=()=>finishHunt('time',sd);startBattle(sd)}
-function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.filter(h=>!h.dead).length,killed=how==='win';
-  const parts=[['Schaden',Math.round(dmgDone/10)],['Gleichklang ×'+sparkN,sparkN*300],['Längste Kette '+chainMax,chainMax*60],['Überlebende Helden '+alive_,alive_*500]];
+  sd.hj=JGW.start('hunt');sd.endModal=how=>finishHunt(how,sd);sd.timeUp=()=>finishHunt('time',sd);startBattle(sd)}
+function finishHunt(how,sd){phase='end';const I=huntInfo(),H=I.H,alive_=heroes.filter(h=>!h.dead).length,killed=how==='win',hj=huntEnd(sd,'hunt',killed);
+  const parts=[JGW.dmgPart(hj),JGW.bpPart(hj),['Gleichklang ×'+sparkN,sparkN*300],['Längste Kette '+chainMax,chainMax*60],['Überlebende Helden '+alive_,alive_*500]];
   if(killed)parts.push(['Bestie erlegt!',5000+MODES.speedLeft(turn,MODES.HUNT.par)*2000]);
   const sc=parts.reduce((a,p)=>a+p[1],0),prev=H.best[0]?H.best[0].s:0,rec=sc>prev;
   H.best.push({s:sc,d:today(),n:1});H.best.sort((a,b)=>b.s-a.s);H.best=H.best.slice(0,5);H.best.forEach(x=>{if(x.s!==sc)delete x.n});
-  const Rw={gems:rec?10:0,gold:Math.min(30000,sc*2),star:Math.min(30,Math.floor(sc/2000)),items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
+  const Lt=JGW.loot(sc,hj.bp,0),Rw={gems:rec?10:0,gold:Lt.gold,star:Lt.star,items:[],ess:{},book:0,lines:[],xp:Math.round(200+sd.L*10),akern:ASC.coreHunt(killed)};
   while(H.ms<HUNTMS.length&&H.best[0].s>=HUNTMS[H.ms][0]){Rw.gems+=HUNTMS[H.ms][1];Rw.lines.push(`Wochenziel ${fmt(HUNTMS[H.ms][0])} Punkte erreicht`);H.ms++}
-  lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();Music.want(killed||rec?'victory':'defeat');
+  huntWeek(Rw,sc,hj.bp,I.el);lootFinish(Rw,'hunt',sd.lootMods,sd.L,I.el);grant(Rw);const ups=xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
   modal(`<h2>${killed?'Bestie erlegt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(I.n)}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
   ${rewardHTML(Rw)}${huntListHTML(H)}
   <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vHunt')}})}
+/* Jagdwoche und Regeln (Wave B, §117): Punkte aller Jagden der Woche, Meilensteine, Multiplikator, Breakpoints, Beute-Deckel */
+function huntWeekHTML(){const W=JGW.weekState(misState().wc),H=JGW.HJ,g=m=>[m.gems?m.gems+'💎':'',m.star?m.star+'✦':'',m.bag?Object.keys(m.bag).map(k=>m.bag[k]+(BIT[k]?BIT[k].ic:'')).join(''):''].filter(Boolean).join(' ');
+  return`<div class="hjw"><b>Jagdwoche ${W.m}/${W.n}</b><small>${fmt(W.p)} Punkte aus allen Jagden dieser Woche (zählt ab Breakpoint ${Math.round(H.bp[0]*100)} %)${W.next?' · nächstes Ziel '+fmt(W.next):' · alle Ziele erreicht'}</small>
+  <div class="hjbar" role="progressbar" aria-label="Jagdwoche" aria-valuemin="0" aria-valuemax="${W.max}" aria-valuenow="${W.p}"><i style="width:${Math.round(W.p/W.max*100)}%"></i></div>
+  <div class="hjms">${JGW.WK.ms.map((m,i)=>`<span class="${W.m>i?'on':''}">${fmt(m.at)}<small>${g(m)}</small></span>`).join('')}</div>
+  <p class="small mut">Runden-Multiplikator ×${String(H.m0.toFixed(2)).replace('.',',')} + ${String(H.step).replace('.',',')} je Runde + ${String(H.bpAdd).replace('.',',')} je Breakpoint, höchstens ×${String(H.mMax.toFixed(2)).replace('.',',')} · Breakpoints bei ${H.bp.map(x=>Math.round(x*100)).join(' / ')} % Boss-Leben · Beute je Jagd höchstens ${fmt(H.cap.gold)} Gold und ${H.cap.star} Sternenstaub, Breakpoint-Essenzen ${W.ess}/${H.cap.essWeek} diese Woche</p></div>`}
 function huntListHTML(H){return`<div class="hlist"><b>Bestenliste dieser Woche</b>${H.best.length?H.best.map((x,i)=>`<span class="${x.n?'new':''}"><i>${i+1}.</i>${fmt(x.s)} Punkte<small>${x.d}</small></span>`).join(''):'<span class="mut">Noch keine Jagd</span>'}</div>`}
-function openHuntList(){const I=huntInfo();modal(`<h2>Bestenliste</h2><p class="sub">${esc(I.n)} · Woche ${I.w%52+1}</p>${huntListHTML(I.H)}<div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:closeModal})}
+function openHuntList(){const I=huntInfo();modal(`<h2>Bestenliste</h2><p class="sub">${esc(I.n)} · Woche ${I.w%52+1}</p>${huntListHTML(I.H)}${huntWeekHTML()}<div class="acts stick"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,{x:closeModal})}
 
 /* Legenden-Netz */
 const LBOND={Geschwister:'{N} und {P} teilen mehr als nur Blut. Als Kinder versprachen sie einander, nie gegeneinander zu kämpfen – ein Versprechen, das {F} einst auf eine harte Probe stellte. Seit beide wieder vereint sind, kämpfen sie Rücken an Rücken.',
@@ -838,13 +1012,15 @@ const LBOND={Geschwister:'{N} und {P} teilen mehr als nur Blut. Als Kinder versp
 function netPairs(){const out=[];for(let k=0;k<180;k++){const a=HEROES[2*k],b=HEROES[2*k+1];if(!a||!b)continue;const oa=!!save.owned[a.id],ob=!!save.owned[b.id];if(oa||ob)out.push({k,a,b,oa,ob,full:oa&&ob,bn:BONDN[k%4]})}return out}
 function openNet(){const P=netPairs(),full=P.filter(p=>p.full).length,ln=save.lnet||(save.lnet={}),open=P.filter(p=>p.full&&!ln[p.k]).length;
   const por=(h,o)=>`<img class="${o?'':'sil'}" src="${portraitURL(fm(h))}" alt="">`;
-  modal(`<h2>Legenden-Netz</h2><p class="sub">Vollständige Bünde: <b style="color:#fff">${full}</b> / 180 · Für jeden neuen Bund gibt es 5 Juwelen und ein gemeinsames Legenden-Kapitel.</p>
+  modal(`<h2>Legenden-Netz</h2><p class="sub">Vollständige Bünde: <b style="color:#fff">${full}</b> / ${netMax()} · Für jeden neuen Bund gibt es 5 Juwelen und ein gemeinsames Legenden-Kapitel.</p>
   ${open?`<button class="btn free" type="button" data-a="claim">${open} Bund${open>1?'-Belohnungen':'-Belohnung'} abholen (+${open*5} 💎)</button>`:''}
   <div class="net">${P.sort((x,y)=>(y.full-x.full)||(x.k-y.k)).map(p=>`<button type="button" class="np${p.full?' full':''}" data-k="${p.k}" style="--ca:${ELEM[p.a.el].c};--cb:${ELEM[p.b.el].c}">
     ${por(p.a,p.oa)}<i class="lnk"></i>${por(p.b,p.ob)}<span><b>${esc(p.oa?p.a.name:'???')} & ${esc(p.ob?p.b.name:'???')}</b><small>${p.bn}${p.full?(ln[p.k]?' · ✔':' · neu!'):' · Partner fehlt'}</small></span></button>`).join('')||'<p class="mut">Sammle Helden, um ihre Bünde zu entdecken.</p>'}</div>
-  <div class="acts"><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,
+  <div class="acts"><button class="btn" type="button" data-bnd="1">Resonanz &amp; Seelenband</button><button class="btn alt" type="button" data-a="x">Schließen</button></div>`,
   {x:closeModal,claim:()=>{let n=0;for(const p of netPairs())if(p.full&&!ln[p.k]){ln[p.k]=1;n++}save.gems+=n*5;store();updGems();SFX.coin();openNet()}});
-  $('sheet').querySelectorAll('.np').forEach(b=>b.addEventListener('click',()=>{const p=P.find(x=>x.k===+b.dataset.k);const h=p.oa?p.a:p.b;closeModal();openLore(h)}))}
+  $('sheet').querySelectorAll('.np').forEach(b=>b.addEventListener('click',()=>{const p=P.find(x=>x.k===+b.dataset.k);const h=p.oa?p.a:p.b;closeModal();openLore(h)}));{const bb=$('sheet').querySelector('[data-bnd]');if(bb)bb.addEventListener('click',()=>{if(typeof BNDV!=='undefined')BNDV.open('net')})}}
+/* Zahl aller möglichen Bünde (Paare 2k/2k+1 aus Standard-Helden, ohne Turm-Helden), statt der alten festen 180 */
+function netMax(){let n=0;for(let k=0;2*k+1<HEROES.length;k++){const a=HEROES[2*k],b=HEROES[2*k+1];if(a&&b&&!a.cat&&!b.cat)n++}return n}
 const ICOP={"⚔": "<path d=\"M5 19 17 7M14 4h6v6l-9 9M19 19 7 7M10 4H4v6l9 9\"/><path d=\"M3 21l3-3M21 21l-3-3\"/>", "💎": "<path d=\"M6 4h12l4 6-10 11L2 10z\"/><path d=\"M2 10h20M9 4l-2 6 5 11 5-11-2-6\"/>", "👥": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.6\"/><path d=\"M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3-.5 6 1.5 6 5\"/>", "🏘": "<path d=\"M3 12 12 4l9 8M6 10v10h12V10M10 20v-6h4v6\"/>", "🏠": "<path d=\"M3 12 12 4l9 8M6 10v10h12V10M10 20v-6h4v6\"/>", "🎁": "<rect x=\"4\" y=\"9\" width=\"16\" height=\"11\"/><path d=\"M3 6h18v3H3zM12 6v14M12 6c-3-4-6-1-4 0M12 6c3-4 6-1 4 0\"/>", "📜": "<path d=\"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0-2 2v2h2M10 9h6M10 13h6\"/>", "🏆": "<path d=\"M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 3 1 5 4 5M17 6h4c0 3-1 5-4 5M12 15v4M8 20h8\"/>", "☰": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "🗺": "<path d=\"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14\"/>", "⛏": "<path d=\"M13 11 4 20M14 4c4 0 7 2 8 6-2-2-5-2-8-2M14 4c-3 1-5 3-6 6 2-2 4-2 6-2\"/>", "🗼": "<path d=\"M12 3v4M9 21l2-14h2l2 14M8 14h8M7 21h10M10 10h4\"/>", "🐉": "<path d=\"M3 15c2-6 6-9 11-9 3 0 5 1 7 3-2 0-3 1-4 2 1 1 1 3-1 4-2 3-6 4-9 3M10 11l2 1M20 8l1-3\"/>", "🏟": "<path d=\"M3 20h18M5 20V9h14v11M8 20v-8M12 20v-8M16 20v-8M3 9l9-5 9 5\"/>", "🏝": "<path d=\"M12 21V9M12 9c-2-4-6-4-8-2 3-1 5 0 8 2M12 9c2-4 6-4 8-2-3-1-5 0-8 2M12 9c-1-3-1-5 1-6M3 21c3-2 6-2 9 0 3-2 6-2 9 0\"/>", "⚖": "<path d=\"M12 4v16M6 20h12M5 7h14M5 7l-3 8h6zM19 7l-3 8h6z\"/>", "🏹": "<path d=\"M5 4c8 0 15 7 15 15M5 4v0M5 4c0 6 6 12 14 15M3 21 19 5M16 5h3v3\"/>", "🕸": "<circle cx=\"6\" cy=\"6\" r=\"2\"/><circle cx=\"18\" cy=\"7\" r=\"2\"/><circle cx=\"12\" cy=\"18\" r=\"2\"/><circle cx=\"12\" cy=\"11\" r=\"1.5\"/><path d=\"M7.5 7.5 11 10M16.5 8.5 13 10.2M12 12.5V16M7 8l4 9M17 9l-4 8\"/>", "🦋": "<path d=\"M12 7v13M12 12C9 3 3 4 3 8s4 6 9 4M12 12c3-9 9-8 9-4s-4 6-9 4M12 14c-4 1-6 4-5 6 2 1 4-2 5-4M12 14c4 1 6 4 5 6-2 1-4-2-5-4\"/>", "🔗": "<path d=\"M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1\"/>", "⭐": "<path d=\"m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z\"/>", "🌟": "<path d=\"m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z\"/><path d=\"M12 7v3\"/>", "✦": "<path d=\"M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z\"/>", "📚": "<path d=\"M4 4h4v16H4zM8 4h4v16H8zM13 6l4-1.5 3.5 14-4 1z\"/>", "📖": "<path d=\"M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14\"/>", "👾": "<path d=\"M6 8h12v6l-2 3H8l-2-3zM9 11h.01M15 11h.01M4 10v4M20 10v4M8 17l-1 3M16 17l1 3M9 4l1 4M15 4l-1 4\"/>", "⚒": "<path d=\"M4 20 14 10M12 4l8 8-3 3-8-8zM15 3l6 6\"/>", "🛡": "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6zM12 7v11\"/>", "💾": "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6zM9 12l2 2 4-4\"/>", "⚙": "<circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2\"/>", "💠": "<path d=\"M12 2 20 9 12 22 4 9zM4 9h16M12 2l-3 7 3 13 3-13z\"/>", "🔮": "<circle cx=\"12\" cy=\"11\" r=\"7\"/><path d=\"M7 20h10M9 8a4 4 0 0 1 3-2\"/>"};
 const ico=(e,cls)=>ICOP[e]?`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="url(#icg)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICOP[e]}</g></svg>`:e;
 (function(){const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('width','0');sv.setAttribute('height','0');sv.style.position='absolute';sv.innerHTML='<defs><linearGradient id="icg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".55" stop-color="#e8c46a"/><stop offset="1" stop-color="#b0802a"/></linearGradient></defs>';document.body.prepend(sv);
@@ -918,10 +1094,22 @@ function hNotes(){const ev=evInfo(),wb=wbInfo(),el=WDAY[new Date().getDay()],m=[
   if(save.free!==today())m.push('💎 Deine Gratis-Beschwörung ist heute noch frei!');
   return m}
 let hBanI=0;
+/* 5er-Team-Vorschau im Startmenü (§115). Nur Anzeige, gebaut in renderHome (nie im Bild), kein Zwischenspeicher, schreibt nichts.
+   Porträts über tileImg/lazyPortraits (PCACHE), Rollen-Stein roTag, Resonanz/Band über BNDV.mini (dieselbe Rechnung wie die Team-Zeile). */
+function homeTeam(){const el=$('hTeam');if(!el)return;const T=save.team||[],ld=ABIL.leaderId(T),nm=[];let s='';
+  for(let i=0;i<BONDS.CFG.team;i++){const id=T[i],h=id!=null&&save.owned[id]?HEROES[id]:null;
+    if(!h){s+='<i class="htm0" aria-hidden="true"></i>';continue}
+    const g=RST.groupOf(h),r=effR(h);nm.push(`${h.name} (${r}★, ${g?g.kurz:''}, ${ELEM[h.el].n})${id===ld?' Anführer':''}`);
+    s+=`<i class="htm${id===ld?' ld':''}" style="--ec:${ELEM[h.el].c}" aria-hidden="true">${tileImg(h)}${roTag(h)}<em>${r}★</em></i>`}
+  const B=typeof BNDV!=='undefined'?BNDV.mini():{html:'',label:''},P=teamPower();
+  el.innerHTML=`<button class="htmb" type="button" data-ht="team" aria-label="${esc('Team '+nm.length+' von '+BONDS.CFG.team+': '+(nm.join(', ')||'leer')+'. Antippen öffnet das Team')}">${s}</button>`+
+    `<button class="htbd" type="button" data-ht="bnd" title="Teamstärke ${fmt(P)}" aria-label="${esc('Teamstärke '+fmt(P)+'. Resonanz und Seelenband: '+B.label)}"><b>⚔ ${fmtC(P)}</b><span>${B.html}</span></button>`;
+  if(typeof lazyPortraits==='function')lazyPortraits(el)}
 function renderHome(){const L=Math.min(MAXST,save.cleared+1),pct=Math.round(save.cleared/MAXST*100),R=REGIONS[Math.min(REGIONS.length-1,Math.floor(save.cleared/PER))];
   const LY=UIA.layer(R[1]),E=ELEM[R[1]];   /* Wappen mit Ebene der aktuellen Region (UI-Paket A, §99) */
-  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(save.title||'Beschwörer')}</b><span>Teamstärke ${fmt(teamPower())}</span></div>
-    <div class="hmbar"><i style="width:${pct}%"></i><em>Fortschritt ${save.cleared}/${MAXST} · ${esc(R[0])}</em></div><small class="hlayer" style="--ec:${E.c}">${LY.n}</small></div>`;
+  const TT=save.title||'Beschwörer',TL=TT.length;$('hProf').dataset.tl=TL>32?3:TL>24?2:TL>17?1:0;   /* §115: lange Titel kleiner statt umbrechen */
+  $('hProf').innerHTML=`<i class="hwap" style="--ec:${E.c};--el:${E.l}" aria-hidden="true"><b>${Math.min(REGIONS.length,Math.floor(save.cleared/PER)+1)}</b></i><div class="hpc"><div class="hmp1"><b>${esc(TT)}</b></div>
+    <div class="hmbar" title="${esc('Fortschritt '+save.cleared+'/'+MAXST+' · '+R[0]+' · '+LY.n)}"><i style="width:${pct}%"></i><em>Stufe ${save.cleared}/${MAXST} · <small class="hlayer" style="--ec:${E.c}">${LY.n}</small></em></div></div>`;homeTeam();   /* §115: Titel allein in Zeile 1, Ebene im Fortschritt: die Spange bleibt für jeden Titel und jede Ebene einzeilig */
   $('hNext').innerHTML=save.cleared>=MAXST?'★ Alle Stufen geschafft':`▶ Weiter: Stufe ${L}<small>${esc(stageData(L).name)}</small>`;
   $('hNext').disabled=save.cleared>=MAXST;
   const n=hNotes();$('hBan').textContent=n[hBanI%n.length];updBadges();
@@ -984,6 +1172,7 @@ hcv.addEventListener('click',e=>{const H=HHIT;if(!H.r)return;const h=HEROES[H.id
   SFX.tap();const q=Math.random()<.6?pickA(HQ[h.el]):pickA(HQA),b=$('hSay');
   b.innerHTML=`<b>${esc(h.name)}</b>„${esc(q)}“`;b.hidden=false;b.style.top=Math.max($('hBan').offsetTop+$('hBan').offsetHeight+6,H.y-H.r-60)+'px';clearTimeout(hSayT);hSayT=setTimeout(()=>b.hidden=true,3500)});
 $('hBan').addEventListener('click',()=>{SFX.tap();openSub('adv')});
+$('hTeam').addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(!b)return;SFX.tap();if(b.dataset.ht==='bnd'&&typeof BNDV!=='undefined')BNDV.open('home');else goView('vTeam')});
 $('hNext').addEventListener('click',()=>{if(save.cleared>=MAXST)return;SFX.tap();mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));stageInfo(save.cleared+1);stageBack='vHome'});
 $('vHome').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){SFX.tap();return openSub(b.dataset.sub)}
   const q=e.target.closest('[data-q]');if(!q)return;SFX.tap();({login:()=>showLogin(false),mis:openMissions,ach:openAch,more:()=>openSub('more')})[q.dataset.q]()});
@@ -993,20 +1182,20 @@ function subTile(k,ic,t,sm,bad,st){return`<button class="stile${bad?' hot':''}${
 function advLeft(){const dun=Math.max(0,5-dayCount('ess'))+Math.max(0,3-dayCount('glim'))+Math.max(0,3-dayCount('gold')),vx=3*3-[0,1,2].reduce((n,k)=>n+dayCount('vx'+k),0),
     hb=Math.max(0,3-dayCount('hunt')),hg=Math.max(0,MODES.GIANT.tries-dayCount('giant'));
   return{dun,vx:Math.max(0,vx),wb:Math.max(0,MODES.WB.tries-dayCount('wb')),trial:Math.max(0,MODES.TRIAL.tries-dayCount('trial')),hb,hg,hunt:hb+hg}}
-function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=save.login.last!==today();let html='',A={};
+function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimables(),freeOK=save.free!==today(),loginOK=lgbOK();let html='',A={};
   const vilRdy=BUILD.some(B=>B.rate&&vilAmt(B.k)>=1);
   if(k==='adv'){const L=advLeft(),S=UIA.stOf;html=`<button class="profc" data-a="res" type="button" aria-label="Details zum Schlachtenmeister">${profHTML()}<small class="tap">Tippen für Details</small></button><h2>${ico('⚔','h')} Abenteuer</h2><div class="subg adv">`+subTile('map','🗺','Story-Karte',`Stufe ${save.cleared}/${MAXST}`)+subTile('dun','⛏','Dungeons',`Heute ${L.dun}/11 Versuche`,0,S(L.dun))+subTile('vortex','🌀','Wirbel-Tore',`Heute ${L.vx}/9 Versuche`,0,S(L.vx))+subTile('tower','🗼','Endloser Turm',floorName(save.twr.best+1,0,1))+
       subTile('wb','🐉','Weltboss',`${wb.n} Lv ${wb.lv}`,0,S(L.wb))+subTile('arena','🏟','Arena',`Rang ${rankOf(save.arena.pts)[1]}`)+subTile('event','🏝','Event-Insel',`noch ${ev.left} Tag${ev.left>1?'e':''}`)+subTile('trial','⚖','Wächterprüfungen',`${Object.keys(save.trial||{}).length}/${MODES.TRIALS.length} bestanden`,0,S(L.trial))+subTile('hunt','🏹','Jagd',`Bestie ${L.hb}/3 · Riese ${L.hg}/${MODES.GIANT.tries}`,0,S(L.hunt))+subTile('fest','🌟','Wochenfest',festSub(),festHot())+`</div>`;
     A={map:()=>{mapReg=Math.min(REGIONS.length-1,Math.floor(save.cleared/PER));goView('vMap')},dun:()=>goView('vDungeon'),vortex:()=>goView('vVortex'),tower:openTower,wb:()=>goView('vWBoss'),arena:()=>{closeModal();openArena()},event:()=>goView('vEvent'),trial:()=>goView('vTrial'),hunt:()=>goView('vHunt'),fest:()=>openFest(),res:()=>openRes('all',true)}}
   else if(k==='summon'){html=`<h2>${ico('💎','h')} Beschwören</h2><p class="sub">Du hast <b style="color:#fff">${fmt(save.gems)}</b> Juwelen und ✦ ${fmt(save.star)} Sternenstaub.</p><div class="subg">`+
-      subTile('gate','💠',SUMMON.GATE.n,'Alle 24 Helden, Stufe 1–14',freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
+      subTile('gate','💠',SUMMON.GATE.n,`${gatePool().length} Helden · 1–${SUMMON_MAX}★, selten ${MAXR}★`,freeOK)+subTile('shop','✦','Sternenstaub-Laden','Helden nach Wahl')+`</div>`+(freeOK?'<p class="sub c" style="color:#9fff9a">Heute ist noch eine Gratis-Beschwörung frei!</p>':'');
     A={gate:()=>goView('vSummon'),shop:()=>{closeModal();openShop()}}}
   else if(k==='heroes'){const n=Object.keys(save.owned).length;html=`<h2>${ico('👥','h')} Helden</h2><div class="subg">`+subTile('team','⭐','Team','Fünf Helden und Anführer')+subTile('all','📚','Alle Helden',`${n} gesammelt`)+
-      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length}/${MODES.NSTD}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+subTile('net','🕸','Legenden-Netz',`${netPairs().filter(p=>p.full).length}/180 Bünde`,netPairs().some(p=>p.full&&!(save.lnet||{})[p.k]))+`</div>`;
+      subTile('evo','🦋','Evolution','Bis zu 7★ aufsteigen')+subTile('fus','🔗','Fusion','Helden für EP verschmelzen')+subTile('sfus','⭐','Sternenfusion','2 Helden → 1 Held mit +1★')+subTile('dex','📖','Helden-Lexikon',`${Object.keys(save.dex).filter(i=>HEROES[i]&&!HEROES[i].cat).length}/${MODES.NSTD}`)+subTile('fdex','👾','Gegner-Lexikon','Alle Gegnerarten')+subTile('net','🕸','Legenden-Netz',`${netPairs().filter(p=>p.full).length}/${netMax()} Bünde`,netPairs().some(p=>p.full&&!(save.lnet||{})[p.k]))+`</div>`;
     A={team:()=>goView('vTeam'),all:()=>goView('vTeam','#grid'),evo:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Evolution“.'),fus:()=>goView('vTeam','#grid','Tippe einen Helden an und wähle „Fusion“.'),sfus:()=>{closeModal();starFuseInfo()},dex:openDex,fdex:openFDex,net:()=>{closeModal();openNet()}}}
   else if(k==='vil'){html=`<h2>${ico('🏘','h')} Dorf</h2><div class="subg">`+subTile('build','🏠','Gebäude',vilRdy?'Bereit zum Einsammeln!':'Produktion läuft',vilRdy)+subTile('forge','⚒','Schmiede','Ausrüstung schmieden')+subTile('gear','🛡','Ausrüstung',`${save.items.length} Teile im Inventar`)+`</div>`;
     A={build:()=>goView('vVil'),forge:()=>goView('vGear'),gear:()=>goView('vGear','#igrid')}}
-  else{html=`<h2>${ico('☰','h')} Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Tag ${save.login.day}/7`,loginOK)+
+  else{html=`<h2>${ico('☰','h')} Mehr</h2><div class="subg">`+subTile('mis','📜','Missionen',cl?`${cl} abholbar`:'Täglich und wöchentlich',cl>0)+subTile('ach','🏆','Erfolge','Titel freischalten')+subTile('login','🎁','Login-Bonus',`Brett ${LGB.state(save.login,today()).shown}/${LGB.CFG.days}`,loginOK)+
       subTile('chron','📖','Chronik','Story erneut ansehen')+subTile('opt','⚙','Einstellungen','Musik, Grafik, Tipps')+subTile('code','💾','Spielstand','Code sichern oder laden')+`</div>`;
     A={mis:openMissions,ach:openAch,login:()=>showLogin(false),chron:()=>{closeModal();$('chron').click()},opt:()=>{closeModal();$('mute').click()},code:openSaveCode}}
   modal(html+`<div class="acts"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,A)}
@@ -1014,6 +1203,6 @@ function openSub(k){const ev=evInfo(),wb=wbInfo(),F=save.twr.best+1,cl=claimable
 /* Start */
 $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]');if(b&&det)useBook(det)});
 if(hgMode()===1)loadArt();updGems();show('vHome');requestAnimationFrame(loop);
-setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);showLogin(true);updBadges();if(saveNote)setTimeout(()=>info('Spielstand',saveNote),300);setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
+setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);if(saveNote)setTimeout(()=>modal(`<h2>Spielstand</h2><p class="sub">${saveNote}</p><div class="acts"><button class="btn" data-a="ok" type="button">OK</button></div>`,{ok:()=>{if(!showLogin(true))closeModal()}}),300);else showLogin(true);updBadges();   /* Spielstand-Hinweis zuerst, danach das Login-Brett (sonst überdeckt der Hinweis das Brett vor dem Abholen) */setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
 window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};

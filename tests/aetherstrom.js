@@ -16,6 +16,7 @@ ok(/gm:1\+e\.gauge\/100\+SOUL\.bonus\('gauge',sn\.gauge\)\+\(PB\.gm\|\|0\)\+\(HB
 ok(/h\.gauge\+v\*h\.gm\*\(h\.m\?h\.m\.gm:1\)/.test(game),'gain(): Zuwachs = Grundwert × gm × Kampf-Modifikator (m.gm), keine Wirkung auf den Startwert');
 ok(/h\.ug\+v\*h\.gm\*\.32/.test(game),'gain(): auch die Ultra-Leiste (ab Stufe 6) lädt mit gm');
 ok(/const TOTB=Object\.freeze\(\{[^}]*gauge:450/.test(gear),'Summen-Deckel der Ausrüstung (gauge 450) gilt vor dem Set-Bonus');
+ok(/const setOf=it=>it\?\(it\.s!=null\?it\.s:\(it\.u\|\|0\)%SETS\.length\):-1;/.test(w3),'Set hängt nur an der Teil-Nummer, nicht an der Stufe: Äther-Teile 15–20 auf Platz 1+2 geben denselben Set-Bonus (§120)');
 if(!PORT){console.log(`\nAetherstrom (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();

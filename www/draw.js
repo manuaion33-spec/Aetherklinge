@@ -814,8 +814,13 @@ function heroDeriveAll(){
   const done=()=>{HSPR.dv++;if(HSPR.dv===X.n)heroSpritesReady()};
   for(let j=0;j<X.n;j++){let url=null;try{url=heroDerive(X.list[j],X)}catch(e){url=null}
     if(!url){done();continue}
-    const im=new Image();im.onload=done;im.onerror=done;im.src=url;HSPR.IMG.set(X.from+j,im)}}
-function heroDerive(d,X){
+    const im=new Image();im.onload=done;im.onerror=done;im.src=url;HSPR.IMG.set(X.from+j,im)}
+  heroOrder(X)}   /* sofort, nicht erst nach dem Dekodieren: sonst könnte der Wächter in der Zwischenzeit die ältesten Einträge (ids 0–5) verdrängen */
+/* Reihenfolge in HSPR.IMG: die verkleinerten Pack-Sprites (§108) zuerst. Der Wächter (guard.js, „Helden-Sprites“, 40 bleiben) entfernt bei Speichernot
+   die ältesten Einträge; so fallen höchstens die neuen Helden auf die gezeichnete Figur zurück, die bisherigen 40 behalten ihr Bild. Einmal direkt nach dem Anlegen der abgeleiteten Einträge. */
+function heroOrder(X){const M=HSPR.IMG,L=[];for(const [k,v] of M){const d=k>=X.from?X.list[k-X.from]:null;if(!(d&&d.sc<1))L.push(k,v)}
+  for(let i=0;i<L.length;i+=2){M.delete(L[i]);M.set(L[i],L[i+1])}}
+function heroDerive(d,X){if(!d.orb)return heroTint(d,X);   /* 2er-Packs (§108): nur umfärben */
   const b=HSPR.IMG.get(d.src);if(!b||!b.naturalWidth)return null;
   const W=HSD.w,H=HSD.h,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   if(d.flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(b,0,0,W,H);g.setTransform(1,0,0,1,0,0);
@@ -858,6 +863,52 @@ function heroDerive(d,X){
   g.strokeStyle=d.cr;g.lineWidth=1.4;g.beginPath();g.arc(ox,oy,r0*.95,.3,2.9);g.stroke();g.strokeStyle=d.cc;g.beginPath();g.arc(ox,oy,r0*.95,3.4,6);g.stroke();
   g.strokeStyle='#ffffff';g.lineWidth=1;g.beginPath();g.moveTo(ox-1,oy-r0*.55);g.lineTo(ox+1.5,oy-r0*.1);g.lineTo(ox-1,oy+r0*.2);g.lineTo(ox+1,oy+r0*.55);g.stroke();
   g.restore();return cv.toDataURL('image/png')}
+/* Umgefärbte Sprites der 2er-Packs (ab 4.57, §108): spiegeln, Farbton drehen (Haut bleibt), helle graue Flächen in den Ton low, Motiv unterhalb des Halses,
+   dann auf d.sc verkleinern. Einmal beim Start, nie im Bild. drawHero zeichnet jedes Sprite auf HSD.w×HSD.h Einheiten: Größe und Fußpunkt bleiben gleich. */
+function heroTint(d,X){
+  const b=HSPR.IMG.get(d.src);if(!b||!b.naturalWidth)return null;
+  const W=HSD.w,H=HSD.h,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  if(d.flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(b,0,0,W,H);g.setTransform(1,0,0,1,0,0);
+  const D=g.getImageData(0,0,W,H),P=D.data,SK=X.SKIN,L=d.low,vm=d.val||1,DG=d.dg||null,EY=d.eye||null;
+  for(let i=0;i<P.length;i+=4){if(!P[i+3])continue;
+    const r=P[i]/255,gg=P[i+1]/255,bb=P[i+2]/255,mx=Math.max(r,gg,bb),mn=Math.min(r,gg,bb),dl=mx-mn;
+    let h=0;if(dl>0){h=mx===r?((gg-bb)/dl)%6:mx===gg?(bb-r)/dl+2:(r-gg)/dl+4;h*=60;if(h<0)h+=360}
+    let s=mx?dl/mx:0,v=mx;
+    if(h>=SK.h0&&h<=SK.h1&&s>=SK.s0&&s<=SK.s1&&v>=SK.v0)continue;   /* Haut und Gesicht bleiben */
+    const pq=i>>2,px=pq%W,py=(pq-px)/W;
+    if(EY){let near=false;for(let k=0;k<EY.p.length;k++){const ex=px-EY.p[k][0],ey=py-EY.p[k][1];if(ex*ex+ey*ey<=EY.pr*EY.pr){near=true;break}}if(near)continue}   /* Augen der Basis bleiben (Jin, §110) */
+    if(DG&&py>=DG.y0&&h>=DG.h0&&h<=DG.h1&&s>DG.s&&v>DG.v){const gold=v>=DG.core,cc=gold?DG.c2:DG.c1;   /* Reliktdolch: Klinge blutrot, heller Kern gold, Schattierung bleibt */
+      const k=gold?Math.min(1,.55+.45*v):Math.min(1,.35+.75*v);P[i]=parseInt(cc.slice(1,3),16)*k+.5|0;P[i+1]=parseInt(cc.slice(3,5),16)*k+.5|0;P[i+2]=parseInt(cc.slice(5,7),16)*k+.5|0;continue}
+    if(s<L.s&&v>.18){h=L.h;s=Math.max(s,L.s);v*=L.v}else{let e=h-d.hc;e-=Math.round(e/360)*360;h=(d.ht+e*d.hk+720)%360;s=Math.min(1,s*d.sat);v*=vm}   /* Farbton um hc auf ht zusammenziehen (hk) */
+    const c=v*s,hp=h/60,x=c*(1-Math.abs(hp%2-1)),m=v-c;let R=0,G=0,B=0;
+    if(hp<1){R=c;G=x}else if(hp<2){R=x;G=c}else if(hp<3){G=c;B=x}else if(hp<4){G=x;B=c}else if(hp<5){R=x;B=c}else{R=c;B=x}
+    P[i]=(R+m)*255+.5|0;P[i+1]=(G+m)*255+.5|0;P[i+2]=(B+m)*255+.5|0}
+  g.putImageData(D,0,0);
+  /* Motiv nur auf der Figur (source-atop) und unterhalb des Halses: Gesicht und Kopf bleiben frei */
+  let sd=d.seed*2654435761>>>0;const rn=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+  const ny=Math.round(H*d.neck)+8,y1=HSD.ay-8,O='#0b0716';g.save();g.globalCompositeOperation='source-atop';g.lineCap='round';g.lineJoin='round';
+  for(let k=0;k<X.moN;k++){const x=HSD.ax-46+rn()*92,y=ny+rn()*(y1-ny),a=rn()*6.2832,z=.8+rn()*.5,c1=k&1?d.m2:d.m1;
+    if(d.mo==='spore'){for(let q=0;q<3;q++){const px=x+(rn()-.5)*10,py=y+(rn()-.5)*8,rr=(1.3+rn()*1.6)*z;g.fillStyle=O;g.beginPath();g.arc(px,py,rr+1,0,6.2832);g.fill();g.fillStyle=q?d.m2:d.m1;g.beginPath();g.arc(px,py,rr,0,6.2832);g.fill()}}
+    else if(d.mo==='quake'){let px=x-8,py=y;g.beginPath();g.moveTo(px,py);for(let q=0;q<4;q++){px+=4+rn()*4;py+=(q&1?-1:1)*(2+rn()*3);g.lineTo(px,py)}
+      g.strokeStyle=O;g.lineWidth=2.8;g.globalAlpha=.85;g.stroke();g.strokeStyle=c1;g.lineWidth=1.2;g.globalAlpha=.95;g.stroke();g.globalAlpha=1}
+    else if(d.mo==='prism'){const rr=3.2*z;g.fillStyle=O;g.globalAlpha=.6;g.beginPath();g.moveTo(x,y-rr-1);g.lineTo(x+rr*.45,y);g.lineTo(x,y+rr+1);g.lineTo(x-rr*.45,y);g.closePath();g.fill();g.globalAlpha=1;
+      g.fillStyle=c1;g.beginPath();g.moveTo(x,y-rr);g.lineTo(x+rr*.3,y);g.lineTo(x,y+rr);g.lineTo(x-rr*.3,y);g.closePath();g.fill();g.beginPath();g.moveTo(x-rr*.8,y);g.lineTo(x,y+rr*.22);g.lineTo(x+rr*.8,y);g.lineTo(x,y-rr*.22);g.closePath();g.fill()}
+    else if(d.mo==='rime'){const rr=3.6*z;for(let q=0;q<3;q++){const an=a+q*1.0472,cx=Math.cos(an)*rr,cy=Math.sin(an)*rr;g.beginPath();g.moveTo(x-cx,y-cy);g.lineTo(x+cx,y+cy);
+        g.strokeStyle=O;g.lineWidth=2.4;g.globalAlpha=.7;g.stroke();g.strokeStyle=c1;g.lineWidth=1;g.globalAlpha=1;g.stroke()}}
+    else if(d.mo==='clock'){const rr=4.2*z;g.strokeStyle=O;g.lineWidth=2.6;g.globalAlpha=.75;g.beginPath();g.arc(x,y,rr,a,a+3.6);g.stroke();g.globalAlpha=1;g.strokeStyle=d.m1;g.lineWidth=1.1;g.beginPath();g.arc(x,y,rr,a,a+3.6);g.stroke();
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a+1)*rr*.7,y+Math.sin(a+1)*rr*.7);g.stroke();g.fillStyle=d.m1;g.fillRect(x-.8,y-.8,1.6,1.6)}
+    else if(d.mo==='thorn'){let px=x-7,py=y+3;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(x,y-6,x+7,y+2);g.strokeStyle=O;g.lineWidth=2.6;g.globalAlpha=.8;g.stroke();g.globalAlpha=1;g.strokeStyle=d.m2;g.lineWidth=1.3;g.stroke();
+      g.fillStyle=d.m1;for(let q=0;q<2;q++){const tx=x-3+q*6,ty=y-2+q;g.beginPath();g.moveTo(tx-1.4,ty);g.lineTo(tx,ty-3.2);g.lineTo(tx+1.4,ty);g.closePath();g.fill()}}}
+  g.restore();
+  const sc=d.sc||1;if(sc>=1)return cv.toDataURL('image/png');
+  const w2=Math.round(W*sc),h2=Math.round(H*sc),c2=document.createElement('canvas');c2.width=w2;c2.height=h2;const g2=c2.getContext('2d');g2.imageSmoothingEnabled=true;g2.imageSmoothingQuality='high';g2.drawImage(cv,0,0,w2,h2);
+  return c2.toDataURL('image/png')}
+/* Leuchtende Augen (§110): Mitten aus den Sprite-Daten (HSDX eye), umgerechnet auf die Stelle, an der das Bild wirklich liegt (ix,iy,iw,ih über HSD.w×HSD.h).
+   BILD-SCHLEIFE: keine neuen Objekte, Listen oder Texte; das Leuchten nutzt glow() (GSP, in guard.js angemeldet). Sparsam (lowQ): nur die flachen Augen, kein Leuchten, kein Pulsieren. */
+function heroEyes(c,E,ix,iy,iw,ih,t,lowQ){const sx=iw/HSD.w,sy=ih/HSD.h,P=E.p,pu=lowQ||!(t>0)?1:.82+.18*Math.sin(t*3.3),a0=c.globalAlpha;
+  for(let k=0;k<P.length;k++){const x=ix+P[k][0]*sx,y=iy+P[k][1]*sy,r=E.r[k]*sx;
+    if(!lowQ&&typeof glow==='function'){const op=c.globalCompositeOperation;c.globalCompositeOperation='lighter';glow(c,x,y,r*E.g*pu,E.c,.6*pu);c.globalCompositeOperation=op}
+    c.fillStyle=E.c;c.beginPath();c.ellipse(x,y,r,r*.62,0,0,6.2832);c.fill();c.fillStyle=E.l;c.globalAlpha=a0*.9;c.fillRect(x-r*.35,y-r*.4,r*.6,r*.5);c.globalAlpha=a0}}
 function heroSpritesReady(){if(typeof PCACHE!=='undefined')PCACHE.clear();if(typeof HLAY!=='undefined')HLAY.clear();if(typeof onArtReady==='function')onArtReady();
   if(typeof VSIG!=='undefined')for(const k in VSIG)delete VSIG[k]}   // Listen-Ansichten mit Porträts neu aufbauen
 /* Anker für Aura und Boden-Schichten (CLAUDE.md §51): x = waagrechte Massenmitte, y = Körpermitte über dem Fußpunkt, in Spieleinheiten.
@@ -937,6 +988,7 @@ function drawHero(c,h,x,y,s,t){const E=ELEM[h.el],D=dna(h),isArt=artOn()&&HIMG[a
     c.drawImage(im,ix,iy,iw,ih);
     if(PR&&typeof ARMFX!=='undefined')ARMFX.draw(c,h,im,dx,dy,dw,dh,t,(hsdE(h.id)||HSD.list[0]).neck);
     if(GZ)SGLFX.front(c,h,im,ix,iy,iw,ih,t);
+    {const e=h.r>=14?hsdE(h.id):null;if(e&&e.eye&&h.r>=e.eye.from)heroEyes(c,e.eye,ix,iy,iw,ih,t,lowQ)}   /* leuchtende Augen ab Stufe eye.from (Jin, §110), nach Rüstung und Glanz, damit nichts sie abdunkelt */
     if(t>0&&typeof WFXR!=='undefined')WFXR.draw(c,h,t,dx,dy,K)}   /* Waffen-Glow und Teilchen (CLAUDE.md §45) */
   else if(isArt){if(t>0)soulWeapon(c,h,E,t);drawArt(c,h,t);heroFront(c,h,E,t)}
   else{c.save();if(pl>0&&t>0&&!lowQ){c.transform(1,0,Math.sin(t*1.7+Math.abs(h.id|0)*.9)*(pl>1?.016:.011),1,0,0)}
@@ -1364,6 +1416,12 @@ function itemURL(it){const key=it.t+it.r+(it.t==='elem'?it.el||'':'');if(ICACHE.
   if(it.r>=10){/* Prestige-Rahmen: Zackenkranz in Stufenfarbe, mehr Zacken je Stufe, dunkle Kontur */
     const n=6+(it.r-10)*3;c.beginPath();for(let i=0;i<n*2;i++){const a=i/(n*2)*Math.PI*2-Math.PI/2,rr=i%2?19.5:23.5;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.closePath();
     c.fillStyle=shade(rc,-.55);c.fill();c.lineWidth=1.2;c.strokeStyle=rc;c.stroke();c.beginPath();c.arc(0,0,18.5,0,7);c.fillStyle='#0c0f1e';c.fill();c.strokeStyle=shade(rc,.2);c.lineWidth=.8;c.stroke()}
+  if(GEAR.isAe(it.r)){/* Äther-Rahmen (Block 2, §120): Doppelring in Äther-Cyan und Violett um den Zackenkranz, je Stufe über 14 eine Rune (1–6), dunkle Kontur.
+      Einmal gezeichnet und wie jedes Symbol im begrenzten ICACHE gemerkt (Schlüssel Teil+Stufe), keine neuen Bilder. */
+    const k=it.r-GEAR.CLS_R;c.lineWidth=2.2;c.strokeStyle='#0c0f1e';c.beginPath();c.arc(0,0,22.6,0,7);c.stroke();
+    c.lineWidth=1.1;c.strokeStyle='#7cf3ff';c.beginPath();c.arc(0,0,22.6,-2.2,1.0);c.stroke();c.strokeStyle='#c58cff';c.beginPath();c.arc(0,0,22.6,1.0,4.1);c.stroke();
+    for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*.42;c.save();c.translate(Math.cos(a)*22.6,Math.sin(a)*22.6);c.rotate(a+Math.PI/2);
+      poly(c,[[0,-3],[2.2,0],[0,3],[-2.2,0]]);F(c,i%2?'#c58cff':'#7cf3ff',.7);c.restore()}}
   c.save();c.shadowColor=I.c;c.shadowBlur=8;
   if(it.t==='atk'){c.strokeStyle=OL;c.lineWidth=7;c.beginPath();c.arc(0,4,11,0,7);c.stroke();c.strokeStyle=GOLD[1];c.lineWidth=4.5;c.stroke();poly(c,[[0,-16],[6,-8],[0,-2],[-6,-8]]);F(c,lg(c,0,-16,0,-2,['#fff',I.c,shade(I.c,-.5)]),1.2)}
   else if(it.t==='hp'){c.strokeStyle=GOLD[1];c.lineWidth=1.6;c.beginPath();c.moveTo(-12,-18);c.quadraticCurveTo(0,-2,12,-18);c.stroke();

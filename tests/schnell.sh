@@ -9,13 +9,28 @@ W=${1:-www}; P=$2; cd "$(dirname "$0")/.." || exit 1
 bad=0
 run(){ n=$1; shift; out=$(timeout 300 "$@" 2>&1); rc=$?; last=$(echo "$out" | tail -1 | cut -c1-90)
   if [ $rc -ne 0 ]; then bad=$((bad+1)); echo "✗ $n: $last"; echo "$out" | grep -i "fehler" | head -5; else echo "✓ $n: $last"; fi; }
-for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio; do
+for t in assets faehigkeiten raten stufen sonder layout anfuehrer skalierung modi effekte turm sprite-bosse dorf turm-bosse aufstieg auren stil vielfalt fluegel-ruestung roster roster-klasse packs nachtklinge loginbrett sternenladen seelenband turmdruck teamvorschau abenteuer abenteuer-b abenteuer-c helden-sprites tor skillbanner skillimg alchemist fluchweber hexenmeister berserker statusview mischteam beschwoerung-batch beschwoerung-karte anfuehrer-reset waffenfx blitzruf blitz frame-loop menue-reaktion heldenschaerfe bossleiste meteorruf atkfx anim seed-helfer elementrad pool-verteilung anfuehrer-marker aura-anker kampffeedback sammlungslimit turmmap eventmap jagdmap arenamap autoweiter vortexmap dungeonmap trialmap wbossmap abenteuernav menuefest seelenpfad relikte loadouts kopfleiste heldenseite stufen20 ausruestung slotkarten aetherstrom tso bossskill turm-weiter dorfkomfort zerlegen zerlegen apex stufenaura stufenglanz abyss aether story-stufen torriss turm-material beute schwierigkeit homehd uipaket-a uipaket-b uipaket-b34 uipaket-c uipaket-d audio uebergang aether-ausruestung gegnerstufen klassen-ultra aether-ultra endgame freunde-apk; do
   [ -f tests/$t.js ] && run $t node tests/$t.js "$W"; done
 if [ -n "$P" ]; then
   run arena node tests/arena.js "$P"
   run fusion node tests/fusion.js "$P"
   run roster-kampf node tests/roster.js "$W" "$P"
   run tor-browser node tests/tor.js "$W" "$P"
+  run roster-klasse-browser node tests/roster-klasse.js "$W" "$P"
+  run packs-browser node tests/packs.js "$W" "$P"
+  run nachtklinge-browser node tests/nachtklinge.js "$W" "$P"
+  run loginbrett-browser node tests/loginbrett.js "$W" "$P"
+  run sternenladen-browser node tests/sternenladen.js "$W" "$P"
+  run seelenband-browser node tests/seelenband.js "$W" "$P"
+  run turmdruck-browser node tests/turmdruck.js "$W" "$P"
+  run teamvorschau-browser node tests/teamvorschau.js "$W" "$P"
+  run abenteuer-browser node tests/abenteuer.js "$W" "$P"
+  run abenteuer-b-browser node tests/abenteuer-b.js "$W" "$P"
+  run abenteuer-c-browser node tests/abenteuer-c.js "$W" "$P"
+  run gegnerstufen-browser node tests/gegnerstufen.js "$W" "$P"
+  run klassen-ultra-browser node tests/klassen-ultra.js "$W" "$P"
+  run aether-ultra-browser node tests/aether-ultra.js "$W" "$P"
+  run endgame-browser node tests/endgame.js "$W" "$P"
   run blitzruf-browser node tests/blitzruf.js "$W" "$P"
   run meteorruf-browser node tests/meteorruf.js "$W" "$P"
   run atkfx-browser node tests/atkfx.js "$W" "$P"
@@ -51,6 +66,7 @@ if [ -n "$P" ]; then
   run relikte-browser node tests/relikte.js "$W" "$P"
   run loadouts-browser node tests/loadouts.js "$W" "$P"
   run kopfleiste-browser node tests/kopfleiste.js "$W" "$P"
+  run heldenseite-browser node tests/heldenseite.js "$W" "$P"
   run stufen20-browser node tests/stufen20.js "$W" "$P"
   run ausruestung-browser node tests/ausruestung.js "$W" "$P"
   run slotkarten-browser node tests/slotkarten.js "$W" "$P"
@@ -64,6 +80,7 @@ if [ -n "$P" ]; then
   run stufenaura-browser node tests/stufenaura.js "$W" "$P"
   run stufenglanz-browser node tests/stufenglanz.js "$W" "$P"
   run torriss-browser node tests/torriss.js "$W" "$P"
+  run turm-material-browser node tests/turm-material.js "$W" "$P"
   run abyss-browser node tests/abyss.js "$W" "$P"
   run aether-browser node tests/aether.js "$W" "$P"
   run story-stufen-browser node tests/story-stufen.js "$W" "$P"
@@ -76,6 +93,8 @@ if [ -n "$P" ]; then
   run uipaket-c-browser node tests/uipaket-c.js "$W" "$P"
   run uipaket-d-browser node tests/uipaket-d.js "$W" "$P"
   run audio-browser node tests/audio.js "$W" "$P"
+  run uebergang-browser node tests/uebergang.js "$W" "$P"
+  run aether-ausruestung-browser node tests/aether-ausruestung.js "$W" "$P"
   run waffenfx-browser node tests/waffenfx.js "$W" "$P"
   run blitz-browser node tests/blitz.js "$W" "$P"
   run sim-unabhaengig node tests/sim-unabhaengig.js "$P" 5,45

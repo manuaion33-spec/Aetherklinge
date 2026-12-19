@@ -37,14 +37,14 @@ for(const h of AL){const L=ABIL.leadOf(h);
   ok(L.length>=3&&L.some(b=>!b.to)&&L.some(b=>b.to&&b.to.role==='alc')&&L.some(b=>b.to&&b.to.el===h.el),h.name+': Team-Basis, Förderung der Alchemisten und des eigenen Elements');
   ok(L.every(b=>b.sc&&ABIL.LEAD.keys.includes(b.stat)),h.name+': Skalierung (Stufe 1 ×1 bis 14 ×1,52) und bekannte Werte');
   ok(!!h.leadN&&ABIL.leadRows(h).length>0,h.name+': Name „'+h.leadN+'“ und Anzeige')}
-ok(new Set(AL.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle 40 vorhanden');
+ok(new Set(AL.map(h=>h.leadN)).size===4&&H.every(h=>h.leadN),'Anführer-Namen eindeutig und für alle '+H.length+' vorhanden');
 ok(ABIL.descAura&&AL.every(h=>ABIL.leadRows(h).some(r=>/Alchemist/.test(JSON.stringify(r)))),'Anzeige nennt die Rolle „Alchemist“');
 
 console.log('4) Pool, Beschwörung, 14 Stufen');
-const P=gatePool();ok(P.length===40&&AL.every(h=>P.includes(h)),'Das eine Tor zieht aus 40 Helden, Alchemisten inklusive');
+const P=gatePool();ok(P.length===46&&AL.every(h=>P.includes(h)),'Das eine Tor zieht aus 46 Helden, Alchemisten inklusive');
 {let seen=new Set(),x=1;const rnd=()=>(x=(x*1664525+1013904223)>>>0)/4294967296;for(let i=0;i<12000;i++){const s={gems:1e9,pity:0};const r=gatePull(s,1,false,'2026-12-13',rnd);seen.add(r[0].h.id)}
   ok(AL.every(h=>seen.has(h.id)),'Alchemisten werden gezogen (12 000 Züge)')}
-ok(MODES.NSTD===40,'Lexikon zählt 40');
+ok(MODES.NSTD===46,'Lexikon zählt 46');
 for(const h of AL){ok(h.r===1&&RST.grow(13)/RST.grow(0)>11&&h.hp===RST.BASE.alc[0]&&h.atk===RST.BASE.alc[1],h.name+': Grundwerte der Rolle, Stufe 14 = ×11,5')}
 {let prev=0;for(let ev=0;ev<14;ev++){const g=RST.grow(ev);if(!(g>prev))ok(false,'Wachstum Stufe '+(ev+1));prev=g}ok(true,'Wachstum steigt über alle 14 Stufen')}
 ok(AL.every(h=>{const a=ABIL.pwr(14,5),b=ABIL.pwr(5,1);return a>b}),'Kunstkraft wächst mit Stufe und Skill-Level');
@@ -61,7 +61,7 @@ const R=rd('roster.js'),A=rd('abilities.js'),G=rd('guard.js');
 ok(R.indexOf('document')<0&&!/getContext|ctx\./.test(R),'roster.js ohne DOM und Zeichnen');
 ok(!/alchemist|flasche/i.test(rd('game.js')),'keine Sonderfälle für den Alchemisten in game.js (alles über Bausteine)');
 ok(/PATX/.test(A)&&/Object\.values\(PATX\)/.test(A),'Alchemisten-Muster in PATX (eingefroren)');
-ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,40\]/.test(G),'Sprite-Speicher in guard.js für 40 angemeldet (36 aus dem Bogen, 4 abgeleitet)');
+ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,\d+,40\]/.test(G),'Sprite-Speicher in guard.js mit 40 Pflicht-Einträgen angemeldet (guard.js unverändert; 36 aus dem Bogen, 10 abgeleitet)');
 const frame=rd('game.js').split('BILD-SCHLEIFE').slice(1,2).join('');ok(!/alchem|PATX/i.test(frame),'nichts Neues in der Bild-Schleife');
 
 if(!PORT){console.log(`${n} Prüfungen, ${bad} Fehler (ohne Browser)`);process.exit(bad?1:0)}
