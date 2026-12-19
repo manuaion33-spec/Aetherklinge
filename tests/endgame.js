@@ -66,6 +66,7 @@ console.log('5) Boss-Rush');
 ok(EGX.CFG.trial.akern+EGX.CFG.rush.akern===2,'höchstens zwei Aufstiegskerne je Woche (Prüfung V, Boss-Rush 6/6)');
 
 console.log('5b) Riss-Boss (§127)');
+ok(/named:1,nm:rissName\(\)/.test(rd('endgameview.js')),'Riss-Welle gibt den Namen mit (nm, sonst „undefined“)');
 {const X=EGX.riss(),C=EGX.CFG.riss;ok(X.k==='risskoloss'&&SBOSS.has(X.k)&&SBOSS.RISS.indexOf(X.k)>=0&&SBOSS.DEF[X.k].riss===1,'Riss-Boss ist der Riss-Koloss aus SBOSS.RISS');
   ok(SBOSS.HAND.indexOf(X.k)<0&&!AETH.get(X.k),'kein Jagd-Boss, kein Äther-Boss (keine AETH-Formung)');
   ok(X.hp>1&&X.hp<=3&&X.atk>=1&&X.pen>0&&X.pen<=EGX.CFG.trial.penMax&&Object.isFrozen(C),'mehr Druck als der Turm, Durchschlag gedeckelt');
@@ -177,7 +178,7 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       o.ru2={title:sd.title,hp:heroes.map(h=>Math.round(h.hp/h.mhp*100)),dead:heroes[4].dead};await loseNow();o.ruEnd=document.getElementById('sheet').textContent;o.bB=misState().wc['#eB'];closeModal();
       /* Riss-Boss: Sprite-Boss allein, Teilwertung bei Niederlage, ein Versuch je Tag, Sieg mit Wochen-Erstsieg */
       EGV.runRiss();await w(600);for(let i=0;i<40&&!SBR.ready('risskoloss');i++)await w(50);await w(200);
-      o.ri={title:sd.title,t:foes[0].type,sb:foes[0].sb|0,boss:!!foes[0].boss,ae:!!foes[0].ae,n:foes.length,lv:sd.lv,pen:sd.prs&&sd.prs.pen,kind:sd.kind,day:dayCount('egK'),img:SBR.ready('risskoloss'),draws:SBR.stats().draws,mus:AUD.sceneOf({view:'vBattle',music:sd.music,kind:sd.kind,bossStage:true,bossNow:true})};
+      o.ri={title:sd.title,t:foes[0].type,sb:foes[0].sb|0,boss:!!foes[0].boss,ae:!!foes[0].ae,n:foes.length,lv:sd.lv,pen:sd.prs&&sd.prs.pen,kind:sd.kind,day:dayCount('egK'),img:SBR.ready('risskoloss'),draws:SBR.stats().draws,nm:foes[0].name,bb:(document.querySelector('.bb .bbn')||{}).textContent||'',mus:AUD.sceneOf({view:'vBattle',music:sd.music,kind:sd.kind,bossStage:true,bossNow:true})};
       foes[0].hp=Math.round(foes[0].mhp*.6);await loseNow();o.riEnd=document.getElementById('sheet').textContent;o.kB=misState().wc['#eK'];closeModal();
       {const sd0=sd;EGV.runRiss();await w(100);o.riDay=sd===sd0&&dayCount('egK')===1;closeModal()}
       save.dun.egK=0;const sR=save.star,gR=save.gems;EGV.runRiss();await w(600);await winNow();
@@ -213,6 +214,7 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       ok(/1\/6/.test(R.ru1.title)&&/2\/6/.test(R.ru2.title)&&R.ru2.hp[0]===70&&R.ru2.dead&&/1\/6 Bosse/.test(R.ruEnd)&&R.bB===1,'Boss-Rush: +20 % Leben zwischen den Bossen, Gefallene bleiben, Wertung '+JSON.stringify(R.ru2.hp));
       ok(R.ri.t==='risskoloss'&&R.ri.sb===1&&R.ri.boss&&!R.ri.ae&&R.ri.n===1&&R.ri.kind==='endgame'&&R.ri.lv===EGX.lvOf(6000)&&R.ri.pen>0&&R.ri.day===1,'Riss-Boss: Riss-Koloss allein als Sprite-Boss, Kreis X, Druck, Tagesstart gezählt '+JSON.stringify(R.ri));
       ok(R.ri.img&&R.ri.draws>0,'Riss-Koloss-Bild geladen und gezeichnet');
+      {const N=SBOSS.DEF.risskoloss.n;ok(R.ri.nm==='★ '+N&&!/undefined/.test(R.ri.nm),'Riss-Boss trägt seinen Namen ('+R.ri.nm+')');ok(R.ri.bb.indexOf(N)>=0&&!/undefined/.test(R.ri.bb),'Boss-Leiste zeigt den Namen ('+R.ri.bb+')')}
       ok(R.ri.mus==='aetherboss','Musik: Äther-Boss-Stück (aether_boss.opus) über sd.music');
       ok(/Riss-Boss beendet/.test(R.riEnd)&&/40 % Schaden/.test(R.riEnd)&&R.kB===40,'Niederlage: Wertung mit Anteil Schaden, Wochen-Bestwert 40 %');
       ok(R.riDay,'zweiter Versuch am selben Tag gesperrt');
