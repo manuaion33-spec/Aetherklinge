@@ -66,7 +66,7 @@ ok(has(/^#vTower \.twcp$/,/height:5px/)&&has(/^#vEvent \.evpb$/,/width:44px;heig
     /* Datei-Liste nur für den eigenen Schritt (bis zum Commit von Paket C, baf4c98); spätere Pakete (D, §104) ändern andere Dateien */
     const own=git('diff --name-only '+BASE+' baf4c98 -- . ../tests ../android ../tools'),cho=own!==null?own.trim().split('\n').filter(Boolean):ch;
     ok(cho.every(f=>allowed.test(f)),'nur die vier Ansichten, index.html, uic.css und die Tests geändert (Paket C) '+JSON.stringify(cho.filter(f=>!allowed.test(f))));
-    ok(!ch.some(f=>/www\/(style|uia|homehd|uib)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, uib.css, guard.js und www/img unverändert seit '+BASE);
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/www\/(style|uia|homehd|uib)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, uib.css, guard.js und www/img unverändert seit '+BASE);
     ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');

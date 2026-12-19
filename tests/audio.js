@@ -24,7 +24,8 @@ ok(Object.isFrozen(AUD)&&Object.isFrozen(AUD.SCENE)&&Object.isFrozen(AUD.SFX)&&O
   ok(sc({view:'vHome'})==='home'&&m('home')==='menu','Startbild: Menü-Stimmung');
   ok(sc({view:'vSummon'})==='mystic'&&m('mystic')==='menu','Tor/Beschwörung: Menü-Stimmung');
   ok(sc({view:'vTeam'})==='theme'&&m('theme')==='menu','Team/Vorbereitung: Menü-Stimmung');
-  ok(['vMap','vAdv','vEvent','vHunt','vArena','vVortex','vDungeon','vTrial','vWBoss'].every(v=>sc({view:v})==='map'),'Karten und Abenteuer-Maps: Kartenmusik');
+  ok(['vAdv','vEvent','vHunt','vArena','vVortex','vDungeon','vTrial','vWBoss'].every(v=>sc({view:v})==='map'),'Abenteuer-Maps: Kartenmusik');
+  ok(sc({view:'vMap'})==='storymap'&&m('storymap')==='menu'&&AUD.bgmSlot('storymap')==='story'&&AUD.bgmSlot('story')==='story','Story-Karte und Story-Szenen teilen sich die Story-Musik');
   ok(sc({view:'vTower'})==='tower'&&sc({view:'vVil'})==='village'&&sc({view:'vGear'})==='village','Turm-Ansicht, Dorf, Ausrüstung');
   ok(sc({view:'vBattle',music:'dungeon',kind:'test'})==='dungeon'&&m('dungeon')==='battle','normaler Kampf: Kampf-Stimmung');
   ok(sc({view:'vBattle',kind:'main'})==='battle'&&sc({view:'vBattle',kind:'arena',music:'dungeon'})==='arena'&&m('arena')==='battle','Story-Kampf und Arena: Kampf-Stimmung');
@@ -48,8 +49,8 @@ ok(Object.isFrozen(AUD)&&Object.isFrozen(AUD.SCENE)&&Object.isFrozen(AUD.SFX)&&O
   ok(AUD.pickSrc(['audio/../x.ogg','https://x/a.ogg','img/a.ogg','audio/bgm/A b.ogg','audio/bgm/a.txt'],()=>'probably')==='','unsichere oder falsche Pfade werden nie geladen');
   ok(AUD.pickSrc(['audio/bgm/a.ogg'],()=>{throw new Error('x')})==='','canPlayType wirft → Platzhalter');
   ok(AUD.pickSrc([],can)===''&&AUD.pickSrc(null,can)==='','leerer Slot → Platzhalter');
-  ok(AUD.bgmSlot('arena')==='battle'&&AUD.bgmSlot('home')==='menu'&&AUD.bgmSlot('final')==='boss'&&AUD.bgmSlot('victory')==='victory','Slot-Auflösung: Szene, dann Stimmung');
-  ok(AUD.bgmSrc('home',can,{menu:1})==='','gesperrter Slot (Fehler in dieser Sitzung) → Platzhalter')}
+  ok(AUD.bgmSlot('arena')==='battle'&&AUD.bgmSlot('village')==='menu'&&AUD.bgmSlot('home')==='home'&&AUD.bgmSlot('theme')==='home'&&AUD.bgmSlot('final')==='boss'&&AUD.bgmSlot('victory')==='victory','Slot-Auflösung: Szene, dann Stimmung');
+  ok(AUD.bgmSrc('village',can,{menu:1})==='','gesperrter Slot (Fehler in dieser Sitzung) → Platzhalter')}
 {/* Begrenzung */
   let st=AUD.newState(),p=0;for(let i=0;i<30;i++)p+=AUD.gate(st,'hitW',1000,0);ok(p===1,'30 gleichzeitige Waffentreffer → 1 Klang (Mindestabstand)');
   st=AUD.newState();p=0;for(let i=0;i<40;i++)p+=AUD.gate(st,'hit',1000+i*10,0);const C=AUD.CAT.hit;ok(p<=Math.ceil(400/C.win)*C.burst&&p>=C.burst,'schnelle Treffer: höchstens '+C.burst+' je '+C.win+' ms ('+p+')');
@@ -186,6 +187,45 @@ function sandbox(opt){opt=opt||{};
   M.q(2);M.boost(3);ok(M.state().int===1,'Sparsam: Steigerung höchstens 1');M.q(0);
   ok(unhandled.length===0,'keine unbehandelten Promise-Fehler: '+unhandled.join(' | '))}
 
+{/* Eigene Stücke (§126): echte Slots, eigene Schleife mit Überblendung, Rücksprung ohne freies Deck, Szenen- und Boss-Wechsel mit Gain-Fade */
+  const S=sandbox({can:m=>/opus/.test(m)?'probably':''});const M=S.M,st=()=>M.state(),cur=()=>S.A.all.find(e=>e.at.src===st().src&&!e.paused&&e.currentTime===st().pos)||S.A.last;
+  M.want('theme');await S.gesture();await S.advance(200);
+  ok(st().kind==='file'&&st().slot==='home'&&st().src==='audio/bgm/home.opus','Startbild: HomescreenMusic ('+st().src+')');
+  const e0=S.A.last;ok(e0.loop===false&&!e0.paused,'eigene Schleifenpunkte: keine eingebaute Schleife, die Engine springt selbst');
+  const pl=S.A.plays;M.want('home');await S.advance(100);ok(st().scene==='home'&&st().fading===0&&S.A.plays===pl,'Startbild → Heim: gleiche Datei läuft nahtlos weiter');
+  const L=AUD.loopOf('home'),at=AUD.loopAt(L,NaN,AUD.Q[0].tick/1000*1.5);
+  ok(at>120&&at<L.b-L.xf,'Rücksprung startet vor dem Schleifenende minus Überblendung ('+at.toFixed(2)+')');
+  e0.currentTime=at-.5;await S.advance(300);ok(st().loops===0&&st().decks===1,'vor dem Punkt: kein Rücksprung');
+  e0.currentTime=at+.05;await S.advance(120);
+  const e1=S.A.last;
+  ok(st().loops===1&&st().decks===2&&e1&&e1.at.src==='audio/bgm/home.opus'&&Math.abs(e1.currentTime-L.a)<1e-9&&!e1.paused,'am Schleifenpunkt: zweites Deck startet bei loopStart ('+(e1&&e1.currentTime)+')');
+  ok(st().fading===1&&S.loud()===1&&S.longFade()===1,'Überblendung: neues Deck blendet ein, altes blendet aus');
+  const t0=S.C.ac._t,nOut=S.outs().find(x=>x.gain.last()>.001),ramp=nOut&&nOut.gain.ev.find(e=>e[0]==='lin');
+  ok(ramp&&Math.abs(ramp[2]-t0-L.xf)<.15&&Math.abs(ramp[1]-AUD.BGM.home.vol)<1e-9,'Einblenden genau über xf auf die Slot-Lautstärke');
+  await S.advance((L.xf+.7)*1000);ok(st().fading===0&&e0.paused&&!e1.paused&&st().scene==='home','nach der Überblendung: altes Deck angehalten, Szene bleibt');
+  ok(S.A.made===3,'keine neuen Audio-Elemente je Schleife (Prüf-Element + 2 Decks) ('+S.A.made+')');
+  /* Szenenwechsel zur Story: eigene Ausblendzeit des Slots */
+  M.want('storymap');await S.advance(50);ok(st().slot==='story'&&st().fading===1,'Story-Karte: StoryMusic, Überblendung');
+  const fo=S.outs().find(x=>x.gain.last()<=.001&&x.gain.ev.some(e=>e[0]==='lin'&&e[1]===0));
+  ok(fo&&Math.abs(fo.gain.ev.filter(e=>e[0]==='lin').pop()[2]-S.C.ac._t-AUD.BGM.story.fade)<.1,'Ausblenden über die eigene Ausblendzeit des Ziel-Slots ('+AUD.BGM.story.fade+' s)');
+  /* Schleifenpunkt, während ein Szenenwechsel noch ausblendet: kein freies Deck → Rücksprung im selben Deck mit kurzem Ab-/Aufblenden */
+  const es=S.A.all.find(e=>e.at.src==='audio/bgm/story.opus');es.currentTime=AUD.loopAt(AUD.loopOf('story'),NaN,.2)+.1;await S.advance(120);
+  ok(st().seeks===1&&st().loops===1&&S.A.made===3,'Schleifenpunkt ohne freies Deck: Rücksprung im selben Deck');
+  await S.advance(400);ok(Math.abs(es.currentTime-AUD.BGM.story.loopStart)<1e-9&&!es.paused&&st().gain>0,'Rücksprung auf loopStart, danach wieder hörbar');
+  await S.advance(2000);M.want('story');await S.advance(100);ok(st().scene==='story'&&st().fading===0,'Story-Karte → Story-Szene: nahtlos');
+  es.emit('ended');await S.advance(400);ok(st().seeks===2&&Math.abs(es.currentTime)<1e-9&&!es.paused,'verpasster Punkt (Dateiende): Rücksprung statt Stille');
+  /* Endgame ohne Schleifenpunkte: eingebaute Schleife */
+  M.want('endgame');await S.advance(100);const eg=S.A.all.find(e=>e.at.src==='audio/bgm/endgame.opus');
+  ok(st().slot==='endgame'&&eg&&eg.loop===true,'Endgame: EndGameBackround in der eingebauten Schleife');
+  await S.advance(2500);
+  /* Boss-Wechsel: Äther-Boss blendet über, Sieg-Jingle bleibt kurz */
+  M.want('aetherboss',41);await S.advance(50);ok(st().slot==='aetherboss'&&st().mood==='boss'&&st().fading===1,'Äther-Boss: 1AetherBoss, Überblendung aus dem Endgame');
+  const fb=S.outs().find(x=>x.gain.last()<=.001&&x.gain.ev.some(e=>e[0]==='lin'&&e[1]===0&&e[2]>S.C.ac._t));
+  ok(fb&&Math.abs(fb.gain.ev.filter(e=>e[0]==='lin').pop()[2]-S.C.ac._t-AUD.BGM.aetherboss.fade)<.1,'Boss-Wechsel: sanftes Ausblenden über '+AUD.BGM.aetherboss.fade+' s');
+  ok(AUD.fadeTo('boss','victory')===AUD.FADE.to_jingle&&AUD.fadeTo('jingle','home')===AUD.FADE.from_jingle,'Jingles behalten ihre kurzen Übergänge');
+  M.q(2);await S.advance(300);ok(st().slot==='aetherboss'&&st().kind==='file','Sparsam: Dateien laufen unverändert');
+  ok(S.A.made<=3&&unhandled.length===0,'höchstens zwei Decks, keine unbehandelten Fehler ('+S.A.made+')')}
+
 {/* Abgelehnte Freigabe (Autoplay-Sperre): kein Fehler, nächster Tipp klappt */
   const S=sandbox({reject:1});const M=S.M;M.want('home');await S.gesture();await S.advance(200);
   ok(S.C.ac.state==='suspended'&&M.state().scene===''&&unhandled.length===0,'abgelehnte Freigabe: still, kein unbehandelter Fehler');
@@ -221,28 +261,28 @@ function sandbox(opt){opt=opt||{};
   ok(M.tracks().length>=15&&AUD.SKEYS.length>40,'alle Szenen haben ein Platzhalter-Stück')}
 
 {/* Datei-Slots: Datei, Rückfall bei Fehler, Format, Autoplay-Sperre */
-  const slots=SLOTS.replace("menu:fz({src:fz([]),vol:.8})","menu:fz({src:fz(['audio/bgm/menu.ogg']),vol:.8})").replace("boss:fz({src:fz([]),vol:","map:fz({src:fz(['audio/bgm/map.ogg']),vol:.8}),boss:fz({src:fz([]),vol:").replace("hit:S('hit',.12,30)","hit:fz({c:'hit',d:.12,gap:30,duck:0,src:'audio/sfx/hit.ogg'})");
+  const slots=SLOTS.replace("menu:B([],.8)","menu:B(['audio/bgm/menu.ogg'],.8)").replace("boss:B([],.9)","map:B(['audio/bgm/map.ogg'],.8),boss:B([],.9)").replace("hit:S('hit',.12,30)","hit:fz({c:'hit',d:.12,gap:30,duck:0,src:'audio/sfx/hit.ogg'})");
   ok(slots!==SLOTS,'Test-Slots gesetzt');
-  let S=sandbox({slots,can:m=>/ogg/.test(m)?'probably':''});let M=S.M;M.want('home');await S.gesture();await S.advance(200);
+  let S=sandbox({slots,can:m=>/ogg/.test(m)?'probably':''});let M=S.M;M.want('mystic');await S.gesture();await S.advance(200);
   ok(M.state().kind==='file'&&S.A.last&&S.A.last.at.src==='audio/bgm/menu.ogg'&&!S.A.last.paused&&S.A.last.loop===true,'Datei im Slot: läuft als Stream in Schleife');
   ok(M.state().decks===1,'ein Datei-Deck');
   const el0=S.A.last,pl0=S.A.plays;M.want('village');await S.advance(100);ok(M.state().scene==='village'&&M.state().fading===0&&S.A.plays===pl0&&!el0.paused,'gleiche Datei in der nächsten Menü-Szene: läuft nahtlos weiter (kein Neustart)');
   M.want('map');await S.advance(100);ok(M.state().kind==='file'&&M.state().fading===1&&M.state().decks===2&&S.A.last.at.src==='audio/bgm/map.ogg','andere Datei: zweites Deck, Überblendung');
-  M.want('home');await S.advance(20);M.want('map');await S.advance(20);M.want('home');await S.advance(3000);ok(M.state().decks===2&&S.A.made<=3,'höchstens zwei Decks, keine neuen Audio-Elemente je Wechsel ('+S.A.made+')');
+  M.want('mystic');await S.advance(20);M.want('map');await S.advance(20);M.want('mystic');await S.advance(3000);ok(M.state().decks===2&&S.A.made<=3,'höchstens zwei Decks, keine neuen Audio-Elemente je Wechsel ('+S.A.made+')');
   M.want('battle');await S.advance(1500);ok(M.state().kind==='syn'&&M.state().mood==='battle','Stimmung ohne Datei: Platzhalter');
-  M.want('home');await S.advance(200);const elM=S.A.all.find(e=>e.at.src==='audio/bgm/menu.ogg'&&!e.paused);ok(!!elM&&M.state().kind==='file','Menü-Datei läuft wieder');elM.emit('error');await S.advance(100);
-  ok(M.state().kind==='syn'&&M.state().scene==='home'&&M.state().bad.includes('menu'),'Datei fehlt/kaputt: sofort Platzhalter, Slot für die Sitzung gesperrt');
-  M.want('battle');await S.advance(1500);M.want('home');await S.advance(200);ok(M.state().kind==='syn','gesperrter Slot wird nicht erneut geladen');
-  S=sandbox({slots,can:()=>''});M=S.M;M.want('home');await S.gesture();await S.advance(200);ok(M.state().kind==='syn'&&S.A.made<=1,'Format nicht unterstützt: Platzhalter, kein Laden');
-  S=sandbox({slots,can:()=>'maybe',playReject:'NotAllowedError'});M=S.M;M.want('home');await S.gesture();await S.advance(300);
+  M.want('mystic');await S.advance(200);const elM=S.A.all.find(e=>e.at.src==='audio/bgm/menu.ogg'&&!e.paused);ok(!!elM&&M.state().kind==='file','Menü-Datei läuft wieder');elM.emit('error');await S.advance(100);
+  ok(M.state().kind==='syn'&&M.state().scene==='mystic'&&M.state().bad.includes('menu'),'Datei fehlt/kaputt: sofort Platzhalter, Slot für die Sitzung gesperrt');
+  M.want('battle');await S.advance(1500);M.want('mystic');await S.advance(200);ok(M.state().kind==='syn','gesperrter Slot wird nicht erneut geladen');
+  S=sandbox({slots,can:()=>''});M=S.M;M.want('mystic');await S.gesture();await S.advance(200);ok(M.state().kind==='syn'&&S.A.made<=1,'Format nicht unterstützt: Platzhalter, kein Laden');
+  S=sandbox({slots,can:()=>'maybe',playReject:'NotAllowedError'});M=S.M;M.want('mystic');await S.gesture();await S.advance(300);
   ok(M.state().kind==='file'&&unhandled.length===0,'Autoplay lehnt play() ab: kein Fehler, Deck wartet');
   const p0=S.A.plays;S.A.playReject='';await S.advance(2500);await S.gesture('click');await S.advance(200);ok(S.A.plays>p0&&!S.A.last.paused,'nächster Versuch/Tipp startet die Datei');
   /* AbortError (pause()/src-Wechsel während des Ladens) ist kein Dateifehler: Slot bleibt nutzbar */
-  S=sandbox({slots,can:()=>'maybe',playReject:'AbortError'});M=S.M;M.want('home');await S.gesture();await S.advance(300);
-  M.want('map');await S.advance(20);M.want('battle');await S.advance(20);M.want('home');await S.advance(300);
+  S=sandbox({slots,can:()=>'maybe',playReject:'AbortError'});M=S.M;M.want('mystic');await S.gesture();await S.advance(300);
+  M.want('map');await S.advance(20);M.want('battle');await S.advance(20);M.want('mystic');await S.advance(300);
   ok(M.state().bad.length===0&&M.state().kind==='file'&&unhandled.length===0,'AbortError beim schnellen Wechsel sperrt keinen Slot ('+M.state().bad.join(',')+')');
-  S=sandbox({slots,can:()=>'maybe',playReject:'NotSupportedError'});M=S.M;M.want('home');await S.gesture();await S.advance(300);ok(M.state().kind==='syn'&&M.state().bad.includes('menu'),'play() scheitert am Format: Platzhalter');
-  S=sandbox({slots,can:()=>'maybe',noMES:1});M=S.M;M.want('home');await S.gesture();await S.advance(300);ok(M.state().kind==='syn'&&M.state().filesOff,'Audio-Element nicht anschließbar: Platzhalter, keine weiteren Versuche');
+  S=sandbox({slots,can:()=>'maybe',playReject:'NotSupportedError'});M=S.M;M.want('mystic');await S.gesture();await S.advance(300);ok(M.state().kind==='syn'&&M.state().bad.includes('menu'),'play() scheitert am Format: Platzhalter');
+  S=sandbox({slots,can:()=>'maybe',noMES:1});M=S.M;M.want('mystic');await S.gesture();await S.advance(300);ok(M.state().kind==='syn'&&M.state().filesOff,'Audio-Element nicht anschließbar: Platzhalter, keine weiteren Versuche');
   /* SFX-Datei: einmal laden, dann statt Synthese */
   let fetched=0;S=sandbox({slots,sfx:1,can:()=>'maybe',fetch:u=>{fetched++;return Promise.resolve({ok:u==='audio/sfx/hit.ogg',arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}});M=S.M;
   await S.gesture();await S.advance(300);ok(fetched===1&&M.state().files===1,'eigene SFX-Datei wird einmal geladen (nur Slots mit Datei)');
@@ -316,7 +356,7 @@ function sandbox(opt){opt=opt||{};
   ok(/if\(!Music\.ok\(\)\|\|!Music\.voice\(/.test(GAME)&&/if\(!Music\.ok\(\)\|\|!Music\.voice\(/.test(SX2),'tone() und noise() prüfen Freigabe und Stimmen-Budget');
   ok(/function syncQ\(\)\{[^}]*Music\.q\(save\.opt\.q\|0\)/.test(GAME),'Grafikstufe wird an die Audio-Engine gegeben (syncQ)');
   ok(/wave\+\+;bgm\(\)/.test(GAME),'Wellenwechsel prüft die Stimmung (Bosswelle → Boss-Musik)');
-  ok(/AUD\.sceneOf\(/.test(GAME)&&/Music\.want\(AUD\.sceneOf/.test(GAME),'bgm() nutzt die Szenen-Regel');
+  ok(/const sc=!B&&mScene\?mScene:AUD\.sceneOf\(o\)/.test(GAME)&&/Music\.want\(sc,/.test(GAME),'bgm() nutzt die Szenen-Regel (Fenster-Musik nur außerhalb des Kampfes)');
   ok(/SFX\.bossSkill\(\)/.test(GAME)&&/SFX\.bossPhase\(pi\);Music\.boost\(pi\+1\)/.test(GAME)&&/SFX\.master\(\);await doArt\(h,1\)/.test(GAME),'Boss-Fähigkeit, Boss-Phase und Meisterkunst mit eigenem Akzent');
   ok((GAME.match(/Music\.boost\(2\)/g)||[]).length===2,'Wut und Phase 2 steigern die Boss-Musik');
   const i1=HTML.indexOf('src="audioslots.js"'),i2=HTML.indexOf('src="music.js"'),i3=HTML.indexOf('src="game.js"'),i4=HTML.indexOf('src="sfx2.js"');

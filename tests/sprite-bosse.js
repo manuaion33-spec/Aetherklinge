@@ -1,4 +1,4 @@
-/* Tests für die Sprite-Bosse (ab Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter.
+/* Tests für die Sprite-Bosse (ab Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter; Riss-Koloss (Riss-Boss des Endgames, §127).
    Aufruf: node tests/sprite-bosse.js <www-Ordner> [Port]
    Ohne Port: Daten (Element, Züge, Werte), Bilder (WebP-Maße, 5×8-Zeilen, 4×3-Raster = 12 Bilder, Einzelbild), Animationstakt,
    Zugfolge und Wut-Muster, Effekt-Multiplikatoren (Status-Kraft, Schild, Heilung), Einbindung in Jagd und Turm, Quelltext.
@@ -18,7 +18,7 @@ function webpSize(b){if(b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,1
 const STATUS=['brand','gift','lahm','fluch','brk','frier','verz','aeth','seuche'];
 
 /* 1) Daten */
-ok(S.KEYS.length===3&&['greif','wgeist','rotritter'].every(k=>S.has(k)),'drei Sprite-Bosse');
+ok(S.KEYS.length===4&&['greif','wgeist','rotritter','risskoloss'].every(k=>S.has(k))&&S.HAND.join()==='greif,wgeist,rotritter'&&S.RISS.join()==='risskoloss','vier Sprite-Bosse: drei gezeichnete (Jagd) und der Riss-Koloss (Riss-Boss)');
 ok(Object.isFrozen(S.DEF)&&S.KEYS.every(k=>Object.isFrozen(S.DEF[k])&&Object.isFrozen(S.DEF[k].moves)),'Daten unveränderlich');
 for(const k of S.KEYS){const d=S.DEF[k];
   ok(ELS.includes(d.el),k+': gültiges Element');ok(!!FO[k]&&FO[k].hp>0&&FO[k].atk>0&&FO[k].r>0,k+': Gegnerwerte in FOES');ok(typeof FL[k]==='string'&&FL[k].length>20,k+': Lexikontext');
@@ -30,10 +30,10 @@ for(const k of S.KEYS){const d=S.DEF[k];
   ok(d.cycle.length>=4&&d.cycle.every(c=>d.moves[c])&&d.rage.every(c=>d.moves[c]),k+': Zugfolge nur aus eigenen Zügen');
   ok(new Set(d.cycle).size===4&&new Set(d.rage).size===4,k+': jede Folge enthält alle vier Züge');
   ok(d.cycle.join()!==d.rage.join(),k+': Wut-Muster unterscheidet sich')}
-ok(new Set(S.KEYS.map(k=>S.DEF[k].el)).size===3,'drei verschiedene Elemente');
+ok(new Set(S.KEYS.map(k=>S.DEF[k].el)).size===4,'vier verschiedene Elemente');
 
 /* 2) Bilder: WebP, Maße passen zu Einzelbild × Raster */
-const ATL={greif:{w:202*8,h:202*5},wgeist:{w:128*4,h:128*3},rotritter:{w:256,h:256}};
+const ATL={greif:{w:202*8,h:202*5},wgeist:{w:128*4,h:128*3},rotritter:{w:256,h:256},risskoloss:{w:256,h:304}};
 for(const k of S.KEYS){const sp=S.DEF[k].spr,f=path.join(dir,sp.src);ok(fs.existsSync(f),k+': Bild '+sp.src);if(!fs.existsSync(f))continue;
   const b=fs.readFileSync(f),d=webpSize(b);ok(!!d,k+': WebP');if(!d)continue;ok(d.w===ATL[k].w&&d.h===ATL[k].h,`${k}: Atlas ${d.w}×${d.h}`);
   ok(b.length<600*1024,k+': Datei < 600 KB');ok(sp.ax>0&&sp.ax<sp.fw&&sp.ay>0&&sp.ay<=sp.fh,k+': Fußpunkt im Einzelbild');
@@ -46,6 +46,11 @@ for(const k of S.KEYS){const sp=S.DEF[k].spr,f=path.join(dir,sp.src);ok(fs.exist
   ok(seen.size===12,'Gezeitengeist: 12 verschiedene Ausschnitte');ok(g.hover>0&&S.DEF.wgeist.proc.bob>0,'Gezeitengeist schwebt')}
 {const r=S.DEF.rotritter;ok(r.spr.anim.idle.n===1&&r.proc.breath>0&&r.proc.lunge>0&&r.proc.tilt>0,'Rotmantel: Einzelbild mit prozeduralem Atmen und Vorstoß');
   ok(Object.values(r.moves).filter(m=>m.k!=='guard').every(m=>m.seq.includes('lunge')),'Rotmantel: Angriffe nutzen den Vorstoß')}
+{const r=S.DEF.risskoloss,sp=r.spr;ok(sp.anim.idle.n===1&&sp.single===1&&r.proc.breath>0&&r.proc.lunge>0&&r.proc.tilt>0,'Riss-Koloss: Einzelbild mit prozeduralem Atmen und Vorstoß');
+  ok(r.riss===1&&r.el==='aether'&&sp.src==='img/boss_risskoloss.webp'&&sp.fw===256&&sp.fh===304&&sp.ax===125&&sp.ay===293&&sp.face===0,'Riss-Koloss: Äther, Bild 256×304, Fußpunkt wie tools/riss-koloss.py (125/293), schaut nach vorn');
+  ok(Object.values(r.moves).filter(m=>m.k==='atk'||m.k==='strong').every(m=>m.seq.includes('lunge'))&&r.moves.regen.all===1&&r.moves.regen.st==='aeth','Riss-Koloss: Schläge mit Vorstoß, Splitterregen trifft alle mit Ätherbruch');
+  ok(S.HAND.indexOf('risskoloss')<0&&S.TB.indexOf('risskoloss')<0&&Object.values(S.ARCH).length===11,'Riss-Koloss nicht in der Bestienjagd (HAND) und nicht im Turm (TB)');
+  const b=fs.readFileSync(path.join(dir,sp.src));ok(b.length<120*1024,'Riss-Koloss: Bild < 120 KB ('+Math.round(b.length/1024)+' KB)')}
 
 /* 3) Animationstakt */
 for(const k of S.KEYS)for(const [an,a] of Object.entries(S.DEF[k].spr.anim)){
@@ -113,6 +118,7 @@ async function browser(){let pw;try{pw=require('playwright')}catch(e){console.lo
       for(let i=3;i<d.length;i+=4)if(d[i]>0)opq++;return{tot,clear,black,cov:opq/(d.length/4)}},k);
     ok(edge&&edge.black/edge.tot<.005,k+': kein schwarzer Kasten am Bildrand ('+(edge?edge.black:'?')+' dunkle Konturpixel)');ok(edge&&edge.clear/edge.tot>.85,k+': Bildrand transparent ('+(edge?Math.round(edge.clear/edge.tot*100):0)+' %)');
     ok(edge&&edge.cov>.1&&edge.cov<.8,k+': Hintergrund transparent, Figur sichtbar');
+    if(S.RISS.indexOf(k)>=0){await pg.close();continue}   /* Riss-Bosse laufen nicht in der Jagd; echter Kampf in tests/endgame.js */
     /* Bestienjagd starten */
     await pg.evaluate(k=>{huntInfo();save.hunt.sel=k;save.dun={d:today()};runHunt()},k);await pg.waitForTimeout(1600);await pg.evaluate(()=>{for(let i=0;i<3;i++)try{closeModal()}catch(e){}});
     const s0=await pg.evaluate(()=>({sb:foes[0]&&foes[0].sb,t:foes[0]&&foes[0].type,cap:sd.capN,hunt:!!sd.hunt,lbl:document.body.innerText.includes('Kein Rundenlimit'),vfx:VFX.stats(),img:SBR.stats()}));

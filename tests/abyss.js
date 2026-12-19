@@ -107,7 +107,7 @@ HSDX.list.forEach((d,j)=>{const b=HSD.list[d.src]||{};
 ok(new Set(HSDX.list.slice(0,4).map(d=>d.src)).size===4,'vier verschiedene Basis-Bilder');
 {const A=rd('abysprites.js');ok(!/img\//.test(A)&&!/\.webp|\.png/.test(strip(A)),'abysprites.js nennt keine Bilddateien (kein img/-Pfad)');ok(!/document|createElement|getContext/.test(strip(A)),'abysprites.js: reine Daten, kein DOM')}
 {const IX=rd('index.html'),o=f=>IX.indexOf('src="'+f+'"');ok(o('heldsprites.js')>0&&o('heldsprites.js')<o('abysprites.js')&&o('abysprites.js')<o('draw.js'),'Ladereihenfolge: heldsprites.js → abysprites.js → draw.js')}
-{let st='';try{st=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})}catch(e){st='?'+e.message}ok(st.trim()==='','www/img unverändert (keine neuen oder geänderten Bilddateien) '+st.trim().slice(0,120))}
+{let st='';try{st=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})}catch(e){st='?'+e.message}st=require('./lib/helfer').ohneFreigabe(st);ok(st.trim()==='','www/img unverändert (keine neuen oder geänderten Bilddateien) '+st.trim().slice(0,120))}
 ok(fs.readdirSync(path.join(dir,'img','hero')).filter(f=>/^hero_\d+\.webp$/.test(f)).length===36,'img/hero: weiter 36 Sprite-Dateien');
 ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(rd('guard.js')),'guard.js: Helden-Sprites mit 9 MB, 40 bleiben immer');
 {const D=rd('draw.js'),DS=strip(D),G=strip(rd('game.js'));

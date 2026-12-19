@@ -1,4 +1,4 @@
-/* Äther-Endgame: Anzeige und Bedienung (Block 5, §124). Regeln in endgamerules.js (EGX), Ultra-Bosse und Auren in aeultraview.js (AEUV).
+/* Äther-Endgame: Anzeige und Bedienung (Block 5, §124; Riss-Boss §127). Regeln in endgamerules.js (EGX), Ultra-Bosse und Auren in aeultraview.js (AEUV).
    Einstieg: Knopf in der Kopfzeile der Turm-Ansicht (erst im Äther) → EGV.hub(). Kämpfe über customStage/startBattle mit den Hooks aus game.js
    (sd.hpc/gc/ugc, sd.bossF/bossPh, sd.bon; Trupp B über asTeam und sd.squad). Kein neues Spielstand-Feld: Tageszähler (useDay), Wochenzähler der Missionen (misState().wc, '#'-Schlüssel).
    Ein laufender Riss-Lauf oder Boss-Rush liegt nur hier im Speicher (RUN/RUSH) und lässt sich in derselben Sitzung fortsetzen.
@@ -30,7 +30,7 @@ const EGV=(()=>{
     modal(`<h2>${E(title)}</h2>${rewardHTML(Rw)}<div class="acts"><button class="btn" data-a="hb" type="button" data-focus>‹ Endgame</button><button class="btn alt" data-a="bk" type="button">Zurück</button></div>`,{hb,bk:()=>{closeModal();show('vTower')}})};
   /* ---- Hub ---- */
   let RUN=null,RUSH=null;
-  function hub(){const w=wk(),ok=EGX.open(best()),why=ok?'':'Erst den Äther (Etage 6000) erreichen';fresh();
+  function hub(){const w=wk(),ok=EGX.open(best()),why=ok?'':'Erst den Äther (Etage 6000) erreichen';fresh();if(typeof musicOver==='function')musicOver('endgame');
     const L=(k)=>`heute ${left(k)}/${C.day[k]}`;
     modal(`<h2>Äther-Endgame</h2><p class="sub">Kreis X, Gegnerstufe <b class="nw">Lv ${fmt(lv())}</b> nach deinem Turm-Rekord. Fortschritt je Woche.</p>
       <div class="ilist shx">${row('u','ultra',!ok,'#c9a6ff','✦','Ultra-Bosse','Die sechs Äther-Bosse in Ultra-Fassung','',false)}
@@ -38,8 +38,9 @@ const EGV=(()=>{
         ${row('s','squad',!ok,'#ffd36a','⚔','Doppeltrupp',`Zwei Trupps gegen einen Ultra-Boss · Woche ${w.sW?'besiegt':'best '+w.sB+' %'} · ${L(D.s)}`,why,w.sW)}
         ${row('r','run',!ok,'#1fd8cc','🌀','Riss-Lauf',RUN&&RUN.alive?`Lauf offen: Raum ${RUN.room}/${C.run.rooms} · fortsetzen`:`8 Räume mit Segen · Woche best ${w.rB}/${C.run.rooms} · ${L(D.r)}`,why,w.rW)}
         ${row('b','rush',!ok,'#ff8a6a','☠','Boss-Rush',RUSH&&RUSH.alive?`Rush offen: Boss ${RUSH.i+1}/6 · fortsetzen`:`Sechs Äther-Bosse am Stück · Woche best ${w.bB}/6 · ${L(D.b)}`,why,w.bW)}
+        ${row('k','riss',!ok,'#ff5a7a','⬢','Riss-Boss',`${E(rissName())} allein · Woche ${w.kW?'besiegt':'best '+w.kB+' %'} · ${L(D.k)}`,why,w.kW)}
         ${row('a','auren',false,'#e6dcff','✧','Äther-Auren','Kosmetisch, aus den Ultra-Siegen','',false)}</div>${acts(false)}`,
-      {u:g(()=>AEUV.open('hub')),t:g(trials),s:g(squad),r:g(()=>RUN&&RUN.alive?runResume():runStart()),b:g(()=>RUSH&&RUSH.alive?rushStage(RUSH.i):rushStart()),a:g(()=>AEUV.auras('hub'))})}
+      {u:g(()=>AEUV.open('hub')),t:g(trials),s:g(squad),r:g(()=>RUN&&RUN.alive?runResume():runStart()),b:g(()=>RUSH&&RUSH.alive?rushStage(RUSH.i):rushStart()),k:g(runRiss),a:g(()=>AEUV.auras('hub'))})}
   const g=f=>b=>{if(late())f(b)};
   const hb=()=>hub();
   /* ---- Riss-Prüfungen ---- */
@@ -99,4 +100,14 @@ const EGV=(()=>{
       else{R.lines.push(`Boss ${i+1}/6 · Team +${Math.round(C.rush.heal*100)} % Leben`);R.next=()=>rushStage(i+1)}};
     startBattle(sd)}
   function rushEnd(i){RUSH&&(RUSH.alive=false);done('Boss-Rush beendet',[`${i}/6 Bosse`],null)}
-  return Object.freeze({hub,trials,runTrial,squad,squadList,runSquad,runStart,runResume,boonPick,rushStart,rushStage,state:()=>({RUN,RUSH}),LOCK})})();
+  /* ---- Riss-Boss (§127): Einzelbild-Sprite-Boss allein, Kreis X, Druck aus EGX.riss; Wertung wie der Doppeltrupp (Anteil Schaden) ---- */
+  const rissName=()=>{const k=EGX.CFG.riss.k;return typeof SBOSS!=='undefined'&&SBOSS.has(k)?SBOSS.DEF[k].n:'Riss-Boss'};
+  function runRiss(){const X=EGX.riss();if(left(D.k)<=0||!EGX.open(best())||typeof SBOSS==='undefined'||!SBOSS.has(X.k))return;closeModal();useDay(D.k);store();
+    const sd=stage('Riss-Boss · '+rissName(),[[{t:X.k,el:SBOSS.DEF[X.k].el,boss:1,named:1,nm:rissName()}]],pressOf(X.hp,X.atk,X.pen));sd.retreat=1;sd.music='aetherboss';   /* Bosswelle mit dem Äther-Boss-Stück (AUD.sceneOf) */
+    sd.endModal=how=>{phase='end';rissEnd(EGX.bossOut(foes).f)};
+    sd.win=R=>{const m=misState(),first=!EGX.week(m.wc).kW;m.wc[W.kW]=1;m.wc[W.kB]=100;addR(R,EGX.rissReward(true,1,first));
+      R.lines.push(`<b style="color:#ff5a7a">${E(rissName())} bezwungen${first?' · erster der Woche':''}</b>`);R.next=()=>{show('vTower');hub()}};
+    startBattle(sd)}
+  function rissEnd(rest){const fr=Math.max(0,Math.min(1,1-rest)),m=misState(),pc=Math.floor(fr*100);m.wc[W.kB]=Math.max(EGX.week(m.wc).kB,pc);
+    done('Riss-Boss beendet',[`${E(rissName())}: ${pc} % Schaden`],EGX.rissReward(false,fr,false))}
+  return Object.freeze({hub,trials,runTrial,squad,squadList,runSquad,runStart,runResume,boonPick,rushStart,rushStage,runRiss,state:()=>({RUN,RUSH}),LOCK})})();

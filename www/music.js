@@ -195,7 +195,7 @@ const Music=(()=>{
     try{g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+AUD.FADE.kill)}catch(e){}
     clearTimeout(v.tid);v.tid=setTimeout(()=>stop(v),(AUD.FADE.kill+.04)*1000)}
   function stopAll(){if(!ac)return;if(old)kill(old);if(cur){const v=cur;cur=null;fadeOut(v,.4)}}
-  function outGain(fd,vol){const out=ac.createGain(),now=ac.currentTime;out.gain.setValueAtTime(0,now);out.gain.linearRampToValueAtTime(vol,now+Math.max(.25,fd*.7));return out}
+  function outGain(fd,vol,exact){const out=ac.createGain(),now=ac.currentTime;out.gain.setValueAtTime(0,now);out.gain.linearRampToValueAtTime(vol,now+(exact?fd:Math.max(.25,fd*.7)));return out}
   function synthVoice(key,fd){const sc=AUD.SCENE[key],out=outGain(fd,1);out.connect(musicBus);return{key,mood:sc.m,kind:'syn',tr:T[sc.syn]||T.theme,out,step:0,t:ac.currentTime+.08,dead:false,tid:0,deck:null}}
   /* Datei-Deck: ein Audio-Element als Stream (kein Dekodieren in den Speicher), höchstens zwei, einmal angelegt */
   function canPlay(m){try{if(!probe)probe=new Audio();return probe.canPlayType(m)}catch(e){return ''}}
@@ -203,15 +203,26 @@ const Music=(()=>{
     for(let i=0;i<2;i++)if(!DK[i]){try{const el=new Audio();el.preload='auto';el.crossOrigin='anonymous';const src=ac.createMediaElementSource(el),g=ac.createGain();src.connect(g);g.connect(musicBus);
       const d={el,g,v:null,need:0,tr:0};
       el.addEventListener('error',()=>{if(d.v&&!d.v.dead)fileFail(d.v)});
-      el.addEventListener('ended',()=>{const v=d.v;if(v&&v===cur&&v.once){cur=null;onceDone=v.key;stop(v)}});
+      el.addEventListener('ended',()=>{const v=d.v;if(!v||v!==cur)return;if(v.once){cur=null;onceDone=v.key;stop(v)}else if(v.lp.man)loopSeek(v)});   /* eigene Schleife verpasst (z. B. im Hintergrund): Rücksprung */
       DK[i]=d;return d}catch(e){filesOff=true;return null}}
     return null}
-  function fileVoice(key,fd,src){const d=getDeck();if(!d)return null;const slot=AUD.bgmSlot(key),sc=AUD.SCENE[key];
+  /* at = Startpunkt in der Datei (Schleifen-Rücksprung), exact = Einblenden genau über fd (Überblendung am Schleifenpunkt) */
+  function fileVoice(key,fd,src,at,exact){const d=getDeck();if(!d)return null;const slot=AUD.bgmSlot(key),sc=AUD.SCENE[key];
     if(d.v)stop(d.v);   /* Deck eines abgeschnittenen Stücks übernehmen */
-    try{d.g.disconnect()}catch(e){}const out=outGain(fd,AUD.BGM[slot].vol);d.g.connect(out);out.connect(musicBus);
-    const v={key,mood:sc.m,kind:'file',slot,once:!!sc.once,out,deck:d,dead:false,tid:0};d.v=v;
-    try{d.el.loop=!sc.once;if(d.el.getAttribute('src')!==src)d.el.src=src;else d.el.currentTime=0;playDeck(d)}catch(e){fileFail(v);return cur===v?v:null}
+    try{d.g.disconnect()}catch(e){}const out=outGain(fd,AUD.BGM[slot].vol,exact);d.g.connect(out);out.connect(musicBus);
+    const lp=sc.once?AUD.loopOf(''):AUD.loopOf(slot);   /* einmal je Stimme, nicht je Takt */
+    const v={key,mood:sc.m,kind:'file',slot,once:!!sc.once,lp,src,out,deck:d,dead:false,tid:0,sk:0};d.v=v;
+    try{d.el.loop=!sc.once&&!lp.man;if(d.el.getAttribute('src')!==src)d.el.src=src;d.el.currentTime=at||0;playDeck(d)}catch(e){fileFail(v);return cur===v?v:null}
     return v}
+  /* ---- eigene Schleife (loopStart/loopEnd): kurz vor dem Ende startet das zweite Deck am Rücksprungpunkt, beide werden gegeneinander übergeblendet.
+     Ist kein Deck frei (ein Szenenwechsel blendet gerade aus), springt das Deck selbst zurück, mit kurzem Ab- und Aufblenden. ---- */
+  let loops=0,seeks=0;
+  function loopCross(v){const L=v.lp;if(old){loopSeek(v);return}
+    const nv=fileVoice(v.key,L.xf,v.src,L.a,true);if(!nv){loopSeek(v);return}
+    nv.mood=v.mood;loops++;cur=nv;fadeOut(v,L.xf);old=v}
+  function loopSeek(v){if(v.sk)return;v.sk=1;const d=v.deck,L=v.lp,g=v.out.gain,now=ac.currentTime,vol=AUD.BGM[v.slot].vol,dip=AUD.CFG.xfMin*2;seeks++;   /* sk: Rücksprung läuft, nicht erneut planen */
+    try{g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+dip)}catch(e){}
+    clearTimeout(v.tid);v.tid=setTimeout(()=>{v.sk=0;if(v.dead)return;try{d.el.currentTime=L.a;if(d.el.paused)playDeck(d);const t=ac.currentTime;g.setValueAtTime(0,t);g.linearRampToValueAtTime(vol,t+dip*2)}catch(e){}},dip*1000)}
   /* Ablehnung gehört zum Stück, das sie gestartet hat; AbortError (pause()/src-Wechsel während des Ladens) ist kein Dateifehler */
   function playDeck(d){d.need=0;const v=d.v;let p;try{p=d.el.play()}catch(e){d.need=1;return}
     if(p&&p.catch)p.catch(e=>{const n=e&&e.name;if(n==='AbortError'||d.v!==v||!v||v.dead)return;if(n==='NotAllowedError')d.need=1;else fileFail(v)})}
@@ -220,7 +231,7 @@ const Music=(()=>{
   function play(key){
     if(!ac||!running()||!musicOn())return;
     key=AUD.sceneKey(key);if(cur&&cur.key===key&&!cur.dead)return;
-    const sc=AUD.SCENE[key],fd=AUD.fadeOf(cur?cur.mood:null,sc.m),src=filesOff?'':AUD.bgmSrc(key,canPlay,BAD);
+    const sc=AUD.SCENE[key],fd=AUD.fadeTo(cur?cur.mood:null,key),src=filesOff?'':AUD.bgmSrc(key,canPlay,BAD);
     /* gleiche Datei (z. B. alle Menüs im Slot „menu“): nahtlos weiterspielen statt neu starten */
     if(src&&cur&&!cur.dead&&cur.kind==='file'&&!cur.once&&!sc.once&&cur.deck.el.getAttribute('src')===src){cur.key=key;cur.mood=sc.m;return}
     if(old)kill(old);
@@ -234,7 +245,9 @@ const Music=(()=>{
   /* ---- Takt (nur Platzhalter-Stücke werden geplant) ---- */
   function tick(){try{
     if(!ac||ac.state!=='running'||!cur||cur.dead)return;
-    if(cur.kind==='file'){const d=cur.deck,n=pnow();if(d.need&&n-(d.tr||0)>2000){d.tr=n;playDeck(d)}return}   /* abgelehntes play(): höchstens alle 2 s neu versuchen */
+    if(cur.kind==='file'){const v=cur,d=v.deck,n=pnow();if(d.need&&n-(d.tr||0)>2000){d.tr=n;playDeck(d)}   /* abgelehntes play(): höchstens alle 2 s neu versuchen */
+      if(v.lp.man&&!v.sk&&!d.el.paused&&d.el.currentTime>=AUD.loopAt(v.lp,d.el.duration,Q.tick/1000*1.5))loopCross(v);
+      return}
     const v=cur,tr=v.tr,st=60/tr.bpm/4,end=tr.bars.length*16,now=ac.currentTime;
     if(v.t<now-.02){const miss=Math.ceil((now+.05-v.t)/st);v.t+=miss*st;v.step=tr.once?v.step+miss:(v.step+miss)%end}
     let guard=64;
@@ -302,7 +315,9 @@ const Music=(()=>{
   /* ---- Prüf- und Anzeigehilfen ---- */
   function state(){const n=pnow();return{scene:cur?cur.key:'',mood:cur?cur.mood:'',kind:cur?cur.kind:'',want:pend,fading:old?1:0,int:bint,q:qi,mute:cfg.mute,
     run:ac?ac.state:'none',unlocked:ranOnce,voices:AUD.active(ST,n),files:BUF.filter(Boolean).length,bad:Object.keys(BAD).filter(k=>BAD[k]),
-    drop:Array.from(ST.drop),pass:Array.from(ST.pass),sends:(sendRev?1:0)+(sendDly?2:0),filesOff,decks:DK.filter(Boolean).length}}
+    drop:Array.from(ST.drop),pass:Array.from(ST.pass),sends:(sendRev?1:0)+(sendDly?2:0),filesOff,decks:DK.filter(Boolean).length,
+    slot:cur&&cur.kind==='file'?cur.slot:'',src:cur&&cur.kind==='file'?cur.src:'',pos:cur&&cur.deck?cur.deck.el.currentTime:0,loops,seeks,
+    gain:cur&&cur.out?cur.out.gain.value:0,oldGain:old&&old.out?old.out.gain.value:0}}
   function info(key){const sc=AUD.SCENE[AUD.sceneKey(key)],tr=T[sc.syn];return{mood:sc.m,bpm:tr.bpm,drums:tr.drums,arp:tr.arp,bass:tr.bass,cut:tr.I.cut,oct:tr.I.oct||0,drone:!!tr.I.drone,once:!!tr.once,
     minor:tr.ch.filter(c=>/m$/.test(c)).length/tr.ch.length}}
   return{ctx,play:want,want,set,cfg,sfx:bus,bus,fire,done,voice,ok:sfxOk,lean:()=>!Q.filt,mute,q,boost,duck,state,info,unlock,tracks:()=>Object.keys(T)};

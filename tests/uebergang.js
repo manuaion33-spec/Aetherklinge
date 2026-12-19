@@ -63,7 +63,7 @@ console.log('3) Einbindung und Haken');
   ok(['txRun','txScene','txEnter','jingle'].every(f=>fn(G,f)),'Haken txRun, txScene, txEnter, jingle in game.js');
   ok(!/\bawait\b|\bsetTimeout\b|\bsetInterval\b|requestAnimationFrame|offsetWidth|getBoundingClientRect/.test(tx),'Haken ohne await, Zeitgeber oder Layout-Messung (nie blockierend)');
   ok(/getComputedStyle\(t\)\.opacity/.test(fn(G,'txRun'))&&/TRX\.dur\(k,a,b,save\.opt\.q,/.test(fn(G,'txRun')),'Dauer aus TRX.dur mit Grafikstufe und „weniger Bewegung“');
-  ok(/txScene\(AUD\.sceneOf\(o\)\);Music\.want\(AUD\.sceneOf\(o\)/.test(fn(G,'bgm')),'bgm(): Übergang aus derselben Szene wie die Musik (auch für show() und Wellen)');
+  ok(/const sc=!B&&mScene\?mScene:AUD\.sceneOf\(o\);txScene\(sc\);Music\.want\(sc,/.test(fn(G,'bgm')),'bgm(): Übergang aus derselben Szene wie die Musik (auch für show() und Wellen)');
   ok(/txEnter\(!!d\.aeGate\);show\('vBattle'\)/.test(G),'startBattle: abdunkeln vor show(\'vBattle\'), beim Äther-Tor nicht');
   ok(/if\(q\)\{txQ=1;return\}/.test(fn(G,'txEnter'))&&/if\(txQ\)\{txQ=0;txM=m;return\}/.test(fn(G,'txScene')),'Äther-Tor: nächste Stimmung nur merken (der Riss ist der Übergang)');
   ok((G.match(/jingle\('victory'\)/g)||[]).length===2&&/if\(sd\.endModal\)return sd\.endModal\('lose'\);[^\n]*\n\s*jingle\('defeat'\)/.test(fn(G,'defeat'))&&!/jingle\(/.test(fn(G,'defeat').split('endModal')[0])&&!/Music\.want\('(victory|defeat)'\)/.test(G),'Sieg und Niederlage über jingle()');

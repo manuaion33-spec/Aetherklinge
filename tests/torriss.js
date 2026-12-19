@@ -131,7 +131,7 @@ console.log('8) Quelltext');
  const r=rd('rates.js');const gj=rd('game.js');ok(/RIFT:Object\.freeze/.test(r)&&!/weights|riftRoll|rollWeighted|pullTier/.test(gj.slice(gj.indexOf('function rateRows'),gj.indexOf('function summon'))+gj.slice(gj.indexOf('function summon'),gj.indexOf("$('altar').addEventListener"))),'Sonder-Zug-Raten nur in rates.js (game.js liest nur Namen und Anzeige)');
  const h=rd('index.html'),i=s=>h.indexOf('src="'+s+'"');ok(i('stufenglanzfx.js')>0&&i('stufenglanzfx.js')<i('doorgate.js')&&i('doorgate.js')<i('doorgatefx.js')&&i('doorgatefx.js')<i('game.js'),'Ladereihenfolge: stufenglanzfx, doorgate, doorgatefx, … game');
  const gm=rd('game.js');ok(/DOORFX\.start\(/.test(gm)&&/gateTap\(\)/.test(gm)&&/view==='vSummon'&&gate&&typeof gateFinish==='function'\)gateFinish\(\)/.test(gm),'game.js startet, überspringt und beendet beim Verlassen');
- ok(!fs.readdirSync(path.join(dir,'img')).some(f=>/door|riss|rift|tor_/i.test(f)),'keine Bilddateien für das Tor (alles gezeichnet)');
+ ok(!require('./lib/helfer').ohneFreigabe(fs.readdirSync(path.join(dir,'img')).map(f=>'www/img/'+f)).some(f=>/door|riss|rift|tor_/i.test(f.slice(8))),'keine Bilddateien für das Tor (alles gezeichnet; Riss-Koloss-Boss §127 ausgenommen)');
  ok(!/Map\(|new Set/.test(fx+g),'kein Zwischenspeicher (nichts für guard.js)')}
 
 async function browser(){const {chromium}=require('playwright');const B=await chromium.launch();const pg=await B.newPage({viewport:{width:360,height:640},deviceScaleFactor:1});
