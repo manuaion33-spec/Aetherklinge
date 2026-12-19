@@ -18,7 +18,7 @@ const UID=(()=>{
   /* fehlende Menge (0 = genug) */
   const lack=(have,need)=>Math.max(0,n0(need)-n0(have));
   /* Leerer Inventar-Filter: eigener Text statt „Noch keine Ausrüstung“, wenn es Teile gibt */
-  const FN=Object.freeze({frei:'freien Teile',an:'angelegten Teile',leg:'Teile ab Legendär',pr:'Prestige-Teile (Stufe 10–14)'});
+  const FN=Object.freeze({frei:'freien Teile',an:'angelegten Teile',leg:'Teile ab Legendär',pr:'Prestige-Teile (Stufe 10–14)',ae:'Äther-Teile (Stufe 15–20, nur im Äther ab Etage 6000)'});
   function gearEmpty(filter,total){if(n0(total)<1||!FN[filter])return'Noch keine Ausrüstung. Besiege Gegner oder lass Brom etwas schmieden.';
     return`Keine ${FN[filter]}. Wähle „Alle“, um alle ${n0(total)} Teile zu sehen.`}
   /* Leerzeichen vor „%“ und „★“ fest, damit Kachel-Texte nicht vor dem Zeichen umbrechen */

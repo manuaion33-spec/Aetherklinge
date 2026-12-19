@@ -98,6 +98,7 @@ ok(X.TURBO.er===20&&X.TURBO.pen>0&&X.TURBO.pen<=.4&&X.TURBO.boss>1&&X.TURBO.boss
   ok(/\.fprev/.test(rd('style.css'))&&/function stageHint\(/.test(rd('game.js')),'Vorschau im Heldenmenü: Stil und Funktion vorhanden');
   ok(!fs.readdirSync(path.join(dir,'img')).some(f=>/tm1[5-9]|tm20|stufe/i.test(f)),'keine neuen Bilder in www/img für Stufe 15–20')}
 
+{const S=vm.runInContext('GEAR.STEM',ctx);ok(S.length===20&&[15,16,17,18,19,20].every(t=>S[t-1]===X.STAGE_HI[t].n),'Äther-Ausrüstung 15–20 heißt wie die Stufen (STAGE_HI, eine Quelle, §120)')}
 if(!PORT){console.log(`Stufen 15–20 (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
 /* ───── Browser ───── */

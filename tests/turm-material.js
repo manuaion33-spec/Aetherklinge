@@ -115,6 +115,7 @@ console.log('6) Leitplanken');
  else console.log('   (kein Git-Stand mit 1b5cf76: Leitplanken übersprungen)');
  const g=rd('../android/app/build.gradle').toString();ok(/versionCode\s+95\b/.test(g)&&/versionName\s+"3\.8\.1"/.test(g),'versionCode 95 / versionName 3.8.1')}
 
+ok(T.maxTier(5999)===14&&T.maxTier(6000)===15&&T.maxTier(6300)===20&&6000>=.99*H[20],'Äther-Ausrüstung (15★+) beginnt erst an der Heimat von 20★ (Etage 6000, Heimat '+H[20]+'): kein Horten vorher (§120)');
 if(!PORT){console.log(`\nTurm-Material und Ratenkurve (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
 const {chromium}=require('playwright');

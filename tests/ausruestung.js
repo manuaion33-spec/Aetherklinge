@@ -19,7 +19,7 @@ ok(G.SLOTS.filter(s=>s.apex).length===1&&G.SLOTS[G.APEX_SLOT].apex===true&&G.SLO
 ok(new Set(G.SLOTS.map(s=>s.n)).size===5&&new Set(G.SLOTS.map(s=>s.s)).size===5&&G.SLOTS.every(s=>s.n&&s.s),'Namen und Kürzel eindeutig und nicht leer');
 ok(G.SLOTS[0].n==='Ausrüstung 1'&&G.SLOTS[1].n==='Ausrüstung 2'&&G.SLOTS[2].n==='Ausrüstung 3'&&G.SLOTS[3].n==='Ausrüstung 4'&&G.SLOTS[4].n==='Apex-Platz','Namen: Ausrüstung 1–4 und Apex-Platz (die ersten zwei heißen wie bisher)');
 ok(Object.isFrozen(G.SLOTS)&&G.SLOTS.every(s=>Object.isFrozen(s)),'Tabelle ist eingefroren');
-ok(G.MAXR===14&&G.APEX_R<=G.MAXR,'Apex-Stufe ist erreichbar (höchstens die Höchststufe der Ausrüstung)');
+ok(G.MAXR===20&&G.APEX_R===14&&G.APEX_R<=G.MAXR,'Apex-Stufe 14 ist erreichbar (Ausrüstung bis 20, §120)');
 ok([0,1,2,3,4].every(G.slotOk)&&![-1,5,1.5,'2',null,undefined,NaN].some(G.slotOk),'slotOk: nur 0–4');
 
 /* ── 2. Apex-Regel ── */
@@ -209,7 +209,7 @@ if(!PORT){console.log(`\nAusrüstungsplätze (ohne Browser): ${n-bad}/${n} Prüf
   await pg.evaluate(()=>closeModal());
   await pg.click('#dSide [data-eq="4"]');await pg.waitForTimeout(250);
   const m5=await pg.evaluate(()=>{const m=document.getElementById('modal');return{txt:m.textContent,rows:[...m.querySelectorAll('.irow')].map(r=>r.textContent)}});
-  ok(/Apex-Platz/.test(m5.txt)&&/Höchststufe/.test(m5.txt),'Auswahl des Apex-Platzes nennt die Regel (Höchststufe)');
+  ok(/Apex-Platz/.test(m5.txt)&&/ab Stufe 14/.test(m5.txt),'Auswahl des Apex-Platzes nennt die Regel (ab Stufe 14)');
   ok(m5.rows.every(r=>!/Mythisch|Schlicht/.test(r)),'Apex-Liste zeigt keine schwachen Teile');
   await pg.evaluate(()=>closeModal());
 

@@ -66,7 +66,7 @@ if(!PORT){console.log(`\nHeldenseite (ohne Browser): ${n-bad}/${n} Prüfungen be
 /* ── Browser ── */
 const VPS=[[360,640],[320,568],[280,520],[360,800],[412,915],[640,360]];
 /* [id, Entwicklung (Stufe-1), Ausrüstung] – Kalder 13★ und Solenne 15★ zuerst */
-const CASES=[[30,12,1],[3,14,1],[30,12,0],[3,14,0],[40,12,1],[41,12,1],[42,12,1],[43,12,1],[44,12,1],[45,12,1],[30,19,1],[0,0,0],[12,9,1]];
+const CASES=[[30,12,1],[3,14,1],[30,12,0],[3,14,0],[40,12,1],[41,12,1],[42,12,1],[43,12,1],[44,12,1],[45,12,1],[30,19,1],[0,0,0],[12,9,1],[3,19,2]];   /* letzter Fall: Solenne 20★ mit Äther-Ausrüstung 17–20 (Block 2, §120) */
 (async()=>{const {chromium}=require('playwright');const b=await chromium.launch();
  for(const [VW,VH] of VPS){const T=VW+'×'+VH+': ';const ctx=await b.newContext({viewport:{width:VW,height:VH},deviceScaleFactor:1});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto('http://localhost:'+PORT+'/index.html');await pg.waitForTimeout(2000);
@@ -76,7 +76,7 @@ const CASES=[[30,12,1],[3,14,1],[30,12,0],[3,14,0],[40,12,1],[41,12,1],[42,12,1]
   for(const [id,ev,gear] of CASES){
    await pg.evaluate(([id,ev,gear])=>{const S=__ae.save,h=HEROES[id];const o=S.owned[id]=S.owned[id]||{lv:1,xp:0,aw:0,at:++S.n};o.ev=ev;o.lv=maxLv(h);o.aw=3;
      if(!S.team.includes(id))S.team=[id].concat(S.team.filter(x=>x!==id)).slice(0,5);
-     if(gear){const mk=(t,r)=>{const x=GEAR.make(t,r,600,++S.iu);S.items.push(x);return x.u};o.eq=[mk('def',14),mk('hp',13),mk('atk',12),mk('crit',11),mk('def',14)];const t={e:'guard',r:5,v:8,u:++S.tu};S.tals.push(t);o.tal=t.u}
+     if(gear){const mk=(t,r)=>{const x=GEAR.make(t,r,600,++S.iu);S.items.push(x);return x.u};o.eq=gear===2?[mk('def',20),mk('hp',19),mk('atk',18),mk('crit',17),mk('def',20)]:[mk('def',14),mk('hp',13),mk('atk',12),mk('crit',11),mk('def',14)];const t={e:'guard',r:5,v:8,u:++S.tu};S.tals.push(t);o.tal=t.u}
      else{o.eq=[null,null,null,null,null];o.tal=null}
      closeModal();openDetail(h)},[id,ev,gear]);
    await pg.waitForTimeout(400);

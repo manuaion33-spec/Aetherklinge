@@ -14,7 +14,9 @@ const TOWER=(()=>{
     gems:{floor:2,boss:10},   /* Erstbesteigung, wie bisher */
     tsp:{boss:2,per:50,ms:5,replay:1},           /* Turm-Splitter für Aufwertungen */
     replayDrop:350,           /* von 1000: Fundchance beim Wiederholen einer Boss-Etage */
-    maxTierFrom:[[1,4],[20,5],[40,6],[60,7],[80,8],[100,9],[120,10],[140,11],[160,12],[180,13],[200,14]],
+    maxTierFrom:[[1,4],[20,5],[40,6],[60,7],[80,8],[100,9],[120,10],[140,11],[160,12],[180,13],[200,14],
+      /* Äther-Ausrüstung (Block 2, §120): die EINZIGE Quelle für Stufe 15–20, je Äther-Kreis (60 Etagen ab 6000, aether.js) eine Stufe mehr, Kreis VI = Stufe 20 */
+      [6000,15],[6060,16],[6120,17],[6180,18],[6240,19],[6300,20]],
     spread:1.6,               /* Breite der Stufen-Verteilung */
     /* Turmdruck (Patch 4.63, §114): ab Etage 250 bis 6000. Hybrid aus flacher, gedeckelter Kurve (lg: logarithmisch, sat: schnell gesättigt)
        und 250er-Meilensteinen (m = Etage/250, höchstens 24). Darüber bleibt alles gleich. Gegnerstufe (level) und Belohnungen sind unberührt. */

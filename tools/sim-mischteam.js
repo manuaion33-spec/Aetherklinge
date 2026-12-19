@@ -2,7 +2,7 @@
    vereinfachtes Kampfmodell: 4 feste Kernhelden (Tank, Heiler, Ausgewogen, Tempo) + 1 Prüfling; je Rolle werden alle 4 Helden gegen dieselben Gegner gestellt.
    Kalibrierung: erst Gegner-Leben auf ~24 Runden Kampfdauer, dann Gegner-Angriff auf 50 % Siegrate des Vergleichsteams (Angreifer + Magier).
    NICHT modelliert: Anführer-Auren, Betäubung/Verlangsamung, Atk/Def-Buffs (op 'fx'), Elementvorteil bei Gegnern, Ausrüstung. Es ist ein Vergleichswerkzeug, kein Spiel.
-   Aufruf: node tools/sim-mischteam.js [www-Ordner] ['{"n":40,"floors":[60,120,200],"smart":1,"cap":1,"er":8,"kl":5}'] */
+   Aufruf: node tools/sim-mischteam.js [www-Ordner] ['{"n":40,"floors":[60,120,200],"smart":1,"cap":1,"er":8,"kl":5,"gear":{"atk":160},"gref":{"atk":160}}'] */
 const vm=require('vm'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(process.argv[2]||'www');
 function load(root){const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Date,Symbol,Uint8Array,Float32Array,Int32Array};ctx.window=ctx;vm.createContext(ctx);
@@ -18,7 +18,10 @@ const roleHeroes=r=>HEROES.filter(h=>h.role===r);
 const SUP='Maris';   /* Heiler des Kernteams: der einzige Held mit Heilkunst (Alchemistin Maris); seit Patch 4.7 gibt es keine Heiler-Rolle mehr */
 const core=[roleHeroes('tank')[0],HEROES.find(h=>h.name===SUP),roleHeroes('bal')[0],roleHeroes('spd')[0]];
 function growthOf(L){return 1+L*.55}
-function mkHero(h,g){const K=g*.9*(1+.12*(ER-1)),pw=ABIL.pwr(ER,KL);return{h,id:h.id,isHero:1,role:h.role,el:h.el,w:h.w,art:h.art,c:h,atk:h.atk*K,def:h.def*K*.9,mhp:Math.round(h.hp*K*3),crit:h.crit,gauge:0,ug:0,er:ER,kl:KL,gm:1,st:{},sp:{},fx:[],dead:0,dmg:0,pw}}
+/* Ausrüstung (Block 2, §120): optional {"gear":{"atk":%,"hp":%,"def":%,"crit":%,"gauge":%}} für alle Helden; "gref" = Ausrüstung, mit der kalibriert wird (Standard = gear).
+   So zeigt ein Lauf mit gref = Stufe 14 und gear = Stufe 20, wie viel mehr die Äther-Ausrüstung gegen dieselben Gegner bringt. Ohne beides: keine Ausrüstung, Ergebnis wie vorher. */
+const G0={atk:0,hp:0,def:0,crit:0,gauge:0},GEARX=Object.assign({},G0,OPT.gear||{}),GREF=Object.assign({},G0,OPT.gref||OPT.gear||{});let GE=GEARX;
+function mkHero(h,g){const K=g*.9*(1+.12*(ER-1)),pw=ABIL.pwr(ER,KL);return{h,id:h.id,isHero:1,role:h.role,el:h.el,w:h.w,art:h.art,c:h,atk:h.atk*K*(1+GE.atk/100),def:h.def*K*.9*(1+GE.def/100),mhp:Math.round(h.hp*K*3*(1+GE.hp/100)),crit:h.crit+GE.crit/100,gauge:0,ug:0,er:ER,kl:KL,gm:1+GE.gauge/100,st:{},sp:{},fx:[],dead:0,dmg:0,pw}}
 function mkFoe(d,g,S,A){const B=FOES[d.t],bz=d.boss?3.2:d.elite?1.7:1;return{isHero:0,el:d.el,boss:!!d.boss,atk:B.atk*g*A*(d.boss?1.25:1),def:B.def*g*.9,mhp:Math.round(B.hp*g*S*bz),st:{},sp:{},dead:0,name:d.t}}
 let chain,buffT,buffA,critT,shield,turn,heroes,foes,mulUlt;
 const alive=a=>a.filter(u=>!u.dead);
@@ -74,7 +77,7 @@ function calib(L){const ref=['atk','mag'].flatMap(roleHeroes);const TR=OPT.tr||2
   for(let i=0;i<14;i++){const S=Math.sqrt(lo*hi);const o=run(L,S,.02,ref.slice(0,4));if(o.rounds<TR)lo=S;else hi=S}const S=Math.sqrt(lo*hi);
   let a=.02,b=40;for(let i=0;i<14;i++){const A=Math.sqrt(a*b);const o=run(L,S,A,ref.slice(0,4));if(o.win>.5)a=A;else b=A}return{S,A:Math.sqrt(a*b)}}
 const ROLES=['atk','mag','spd','alc','flu','bal','hex','aby'];
-const res={};for(const L of FLOORS){const c=calib(L),S=c.S,A=c.A;res[L]={S:+S.toFixed(2),A:+A.toFixed(2),roles:{}};
+const res={};for(const L of FLOORS){GE=GREF;const c=calib(L),S=c.S,A=c.A;GE=GEARX;res[L]={S:+S.toFixed(2),A:+A.toFixed(2),roles:{}};
   for(const r of ROLES){ubSum=0;ubN=0;ubMax=0;const o=run(L,S,A,roleHeroes(r).filter(h=>h.name!==SUP));res[L].roles[r]={win:+(o.win*100).toFixed(0),rounds:+o.rounds.toFixed(1),left:+o.left.toFixed(2),share:+(o.share*100).toFixed(0),ub:r==='flu'?+(ubSum/Math.max(1,ubN)*100).toFixed(0):undefined,ubMax:r==='flu'?+(ubMax*100).toFixed(0):undefined}}}
 if(OPT.dbg){for(const h of HEROES.filter(h=>['flu','mag','alc'].includes(h.role)&&h.id<32)){const c=CNT[h.id];console.log(h.id,h.role,h.name,JSON.stringify(c))}}
 if(OPT.json)console.log(JSON.stringify({opt:{N,ER,KL,CAP},res}));

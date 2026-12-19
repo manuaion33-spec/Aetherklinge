@@ -196,7 +196,7 @@ const glowFree=s=>!s||s==='none'||s.replace(/rgba?\([^)]*\)/g,'').split(',').eve
         return{chips:ch.length,chipOut:ch.filter(c=>R(c).right>vw||R(c).left<0).length,chipH:Math.min(...ch.map(c=>R(c).height)),gN:document.getElementById('gN').textContent,tsp:document.getElementById('tspN').textContent,
           tn:[...document.querySelectorAll('#igrid .tn,#tgrid .tn')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).length,
           fh:R(document.querySelector('#vGear .forge')).height,tm:getComputedStyle(document.querySelector('#igrid .tm')).borderTopLeftRadius}});
-      ok(GA.chips===5&&GA.chipOut===0&&GA.chipH>=43.5,tq+' Filter-Chips: alle 5 sichtbar, ≥ 44 px');
+      ok(GA.chips===6&&GA.chipOut===0&&GA.chipH>=43.5,tq+' Filter-Chips: alle 6 sichtbar (mit „Äther 15–20“, §120), ≥ 44 px');
       ok(GA.gN==='14/300'&&GA.tsp==='0',tq+' Inventar-Zähler ohne Umbruch, Turm-Splitter in der Schmiede-Karte');
       ok(GA.tn===0,tq+' Kachel-Texte ganz sichtbar');
       await shot((Q?'q2':'q0')+'_ausruestung');

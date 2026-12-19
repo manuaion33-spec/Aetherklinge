@@ -92,8 +92,8 @@ if(!PORT){console.log(`\nSlot-Karten (ohne Browser): ${n-bad}/${n} Prüfungen be
     for(const x of c)shapes.add(x.ch.replace(/,em$/,'').replace(/^img/,'i'))}
   ok(shapes.size===1&&[...shapes][0]==='i,span','alle Karten aller Helden haben denselben Aufbau (Badge/Bild, Text) '+[...shapes].join(' | '));
   {const c=rows[0];ok(/Panzerplatte/.test(c[3].b)&&/Göttliche/.test(c[3].b)&&c[4].b==='Mythischer Ring der Kraft'||/Ring der Kraft/.test(c[4].b),'Gorm-Fall: Platz 3 und 4 zeigen saubere Namen ('+c[3].b+' / '+c[4].b+')');
-   ok(c[5].b==='Apex-Platz'&&c[5].sm==='Nur Stufe 14','leerer Apex-Platz: Titel und Hinweis');
-   ok(rows[2].slice(1,6).every((x,i)=>x.b===['Ausrüstung 1','Ausrüstung 2','Ausrüstung 3','Ausrüstung 4','Apex-Platz'][i]&&(x.sm==='Leer'||x.sm==='Nur Stufe 14')),'leerer Held: alle fünf Plätze mit Platzname und „Leer“ bzw. „Nur Stufe 14“');
+   ok(c[5].b==='Apex-Platz'&&c[5].sm==='Ab Stufe 14','leerer Apex-Platz: Titel und Hinweis');
+   ok(rows[2].slice(1,6).every((x,i)=>x.b===['Ausrüstung 1','Ausrüstung 2','Ausrüstung 3','Ausrüstung 4','Apex-Platz'][i]&&(x.sm==='Leer'||x.sm==='Ab Stufe 14')),'leerer Held: alle fünf Plätze mit Platzname und „Leer“ bzw. „Nur Stufe 14“');
    ok(rows.every(c=>c[7].b==='Talisman'||c[7].tal)&&rows.every(c=>c[7].tal),'Talisman-Karte bei allen Helden vorhanden und klickbar')}
   /* alte Ausrüstungs-Pillen: Schema unverändert für Plätze mit Teil */
   ok(rows[1][1].b==='Prächtige Falkenfeder'&&/Krit/.test(rows[1][1].sm),'Platz 1 mit Teil: Name und Wirkung ('+rows[1][1].b+' · '+rows[1][1].sm+')');

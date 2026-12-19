@@ -1416,6 +1416,12 @@ function itemURL(it){const key=it.t+it.r+(it.t==='elem'?it.el||'':'');if(ICACHE.
   if(it.r>=10){/* Prestige-Rahmen: Zackenkranz in Stufenfarbe, mehr Zacken je Stufe, dunkle Kontur */
     const n=6+(it.r-10)*3;c.beginPath();for(let i=0;i<n*2;i++){const a=i/(n*2)*Math.PI*2-Math.PI/2,rr=i%2?19.5:23.5;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.closePath();
     c.fillStyle=shade(rc,-.55);c.fill();c.lineWidth=1.2;c.strokeStyle=rc;c.stroke();c.beginPath();c.arc(0,0,18.5,0,7);c.fillStyle='#0c0f1e';c.fill();c.strokeStyle=shade(rc,.2);c.lineWidth=.8;c.stroke()}
+  if(GEAR.isAe(it.r)){/* Äther-Rahmen (Block 2, §120): Doppelring in Äther-Cyan und Violett um den Zackenkranz, je Stufe über 14 eine Rune (1–6), dunkle Kontur.
+      Einmal gezeichnet und wie jedes Symbol im begrenzten ICACHE gemerkt (Schlüssel Teil+Stufe), keine neuen Bilder. */
+    const k=it.r-GEAR.CLS_R;c.lineWidth=2.2;c.strokeStyle='#0c0f1e';c.beginPath();c.arc(0,0,22.6,0,7);c.stroke();
+    c.lineWidth=1.1;c.strokeStyle='#7cf3ff';c.beginPath();c.arc(0,0,22.6,-2.2,1.0);c.stroke();c.strokeStyle='#c58cff';c.beginPath();c.arc(0,0,22.6,1.0,4.1);c.stroke();
+    for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*.42;c.save();c.translate(Math.cos(a)*22.6,Math.sin(a)*22.6);c.rotate(a+Math.PI/2);
+      poly(c,[[0,-3],[2.2,0],[0,3],[-2.2,0]]);F(c,i%2?'#c58cff':'#7cf3ff',.7);c.restore()}}
   c.save();c.shadowColor=I.c;c.shadowBlur=8;
   if(it.t==='atk'){c.strokeStyle=OL;c.lineWidth=7;c.beginPath();c.arc(0,4,11,0,7);c.stroke();c.strokeStyle=GOLD[1];c.lineWidth=4.5;c.stroke();poly(c,[[0,-16],[6,-8],[0,-2],[-6,-8]]);F(c,lg(c,0,-16,0,-2,['#fff',I.c,shade(I.c,-.5)]),1.2)}
   else if(it.t==='hp'){c.strokeStyle=GOLD[1];c.lineWidth=1.6;c.beginPath();c.moveTo(-12,-18);c.quadraticCurveTo(0,-2,12,-18);c.stroke();

@@ -55,7 +55,7 @@ console.log('2) Deckschicht (transit.css)');
 
 console.log('3) Einbindung und Haken');
 {const html=rd('index.html'),links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m=>m[1]),scr=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
-  ok(links[links.length-1]==='uie.css'&&links.indexOf('transit.css')===links.length-2&&links.indexOf('weltinsel.css')===links.length-3,'transit.css nach weltinsel.css, uie.css bleibt das letzte Stylesheet');
+  ok(links[links.length-1]==='uie.css'&&links.indexOf('transit.css')>links.indexOf('weltinsel.css')&&links.indexOf('weltinsel.css')>=0&&links.indexOf('transit.css')<links.length-1,'transit.css nach weltinsel.css, uie.css bleibt das letzte Stylesheet (später angehängte wie aegear.css dürfen dazwischen)');
   ok(scr.indexOf('transit.js')>scr.indexOf('audioslots.js')&&scr.indexOf('transit.js')>scr.indexOf('weltinsel.js')&&scr.indexOf('transit.js')<scr.indexOf('game.js'),'transit.js nach audioslots.js und weltinsel.js, vor game.js');
   ok((html.match(/id="tx"/g)||[]).length===1&&/<div id="tx" aria-hidden="true"><\/div>\s*<div class="story"/.test(html),'eine Deckschicht #tx vor der Geschichte, für Vorleser verborgen')}
 {const G=rd('game.js'),M=rd('meta.js'),fn=(s,name)=>{const i=s.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=s.indexOf('{',i);for(let k=j;k<s.length;k++){if(s[k]==='{')d++;else if(s[k]==='}'&&!--d)return s.slice(i,k+1)}return ''};
