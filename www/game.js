@@ -232,7 +232,7 @@ function prepHTML(sd){const cnt={};for(const w of sd.waves)for(const f of w){con
     <p><b>Stark hier:</b> ${strongEl.map(e=>`<i class="edot" style="--ec:${ELEM[e].c}"></i>${ELEM[e].n}`).join(', ')}${good.length?` · aus deinem Team: <b style="color:#9fff9a">${good.map(esc).join(', ')}</b>`:' · niemand aus deinem Team'}</p>
     ${bad.length?`<p><b style="color:#ff9a8a">Im Nachteil:</b> ${bad.map(esc).join(', ')}</p>`:''}</div>`}
 function stageInfo(L){const sd=stageData(L),first=L>save.cleared;warmStageArt(sd);
-  modal(`<h2>Stufe ${L}</h2><p class="sub">${esc(sd.name)}${sd.boss?' · Bosskampf':sd.elite?' · Elitegegner':''} · Gegnerstärke ×${sd.g.toFixed(1).replace('.',',')}</p>
+  modal(`<h2>Stufe ${L}</h2><p class="sub">${esc(sd.name)}${sd.boss?' · Bosskampf':sd.elite?' · Elitegegner':''} · Gegnerstufe ${fmt(sd.lv||L)} · Gegnerstärke ×${sd.g.toFixed(1).replace('.',',')}</p>
     ${foeList(sd.waves)}${prepHTML(sd)}<p class="sub">${first?`Erstsieg: <b style="color:#fff">${sd.gems}</b> Juwelen · `:''}${sd.xp} EP pro Held · Gold und Essenzen</p>
     <div class="acts"><button class="btn" data-a="go" type="button">Kämpfen</button><button class="btn alt" data-a="x" type="button">Zurück</button></div>`,
     {go:()=>{closeModal();startStage(L)}})}

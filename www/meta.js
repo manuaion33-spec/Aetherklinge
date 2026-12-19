@@ -11,7 +11,8 @@ function customStage(o){const L=Math.max(1,Math.round(o.L)),el=o.el,pool=o.pool|
     if(o.waves){waves.push(o.waves[w]);continue}
     if(lastW&&o.boss){const wv=[{t:o.bossT||pickA(['golem','ritter','drache','titan','hydra']),el,boss:1,named:o.nm?1:0,nm:o.nm}];if(L>=30)wv.push({t:pickA(pool),el});waves.push(wv);continue}
     waves.push(Array.from({length:1+Math.floor(Math.random()*Math.min(4,2+L/25))},()=>({t:pickA(pool),el:o.mixed&&Math.random()<.4?pickA(ELS):el})))}
-  return{L,ri:o.ri??regOf(el),el,g:growth(L),boss:!!o.boss,named:false,waves,gems:0,xp:o.xp??Math.round(30+L*8),name:o.title,title:o.title,bannerT:o.title,
+  const lv=o.lv>0?Math.max(1,Math.round(o.lv)):L;   /* lv: eigene Kampf-Gegnerstufe (Stärke), L bleibt Belohnungsstufe (§121) */
+  return{L,lv,ri:o.ri??regOf(el),el,g:growth(lv),boss:!!o.boss,named:false,waves,gems:0,xp:o.xp??Math.round(30+L*8),name:o.title,title:o.title,bannerT:o.title,
     kind:o.kind,back:o.back||'vAdv',music:o.music||'dungeon',...(o.extra||{})}}
 
 /* Abenteuer-Übersicht */
@@ -90,17 +91,17 @@ function dunSweep(sd,k,d,again){if(!dunSOK(k,d))return;sd.sweep=1;if(k==='glim')
     <div class="acts">${more?'<button class="btn" data-a="again" type="button">⚡ Nochmal</button>':''}<button class="btn alt" data-a="back" type="button" data-focus>Zurück</button></div>`,
     {again:()=>{closeModal();again()},back:()=>{closeModal();show('vDungeon')}})}
 function runEss(diff,sw){const T=MODES.ESS_DIFF;diff=MODES.dOk(T,diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase());
-  const sd=dunPrep(diffStage(customStage({L,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess'));
+  const el0=WDAY[new Date().getDay()],el=el0==='alle'?(save.dunEl||'glut'):el0,L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase());
+  const sd=dunPrep(diffStage(customStage({L,lv,el,kind:'ess',boss:true,back:'vDungeon',title:`${ESSN[el]}-Dungeon (${D.n})`}),D.t,'ess'));
   sd.win=R=>{dunS(sd,'ess',diff,R);R.ess[el]=(R.ess[el]||0)+D.ess+Math.floor(Math.random()*3);if(Math.random()<MODES.ESS_X.p){const xe=pickA(ELS);R.ess[xe]=(R.ess[xe]||0)+MODES.ESS_X.n}useDay('ess');bump('dungeon');R.again=dayCount('ess')<5?()=>runEss(diff):null};
   sd.again=()=>runEss(diff);if(sw){dunSweep(sd,'ess',diff,()=>runEss(diff,1));return}startBattle(sd)}
 function runGlim(diff,sw){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const L=MODES.dL(T,diff,lvBase()),sd=customStage({L,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
+  const L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase()),sd=customStage({L,lv,el:'licht',kind:'glim',back:'vDungeon',title:diff===1?'Glimmerling-Höhle':`Glimmerling-Höhle (${D.n})`,n:2,waves:[[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}],[{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'},{t:'glim',el:'licht'}]],xp:0});
   dunPrep(diffStage(sd,D.t,'glim'));
   sd.win=R=>{dunS(sd,'glim',diff,R);const k=sd.glimK||0;R.bag=R.bag||{};R.bag.kris=(R.bag.kris||0)+Math.ceil(k*D.kr/2);R.xp=k*Math.round((300+L*30)*D.x);R.lines.push(`${k} Glimmerlinge besiegt`);useDay('glim');bump('dungeon');R.again=dayCount('glim')<3?()=>runGlim(diff):null};
   sd.again=()=>runGlim(diff);if(sw){dunSweep(sd,'glim',diff,()=>runGlim(diff,1));return}startBattle(sd)}
 function runGold(diff,sw){const T=MODES.GOLD_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
-  const L=MODES.dL(T,diff,lvBase()),sd=diffStage(customStage({L,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');dunPrep(sd);
+  const L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase()),sd=diffStage(customStage({L,lv,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');dunPrep(sd);
   sd.win=R=>{dunS(sd,'gold',diff,R);R.gold+=Math.round((1500+L*45)*D.g);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?()=>runGold(diff):null};sd.again=()=>runGold(diff);if(sw){dunSweep(sd,'gold',diff,()=>runGold(diff,1));return}startBattle(sd)}
 /* Endloser Turm (Patch 0.13): Regeln in tower.js, hier nur Start, Belohnung und Anzeige */
 const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);

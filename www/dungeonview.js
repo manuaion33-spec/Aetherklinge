@@ -30,7 +30,7 @@ const DGV=(()=>{
         ${go('gold',i,V.gold)}</div>`}
   /* Grade (§98): eine Auswahl für alle drei Dungeons (diffview.js, Schlüssel 'dun'); Gegnerstufe und Belohnung je Dungeon aus modes.js */
   const TAB={get ess(){return MODES.ESS_DIFF},get glim(){return MODES.GLIM_DIFF},get gold(){return MODES.GOLD_DIFF}};
-  const lvc=(k,i,v)=>`<em>Lv ${fmt(Math.round(MODES.dL(TAB[k],i,lvBase())))} · ${v.left}/${v.max}</em>`;
+  const lvc=(k,i,v)=>`<em>Lv ${fmt(Math.round(MODES.dLv(TAB[k],i,lvBase())))} · ${v.left}/${v.max}</em>`;
   /* UI-Paket B Teil 3 (§102): Status-Badge, Belohnungs-Hinweis und Versuchs-Leiste je Karte (nur Anzeige) */
   const stb=v=>v.full?UIA.bdg('done','Erschöpft'):UIA.bdg('go','Bereit');
   const meta=(v,rw)=>`<div class="dgm">${stb(v)}${UIA.bdg('rw',rw)}${UIA.att(v.left,v.max)}</div>`;   /* Spalte neben dem Knopf: die Karte wird nicht höher */

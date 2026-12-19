@@ -128,12 +128,17 @@ const REGIONS=[
  ['Uhrwerkturm','zeit','Chronos','der Zeitenwächter','titan'],['Sternenleere','aether','Kosmara','die Sternenweberin','hydra'],['Pestmoor','seuche','Morbus','der Seuchenfürst','daemon']];
 const PER=20,MAXST=REGIONS.length*PER;
 const growth=L=>1+.06*(L-1)+.00012*(L-1)**2;
+/* Gegnerstufen-Ausgleich (§121): Story-Stufe S (1–600, Nummer unverändert) → Gegnerstufe. Bis STORY_LV.from wie bisher (= S),
+   danach S + k·(S − from)²: Stufe 200 → 240, 400 → 760, Region 30 (581–600) → 1.506–1.600 (zum Vergleich Turm-Etage 511 = 1.839).
+   Nur die Stärke (growth) hängt daran; Belohnungen, Beute und EP rechnen weiter mit der Stufen-Nummer. */
+const STORY_LV=Object.freeze({from:100,k:.004});
+const storyLv=S=>{S=Math.max(1,Math.floor(+S)||1);const x=S-STORY_LV.from;return x>0?Math.round(S+STORY_LV.k*x*x):S};
 /* Patch 1.4: Gegner-Angriff relativ zur Stärke eines typischen Teams (per Simulation abgestimmt) */
 const foeAtkK=g=>g<6?(1.5+2.1*(g-1)/5)*(1+.12*(g-1)/5):Math.max(2.45,(3.6-.012*(g-6))*1.12);
 
 function stageData(L){
   const R=rng(L*7919+101),pick=a=>a[Math.floor(R()*a.length)],ri=Math.floor((L-1)/PER),RG=REGIONS[ri],el=RG[1];
-  const g=growth(L),named=L%PER===0,boss=L%10===0,elite=L%10===5,pk=Math.min(POOL.length,3+Math.floor(L/10)),pool=POOL.slice(Math.max(0,pk-8),pk);
+  const lv=storyLv(L),g=growth(lv),named=L%PER===0,boss=L%10===0,elite=L%10===5,pk=Math.min(POOL.length,3+Math.floor(L/10)),pool=POOL.slice(Math.max(0,pk-8),pk);
   const nW=L<4?2:named?4:3,waves=[];
   for(let w=0;w<nW;w++){
     const last=w===nW-1;
@@ -145,7 +150,7 @@ function stageData(L){
     waves.push(wv);
   }
   const RF=rng(L*31+7),field=L>=8&&!named&&RF()<.22?(RF()<.6?el:ELS[Math.floor(RF()*ELS.length)]):null;
-  return{L,ri,el,g,boss,named,elite,waves,field,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
+  return{L,lv,ri,el,g,boss,named,elite,waves,field,gems:named?15:boss?8:3,xp:30+L*8,name:RG[0]};
 }
 
 /* Ausrüstung */

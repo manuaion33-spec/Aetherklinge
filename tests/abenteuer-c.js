@@ -115,13 +115,14 @@ if(PORT)try{console.log('7) Im Browser');
      const bad=ELS.find(e=>mult(h.el,e)<1);f.el=bad;out.m=mult(h.el,f.el);
      h.tal=null;const d0=strike(h,f,1).d;h.tal={e:'conv',v:100};const d1=strike(h,f,1).d;h.tal={e:'conv',v:50};const d2=strike(h,f,1).d;
      const good=ELS.find(e=>mult(h.el,e)>1);f.el=good;h.tal=null;const g0=strike(h,f,1).d;h.tal={e:'conv',v:100};const g1=strike(h,f,1).d;Math.random=mr;
-     out.r1=d1/d0;out.r2=d2/d0;out.g=g1/g0;
+     out.r1=d1/d0;out.r2=d2/d0;out.g=g1/g0;out.d0=d0;
      /* Heilbann: Marke durch einen echten Treffer */
      h.tal={e:'hban',v:85};f.hp=f.mhp;f.hcut=0;hitFoe(h,f,.01);out.cut=f.hcut;h.tal=null;const f2=foes[1]||null;if(f2){f2.hcut=0;hitFoe(h,f2,.01);out.cut2=f2.hcut||0}
      /* Kettenfenster */
      chain=10;h.tal={e:'kfen',v:50};out.k1=chainCarry();heroes[1].tal={e:'kfen',v:30};out.k2=chainCarry();h.dead=true;out.k3=chainCarry();h.dead=false;h.tal=null;heroes[1].tal=null;out.k4=chainCarry();chain=0;
      phase='end';return out});
-    ok(R.m===.75&&Math.abs(R.r1-1/.75)<.002&&Math.abs(R.r2-.875/.75)<.01,'Elementwandler in strike(): Malus-Treffer ×1,333 (100 %) bzw. ×1,167 (50 %) '+JSON.stringify(R));
+    {const q=1/Math.max(1,R.d0||1);   /* strike() rundet auf ganze Zahlen: ±0,5 je Treffer → Verhältnis-Fehler bis etwa 1,2/d0 (seit §121 sind Story-Gegner zäher, d0 kleiner) */
+    ok(R.m===.75&&Math.abs(R.r1-1/.75)<.002+1.2*q&&Math.abs(R.r2-.875/.75)<.01+1.2*q,'Elementwandler in strike(): Malus-Treffer ×1,333 (100 %) bzw. ×1,167 (50 %) '+JSON.stringify(R));}
     ok(Math.abs(R.g-1)<1e-9,'Elementwandler ändert Vorteil-Treffer nicht');
     ok(R.cut===.85&&(R.cut2===undefined||R.cut2===0),'Heilbann: Marke nur am getroffenen Gegner, nur mit Talisman');
     ok(R.k1===5&&R.k2===5&&R.k3===3&&R.k4===0,'Kettenfenster: größter Anteil eines lebenden Trägers, ohne Träger 0')}
