@@ -486,9 +486,9 @@ function openShop(){const it=[['h5','5★-Held nach Wahl',300],['h4','4★-Held 
   modal(`<h2>Sternenstaub-Laden</h2><p class="sub">Jede Beschwörung gibt Sternenstaub. Du hast <b class="nw" style="color:#fff">✦ ${save.star}</b> und <b class="nw"><i class="coin"></i>${fmt(save.gold)}</b>.</p>
     <div class="ilist shopl">${it.map(([k,n,c])=>`<button class="irow" type="button" data-a="b" data-k="${k}" ${save.star<c?'disabled':''}><span><b>${n}</b><small>✦ ${c}</small></span>${save.star<c?`<em class="lackn">fehlt ✦ ${UID.lack(save.star,c)}</em>`:''}</button>`).join('')}
       <button class="irow" type="button" data-a="g" ${save.gold<4000?'disabled':''}><span><b>8 Essenzen nach Wahl</b><small><i class="coin"></i>4.000</small></span>${save.gold<4000?`<em class="lackn">fehlt ${fmt(UID.lack(save.gold,4000))}</em>`:''}</button></div>
-    ${shxHTML()}
+    ${shxHTML()}${typeof AEUV!=='undefined'?AEUV.shopRow():''}
     <div class="acts stick"><button class="btn alt" data-a="x" type="button">Schließen</button></div>`,
-    {w:b=>shxOpen(b.dataset.k),b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
+    {aeau:()=>AEUV.auras('shop'),w:b=>shxOpen(b.dataset.k),b:b=>{const [k,,c]=it.find(x=>x[0]===b.dataset.k);if(save.star<c)return;
       if(k==='h5'||k==='h4')return pickHero(k==='h5'?5:4,c);if(k==='ess')return pickEss(10,()=>{save.star-=c});
       save.star-=c;if(k==='book')save.books++;if(k==='gems')save.gems+=5;store();updGems();SFX.coin();openShop();renderSummon()},
      g:()=>{if(save.gold<4000)return;pickEss(8,()=>{save.gold-=4000})}})}

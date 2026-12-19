@@ -54,6 +54,7 @@ for(const k of['gems','gold','star','books','dust','cleared'])if(!Number.isFinit
 save.cleared=Math.min(save.cleared,MAXST);
 /* Patch 0.13: Turm-Stand und Ausrüstung bis Stufe 14 (alte Spielstände bleiben gültig) */
 save.twr=TSO.migrate(TOWER.migrate(save.twr,save.tower),Date.now());if(typeof AETH!=='undefined')AETH.migrate(save.twr);save.tower=save.twr.best;save.items=GEAR.migrate(save.items||[]);for(const id in save.owned){const o=save.owned[id];if(o.eq!=null)o.eq=GEAR.fixEq(o.eq,save.items)}ASC.migrate(save);   /* ab 4.31: o.eq hat fünf Plätze, alte Stände mit zwei werden aufgefüllt */
+  if(typeof AEAU!=='undefined')AEAU.fix(save.twr.ae,save.owned);   /* Äther-Auren (aeaura.js): Trage-Schlüssel ohne gekaufte Aura oder Helden fallen weg */
 for(const id in save.owned)if(!HEROES[id])delete save.owned[id];
 stockMigrate(save);LOAD.fix(save);if(typeof LGB!=='undefined')LGB.fix(save.login);for(const id in save.owned){const o=save.owned[id];if(o&&o.sn)SOUL.fix(o.sn)}   /* Seelenpfad (4.26): Stufen auf ganze Zahlen 0..1000, unbekannte Knoten fallen weg */   /* Lager (Issue #31): alte Spielstände ohne dup bekommen {}, ungültige Einträge und alles über STOCK.cap fallen weg */
 save.team=[...new Set(save.team.filter(id=>HEROES[id]&&save.owned[id]))].slice(0,5);
@@ -262,11 +263,11 @@ $('stockBtn').addEventListener('click',()=>{const n=stockSpend();store();renderT
 for(const id of['grid'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openDetail(HEROES[+b.dataset.h])});
 
 /* Heldendetail */
-let det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0,detFreeL=0,detFreeR=0;   /* detFreeL/R: freie Spalte zwischen linker Leiste und Aktionen (CSS-px, nur beim Messen gelesen) */
+let detAA=0,det=null,detPick=false,reModal=false,detForm=null,evoFx=null,detBand='lead',detTop=0,detFreeL=0,detFreeR=0;   /* detFreeL/R: freie Spalte zwischen linker Leiste und Aktionen (CSS-px, nur beim Messen gelesen) */
 function openDetail(h){if(!save.owned[h.id])return;det=h;detPick=false;detForm=null;evoFx=null;detBand='lead';reModal=!$('modal').hidden;$('modal').hidden=true;$('detail').hidden=false;renderDetail();$('dBack').focus({preventScroll:true})}
 /* Anzeige der Fähigkeits-Bausteine: eine Zeile je Baustein (Chip · Wert · Ziel · Bedingung) */
 function abRows(rows,head){if(!rows.length)return'';return `<div class="abh">${head}</div>`+rows.map(r=>`<div class="abr${r.extra?' ex':''}${r.grp?' g-'+r.grp:''}"><i class="abc c-${r.cls}">${r.chip}</i>${r.val?`<b>${r.val}</b>`:''}<span>${r.who}</span>${r.cond?`<em>${r.cond}</em>`:''}${r.sc?`<small>${r.sc}</small>`:''}</div>`).join('')}
-function renderDetail(){
+function renderDetail(){if(det&&typeof AEAU!=='undefined')detAA=AEAU.on(save.twr.ae,det.id);
   const h=det,s=stats(h),er=effR(h),E=ELEM[h.el],max=maxLv(h),ti=save.team.indexOf(h.id),nx=s.lv>=max?null:need(h,s.lv),ev=evOf(h.id),mx=maxEv(h),kl=klOf(h.id);
   {const rk=1+Math.floor(save.cleared/4),rp=(save.cleared%4)/4,own=Object.keys(save.owned).length;
   $('dHud').innerHTML=`<div class="hp1"><div class="ht">Abenteurer</div><div class="hr"><span class="hl">Rang</span><b>${rk}</b><span class="hl">Splitter</span><b>${Math.floor(save.cleared/PER)}</b></div>
@@ -525,6 +526,7 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
   const BP=bondPlan(save.team);BTP=BP;BTU=BP.trips.map(()=>0);
   heroes=save.team.map((id,i)=>{const B=HEROES[id],b=fm(B),s=stats(B),so=soulOn(B)?soulOf(B).t:'';
     const u={...b,i,lv:s.lv,mhp:s.hp,atk:s.atk,def:s.def,crit:s.crit,gm:s.gm,gauge:0,ug:0,acted:false,dead:false,ox:0,oy:0,jz:0,kx:0,lean:0,hurt:0,koA:0,tr:[],isHero:true,st:{},soul:so,guts:so==='guts',kl:klOf(id),er:effR(B)};
+    u.aa=typeof AEAU!=='undefined'?AEAU.on(save.twr.ae,id):0;   /* Äther-Aura (aeaura.js): nur Anzeige, einmal bei Kampfbeginn */
     if(ABIL.wutOf(B)){u.wut=0;u.wutOn=1}{const l=ABIL.lsOf({...B,er:u.er});if(l)u.ls=l}   /* Berserker: Wut und Lebensraub aus den Fähigkeitsdaten */
     u.gx=GEAR.fxOf(eqBonus(id));if(u.gx.spd)u.gauge=Math.max(u.gauge,u.gx.spd);{const eo=save.owned[id];u.rl=RELIC.pick(eo&&eo.eq?GEAR.worn(eo.eq,getItem):null,u.role);u.rc=0;u.rres=0;
       const ax=eo&&eo.eq?GEAR.apexFx(GEAR.worn(eo.eq,getItem)):GEAR.APX0;u.pw=ax.pw;   /* Apex: Phasenwacht */
@@ -542,7 +544,7 @@ function mkFoe(d,i){const g=sd.g;
     mhp:metal?B.hp:Math.round(B.hp*g*m),atk:B.atk*(metal?Math.sqrt(g):g)*1.2*(d.named?.8:d.boss?.85:d.elite?1.15:1)*(metal?1:foeAtkK(g))*na*ez,def:B.def*Math.sqrt(g),dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{},metal,flee:metal?3:0};
   if(sd.hpm&&f.boss)f.mhp=Math.round(f.mhp*sd.hpm);if(sd.hpAbs&&f.boss)f.mhp=sd.hpAbs;
   if(d.sp)TSO.shape(f,d.sp);   /* Sonder-Monster im Endlosen Turm (tso.js) */
-  if(d.ae&&typeof AETH!=='undefined'){AETH.shape(f,d.ae,sd.twF);if(typeof AEFX!=='undefined')AEFX.body(f)}   /* Äther-Boss ab Etage 6000 (aether.js): Kreis, Farben, Zeichen; Körper-Verweis einmal hier, nicht im Bild */
+  if(d.ae&&typeof AETH!=='undefined'){AETH.shape(f,d.ae,sd.twF);if(typeof AEFX!=='undefined')AEFX.body(f);if(d.aeu&&typeof AEU!=='undefined')AEU.shape(f)}   /* Äther-Boss ab Etage 6000 (aether.js): Kreis, Farben, Zeichen; Körper-Verweis einmal hier, nicht im Bild */
   if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
   if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk;f.prsA=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
@@ -550,7 +552,7 @@ function mkFoe(d,i){const g=sd.g;
   if(d.trial){f.trial=1;f.cdM=f.cd=d.tcd||3;f.tim=d.tim||.5}   /* Wächterprüfung: Verheerung alle tcd Runden, Elementschild ab tim Leben (Stufen I–V: jagdwacht.js, §117) */
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
-  const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
+  const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.aeU?'— ÄTHER-ULTRA —':b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
 function buildParty(){
   const lid=ABIL.leaderId(save.team);   /* derselbe Anführer wie in makeHeroes: erster belegter Platz im Team */
   $('party').innerHTML=heroes.map(h=>{const isL=lid!=null&&save.team[h.i]===lid;return`<div class="card${h.er>=10?' tp'+h.er:''}${isL?' isl':''}" role="button" tabindex="0" id="c-${h.i}" style="--rc:${RAR[h.er].c}" aria-label="${esc(h.name)}${isL?' (Anführer)':''} angreifen">${gzTag(h.er,h)}
@@ -1071,6 +1073,7 @@ function drawHeroUnit(c,h,dt){const p=heroPos(h),dq=c.canvas._d||0;   /* Fußpun
     c.strokeStyle=hexA(col,.6);c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y,24*p.s,7*p.s,0,0,7);c.stroke();c.restore()}
   if(!h.dead&&h.hp<h.mhp*.25){c.save();c.globalAlpha=GQ<2?.25+.2*Math.sin(time*6):.4;c.strokeStyle='#ff3b3b';c.lineWidth=2.5;c.beginPath();c.ellipse(p.x,p.y,22*p.s,6*p.s,0,0,7);c.stroke();c.restore()}
   if(!h.dead&&typeof AURFX!=='undefined')AURFX.under(c,h,p.x,p.y,p.s,time);   /* Entwicklungs-Aura (hinter dem Helden) */
+  if(!h.dead&&h.aa&&typeof AEAUFX!=='undefined')AEAUFX.under(c,h,p.x,p.y,p.s,time,h.aa);   /* Äther-Aura, rein kosmetisch (aeaurafx.js) */
   if(!h.dead&&typeof STAURFX!=='undefined')STAURFX.under(c,h,p.x,p.y,p.s,time);   /* Stufen-Aura 14–20 (stufenaurafx.js) */
   if(!h.dead&&typeof SGLFX!=='undefined')SGLFX.under(c,h,p.x,p.y,p.s,time);   /* Klassen-Aura 14–20 (stufenglanzfx.js, §93) */
   if(h.asc&&typeof ASCFX!=='undefined'&&!h.dead){ASCFX.under(c,h,p.x,p.y,p.s,time);if(h.ovT>0&&GQ<1){c.save();c.globalAlpha=.2;c.globalCompositeOperation='lighter';drawHero(c,h,p.x-(7+3*Math.sin(time*9))*p.s,p.y,p.s,time-.1);c.restore()}}   /* Aufstieg: Siegel, Nachbild in Überladung */
@@ -1280,6 +1283,7 @@ function drawDetail(dt){GQ=save.opt.q|0;const {W,H,d}=fit(dcv),c=dctx,h=det,E=EL
   if(evoFx&&GQ<2){const t=evoFx.t;
     if(t<1.5){for(let i=0;i<24;i++){const a=i*.2618+t*2,r=(1-t/1.5)*Math.max(W,H)*.6+20;c.strokeStyle=E.l;c.globalAlpha=.7;c.lineWidth=2;c.beginPath();c.moveTo(x+Math.cos(a)*r,y-50*s+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*(r+40),y-50*s+Math.sin(a)*(r+40));c.stroke()}c.globalAlpha=1}}
   if(typeof AURFX!=='undefined')AURFX.under(c,fh,x,y,s,time,detForm==null||detForm===evOf(h.id)?ASC.rankOf(save.owned[h.id],effR(h)):0);   /* Entwicklungs-Aura */
+  if(typeof AEAUFX!=='undefined'&&typeof AEAU!=='undefined')AEAUFX.under(c,fh,x,y,s,time,detAA);   /* Äther-Aura (kosmetisch), nachgeschlagen in renderDetail, nicht im Bild */
   if(typeof STAURFX!=='undefined')STAURFX.under(c,fh,x,y,s,time);   /* Stufen-Aura 14–20, in der Vorschau mit dem Vorschau-Stern */
   if(typeof SGLFX!=='undefined')SGLFX.under(c,fh,x,y,s,time,cln||!detFreeR?0:Math.max(16,Math.min(x-detFreeL,(actFold?W:detFreeR)-x))/s);   /* Klassen-Aura 14–20 (§93), in die freie Spalte eingepasst */
   if(typeof ASCFX!=='undefined'){const ar=ASC.rankOf(save.owned[h.id],effR(h));if(ar&&(detForm==null||detForm===evOf(h.id))){DASC.asc=ar;DASC.el=h.el;DASC.i=0;DASC.ovT=0;DASC.id=h.id;DASC.rst=fh.rst;if(!ASCFX.SEAL.has('s'+ar+'|'+h.el))ASCFX.seal(ar,h.el);ASCFX.under(c,DASC,x,y,s,time)}}   /* Aufstieg: Siegel auf der Heldenseite */

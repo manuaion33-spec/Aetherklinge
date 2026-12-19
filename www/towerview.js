@@ -41,6 +41,7 @@ const TWV=(()=>{
   function render(){const mid=$('twMid'),bot=$('twBot');if(!mid||!bot)return;
     const T=save.twr,I=info(T),pm=I.pending.length,A=aeInfo(T,I.next),v=$('vTower'),L=A&&A.on?AX.lab(I.next):null,HB=AX?(AX.label(I.best)&&AX.label(I.best).length>CFG.hsMax?AX.ebene(I.best):AX.label(I.best)):null;
     if(v){v.classList.toggle('ae',!!(A&&A.on));v.classList.toggle('aen',!!(A&&A.near))}
+    {const ub=$('twUltra'),UV=typeof AEUV!=='undefined'&&AEUV.reached(),h2=v&&v.querySelector('.twtop h2');if(ub)ub.hidden=!UV;if(h2)h2.style.paddingRight=UV?'0':''}   /* Äther erreicht: Ultra-Bosse und Äther-Auren (aeultraview.js, §123), rechts in der Kopfzeile */
     mid.innerHTML=`<ul class="twbuf" id="twBuf"></ul><div class="twlv">${L?`<small>${L.tor?'ÄTHER':'ÄTHER EBENE'}</small><b>${L.tor?'TOR':F_(L.k)}</b><em class="twae">✦ ${E(L.pos.toUpperCase())} · ${E(A.ring.toUpperCase())}</em>`:`<small>AKTUELLE EBENE</small><b>${F_(I.next)}</b>${A&&A.near?`<em class="twae">✦ Äther in ${A.left} ${A.left===1?'Etage':'Etagen'}</em>`:''}`}${cpBar(T)}</div>
       <div class="twhs"><span>Highscore: ${HB?`<b>${E(HB)}</b>`:`Etage <b>${F_(I.best)}</b>`}</span><span>◆ ${F_(I.tsp)} Turm-Splitter</span></div>`;
     if(typeof TSOFX!=='undefined')TSOFX.refresh();
@@ -65,6 +66,7 @@ const TWV=(()=>{
     if(a==='from'){runTower(+b.dataset.f);return}
     if(a==='ms'){openMs();return}
     if(a==='rank'){openRank();return}
+    if(a==='ultra'){if(typeof AEUV!=='undefined')AEUV.open();return}
     if(a==='team'){goView('vTeam');return}
     if(a==='gear')goView('vGear','#igrid')}
   function init(){const v=$('vTower');if(!v)return;
