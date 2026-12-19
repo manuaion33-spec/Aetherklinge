@@ -66,7 +66,7 @@ const TWV=(()=>{
     if(a==='from'){runTower(+b.dataset.f);return}
     if(a==='ms'){openMs();return}
     if(a==='rank'){openRank();return}
-    if(a==='ultra'){if(typeof AEUV!=='undefined')AEUV.open();return}
+    if(a==='ultra'){if(typeof EGV!=='undefined')EGV.hub();else if(typeof AEUV!=='undefined')AEUV.open();return}   /* Äther-Endgame (endgameview.js, §124): Ultra-Bosse, Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush, Auren */
     if(a==='team'){goView('vTeam');return}
     if(a==='gear')goView('vGear','#igrid')}
   function init(){const v=$('vTower');if(!v)return;

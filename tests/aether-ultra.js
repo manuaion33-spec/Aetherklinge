@@ -66,7 +66,7 @@ console.log('4) Quelltext');
   ok(/detAA=AEAU\.on\(save\.twr\.ae,det\.id\)/.test(G)&&/AEAUFX\.under\(c,fh,x,y,s,time,detAA\)/.test(G),'Heldenseite: Aura in renderDetail nachgeschlagen, nicht im Bild');
   {const dr=G.slice(G.indexOf('function drawHeroUnit'),G.indexOf('function drawHeroUnit')+6000);ok(dr.indexOf('AEAUFX.under')>0&&dr.indexOf('AEAUFX.under')<dr.indexOf('STAURFX.under'),'Kampf: Äther-Aura vor der Stufen-Aura (hinter dem Helden)')}
   ok(/AEAU\.fix\(save\.twr\.ae,save\.owned\)/.test(G),'repairSave: Reparatur der Aura-Schlüssel');
-  ok(/id="twUltra"[^>]*hidden/.test(I)&&/ub\.hidden=!UV/.test(T)&&/a==='ultra'/.test(T),'Turm-Ansicht: Knopf in der Kopfzeile, nur im Äther');
+  ok(/id="twUltra"[^>]*hidden/.test(I)&&/ub\.hidden=!UV/.test(T)&&/a==='ultra'/.test(T)&&/EGV\.hub\(\)/.test(T),'Turm-Ansicht: Knopf in der Kopfzeile, nur im Äther, öffnet das Endgame (§124)');
   ok(/AEUV\.shopRow\(\)/.test(M)&&/aeau:\(\)=>AEUV\.auras\('shop'\)/.test(M),'Sternenstaub-Laden: Zeile Äther-Auren');
   ok(/grant\(\{gems:0,gold:0,star:-c\.cost/.test(V)&&!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(strip(V)),'Kauf bucht über grant() ab, keine direkte Zuweisung an den Spielstand');
   ok(/useDay\(AEU\.CFG\.dayK\)/.test(V)&&/kind:'aeultra'/.test(V)&&/TOWER\.press\(S\.F\)/.test(V),'Kampf: Tageszähler, eigene Kampfart, Turmdruck der Rekord-Etage')}
@@ -101,7 +101,7 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       for(const q of [2,0]){save.opt.q=q;syncQ();TWV.render();await w(80);o['q'+q]=head()}
       if(!full)return o;
       /* Ultra-Fenster */
-      save.twr.ae.k.ae_ilvarys=1;save.star=0;save.akern=0;save.opt.spd=50;document.getElementById('twUltra').click();await w(200);
+      save.twr.ae.k.ae_ilvarys=1;save.star=0;save.akern=0;save.opt.spd=50;document.getElementById('twUltra').click();await w(450);o.hub=!!document.querySelector('#sheet [data-a="u"]');document.querySelector('#sheet [data-a="u"]').click();await w(200);
       const rows=[...document.querySelectorAll('#sheet .shx .irow')];o.rows=rows.map(r=>[r.dataset.k,r.disabled,Math.round(r.getBoundingClientRect().height)]);
       o.close=(()=>{const c=document.querySelector('#sheet .acts.stick [data-a="x"]');const r=c&&c.getBoundingClientRect();return!!r&&r.bottom<=innerHeight+1&&r.height>=40})();
       o.over=[...document.querySelectorAll('#sheet .shx .irow *')].some(x=>x.scrollWidth>x.clientWidth+2&&getComputedStyle(x).overflow!=='visible');
@@ -142,6 +142,7 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
     ok(!R.ae.over&&!R.q2.over&&!R.q0.over&&R.ae.h===R.pre.h,tag+'Kopfzeile ohne Überlauf, gleiche Höhe ('+R.pre.h+' / '+R.ae.h+' px)');
     ok(R.ae.bot===R.aeNo.bot&&R.ae.h===R.aeNo.h,tag+'Feld unten gleich hoch mit und ohne Ultra-Knopf auf derselben Etage ('+R.aeNo.bot+' / '+R.ae.bot+')');
     if(W===360){
+      ok(R.hub,'Kopfzeilen-Knopf öffnet das Endgame, dort die Zeile Ultra-Bosse');
       ok(R.rows.length===6&&R.rows.filter(r=>!r[1]).length===1&&!R.rows.find(r=>r[0]==='ae_ilvarys')[1]&&R.rows.every(r=>r[2]>=44),'Ultra-Fenster: sechs Zeilen, nur die freigeschaltete aktiv, je ≥ 44 px');
       ok(R.close&&!R.over,'Ultra-Fenster: „Schließen“ sichtbar, nichts abgeschnitten');
       const F=R.fight;ok(F.view==='vBattle'&&F.kind==='aeultra'&&F.prs&&F.n===1&&F.aeU===1&&F.aeR===10&&/Ultra-Ilvarys/.test(F.name)&&F.tag==='— ÄTHER-ULTRA —','echter Kampf: ein Ultra-Boss auf Kreis X mit Turmdruck und eigener Vorstellung (Lv '+F.lv+')');

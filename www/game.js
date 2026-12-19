@@ -536,7 +536,9 @@ function makeHeroes(){const lid=ABIL.leaderId(save.team),ldr=lid!=null?HEROES[li
     bondApply(u,BP);   /* Resonanz und Seelenband (bonds.js, §113): einmal je Kampf, ersetzt den alten Paar-Bund (+15 %) */
     if(so==='start')u.gauge=50;{const o=save.owned[id]||{};const T=o.tal!=null?getTal(o.tal):null;if(T){u.tal={e:T.e,v:T.v};if(T.e==='start')u.gauge=Math.max(u.gauge,T.v)}if(o.a2&&u.er>=6)u.art=art2(u.art);u.spa=1+SOUL.bonus('art',(o.sn||{}).art)}if(rule.k==='swift')u.gauge=sd.prs?Math.max(u.gauge,sd.prs.start):100;if(rule.k==='bless')u.dm=B.el===rule.el?1.5:.7;
     if(sd.dr)ABT.unit(u,sd.dr,BP);   /* Tagesregel der Tages-Dungeons (abenteuer.js, §116): Startleiste, Resonanz-Marke; einmal je Kampf */
-    u.hp=u.mhp;pimg(b);return u});TSO.apply(heroes,save.twr.buf,Date.now());{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
+    if(sd.bon){const q=sd.bon;u.atk*=q.atk;u.def*=q.def;u.mhp=Math.round(u.mhp*q.hp);u.crit+=q.crit;u.gm*=q.gm;u.gauge=Math.max(u.gauge,q.g0);u.ug=Math.max(u.ug,q.ug0)}   /* Lauf-Faktoren aus endgamerules.js (§124): einmal je Kampf */
+    u.hp=u.mhp;if(sd.hpc&&sd.hpc[id]!=null){u.hp=Math.round(u.mhp*sd.hpc[id]);if(u.hp<=0){u.hp=0;u.dead=true}}if(sd.gc&&sd.gc[id]!=null)u.gauge=Math.max(u.gauge,sd.gc[id]);if(sd.ugc&&sd.ugc[id]!=null)u.ug=Math.max(u.ug,sd.ugc[id]);   /* Lauf-Werte vom vorigen Kampf (§124): Leben, Leiste, Ultra-Leiste */
+    pimg(b);return u});TSO.apply(heroes,save.twr.buf,Date.now());{const rs=RELIC.resonance(heroes);for(const u of heroes)if(u.rl){u.rres=rs[u.role]|0;if(u.rres)u.gauge=Math.max(u.gauge,RELIC.RES.start*u.rres)}}   /* Resonanz: mehrere Helden derselben Rolle mit passendem Relikt */if(typeof ASCFX!=='undefined'){ASCFX.reset();ASCFX.warm(heroes);if(typeof AURFX!=='undefined')AURFX.warm(heroes)}if(typeof WINGFX!=='undefined')WINGFX.warm(heroes)}
 function mkFoe(d,i){const g=sd.g;
   if(d.hero){const H=formOf(d.hero,d.ev||0);return{sz:d.sz||1,hero:H,type:'hero',el:H.el,i,r:30,name:H.name,mhp:d.hp,hp:d.hp,atk:d.atk,def:d.def,crit:.1,gauge:d.g0|0,art:H.art,dead:false,alpha:0,ox:0,oy:-24,flash:0,st:{}}}
   const B=FOES[d.t],bz=(d.boss||d.named)&&d.t!=='glim',ez=bz?Math.min(1,.55+.45*(g-1)/3):1,nh=bz?800/B.hp:1,na=bz?90/B.atk:1,m=(d.named?3:d.boss?2.4:d.elite?1.7:1)*nh*ez,metal=d.t==='glim';
@@ -548,6 +550,7 @@ function mkFoe(d,i){const g=sd.g;
   if(typeof SBOSS!=='undefined'&&SBOSS.has(d.t)){f.sb=1;f.sbN=0;f.sbCut=0;f.sbA='idle';f.sbT=0}   /* Sprite-Boss (sboss.js) */
   if(sd.prs&&!metal){f.mhp=Math.round(f.mhp*sd.prs.hp);f.atk*=sd.prs.atk;f.prsA=sd.prs.atk}   /* Turmdruck ab Etage 250 (tower.js press, §114) */
   f.hp=f.mhp;if(sd.wb&&f.boss){const W=sd.wbS||save.wb;f.mhp=W.mhp;f.hp=W.hp||W.mhp;f.atk*=MODES.WB.atkK}
+  if(sd.bossF>0&&f.boss){f.hp=Math.max(1,Math.round(f.mhp*Math.min(1,sd.bossF)));f.ph=sd.bossPh|0;f.phW=f.ph}   /* Boss-Stand vom vorigen Trupp (§124): Leben und gezeigte Phasen */
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
   if(d.trial){f.trial=1;f.cdM=f.cd=d.tcd||3;f.tim=d.tim||.5}   /* Wächterprüfung: Verheerung alle tcd Runden, Elementschild ab tim Leben (Stufen I–V: jagdwacht.js, §117) */
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
@@ -911,7 +914,7 @@ function startFloats(){const seq=bseq;if(!intro)banner(sd.bannerT||('Stufe '+sd.
   const bonds=heroes.filter(h=>h.bond);if(bonds.length)setTimeout(()=>{if(seq!==bseq)return;for(const h of bonds){const p=heroPos(h);float(p.x,p.y-100*p.s,'Bund!','#ff8fd0',14)}},700)}
 /* Ende des Äther-Tors (aus stepBattle): Kampf freigeben */
 function aeGateEnd(){sd.aeG=0;if(phase==='busy')phase='player';startFloats();syncCards()}
-function xpTeam(xp){return save.team.map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
+function xpTeam(xp,ids){return(ids||save.team).map(id=>{const h=HEROES[id],up=addXP(id,xp),o=save.owned[id];return[h,o.lv,up]})}
 /* Sieg-Bausteine für victory() und den Schnellabschluss der Tages-Dungeons (meta.js dunSweep, §116), damit beide gleich rechnen und zeigen:
    Grund-Gold je Gegnerstufe, Zeilen der Sonder-Buffs nach TSO.boost, Liste der Stufenaufstiege. */
 const winGold=sd=>Math.round(15+sd.L*2.5);
@@ -938,7 +941,7 @@ async function victory(){
   else if(sd.win)sd.win(Rw);
   if(typeof lootFinish==='function')lootFinish(Rw,sd.src||sd.kind,sd.lootMods,sd.L,sd.el);   /* Zugewinn und Zusatz-Drops (loot.js) */
   TSO.boost(Rw,save.twr.buf,Date.now());winBuff(Rw);
-  battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp):[];store();updGems();if(typeof checkAch==='function')checkAch();
+  battleLoot(Rw);grant(Rw);const ups=Rw.xp?xpTeam(Rw.xp,sd.squad):[];store();updGems();if(typeof checkAch==='function')checkAch();
   jingle('victory');
   modal(`<h2>${Rw.title||'Sieg!'}</h2><p class="sub">${esc(sd.title||'Stufe '+sd.L)}${Rw.xp?` · +${fmt(Rw.xp)} EP`:''}</p>${rewardHTML(Rw)}<p class="bstat"><span>✦ Gleichklang ×${sparkN}</span><span>⛓ Längste Kette ${chainMax}</span></p>
     ${upsHTML(ups)}

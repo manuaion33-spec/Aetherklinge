@@ -12,11 +12,11 @@ const AEUV=(()=>{
   const ic=n=>`<span class="shxi" aria-hidden="true">${n}</span>`;
   function row(a,k,dis,c,ti,sub,why,out){return`<button class="irow${out?' out':''}" type="button" data-a="${a}" data-k="${k}"${dis?' disabled':''} style="--rc:${c}">${ic('✦')}<span class="shxt"><b style="color:${c}">${E(ti)}</b><small>${sub}</small>${why?`<em class="shxw">${E(why)}</em>`:''}</span></button>`}
   /* ---- Ultra-Bosse ---- */
-  function open(){const ae=AE(),u=used(),R=AEU.rows(ae,best(),u),lv=AEU.lvOf(best()),left=Math.max(0,AEU.CFG.day-u);
+  function open(from){const ae=AE(),u=used(),R=AEU.rows(ae,best(),u),lv=AEU.lvOf(best()),left=Math.max(0,AEU.CFG.day-u);
     modal(`<h2>Äther-Ultra</h2><p class="sub">Die sechs Äther-Bosse in ihrer stärksten Form: Kreis X, Gegnerstufe <b class="nw">Lv ${fmt(lv)}</b>, Leben ×${String(AEU.CFG.hp).replace('.',',')}. Heute noch <b class="nw">${left}/${AEU.CFG.day}</b> Siege.</p>
       <div class="ilist shx">${R.map(r=>row('u',r.k,!r.can,r.c,'Ultra-'+r.n,E(r.tt)+(r.wins?` · ${fmt(r.wins)}× bezwungen`:r.open?' · Erstsieg: ✦ '+AEU.CFG.first.star+', ◆ Aufstiegskern, Äther-Aura':''),r.why,false)).join('')}</div>
-      <div class="acts stick"><button class="btn alt" data-a="au" type="button">Äther-Auren</button><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,
-      {u:b=>run(b.dataset.k),au:()=>auras('ultra')})}
+      <div class="acts stick">${from==='hub'?'<button class="btn alt" data-a="hb" type="button">‹ Endgame</button>':''}<button class="btn alt" data-a="au" type="button">Äther-Auren</button><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,
+      {u:b=>run(b.dataset.k),au:()=>auras('ultra'),hb:()=>{if(typeof EGV!=='undefined')EGV.hub()}})}
   function run(k){const ae=AE(),b=typeof AETH!=='undefined'&&AETH.get(k);if(!b||!AEU.open(ae,k)||used()>=AEU.CFG.day)return;
     const S=AEU.stage(k,best());if(!S)return;closeModal();
     const sd=customStage({L:S.L,lv:S.lv,el:S.el,kind:'aeultra',title:S.title,boss:true,back:'vTower',music:'boss',n:1,waves:S.waves,extra:{twF:S.rankF}});
@@ -30,8 +30,8 @@ const AEUV=(()=>{
   function auras(from){const ae=AE(),R=AEAU.rows(ae,save.star);
     modal(`<h2>Äther-Auren</h2><p class="sub">Rein kosmetisch: eine Aura am Boden hinter dem Helden, ohne Einfluss auf Werte oder Kampf. Jede öffnet sich mit dem ersten Sieg über ihren Ultra-Boss. Du hast <b class="nw" style="color:#fff">✦ ${fmt(save.star)}</b>.</p>
       <div class="ilist shx">${R.map(r=>row(r.own?'w':'b',r.k,r.own?false:!r.can,r.c,r.n,`${E('Aura von '+r.boss)} · <span class="shxc">${r.own?'anlegen':'✦ '+fmt(r.price)}</span>`,r.why,r.own)).join('')}</div>
-      <div class="acts stick">${from==='ultra'?'<button class="btn alt" data-a="ul" type="button">‹ Ultra</button>':from==='shop'?'<button class="btn alt" data-a="sh" type="button">‹ Laden</button>':''}<button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,
-      {b:b=>confirm(b.dataset.k,from),w:b=>wearSheet(b.dataset.k,from),ul:open,sh:()=>openShop()})}
+      <div class="acts stick">${from==='ultra'?'<button class="btn alt" data-a="ul" type="button">‹ Ultra</button>':from==='hub'?'<button class="btn alt" data-a="hb" type="button">‹ Endgame</button>':from==='shop'?'<button class="btn alt" data-a="sh" type="button">‹ Laden</button>':''}<button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,
+      {b:b=>confirm(b.dataset.k,from),w:b=>wearSheet(b.dataset.k,from),ul:open,sh:()=>openShop(),hb:()=>{if(typeof EGV!=='undefined')EGV.hub()}})}
   function confirm(k,from){const a=AEAU.byK(k),c=AEAU.buy(AE(),k,save.star);if(!a||!c.ok)return auras(from);
     modal(`<h2>Kaufen?</h2><p class="sub">Äther-Aura „<b style="color:${a.c}">${E(a.n)}</b>“ für <b class="nw">✦ ${fmt(a.price)}</b>. Rein kosmetisch, danach kannst du sie jedem Helden im Team anlegen.</p>
       <div class="acts"><button class="btn" data-a="ok" type="button">Kaufen</button><button class="btn alt" data-a="no" type="button" data-focus>Zurück</button></div>`,
