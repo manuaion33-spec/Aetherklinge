@@ -1,4 +1,4 @@
-/* Sprite-Bosse (Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter. Turm-Bosse aus Bildern (Patch 0.16): Registry TBM (tbosses.js).
+/* Sprite-Bosse (Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter. Riss-Bosse (§127): Riss-Koloss. Turm-Bosse aus Bildern (Patch 0.16): Registry TBM (tbosses.js).
    Reine Daten und Regeln: kein DOM, kein Zeichnen, kein Spielstand, kein Math.random.
    Zeichnen in sbossfx.js (SBR), Ausführung der Züge in game.js (sbossTurn). */
 const SBOSS=(()=>{
@@ -41,6 +41,22 @@ const SBOSS=(()=>{
         parade:F({n:'Eisenparade',k:'guard',seq:F(['idle']),shield:1,heal:.04,fx:'shield'}),
         ausfall:F({n:'Todesausfall',k:'strong',seq:F(['lunge']),mul:2,fx:'dmg',heavy:1})}),
       cycle:F(['stoss','wirbel','stoss','parade','ausfall']),rage:F(['ausfall','wirbel','stoss','ausfall','parade'])})
+  };
+  /* ---- Riss-Bosse (§127): Einzelbild-Bosse des Äther-Endgames (Riss-Boss im Hub, endgamerules.js). Nicht in der Bestienjagd (HAND) und nicht im Turm (TB).
+     Bild aus tools/riss-koloss.py (Fußpunkt ax/ay gibt das Werkzeug aus), Bewegung prozedural wie der Rotmantel-Ritter. ---- */
+  const RISS={
+    risskoloss:F({n:'Riss-Koloss',nm:'Riss-Koloss Varkhul',el:'aether',fb:'golem',riss:1,
+      foe:F({n:'riss-koloss',hp:1200,atk:104,def:46,r:46}),
+      lore:'Ein Koloss aus schwarzem Riss-Gestein. Rote und violette Kristalle wachsen aus seinen Schultern, und wo er auftritt, reißt der Äther auf.',
+      spr:F({src:'img/boss_risskoloss.webp',fw:256,fh:304,ax:125,ay:293,face:0,h:150,hover:0,single:1,
+        anim:F({idle:F({row:0,n:1,fps:0,loop:1})})}),
+      proc:F({breath:.018,breathHz:.7,lunge:30,tilt:.06,kb:5}),
+      moves:F({
+        faust:F({n:'Kristallfaust',k:'atk',seq:F(['lunge']),mul:1.25,st:'aeth',stP:.35,fx:'dmg'}),
+        regen:F({n:'Splitterregen',k:'skill',seq:F(['idle']),mul:.8,all:1,st:'aeth',fx:'debuff',ranged:1}),
+        panzer:F({n:'Kristallpanzer',k:'guard',seq:F(['idle']),shield:1,heal:.05,fx:'shield'}),
+        sturz:F({n:'Rissbruch',k:'strong',seq:F(['lunge']),mul:2,splash:.4,fx:'dmg',heavy:1})}),
+      cycle:F(['faust','regen','faust','panzer','sturz']),rage:F(['sturz','regen','faust','sturz','panzer'])})
   };
   /* ---- Turm-Bosse aus Bildern (Patch 0.16) ----
      Jede Kampfart ist eine Vorlage: Größe, Schweben, prozedurale Bewegung, Ersatzfigur, Verteidigung und 4 Züge.
@@ -87,9 +103,10 @@ const SBOSS=(()=>{
         anim:F({idle:F({row:0,n:1,fps:0,loop:1})})}),
       proc:A.proc,moves:F(mv),cycle:TBC.cycle,rage:TBC.rage})}
   const D0=Object.assign({},HAND),TBL=typeof TBM!=='undefined'&&TBM&&TBM.list?TBM.list:[],used=new Set();
+  Object.assign(D0,RISS);   /* Riss-Bosse nach den gezeichneten, vor den Turm-Bossen */
   for(const e of TBL)if(ARCH[e.arch]&&!D0[e.k])D0[e.k]=tbDef(e,used);
   const DEF=F(D0);
-  const KEYS=F(Object.keys(DEF)),HANDK=F(Object.keys(HAND)),TB=F(KEYS.filter(k=>DEF[k].tb));
+  const KEYS=F(Object.keys(DEF)),HANDK=F(Object.keys(HAND)),RISSK=F(Object.keys(RISS)),TB=F(KEYS.filter(k=>DEF[k].tb));
   /* Bossvorrat je Element für den Turm: alle Bild-Bosse des Elements in fester Reihenfolge (Registry ist sortiert) */
   const BYEL=(()=>{const o={};for(const k of KEYS){const el=DEF[k].el;(o[el]=o[el]||[]).push(k)}for(const el in o)o[el]=F(o[el].filter(k=>DEF[k].tb));return F(o)})();
   const NONE=F([]);const byEl=el=>BYEL[el]||NONE;
@@ -119,5 +136,5 @@ const SBOSS=(()=>{
   function vfxLevel(m,rage){return Math.min(5,3+(m.k==='skill'||m.k==='strong'?1:0)+(rage?1:0))}
   /* Gegner-Daten und Lexikon in die Spieltabellen einhängen (einmal beim Laden) */
   function install(FOES,FLORE){for(const t of KEYS){if(!FOES[t])FOES[t]=Object.assign({},DEF[t].foe);if(FLORE&&!FLORE[t])FLORE[t]=DEF[t].lore}}
-  return{DEF,KEYS,HAND:HANDK,TB,ARCH,TBC,byEl,elSt,has,moveFor,frame,src,dur,erOf,power,plan,vfxLevel,install}})();
+  return{DEF,KEYS,HAND:HANDK,RISS:RISSK,TB,ARCH,TBC,byEl,elSt,has,moveFor,frame,src,dur,erOf,power,plan,vfxLevel,install}})();
 if(typeof FOES!=='undefined')SBOSS.install(FOES,typeof FLORE!=='undefined'?FLORE:null);

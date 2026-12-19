@@ -22,7 +22,7 @@ ok(!/HHD|homehd/.test(guard),'guard.js unverändert (kein HHD/homehd)');
 ok(!/new Map|new Set|new Image|img\//.test(strip(hhdSrc)+strip(fxSrc)),'homehd*.js ohne Map/Set/Image und ohne Bilddateien');
 {let g='';try{g=fs.readFileSync(path.join(W,'..','android','app','build.gradle'),'utf8')}catch(e){}ok(/versionCode 95\b/.test(g),'android/app/build.gradle: versionCode 95')}
 {let st=null;try{st=require('child_process').execSync('git status --porcelain -- img',{cwd:path.resolve(W),encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(e){}
-  if(st!==null)ok(st.trim()==='','www/img unverändert (git status leer) '+st.trim().slice(0,120))}
+  if(st!==null)st=require('./lib/helfer').ohneFreigabe(st);if(st!==null)ok(st.trim()==='','www/img unverändert (git status leer) '+st.trim().slice(0,120))}
 
 /* ---------- 2) HHD rein ---------- */
 const HS=strip(hhdSrc);

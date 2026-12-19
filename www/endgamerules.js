@@ -1,4 +1,4 @@
-/* Endgame-Content XXL (Block 5, §124): Riss-Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush. Reine Regeln: kein DOM, kein Spielstand, kein Zufall, keine Uhr,
+/* Endgame-Content XXL (Block 5, §124): Riss-Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush; Riss-Boss (§127). Reine Regeln: kein DOM, kein Spielstand, kein Zufall, keine Uhr,
    kein Zwischenspeicher. Alles setzt auf vorhandene Stufen auf: Gegnerstufe und Turmdruck der Rekord-Etage (TOWER.level/press, wie die Ultra-Bosse, aeultra.js),
    Kreis X und die Äther-Riege (AETH), die Kampfregeln rage/noheal/noart, die Klassen-Ultra-Stufen (ULTR.CFG.tierAt) und die Kampf-Hooks in game.js
    (sd.squad für die EP, sd.hpc/gc/ugc, sd.bossF/bossPh, sd.bon). Merker nur in vorhandenen Zählern: Tageszähler save.dun (DK), Wochenzähler der Missionen misState().wc (WK, '#'-Schlüssel,
@@ -7,7 +7,7 @@
 const EGX=(()=>{
   const FZ=Object.freeze,A=()=>typeof AETH!=='undefined'?AETH:null,fl=v=>Math.floor(+v)||0,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   const CFG=FZ({
-    day:FZ({egT:3,egS:1,egR:1,egB:1}),   /* Starts je Tag (Tageszähler save.dun), gezählt beim Start */
+    day:FZ({egT:3,egS:1,egR:1,egB:1,egK:1}),   /* Starts je Tag (Tageszähler save.dun), gezählt beim Start */
     /* Riss-Prüfungen I–V: je Stufe ein Äther-Boss der Woche auf Kreis X mit einer vorhandenen Kampfregel und mehr Druck.
        Zutritt: jeder Held im Team hat mindestens die Klassen-Ultra-Stufe s (ULTR.CFG.tierAt: 6/10/14/17/20★). */
     trial:FZ({hp:.15,atk:.05,pen:.03,penMax:.4,
@@ -22,6 +22,9 @@ const EGX=(()=>{
     run:FZ({rooms:8,elite:FZ([4,6]),hp:.08,atk:.04,star:15,gems:3,bossGems:20,choose:3}),
     /* Boss-Rush: die sechs Äther-Bosse nacheinander auf Kreis X, jeder etwas stärker; zwischen den Bossen +20 % Leben, Leiste bleibt. */
     rush:FZ({hp:.1,atk:.03,heal:.2,star:30,gems:30,akern:1}),
+    /* Riss-Boss (§127): ein Einzelbild-Sprite-Boss (SBOSS.RISS) allein auf Kreis X mit mehr Druck. Kein Äther-Boss (keine AETH-Formung), keine Kampfregel.
+       Wochen-Erstsieg ✦ 120 + 15 Juwelen, Wiederholung ✦ 40; ohne Sieg ✦ 50 × Anteil Schaden. Kein Aufstiegskern (Deckel zwei je Woche bleibt bei Prüfung V und Rush). */
+    riss:FZ({k:'risskoloss',hp:1.6,atk:1.1,pen:.1,star:120,gems:15,again:40,part:50}),
     boonCap:FZ({atk:1.6,def:1.6,hp:1.6,crit:.25,gm:1.6,g0:60})
   });
   /* Segen des Riss-Laufs: nur Werte (Faktoren), Heilung oder Wiederbelebung der Lauf-Werte. ult nutzt die Ladungs-Grenze der Klassen-Ultra (ULTR.CFG.gaugeMax). */
@@ -70,6 +73,10 @@ const EGX=(()=>{
   /* ---- Boss-Rush ---- */
   function rush(i){const R=roster();i=cl(fl(i),0,Math.max(0,R.length-1));return{i,boss:R[i]||null,hp:1+CFG.rush.hp*i,atk:1+CFG.rush.atk*i,last:i===R.length-1}}
   const rushReward=(n,first6)=>({star:CFG.rush.star*cl(fl(n),0,roster().length),gems:fl(n)>=roster().length?CFG.rush.gems:0,akern:first6?CFG.rush.akern:0});
+  /* ---- Riss-Boss ---- */
+  const riss=()=>({k:CFG.riss.k,hp:CFG.riss.hp,atk:CFG.riss.atk,pen:CFG.riss.pen});
+  function rissReward(won,frac,first){const R=CFG.riss;if(won)return first?{star:R.star,gems:R.gems,akern:0}:{star:R.again,gems:0,akern:0};
+    return{star:Math.floor(R.part*cl(+frac||0,0,1)),gems:0,akern:0}}
   /* ---- Lauf-Werte zwischen zwei Kämpfen ---- */
   /* aus den Kampf-Einheiten: Anteil Leben (Gefallene 0), Leiste, Ultra-Leiste je Held-id */
   function carryOf(units){const o={hp:{},g:{},ug:{}};for(const u of units||[]){if(!u||u.id==null)continue;o.hp[u.id]=u.dead||!(u.mhp>0)?0:cl(u.hp/u.mhp,0,1);o.g[u.id]=cl(+u.gauge||0,0,200);o.ug[u.id]=cl(+u.ug||0,0,200)}return o}
@@ -78,15 +85,17 @@ const EGX=(()=>{
   /* Boss-Stand nach einem Kampf: Anteil Leben und gezeigte Phasen (Bits wie f.ph) */
   function bossOut(foes){for(const f of foes||[])if(f&&f.boss)return{f:f.dead?0:cl(f.hp/f.mhp,0,1),ph:(f.ph|0)|(f.phW|0)};return{f:0,ph:0}}
   /* ---- Woche (Wochenzähler '#'-Schlüssel) ---- */
-  const WK=FZ({t:'#eT',sB:'#eS',sW:'#eSw',rB:'#eR',rW:'#eRw',bB:'#eB',bW:'#eBw'});
-  const DK=FZ({t:'egT',s:'egS',r:'egR',b:'egB'});
-  const week=wc=>({t:Math.min(5,wkNum(wc,WK.t)),sB:Math.min(100,wkNum(wc,WK.sB)),sW:wkNum(wc,WK.sW)>0,rB:Math.min(CFG.run.rooms,wkNum(wc,WK.rB)),rW:wkNum(wc,WK.rW)>0,bB:Math.min(roster().length,wkNum(wc,WK.bB)),bW:wkNum(wc,WK.bW)>0});
+  const WK=FZ({t:'#eT',sB:'#eS',sW:'#eSw',rB:'#eR',rW:'#eRw',bB:'#eB',bW:'#eBw',kB:'#eK',kW:'#eKw'});
+  const DK=FZ({t:'egT',s:'egS',r:'egR',b:'egB',k:'egK'});
+  const week=wc=>({t:Math.min(5,wkNum(wc,WK.t)),sB:Math.min(100,wkNum(wc,WK.sB)),sW:wkNum(wc,WK.sW)>0,rB:Math.min(CFG.run.rooms,wkNum(wc,WK.rB)),rW:wkNum(wc,WK.rW)>0,bB:Math.min(roster().length,wkNum(wc,WK.bB)),bW:wkNum(wc,WK.bW)>0,kB:Math.min(100,wkNum(wc,WK.kB)),kW:wkNum(wc,WK.kW)>0});
   function check(){const bad=[];if(roster().length!==6)bad.push('sechs Äther-Bosse erwartet');
     if(CFG.trial.st.length!==5)bad.push('fünf Prüfungsstufen');for(const S of CFG.trial.st)if(['rage','noheal','noart'].indexOf(S.rule)<0)bad.push('unbekannte Regel '+S.rule);
     for(let s=1;s<5;s++)if(!(trialReq(s+1)>=trialReq(s)))bad.push('Zutritt fällt');
     {const seen={};for(const b of BOONS){if(seen[b.k])bad.push('Segen doppelt');seen[b.k]=1}}
     for(let r=1;r<=CFG.run.rooms;r++){const B=boonsFor(1,1,r);if(B.length!==CFG.run.choose)bad.push('Raum '+r+': nicht 3 Segen')}
-    if(!(CFG.squad.hp>1&&CFG.squad.hp<=3))bad.push('Doppeltrupp-Leben außerhalb 1–3');return bad}
+    if(!(CFG.squad.hp>1&&CFG.squad.hp<=3))bad.push('Doppeltrupp-Leben außerhalb 1–3');
+    if(typeof SBOSS!=='undefined'&&(!SBOSS.has(CFG.riss.k)||SBOSS.RISS.indexOf(CFG.riss.k)<0))bad.push('Riss-Boss '+CFG.riss.k+' fehlt in SBOSS.RISS');
+    if(!(CFG.riss.hp>=1&&CFG.riss.hp<=3&&CFG.riss.atk>=1&&CFG.riss.pen>=0&&CFG.riss.pen<=CFG.trial.penMax))bad.push('Riss-Boss-Druck außerhalb der Grenzen');return bad}
   return FZ({CFG,BOONS,BV,WK,DK,open,baseF,lvOf,rankF,bossOfWeek,press,left,week,trialReq,trialTeamOk,trialOpen,trial,trialReward,squadB,squadBoss,squadReward,
-    room,boonsFor,boonFresh,boonAdd,runReward,rush,rushReward,carryOf,healCarry,anyAlive,bossOut,check})})();
+    room,boonsFor,boonFresh,boonAdd,runReward,rush,rushReward,riss,rissReward,carryOf,healCarry,anyAlive,bossOut,check})})();
 if(typeof module!=='undefined')module.exports=EGX;

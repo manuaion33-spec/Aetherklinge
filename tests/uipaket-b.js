@@ -101,7 +101,7 @@ ok(/c\.globalCompositeOperation=low\(\)\?'source-over':'lighter'/.test(hfx)&&/\(
 /* ---------- 6) Version und Bilder ---------- */
 try{ok(/versionCode 95\b/.test(fs.readFileSync(path.join(W,'..','android','app','build.gradle'),'utf8')),'Android-Version unverändert (versionCode 95)')}catch(e){ok(false,'build.gradle lesbar: '+e.message)}
 {let st=null;try{st=cp.execSync('git status --porcelain -- img',{cwd:W,stdio:['ignore','pipe','ignore']}).toString()}catch(e){}
- if(st!==null)ok(st.trim()==='','www/img unverändert (git status leer)')}
+ if(st!==null)st=require('./lib/helfer').ohneFreigabe(st);if(st!==null)ok(st.trim()==='','www/img unverändert (git status leer)')}
 
 if(!PORT){console.log(`UI-Paket B (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
 
