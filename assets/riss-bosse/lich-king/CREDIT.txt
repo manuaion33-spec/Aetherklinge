@@ -1,0 +1,4 @@
+Boss: Lich King
+Source: AW_Lich_King_v1.0.zip (cloudflarestorage.com)
+License: [hier Lizenz/Herkunft eintragen, z. B. CC0 / CC-BY / privat geprüft]
+Notes: Unpacked runtime assets to be measured before integration.
