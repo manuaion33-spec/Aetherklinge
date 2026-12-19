@@ -107,7 +107,7 @@ console.log('6) Leitplanken');
   ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/^android\//.test(f)),'android/ unverändert');
   ok(!ch.includes('tests/sim-unabhaengig.js')&&!ch.includes('www/guard.js'),'tests/sim-unabhaengig.js und www/guard.js unverändert');
   const cssMD=(git('diff --name-only --diff-filter=MD '+base+' -- "*.css"')||'').split('\n').filter(Boolean);   /* vorhandene Stylesheets; spätere Patches dürfen eigene neue anlegen (z. B. uie.css, §109) */
-  ok(!ch.some(f=>/^www\/(img|audio)\//.test(f))&&!cssMD.length,'keine Bilder, Klänge oder bestehenden Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');
+  ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/^www\/(img|audio)\//.test(f))&&!cssMD.length,'keine Bilder, Klänge oder bestehenden Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');
   const add=(git('diff -U0 '+base+' -- www')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
   ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');
   ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */

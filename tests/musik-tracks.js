@@ -85,6 +85,9 @@ for(const k of['menu','battle','boss','victory','defeat'])ok(AUD.BGM[k].src.leng
   else console.log('HINWEIS: '+BASE+' nicht im Verlauf, Leitplanken nicht geprüft');
   try{const RS=rd('roster.js');ok(/Jin/.test(RS)&&/46/.test(RS),'roster.js enthält Jin')}catch(e){ok(false,'roster.js lesbar')}}
 
+{const h=require('./lib/helfer'),fr=h.ohneFreigabe(['www/audio/bgm/home.opus','www/audio/bgm/story.opus','www/audio/bgm/endgame.opus','www/audio/bgm/aether_boss.opus','www/audio/bgm/x.ogg','www/audio/sfx/home.opus','www/guard.js']);
+  ok(h.AUDIO_FREI.length===4&&h.AUDIO_FREI.every(f=>fs.existsSync(path.join(ROOT,f)))&&fr.join()==='www/audio/bgm/x.ogg,www/audio/sfx/home.opus,www/guard.js','Freigabe für ältere Leitplanken-Prüfungen: genau die vier Musikdateien, alles andere fällt weiter auf')}
+
 if(!PORT){console.log('Musik-Tracks (ohne Browser): '+(n-bad)+'/'+n+' Prüfungen bestanden');process.exit(bad?1:0)}
 
 /* ================= Browser ================= */

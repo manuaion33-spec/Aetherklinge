@@ -18,5 +18,7 @@ function loadGame(dir,files,expose){
 /* Ausdrücklich freigegebene Änderungen in android/ (Block 6, Freunde-APK, §125). Nur diese Pfade passieren die älteren Leitplanken
    „android/ unverändert“; was darin stehen darf (genau zwei Zeilen in styles.xml), prüft tests/freunde-apk.js. Neue Freigabe = Eintrag hier + Prüfung dort. */
 const ANDROID_FREI=Object.freeze(['android/app/src/main/res/values/styles.xml']);
-function ohneFreigabe(x){const hit=l=>ANDROID_FREI.some(p=>String(l).trim().endsWith(p));if(Array.isArray(x))return x.filter(f=>!hit(f));return String(x).split('\n').filter(l=>!hit(l)).join('\n')}
-module.exports={seeded,seededInt,chi,chiCrit,loadGame,DEF_FILES,ANDROID_FREI,ohneFreigabe};
+/* Ausdrücklich freigegebene Musikdateien (CLAUDE.md §126): ältere Prüfungen „Klänge unverändert“ lassen genau diese durch, jede andere Datei in www/audio fällt weiter auf */
+const AUDIO_FREI=Object.freeze(['www/audio/bgm/home.opus','www/audio/bgm/story.opus','www/audio/bgm/endgame.opus','www/audio/bgm/aether_boss.opus']);
+function ohneFreigabe(x){const FREI=ANDROID_FREI.concat(AUDIO_FREI),hit=l=>FREI.some(p=>String(l).trim().endsWith(p));if(Array.isArray(x))return x.filter(f=>!hit(f));return String(x).split('\n').filter(l=>!hit(l)).join('\n')}
+module.exports={seeded,seededInt,chi,chiCrit,loadGame,DEF_FILES,ANDROID_FREI,AUDIO_FREI,ohneFreigabe};
