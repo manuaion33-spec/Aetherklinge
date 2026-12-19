@@ -38,9 +38,9 @@ const EGV=(()=>{
         ${row('s','squad',!ok,'#ffd36a','⚔','Doppeltrupp',`Zwei Trupps gegen einen Ultra-Boss · Woche ${w.sW?'besiegt':'best '+w.sB+' %'} · ${L(D.s)}`,why,w.sW)}
         ${row('r','run',!ok,'#1fd8cc','🌀','Riss-Lauf',RUN&&RUN.alive?`Lauf offen: Raum ${RUN.room}/${C.run.rooms} · fortsetzen`:`8 Räume mit Segen · Woche best ${w.rB}/${C.run.rooms} · ${L(D.r)}`,why,w.rW)}
         ${row('b','rush',!ok,'#ff8a6a','☠','Boss-Rush',RUSH&&RUSH.alive?`Rush offen: Boss ${RUSH.i+1}/6 · fortsetzen`:`Sechs Äther-Bosse am Stück · Woche best ${w.bB}/6 · ${L(D.b)}`,why,w.bW)}
-        ${row('k','riss',!ok,'#ff5a7a','⬢','Riss-Boss',`${E(rissName())} allein · Woche ${w.kW?'besiegt':'best '+w.kB+' %'} · ${L(D.k)}`,why,w.kW)}
+        ${row('k','riss',!ok,'#ff5a7a','⬢','Riss-Boss',`${C.riss.ks.map(k=>E(rissName(k))).join(' oder ')} · Woche ${C.riss.ks.map(k=>rissWeek(w,k)).join(' / ')} · ${L(D.k)}`,why,C.riss.ks.every(k=>w[EGX.riss(k).wW]))}
         ${row('a','auren',false,'#e6dcff','✧','Äther-Auren','Kosmetisch, aus den Ultra-Siegen','',false)}</div>${acts(false)}`,
-      {u:g(()=>AEUV.open('hub')),t:g(trials),s:g(squad),r:g(()=>RUN&&RUN.alive?runResume():runStart()),b:g(()=>RUSH&&RUSH.alive?rushStage(RUSH.i):rushStart()),k:g(runRiss),a:g(()=>AEUV.auras('hub'))})}
+      {u:g(()=>AEUV.open('hub')),t:g(trials),s:g(squad),r:g(()=>RUN&&RUN.alive?runResume():runStart()),b:g(()=>RUSH&&RUSH.alive?rushStage(RUSH.i):rushStart()),k:g(rissPick),a:g(()=>AEUV.auras('hub'))})}
   const g=f=>b=>{if(late())f(b)};
   const hb=()=>hub();
   /* ---- Riss-Prüfungen ---- */
@@ -101,13 +101,20 @@ const EGV=(()=>{
     startBattle(sd)}
   function rushEnd(i){RUSH&&(RUSH.alive=false);done('Boss-Rush beendet',[`${i}/6 Bosse`],null)}
   /* ---- Riss-Boss (§127): Einzelbild-Sprite-Boss allein, Kreis X, Druck aus EGX.riss; Wertung wie der Doppeltrupp (Anteil Schaden) ---- */
-  const rissName=()=>{const k=EGX.CFG.riss.k;return typeof SBOSS!=='undefined'&&SBOSS.has(k)?SBOSS.DEF[k].n:'Riss-Boss'};
-  function runRiss(){const X=EGX.riss();if(left(D.k)<=0||!EGX.open(best())||typeof SBOSS==='undefined'||!SBOSS.has(X.k))return;closeModal();useDay(D.k);store();
-    const sd=stage('Riss-Boss · '+rissName(),[[{t:X.k,el:SBOSS.DEF[X.k].el,boss:1,named:1,nm:rissName()}]],pressOf(X.hp,X.atk,X.pen));sd.retreat=1;sd.music='aetherboss';   /* Bosswelle mit dem Äther-Boss-Stück (AUD.sceneOf) */
-    sd.endModal=how=>{phase='end';rissEnd(EGX.bossOut(foes).f)};
-    sd.win=R=>{const m=misState(),first=!EGX.week(m.wc).kW;m.wc[W.kW]=1;m.wc[W.kB]=100;addR(R,EGX.rissReward(true,1,first));
-      R.lines.push(`<b style="color:#ff5a7a">${E(rissName())} bezwungen${first?' · erster der Woche':''}</b>`);R.next=()=>{show('vTower');hub()}};
+  /* Zwei Riss-Bosse zur Wahl (EGX.CFG.riss.ks): ein gemeinsamer Tagesversuch (D.k), Wochenstand je Boss (EGX.riss(k).wB/wW) */
+  const rissName=k=>{k=EGX.rissK(k);return typeof SBOSS!=='undefined'&&SBOSS.has(k)?SBOSS.DEF[k].n:'Riss-Boss'};
+  const rissWeek=(w,k)=>{const X=EGX.riss(k);return w[X.wW]?'besiegt':'best '+w[X.wB]+' %'};
+  function rissPick(){const w=wk(),lf=left(D.k);fresh();
+    modal(`<h2>Riss-Boss</h2><p class="sub">Ein Riss-Boss allein, Kreis X mit Äther-Druck. Ein Versuch am Tag für beide zusammen, die Wertung zählt je Boss und Woche. Heute ${lf}/${C.day[D.k]}.</p>
+      <div class="ilist shx">${C.riss.ks.map(k=>{const d=SBOSS.DEF[k],X=EGX.riss(k),dn=!!w[X.wW];
+        return row('q',k,lf<=0,'#ff5a7a','⬢',rissName(k),`${E(ELEM[d.el]?ELEM[d.el].n:d.el)} · Woche ${rissWeek(w,k)}${dn?'':` · ✦ ${C.riss.star} · ◆ ${C.riss.gems}`}`,lf<=0?'Heute kein Versuch mehr':'',dn)}).join('')}</div>${acts(true)}`,
+      {q:g(b=>runRiss(b.dataset.k)),hb})}
+  function runRiss(k){const X=EGX.riss(k),nm=rissName(X.k);if(left(D.k)<=0||!EGX.open(best())||typeof SBOSS==='undefined'||!SBOSS.has(X.k))return;closeModal();useDay(D.k);store();
+    const sd=stage('Riss-Boss · '+nm,[[{t:X.k,el:SBOSS.DEF[X.k].el,boss:1,named:1,nm}]],pressOf(X.hp,X.atk,X.pen));sd.retreat=1;sd.music='aetherboss';   /* Bosswelle mit dem Äther-Boss-Stück (AUD.sceneOf) */
+    sd.endModal=how=>{phase='end';rissEnd(EGX.bossOut(foes).f,X)};
+    sd.win=R=>{const m=misState(),first=!EGX.week(m.wc)[X.wW];m.wc[W[X.wW]]=1;m.wc[W[X.wB]]=100;addR(R,EGX.rissReward(true,1,first));
+      R.lines.push(`<b style="color:#ff5a7a">${E(nm)} bezwungen${first?' · erster der Woche':''}</b>`);R.next=()=>{show('vTower');hub()}};
     startBattle(sd)}
-  function rissEnd(rest){const fr=Math.max(0,Math.min(1,1-rest)),m=misState(),pc=Math.floor(fr*100);m.wc[W.kB]=Math.max(EGX.week(m.wc).kB,pc);
-    done('Riss-Boss beendet',[`${E(rissName())}: ${pc} % Schaden`],EGX.rissReward(false,fr,false))}
-  return Object.freeze({hub,trials,runTrial,squad,squadList,runSquad,runStart,runResume,boonPick,rushStart,rushStage,runRiss,state:()=>({RUN,RUSH}),LOCK})})();
+  function rissEnd(rest,X){const fr=Math.max(0,Math.min(1,1-rest)),m=misState(),pc=Math.floor(fr*100);m.wc[W[X.wB]]=Math.max(EGX.week(m.wc)[X.wB],pc);
+    done('Riss-Boss beendet',[`${E(rissName(X.k))}: ${pc} % Schaden`],EGX.rissReward(false,fr,false))}
+  return Object.freeze({hub,trials,runTrial,squad,squadList,runSquad,runStart,runResume,boonPick,rushStart,rushStage,rissPick,runRiss,state:()=>({RUN,RUSH}),LOCK})})();

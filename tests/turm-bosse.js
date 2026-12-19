@@ -69,7 +69,7 @@ vm.runInContext('const ELST='+ELST+';this.__S=SBOSS;this.__F=FOES;this.__L=FLORE
 const S=ctx.__S,FO=ctx.__F,FL=ctx.__L,ELS=ctx.__E,M=ctx.__M,TW=ctx.__T,TB=ctx.__B,V=ctx.__V;
 const STATUS=['brand','gift','lahm','fluch','brk','frier','verz','aeth','seuche'];
 ok(TB.dir==='img/tb/'&&TB.list.length>=100,'Registry mit '+TB.list.length+' Bild-Bossen');
-ok(S.TB.length===TB.list.length&&S.KEYS.length===S.HAND.length+S.RISS.length+S.TB.length&&S.HAND.join()==='greif,wgeist,rotritter'&&S.RISS.join()==='risskoloss','Alle Registry-Einträge eingebunden, gezeichnete Sprite-Bosse unverändert, ein Riss-Boss (§127)');
+ok(S.TB.length===TB.list.length&&S.KEYS.length===S.HAND.length+S.RISS.length+S.TB.length&&S.HAND.join()==='greif,wgeist,rotritter'&&S.RISS.join()==='risskoloss,risslich','Alle Registry-Einträge eingebunden, gezeichnete Sprite-Bosse unverändert, zwei Riss-Bosse (§127)');
 ok(ELS.every(el=>S.byEl(el).length>0),'Jedes der 11 Elemente hat Bild-Bosse ('+ELS.map(el=>el+' '+S.byEl(el).length).join(', ')+')');
 ok(new Set(S.TB.map(k=>S.DEF[k].n)).size===S.TB.length,'Alle Namen verschieden');
 const imgDir=path.join(dir,'img','tb');const files=new Set(fs.existsSync(imgDir)?fs.readdirSync(imgDir):[]);

@@ -1,4 +1,4 @@
-/* Tests für die Sprite-Bosse (ab Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter; Riss-Koloss (Riss-Boss des Endgames, §127).
+/* Tests für die Sprite-Bosse (ab Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter; Riss-Koloss und Riss-Lich Morvhal (Riss-Bosse des Endgames, §127).
    Aufruf: node tests/sprite-bosse.js <www-Ordner> [Port]
    Ohne Port: Daten (Element, Züge, Werte), Bilder (WebP-Maße, 5×8-Zeilen, 4×3-Raster = 12 Bilder, Einzelbild), Animationstakt,
    Zugfolge und Wut-Muster, Effekt-Multiplikatoren (Status-Kraft, Schild, Heilung), Einbindung in Jagd und Turm, Quelltext.
@@ -18,7 +18,7 @@ function webpSize(b){if(b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,1
 const STATUS=['brand','gift','lahm','fluch','brk','frier','verz','aeth','seuche'];
 
 /* 1) Daten */
-ok(S.KEYS.length===4&&['greif','wgeist','rotritter','risskoloss'].every(k=>S.has(k))&&S.HAND.join()==='greif,wgeist,rotritter'&&S.RISS.join()==='risskoloss','vier Sprite-Bosse: drei gezeichnete (Jagd) und der Riss-Koloss (Riss-Boss)');
+ok(S.KEYS.length===5&&['greif','wgeist','rotritter','risskoloss','risslich'].every(k=>S.has(k))&&S.HAND.join()==='greif,wgeist,rotritter'&&S.RISS.join()==='risskoloss,risslich','fünf Sprite-Bosse: drei gezeichnete (Jagd), Riss-Koloss und Riss-Lich (Riss-Bosse)');
 ok(Object.isFrozen(S.DEF)&&S.KEYS.every(k=>Object.isFrozen(S.DEF[k])&&Object.isFrozen(S.DEF[k].moves)),'Daten unveränderlich');
 for(const k of S.KEYS){const d=S.DEF[k];
   ok(ELS.includes(d.el),k+': gültiges Element');ok(!!FO[k]&&FO[k].hp>0&&FO[k].atk>0&&FO[k].r>0,k+': Gegnerwerte in FOES');ok(typeof FL[k]==='string'&&FL[k].length>20,k+': Lexikontext');
@@ -30,10 +30,10 @@ for(const k of S.KEYS){const d=S.DEF[k];
   ok(d.cycle.length>=4&&d.cycle.every(c=>d.moves[c])&&d.rage.every(c=>d.moves[c]),k+': Zugfolge nur aus eigenen Zügen');
   ok(new Set(d.cycle).size===4&&new Set(d.rage).size===4,k+': jede Folge enthält alle vier Züge');
   ok(d.cycle.join()!==d.rage.join(),k+': Wut-Muster unterscheidet sich')}
-ok(new Set(S.KEYS.map(k=>S.DEF[k].el)).size===4,'vier verschiedene Elemente');
+ok(new Set(S.KEYS.map(k=>S.DEF[k].el)).size===5,'fünf verschiedene Elemente');
 
 /* 2) Bilder: WebP, Maße passen zu Einzelbild × Raster */
-const ATL={greif:{w:202*8,h:202*5},wgeist:{w:128*4,h:128*3},rotritter:{w:256,h:256},risskoloss:{w:256,h:304}};
+const ATL={greif:{w:202*8,h:202*5},wgeist:{w:128*4,h:128*3},rotritter:{w:256,h:256},risskoloss:{w:256,h:304},risslich:{w:179*8,h:161*5}};
 for(const k of S.KEYS){const sp=S.DEF[k].spr,f=path.join(dir,sp.src);ok(fs.existsSync(f),k+': Bild '+sp.src);if(!fs.existsSync(f))continue;
   const b=fs.readFileSync(f),d=webpSize(b);ok(!!d,k+': WebP');if(!d)continue;ok(d.w===ATL[k].w&&d.h===ATL[k].h,`${k}: Atlas ${d.w}×${d.h}`);
   ok(b.length<600*1024,k+': Datei < 600 KB');ok(sp.ax>0&&sp.ax<sp.fw&&sp.ay>0&&sp.ay<=sp.fh,k+': Fußpunkt im Einzelbild');
@@ -51,6 +51,16 @@ for(const k of S.KEYS){const sp=S.DEF[k].spr,f=path.join(dir,sp.src);ok(fs.exist
   ok(Object.values(r.moves).filter(m=>m.k==='atk'||m.k==='strong').every(m=>m.seq.includes('lunge'))&&r.moves.regen.all===1&&r.moves.regen.st==='aeth','Riss-Koloss: Schläge mit Vorstoß, Splitterregen trifft alle mit Ätherbruch');
   ok(S.HAND.indexOf('risskoloss')<0&&S.TB.indexOf('risskoloss')<0&&Object.values(S.ARCH).length===11,'Riss-Koloss nicht in der Bestienjagd (HAND) und nicht im Turm (TB)');
   const b=fs.readFileSync(path.join(dir,sp.src));ok(b.length<120*1024,'Riss-Koloss: Bild < 120 KB ('+Math.round(b.length/1024)+' KB)')}
+{const r=S.DEF.risslich,sp=r.spr,A=sp.anim;
+  ok(Object.keys(A).join()==='idle,atk,atk2,cast,summon'&&Object.values(A).every((a,i)=>a.n===8&&a.row===i&&!a.grid),'Riss-Lich: fünf Animationen idle/atk/atk2/cast/summon, je 8 Bilder, eine Zeile je Animation');
+  ok(A.idle.loop===1&&['atk','atk2','cast','summon'].every(a=>A[a].loop===0),'Riss-Lich: Ruhe als Schleife, Züge einmal');
+  ok(r.riss===1&&r.el==='frost'&&r.n==='Riss-Lich Morvhal'&&r.nm==='Riss-Lich Morvhal'&&sp.src==='img/boss_risslich.webp'&&sp.fw===179&&sp.fh===161&&sp.ax===71&&sp.ay===155&&sp.face===1,'Riss-Lich: Frost, Name „Riss-Lich Morvhal“, Atlas 179×161 je Bild, Fußpunkt wie tools/riss-lich.py (71/155), schaut nach rechts');
+  ok(r.moves.schwung.seq[0]==='atk'&&r.moves.seelen.seq[0]==='cast'&&r.moves.seelen.all===1&&r.moves.seelen.st==='frier'&&r.moves.lanze.seq[0]==='atk2'&&r.moves.schleier.seq[0]==='summon','Riss-Lich: jeder Zug spielt seine Animation, Seelenfrost trifft alle mit Frieren');
+  ok(S.HAND.indexOf('risslich')<0&&S.TB.indexOf('risslich')<0,'Riss-Lich nicht in der Bestienjagd (HAND) und nicht im Turm (TB)');
+  const b=fs.readFileSync(path.join(dir,sp.src));ok(b.length<120*1024,'Riss-Lich: Bild < 120 KB ('+Math.round(b.length/1024)+' KB)');ok(sp.fw*8*sp.fh*5*4<=4.5*1048576,'Riss-Lich: Atlas entpackt ≤ 4,5 MB');
+  try{const o=require('child_process').execFileSync('python3',['-I',path.join(dir,'..','tools','riss-lich.py'),path.join(dir,'..','assets','riss-bosse','lich-king','lich-king-frost.png'),dir,'--pruefen'],{encoding:'utf8'});
+    ok(/vorhanden/.test(o)&&o.indexOf(`fw=${sp.fw} fh=${sp.fh} ax=${sp.ax} ay=${sp.ay}`)>=0,'Riss-Lich: Werkzeug misst dieselben Maße und denselben Fußpunkt ('+o.trim().split(' ').slice(2,6).join(' ')+')')}
+  catch(e){ok(false,'Riss-Lich: tools/riss-lich.py --pruefen ('+String(e.message).split('\n')[0]+')')}}
 
 /* 3) Animationstakt */
 for(const k of S.KEYS)for(const [an,a] of Object.entries(S.DEF[k].spr.anim)){

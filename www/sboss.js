@@ -1,4 +1,4 @@
-/* Sprite-Bosse (Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter. Riss-Bosse (§127): Riss-Koloss. Turm-Bosse aus Bildern (Patch 0.16): Registry TBM (tbosses.js).
+/* Sprite-Bosse (Patch 0.14): Greifenritter, Gezeitengeist, Rotmantel-Ritter. Riss-Bosse (§127): Riss-Koloss, Riss-Lich Morvhal. Turm-Bosse aus Bildern (Patch 0.16): Registry TBM (tbosses.js).
    Reine Daten und Regeln: kein DOM, kein Zeichnen, kein Spielstand, kein Math.random.
    Zeichnen in sbossfx.js (SBR), Ausführung der Züge in game.js (sbossTurn). */
 const SBOSS=(()=>{
@@ -56,7 +56,20 @@ const SBOSS=(()=>{
         regen:F({n:'Splitterregen',k:'skill',seq:F(['idle']),mul:.8,all:1,st:'aeth',fx:'debuff',ranged:1}),
         panzer:F({n:'Kristallpanzer',k:'guard',seq:F(['idle']),shield:1,heal:.05,fx:'shield'}),
         sturz:F({n:'Rissbruch',k:'strong',seq:F(['lunge']),mul:2,splash:.4,fx:'dmg',heavy:1})}),
-      cycle:F(['faust','regen','faust','panzer','sturz']),rage:F(['sturz','regen','faust','sturz','panzer'])})
+      cycle:F(['faust','regen','faust','panzer','sturz']),rage:F(['sturz','regen','faust','sturz','panzer'])}),
+    /* Riss-Lich Morvhal: Atlas aus tools/riss-lich.py (Frost-Sheet, 5 Animationen × 8 Bilder, Pixelkunst, schaut nach rechts) */
+    risslich:F({n:'Riss-Lich Morvhal',nm:'Riss-Lich Morvhal',el:'frost',fb:'skelett',riss:1,
+      foe:F({n:'riss-lich',hp:1100,atk:108,def:40,r:40}),
+      lore:'Ein Lich im Kapuzenmantel, der mit dem Frost aus dem Äther-Riss stieg. Sein Stab bündelt kaltes Seelenfeuer, und wo er beschwört, gefriert der Boden.',
+      spr:F({src:'img/boss_risslich.webp',fw:179,fh:161,ax:71,ay:155,face:1,h:168,hover:0,
+        anim:F({idle:F({row:0,n:8,fps:6,loop:1}),atk:F({row:1,n:8,fps:12,loop:0}),atk2:F({row:2,n:8,fps:12,loop:0}),cast:F({row:3,n:8,fps:11,loop:0}),summon:F({row:4,n:8,fps:10,loop:0})})}),
+      proc:F({breath:.01,breathHz:.6,kb:5}),
+      moves:F({
+        schwung:F({n:'Frostschwung',k:'atk',seq:F(['atk']),mul:1.2,st:'frier',stP:.3,fx:'dmg'}),
+        seelen:F({n:'Seelenfrost',k:'skill',seq:F(['cast']),mul:.8,all:1,st:'frier',fx:'debuff',ranged:1}),
+        schleier:F({n:'Totenschleier',k:'guard',seq:F(['summon']),shield:1,heal:.05,fx:'shield'}),
+        lanze:F({n:'Grabeslanze',k:'strong',seq:F(['atk2']),mul:2,splash:.4,fx:'dmg',heavy:1})}),
+      cycle:F(['schwung','seelen','schwung','schleier','lanze']),rage:F(['lanze','seelen','schwung','lanze','schleier'])})
   };
   /* ---- Turm-Bosse aus Bildern (Patch 0.16) ----
      Jede Kampfart ist eine Vorlage: Größe, Schweben, prozedurale Bewegung, Ersatzfigur, Verteidigung und 4 Züge.

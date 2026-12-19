@@ -1,4 +1,4 @@
-/* Tests für Endgame-Content XXL, Block 5 (§124): Riss-Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush; Riss-Boss (§127).
+/* Tests für Endgame-Content XXL, Block 5 (§124): Riss-Prüfungen, Doppeltrupp, Riss-Lauf, Boss-Rush; Riss-Boss mit Koloss und Lich zur Wahl (§127).
    Regeln www/endgamerules.js (EGX), Anzeige und Bedienung www/endgameview.js (EGV), Kampf-Hooks in www/game.js, Einstieg in der Kopfzeile der Turm-Ansicht.
    Aufruf: node tests/endgame.js <www-Ordner> [Port]  – ohne Port Regeln, Zähler, Quelltext und Leitplanken; mit Port echte Kämpfe und Layout. */
 const fs=require('fs'),path=require('path'),cp=require('child_process');
@@ -66,7 +66,12 @@ console.log('5) Boss-Rush');
 ok(EGX.CFG.trial.akern+EGX.CFG.rush.akern===2,'höchstens zwei Aufstiegskerne je Woche (Prüfung V, Boss-Rush 6/6)');
 
 console.log('5b) Riss-Boss (§127)');
-ok(/named:1,nm:rissName\(\)/.test(rd('endgameview.js')),'Riss-Welle gibt den Namen mit (nm, sonst „undefined“)');
+ok(/named:1,nm\}/.test(rd('endgameview.js'))&&/nm=rissName\(X\.k\)/.test(rd('endgameview.js')),'Riss-Welle gibt den Namen des gewählten Bosses mit (nm, sonst „undefined“)');
+{const C=EGX.CFG.riss,L=EGX.riss('risslich'),K=EGX.riss('risskoloss');ok(C.ks.join()==='risskoloss,risslich'&&C.ks.every(k=>SBOSS.has(k)&&SBOSS.RISS.indexOf(k)>=0)&&Object.isFrozen(C.ks)&&Object.isFrozen(C.wk),'zwei Riss-Bosse zur Wahl (Koloss, Lich), beide aus SBOSS.RISS');
+  ok(L.k==='risslich'&&L.wB==='lB'&&L.wW==='lW'&&K.wB==='kB'&&K.wW==='kW'&&EGX.riss('quatsch').k==='risskoloss'&&EGX.riss().k==='risskoloss'&&EGX.rissK(7)==='risskoloss','Wahl: unbekannt → Riss-Koloss, Wochen-Schlüssel je Boss');
+  ok(L.hp===K.hp&&L.atk===K.atk&&L.pen===K.pen,'gleicher Druck für beide Riss-Bosse');ok(EGX.WK.lB==='#eL'&&EGX.WK.lW==='#eLw','Riss-Lich: Woche in #eL/#eLw');
+  {const w=EGX.week({'#eL':250,'#eLw':1,'#eK':30}),z=EGX.week({'#eL':-3,'#eLw':'x'});ok(w.lB===100&&w.lW&&w.kB===30&&!w.kW&&z.lB===0&&!z.lW,'Woche: Riss-Lich getrennt vom Koloss, begrenzt')}
+  ok(EGX.check().length===0,'EGX.check ohne Befund '+EGX.check().join(' | '))}
 {const X=EGX.riss(),C=EGX.CFG.riss;ok(X.k==='risskoloss'&&SBOSS.has(X.k)&&SBOSS.RISS.indexOf(X.k)>=0&&SBOSS.DEF[X.k].riss===1,'Riss-Boss ist der Riss-Koloss aus SBOSS.RISS');
   ok(SBOSS.HAND.indexOf(X.k)<0&&!AETH.get(X.k),'kein Jagd-Boss, kein Äther-Boss (keine AETH-Formung)');
   ok(X.hp>1&&X.hp<=3&&X.atk>=1&&X.pen>0&&X.pen<=EGX.CFG.trial.penMax&&Object.isFrozen(C),'mehr Druck als der Turm, Durchschlag gedeckelt');
@@ -183,7 +188,14 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       {const sd0=sd;EGV.runRiss();await w(100);o.riDay=sd===sd0&&dayCount('egK')===1;closeModal()}
       save.dun.egK=0;const sR=save.star,gR=save.gems;EGV.runRiss();await w(600);await winNow();
       o.riW={kW:misState().wc['#eKw'],kB:misState().wc['#eK'],star:save.star-sR,gems:save.gems-gR,next:!!document.querySelector('#sheet [data-a="next"]')};
-      document.querySelector('#sheet [data-a="next"]').click();await w(450);o.riHub=rows().map(x=>[x.dataset.a,x.classList.contains('out')]).find(r=>r[0]==='k');closeModal();
+      document.querySelector('#sheet [data-a="next"]').click();await w(450);o.riHub=rows().map(x=>[x.dataset.a,x.classList.contains('out')]).find(r=>r[0]==='k');
+      /* Riss-Lich: über das Auswahlfenster, eigener Wochenstand, Hub erst nach beiden Siegen „besiegt“ */
+      save.dun.egK=0;await w(450);document.querySelector('#sheet [data-a="k"]').click();await w(450);
+      o.pick=[...document.querySelectorAll('#sheet [data-a="q"]')].map(b=>[b.dataset.k,b.classList.contains('out'),b.disabled,b.textContent]);
+      document.querySelector('#sheet [data-a="q"][data-k="risslich"]').click();await w(600);for(let i=0;i<40&&!SBR.ready('risslich');i++)await w(50);await w(200);
+      o.li={title:sd.title,t:foes[0].type,el:foes[0].el,n:foes.length,nm:foes[0].name,bb:(document.querySelector('.bb .bbn')||{}).textContent||'',img:SBR.ready('risslich'),day:dayCount('egK'),mus:AUD.sceneOf({view:'vBattle',music:sd.music,kind:sd.kind,bossStage:true,bossNow:true})};
+      {const sL=save.star;await winNow();o.liW={lW:misState().wc['#eLw'],lB:misState().wc['#eL'],kW:misState().wc['#eKw'],star:save.star-sL}}
+      document.querySelector('#sheet [data-a="next"]').click();await w(450);o.liHub=rows().map(x=>[x.dataset.a,x.classList.contains('out')]).find(r=>r[0]==='k');closeModal();
       /* Normaler Kampf danach: keine Reste aus dem Endgame */
       startBattle(customStage({L:30,el:'glut',kind:'test',title:'T',n:1,waves:[[{t:'golem',el:'erde'}]],music:'battle'}));await w(500);
       o.clean={team:heroes.map(h=>h.id).join()===save.team.join(),full:heroes.every(h=>h.hp===h.mhp&&!h.dead),hp:foes[0].hp===foes[0].mhp};
@@ -219,8 +231,13 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       ok(/Riss-Boss beendet/.test(R.riEnd)&&/40 % Schaden/.test(R.riEnd)&&R.kB===40,'Niederlage: Wertung mit Anteil Schaden, Wochen-Bestwert 40 %');
       ok(R.riDay,'zweiter Versuch am selben Tag gesperrt');
       ok(R.riW.kW===1&&R.riW.kB===100&&R.riW.star>=120&&R.riW.gems>=15&&R.riW.next,'Sieg: Wochen-Erstsieg mit ✦ und Juwelen '+JSON.stringify(R.riW));
-      ok(R.riHub&&R.riHub[1]===true,'Hub zeigt den Riss-Boss danach als besiegt');
+      ok(R.riHub&&R.riHub[1]===false,'Hub: nach dem Koloss allein noch offen (Lich fehlt)');
+      ok(R.pick.length===2&&R.pick[0][0]==='risskoloss'&&R.pick[0][1]&&/besiegt/.test(R.pick[0][3])&&R.pick[1][0]==='risslich'&&!R.pick[1][1]&&!R.pick[1][2]&&/Riss-Lich Morvhal/.test(R.pick[1][3])&&/Frost/.test(R.pick[1][3]),'Auswahl: Koloss besiegt, Riss-Lich Morvhal (Frost) wählbar '+JSON.stringify(R.pick.map(p=>p[3])));
+      ok(R.li.t==='risslich'&&R.li.el==='frost'&&R.li.n===1&&R.li.title==='Riss-Boss · Riss-Lich Morvhal'&&R.li.img&&R.li.day===1&&R.li.mus==='aetherboss','Riss-Lich: allein, Frost, Bild geladen, Tagesstart gezählt, Äther-Boss-Musik '+JSON.stringify(R.li));
+      ok(R.li.nm==='★ Riss-Lich Morvhal'&&R.li.bb.indexOf('Riss-Lich Morvhal')>=0&&!/undefined/.test(R.li.nm+R.li.bb),'Riss-Lich trägt seinen Namen in Schild und Boss-Leiste ('+R.li.nm+' / '+R.li.bb+')');
+      ok(R.liW.lW===1&&R.liW.lB===100&&R.liW.kW===1&&R.liW.star>=120,'Riss-Lich: eigener Wochen-Erstsieg, Koloss-Stand bleibt '+JSON.stringify(R.liW));
+      ok(R.liHub&&R.liHub[1]===true,'Hub zeigt den Riss-Boss nach beiden Siegen als besiegt');
       ok(R.clean.team&&R.clean.full&&R.clean.hp,'normaler Kampf danach ohne Endgame-Reste');
-      ok(R.keys==='egB,egK,egR,egS,egT'&&R.wc==='#eB,#eK,#eKw,#eR,#eS,#eT','nur Schlüssel in den vorhandenen Zählern ('+R.keys+' / '+R.wc+')')}
+      ok(R.keys==='egB,egK,egR,egS,egT'&&R.wc==='#eB,#eK,#eKw,#eL,#eLw,#eR,#eS,#eT','nur Schlüssel in den vorhandenen Zählern ('+R.keys+' / '+R.wc+')')}
     ok(!errs.length,tag+'keine Seitenfehler '+errs.slice(0,3).join(' | '));await pg.context().close()}
   await b.close();console.log(n+' Prüfungen, '+bad+' Fehler (mit Browser)');process.exit(bad?1:0)})();

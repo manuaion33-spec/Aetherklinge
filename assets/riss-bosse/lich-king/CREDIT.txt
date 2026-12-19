@@ -1,4 +1,6 @@
-Boss: Lich King
+Boss: Riss-Lich Morvhal (Asset-Paket im Original „Lich King“)
 Source: AW_Lich_King_v1.0.zip (cloudflarestorage.com)
-License: [hier Lizenz/Herkunft eintragen, z. B. CC0 / CC-BY / privat geprüft]
-Notes: Unpacked runtime assets to be measured before integration.
+License: UNGEKLÄRT / UNVERIFIED – Urheber, Herkunft und Lizenz sind nicht geprüft. Es ist keine freie Lizenz bekannt.
+Status: Nur auf dem Code-Branch claude/riss-lich eingebunden. Nicht nach main und nicht in eine Freunde-/Release-APK übernehmen, bevor Quelle und Lizenz verifiziert und hier eingetragen sind.
+Usage: Nur lich-king-frost.png wird verwendet (tools/riss-lich.py → www/img/boss_risslich.webp, 5 Animationen × 8 Bilder). lich-king-ember.png und lich-king-blood.png sind dieselben Formen in anderen Farben und werden nicht eingebunden.
+Notes: Im Spiel heißt die Figur „Riss-Lich Morvhal“; Dateinamen im Spiel sind neutral (boss_risslich.webp).

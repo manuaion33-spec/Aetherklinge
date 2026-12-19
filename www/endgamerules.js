@@ -24,7 +24,7 @@ const EGX=(()=>{
     rush:FZ({hp:.1,atk:.03,heal:.2,star:30,gems:30,akern:1}),
     /* Riss-Boss (§127): ein Einzelbild-Sprite-Boss (SBOSS.RISS) allein auf Kreis X mit mehr Druck. Kein Äther-Boss (keine AETH-Formung), keine Kampfregel.
        Wochen-Erstsieg ✦ 120 + 15 Juwelen, Wiederholung ✦ 40; ohne Sieg ✦ 50 × Anteil Schaden. Kein Aufstiegskern (Deckel zwei je Woche bleibt bei Prüfung V und Rush). */
-    riss:FZ({k:'risskoloss',hp:1.6,atk:1.1,pen:.1,star:120,gems:15,again:40,part:50}),
+    riss:FZ({k:'risskoloss',ks:FZ(['risskoloss','risslich']),wk:FZ({risskoloss:FZ(['kB','kW']),risslich:FZ(['lB','lW'])}),hp:1.6,atk:1.1,pen:.1,star:120,gems:15,again:40,part:50}),
     boonCap:FZ({atk:1.6,def:1.6,hp:1.6,crit:.25,gm:1.6,g0:60})
   });
   /* Segen des Riss-Laufs: nur Werte (Faktoren), Heilung oder Wiederbelebung der Lauf-Werte. ult nutzt die Ladungs-Grenze der Klassen-Ultra (ULTR.CFG.gaugeMax). */
@@ -74,7 +74,9 @@ const EGX=(()=>{
   function rush(i){const R=roster();i=cl(fl(i),0,Math.max(0,R.length-1));return{i,boss:R[i]||null,hp:1+CFG.rush.hp*i,atk:1+CFG.rush.atk*i,last:i===R.length-1}}
   const rushReward=(n,first6)=>({star:CFG.rush.star*cl(fl(n),0,roster().length),gems:fl(n)>=roster().length?CFG.rush.gems:0,akern:first6?CFG.rush.akern:0});
   /* ---- Riss-Boss ---- */
-  const riss=()=>({k:CFG.riss.k,hp:CFG.riss.hp,atk:CFG.riss.atk,pen:CFG.riss.pen});
+  /* Riss-Boss: wählbar aus CFG.riss.ks (unbekannt → erster), Wochen-Schlüssel je Boss in CFG.riss.wk; Druck und Belohnung für alle gleich */
+  const rissK=k=>CFG.riss.ks.indexOf(k)>=0?k:CFG.riss.ks[0];
+  const riss=k=>{k=rissK(k);const w=CFG.riss.wk[k];return{k,hp:CFG.riss.hp,atk:CFG.riss.atk,pen:CFG.riss.pen,wB:w[0],wW:w[1]}};
   function rissReward(won,frac,first){const R=CFG.riss;if(won)return first?{star:R.star,gems:R.gems,akern:0}:{star:R.again,gems:0,akern:0};
     return{star:Math.floor(R.part*cl(+frac||0,0,1)),gems:0,akern:0}}
   /* ---- Lauf-Werte zwischen zwei Kämpfen ---- */
@@ -85,17 +87,19 @@ const EGX=(()=>{
   /* Boss-Stand nach einem Kampf: Anteil Leben und gezeigte Phasen (Bits wie f.ph) */
   function bossOut(foes){for(const f of foes||[])if(f&&f.boss)return{f:f.dead?0:cl(f.hp/f.mhp,0,1),ph:(f.ph|0)|(f.phW|0)};return{f:0,ph:0}}
   /* ---- Woche (Wochenzähler '#'-Schlüssel) ---- */
-  const WK=FZ({t:'#eT',sB:'#eS',sW:'#eSw',rB:'#eR',rW:'#eRw',bB:'#eB',bW:'#eBw',kB:'#eK',kW:'#eKw'});
+  const WK=FZ({t:'#eT',sB:'#eS',sW:'#eSw',rB:'#eR',rW:'#eRw',bB:'#eB',bW:'#eBw',kB:'#eK',kW:'#eKw',lB:'#eL',lW:'#eLw'});
   const DK=FZ({t:'egT',s:'egS',r:'egR',b:'egB',k:'egK'});
-  const week=wc=>({t:Math.min(5,wkNum(wc,WK.t)),sB:Math.min(100,wkNum(wc,WK.sB)),sW:wkNum(wc,WK.sW)>0,rB:Math.min(CFG.run.rooms,wkNum(wc,WK.rB)),rW:wkNum(wc,WK.rW)>0,bB:Math.min(roster().length,wkNum(wc,WK.bB)),bW:wkNum(wc,WK.bW)>0,kB:Math.min(100,wkNum(wc,WK.kB)),kW:wkNum(wc,WK.kW)>0});
+  const week=wc=>({t:Math.min(5,wkNum(wc,WK.t)),sB:Math.min(100,wkNum(wc,WK.sB)),sW:wkNum(wc,WK.sW)>0,rB:Math.min(CFG.run.rooms,wkNum(wc,WK.rB)),rW:wkNum(wc,WK.rW)>0,bB:Math.min(roster().length,wkNum(wc,WK.bB)),bW:wkNum(wc,WK.bW)>0,kB:Math.min(100,wkNum(wc,WK.kB)),kW:wkNum(wc,WK.kW)>0,lB:Math.min(100,wkNum(wc,WK.lB)),lW:wkNum(wc,WK.lW)>0});
   function check(){const bad=[];if(roster().length!==6)bad.push('sechs Äther-Bosse erwartet');
     if(CFG.trial.st.length!==5)bad.push('fünf Prüfungsstufen');for(const S of CFG.trial.st)if(['rage','noheal','noart'].indexOf(S.rule)<0)bad.push('unbekannte Regel '+S.rule);
     for(let s=1;s<5;s++)if(!(trialReq(s+1)>=trialReq(s)))bad.push('Zutritt fällt');
     {const seen={};for(const b of BOONS){if(seen[b.k])bad.push('Segen doppelt');seen[b.k]=1}}
     for(let r=1;r<=CFG.run.rooms;r++){const B=boonsFor(1,1,r);if(B.length!==CFG.run.choose)bad.push('Raum '+r+': nicht 3 Segen')}
     if(!(CFG.squad.hp>1&&CFG.squad.hp<=3))bad.push('Doppeltrupp-Leben außerhalb 1–3');
-    if(typeof SBOSS!=='undefined'&&(!SBOSS.has(CFG.riss.k)||SBOSS.RISS.indexOf(CFG.riss.k)<0))bad.push('Riss-Boss '+CFG.riss.k+' fehlt in SBOSS.RISS');
+    if(CFG.riss.ks[0]!==CFG.riss.k)bad.push('Riss-Boss: Voreinstellung ist nicht der erste');
+    for(const k of CFG.riss.ks){if(typeof SBOSS!=='undefined'&&(!SBOSS.has(k)||SBOSS.RISS.indexOf(k)<0))bad.push('Riss-Boss '+k+' fehlt in SBOSS.RISS');
+      const w=CFG.riss.wk[k];if(!w||!WK[w[0]]||!WK[w[1]])bad.push('Riss-Boss '+k+' ohne Wochen-Schlüssel')}
     if(!(CFG.riss.hp>=1&&CFG.riss.hp<=3&&CFG.riss.atk>=1&&CFG.riss.pen>=0&&CFG.riss.pen<=CFG.trial.penMax))bad.push('Riss-Boss-Druck außerhalb der Grenzen');return bad}
   return FZ({CFG,BOONS,BV,WK,DK,open,baseF,lvOf,rankF,bossOfWeek,press,left,week,trialReq,trialTeamOk,trialOpen,trial,trialReward,squadB,squadBoss,squadReward,
-    room,boonsFor,boonFresh,boonAdd,runReward,rush,rushReward,riss,rissReward,carryOf,healCarry,anyAlive,bossOut,check})})();
+    room,boonsFor,boonFresh,boonAdd,runReward,rush,rushReward,riss,rissK,rissReward,carryOf,healCarry,anyAlive,bossOut,check})})();
 if(typeof module!=='undefined')module.exports=EGX;
