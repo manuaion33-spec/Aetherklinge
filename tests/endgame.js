@@ -213,7 +213,7 @@ if(!PORT){console.log(n+' Prüfungen, '+bad+' Fehler (ohne Browser)');process.ex
       ok(/1\/6/.test(R.ru1.title)&&/2\/6/.test(R.ru2.title)&&R.ru2.hp[0]===70&&R.ru2.dead&&/1\/6 Bosse/.test(R.ruEnd)&&R.bB===1,'Boss-Rush: +20 % Leben zwischen den Bossen, Gefallene bleiben, Wertung '+JSON.stringify(R.ru2.hp));
       ok(R.ri.t==='risskoloss'&&R.ri.sb===1&&R.ri.boss&&!R.ri.ae&&R.ri.n===1&&R.ri.kind==='endgame'&&R.ri.lv===EGX.lvOf(6000)&&R.ri.pen>0&&R.ri.day===1,'Riss-Boss: Riss-Koloss allein als Sprite-Boss, Kreis X, Druck, Tagesstart gezählt '+JSON.stringify(R.ri));
       ok(R.ri.img&&R.ri.draws>0,'Riss-Koloss-Bild geladen und gezeichnet');
-      ok(R.ri.mus==='boss','Musik: Boss-Szene (kein Äther-Boss-Stück)');
+      ok(R.ri.mus==='aetherboss','Musik: Äther-Boss-Stück (aether_boss.opus) über sd.music');
       ok(/Riss-Boss beendet/.test(R.riEnd)&&/40 % Schaden/.test(R.riEnd)&&R.kB===40,'Niederlage: Wertung mit Anteil Schaden, Wochen-Bestwert 40 %');
       ok(R.riDay,'zweiter Versuch am selben Tag gesperrt');
       ok(R.riW.kW===1&&R.riW.kB===100&&R.riW.star>=120&&R.riW.gems>=15&&R.riW.next,'Sieg: Wochen-Erstsieg mit ✦ und Juwelen '+JSON.stringify(R.riW));

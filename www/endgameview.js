@@ -103,7 +103,7 @@ const EGV=(()=>{
   /* ---- Riss-Boss (§127): Einzelbild-Sprite-Boss allein, Kreis X, Druck aus EGX.riss; Wertung wie der Doppeltrupp (Anteil Schaden) ---- */
   const rissName=()=>{const k=EGX.CFG.riss.k;return typeof SBOSS!=='undefined'&&SBOSS.has(k)?SBOSS.DEF[k].n:'Riss-Boss'};
   function runRiss(){const X=EGX.riss();if(left(D.k)<=0||!EGX.open(best())||typeof SBOSS==='undefined'||!SBOSS.has(X.k))return;closeModal();useDay(D.k);store();
-    const sd=stage('Riss-Boss · '+rissName(),[[{t:X.k,el:SBOSS.DEF[X.k].el,boss:1,named:1}]],pressOf(X.hp,X.atk,X.pen));sd.retreat=1;
+    const sd=stage('Riss-Boss · '+rissName(),[[{t:X.k,el:SBOSS.DEF[X.k].el,boss:1,named:1}]],pressOf(X.hp,X.atk,X.pen));sd.retreat=1;sd.music='aetherboss';   /* Bosswelle mit dem Äther-Boss-Stück (AUD.sceneOf) */
     sd.endModal=how=>{phase='end';rissEnd(EGX.bossOut(foes).f)};
     sd.win=R=>{const m=misState(),first=!EGX.week(m.wc).kW;m.wc[W.kW]=1;m.wc[W.kB]=100;addR(R,EGX.rissReward(true,1,first));
       R.lines.push(`<b style="color:#ff5a7a">${E(rissName())} bezwungen${first?' · erster der Woche':''}</b>`);R.next=()=>{show('vTower');hub()}};

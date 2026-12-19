@@ -112,7 +112,8 @@ const AUD=(()=>{
     /* Äther-Boss (o.ae: ein Gegner der aktuellen Welle ist ein Äther-Boss) hat Vorrang vor jeder anderen Boss-Musik; Endgame-Wellen davor laufen mit Endgame-Musik */
     if(o.ae&&o.bossNow)return 'aetherboss';
     const base=o.kind==='endgame'?'endgame':o.kind==='arena'?'arena':o.kind==='tower'?'towerfight':ex&&SCENE[ex].m==='battle'?ex:mu==='dungeon'?'dungeon':'battle';
-    if(o.bossStage)return o.bossNow?(mu==='final'?'final':'boss'):base;
+    /* Bosswelle: ausdrücklich gewünschte Boss-Szene (sd.music 'final' oder 'aetherboss', z. B. Riss-Boss §127), sonst 'boss' */
+    if(o.bossStage)return o.bossNow?(ex&&SCENE[ex].m==='boss'?ex:'boss'):base;
     if(ex&&SCENE[ex].m!=='battle')return ex;   /* ausdrücklich gewünschte Stimmung ohne Boss-Kennzeichen (z. B. 'boss' in Heldengeschichten) */
     return base}
   const sceneKey=k=>SCENE[k]?k:DEF_SCENE;

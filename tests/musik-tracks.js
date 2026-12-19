@@ -60,7 +60,8 @@ for(const k of['menu','battle','boss','victory','defeat'])ok(AUD.BGM[k].src.leng
   ok(sc({view:'vBattle',kind:'endgame',music:'boss',bossStage:true,bossNow:true,ae:true})==='aetherboss','Endgame-Kampf und Ultra-Boss: 1AetherBoss');
   ok(sc({view:'vBattle',kind:'endgame',music:'boss',bossStage:true,bossNow:false})==='endgame','Endgame-Wellen vor dem Boss: EndGameBackround');
   ok(sc({view:'vBattle',kind:'tower',music:'boss',bossStage:true,bossNow:true})==='boss'&&sc({view:'vBattle',kind:'wb',music:'boss',bossStage:true,bossNow:true})==='boss','andere Bosse: Boss-Musik wie bisher');
-  ok(sc({view:'vBattle',kind:'main',music:'final',bossStage:true,bossNow:true})==='final','Finale unverändert')}
+  ok(sc({view:'vBattle',kind:'main',music:'final',bossStage:true,bossNow:true})==='final','Finale unverändert');
+  ok(sc({view:'vBattle',kind:'endgame',music:'aetherboss',bossStage:true,bossNow:true})==='aetherboss'&&sc({view:'vBattle',kind:'endgame',music:'aetherboss',bossStage:true,bossNow:false})==='endgame','Riss-Boss (§127): Bosswelle mit 1AetherBoss über sd.music, davor Endgame')}
 
 /* ---- Einbindung ---- */
 {const G=rd('game.js'),E=rd('endgameview.js'),M=rd('music.js'),AE=rd('aeultra.js'),MT=rd('meta.js');
