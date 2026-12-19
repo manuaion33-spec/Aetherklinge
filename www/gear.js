@@ -9,7 +9,7 @@ const GEAR=(()=>{
   /* GEAR_MAXR = höchste Ausrüstungsstufe (bis Block 2 hieß sie hier MAXR = 14 und überdeckte das globale MAXR); CLS_R = höchste klassische Stufe */
   const GEAR_MAXR=20,CLS_R=14;
   /* Ausrüstungsplätze (ab 4.31, CLAUDE.md §81). Eine Tabelle für alle Regeln rund um die Plätze:
-     0–1 wie immer, 2–3 neue reguläre Plätze, 4 = Apex-Platz (nimmt nur Teile ab APEX_R, also Höchststufe).
+     0–1 wie immer, 2–3 neue reguläre Plätze, 4 = Apex-Platz (nimmt nur Teile ab APEX_R = 14; seit §120 auch Äther-Teile 15–20).
      Reihenfolge = Reihenfolge in o.eq. Alte Spielstände (2 Einträge) werden mit fixEq aufgefüllt. */
   const APEX_R=CLS_R;
   const SLOTS=Object.freeze([
@@ -50,8 +50,9 @@ const GEAR=(()=>{
   /* Äther-Ausrüstung (Block 2, §120). Einzeldeckel wächst je Stufe über 14 um step (Stufe 20: ×1,30), nur für Grund- und Effekt-Teile;
      Apex-Teile und Klassen-Relikte behalten ihre Deckel. Summen-Deckel TOTB und TOT bleiben unverändert (gemessen mit tools/sim-mischteam.js, §120):
      die höchste Stapel-Stärke steigt nicht, Äther-Teile machen gemischte Belegungen stärker.
-     Aufwerten über 14 nur mit Turm-Splittern (kein Staub), Kosten up·2^(r−14), und erst ab Etage floor (Beginn des Äthers, aether.js) */
-  const AEX=Object.freeze({from:CLS_R+1,step:.05,up:100,floor:6000});
+     Aufwerten über 14 nur mit Turm-Splittern (kein Staub), Kosten up·2^(r−14), nur bis zur Stufe, die der Turm dem Spieler schon gibt
+     (TOWER.maxTier(Rekord): gesparte Splitter springen nicht vor die Fundstufe) und nur, wenn der Wert steigt (upCheck) */
+  const AEX=Object.freeze({from:CLS_R+1,step:.05,up:100});
   const clampR=r=>Math.max(1,Math.min(GEAR_MAXR,Number.isFinite(+r)?Math.floor(+r):1));
   const isAe=r=>clampR(r)>=AEX.from;
   const isNew=t=>!!NEW[t];
@@ -63,9 +64,12 @@ const GEAR=(()=>{
   /* Aufwerten: eine Stufe höher, Fundstufe bleibt. Liefert ein neues Objekt (kein Eingriff in den Spielstand) */
   const upCost=r=>r>=GEAR_MAXR?Infinity:r<CLS_R?r+Math.ceil(r*r/4):AEX.up*Math.pow(2,r-CLS_R);
   const upDust=r=>r>=GEAR_MAXR?Infinity:r<CLS_R?40*r:0;
-  /* Aufwerten von Stufe r erlaubt? Über 14 erst, wenn der Turm-Rekord den Äther erreicht hat */
-  const upOpen=(r,best)=>clampR(r)<CLS_R||(Math.floor(+best)||0)>=AEX.floor;
   function upgraded(it){const r=clampR(it.r);if(r>=GEAR_MAXR)return null;const o={...it,r:r+1,v:value(it.t,r+1,it.L)};o.n=nameOf(it.t,r+1,it.el);return o}
+  /* Aufwerten prüfen (rein, §120): top = höchste Stufe, die der Turm diesem Spieler schon gibt (TOWER.maxTier(Rekord)).
+     Unter 14 frei wie bisher. Darüber nur bis top ('tier') und nur, wenn der Wert steigt ('cap': Apex-Teile, Relikte, Teile am Deckel).
+     Ergebnis {up, why}: why '' = erlaubt, 'max' = Stufe 20 erreicht (up null). */
+  function upCheck(it,top){const up=upgraded(it);if(!up)return{up:null,why:'max'};if(clampR(it.r)<CLS_R)return{up,why:''};
+    if(up.r>(Math.floor(+top)||0))return{up,why:'tier'};if(!((up.v|0)>(it.v|0)))return{up,why:'cap'};return{up,why:''}}
   /* Werte aller angelegten Teile eines Helden zusammenzählen */
   function bonus(items,heroEl){const b={atk:0,hp:0,def:0,crit:0,gauge:0,heal:0,shld:0,dot:0,spd:0,crd:0};
     for(const it of items){if(!it)continue;const v=it.v|0;
@@ -117,8 +121,8 @@ const GEAR=(()=>{
       if(typeof it.n!=='string'||!it.n.trim()||/\b(undefined|null|NaN)\b/.test(it.n))it.n=nameOf(it.t,it.r,it.el);out.push(it)}
     return out}
   /* Ein Teil würfeln: Stufe kommt vom Aufrufer, Teil-Art aus dem Zufallsstrom rnd */
-  function rollType(r,rnd){const ks=OLD.filter(k=>k!=='duo'||r>=3).concat(Object.keys(NEW).filter(k=>r>=NEW[k].minR));
+  function rollType(r,rnd){const ks=OLD.filter(k=>k!=='duo'||r>=3).concat(Object.keys(NEW).filter(k=>r>=NEW[k].minR&&!(r>CLS_R&&(NEW[k].apex||RELIC.isRelic(k)))));   /* Äther-Stufen ohne Apex-Teile und Relikte: die stehen am Deckel und wären auf 15–20 nicht stärker (§120) */
     /* neue Teile etwas häufiger als ihr Anteil, damit der Turm sie wirklich liefert */
     const w=ks.map(k=>NEW[k]?(NEW[k].w||3):2),s=w.reduce((a,b)=>a+b,0);let x=Math.min(s-1,Math.floor(rnd()*s));
     for(let i=0;i<ks.length;i++){if(x<w[i])return ks[i];x-=w[i]}return ks[ks.length-1]}
-  return Object.freeze({APX,APX0,isApex,apexFx,apexTower,MAXR:GEAR_MAXR,GEAR_MAXR,CLS_R,AEX,isAe,capOf,upOpen,APEX_R,SLOTS,SLOTN,BASE,APEX_SLOT,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,TOTB,NEUTRAL,slotOk,fits,fixEq,worn,at,pickable,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();
+  return Object.freeze({APX,APX0,isApex,apexFx,apexTower,MAXR:GEAR_MAXR,GEAR_MAXR,CLS_R,AEX,isAe,capOf,upCheck,APEX_R,SLOTS,SLOTN,BASE,APEX_SLOT,MUL,PRE,STEM,GEN,NEW,OLD,CAP,TOT,TOTB,NEUTRAL,slotOk,fits,fixEq,worn,at,pickable,clampR,isNew,lvF,value,nameOf,make,upCost,upDust,upgraded,bonus,fxOf,desc,short,label,migrate,rollType})})();

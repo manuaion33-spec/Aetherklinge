@@ -113,6 +113,8 @@ const TOWER=(()=>{
   const pendingMs=st=>{const L=[];for(let f=CFG.every;f<=st.best;f+=CFG.every)if(!st.ms[f])L.push(f);return L};
   /* Ausrüstungsstufen je Etage */
   function maxTier(F){F=okF(F);let m=1;for(const [f,t] of CFG.maxTierFrom)if(F>=f)m=t;return Math.min(GEAR.MAXR,m)}
+  /* Erste Etage, ab der Teile der Stufe t fallen können (für Anzeigen wie „Stufe 16 erst ab …“), Infinity wenn nie */
+  function tierFrom(t){for(const [f,x] of CFG.maxTierFrom)if(Math.min(GEAR.MAXR,x)>=t)return f;return Infinity}
   /* Meilenstein-Teil: immer die höchste Stufe, die auf dieser Etage fallen kann */
   const msTier=F=>maxTier(F);
   /* Ganzzahlige Gewichte für Stufe 1..maxTier, Mitte wandert mit der Etage nach oben, Boss eine Stufe höher */
@@ -150,4 +152,4 @@ const TOWER=(()=>{
   function claimData(st,F,mk){const rnd=rng(seedOf(F,st.dn)^0x27d4eb2d);st.dn++;const r=msTier(F),t=GEAR.rollType(r,rnd);
     return{F,tier:r,gems:20+Math.floor(F/2),tsp:CFG.tsp.ms,item:mk({t,r,L:itemL(F),el:t==='elem'?theme(F).el:undefined})}}
   function claim(st,F,mk){F=okF(F);if(F>st.best||!isCP(F)||st.ms[F])return null;st.ms[F]=1;const d=claimData(st,F,mk);st.tsp+=d.tsp;return d}
-  return Object.freeze({CFG,MODS,PHX,BACK,band,comboOf,press,isBack,flankTarget,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,canGo,pendingMs,matsAt,matSeed,maxTier,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();
+  return Object.freeze({CFG,MODS,PHX,BACK,band,comboOf,press,isBack,flankTarget,THEMES,section,theme,round,bossOf,wardOf,isBoss,isCP,level,rule,floor,fresh,migrate,cpOf,starts,canStart,canGo,pendingMs,matsAt,matSeed,maxTier,tierFrom,msTier,tierWeights,itemL,seedOf,dropSpec,clear,claim})})();

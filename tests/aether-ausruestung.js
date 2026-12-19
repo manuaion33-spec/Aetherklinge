@@ -43,9 +43,21 @@ ok(JSON.stringify(G.TOTB)==='{"atk":480,"hp":540,"def":540,"gauge":450,"crit":60
 console.log('3) Aufwerten');
 ok([1,5,9,13].every(r=>G.upCost(r)===r+Math.ceil(r*r/4)&&G.upDust(r)===40*r),'Aufwerten unter 14 unverändert (Splitter und Staub)');
 ok([14,15,16,17,18,19].every(r=>G.upCost(r)===100*Math.pow(2,r-14)&&G.upDust(r)===0)&&G.upCost(20)===Infinity&&G.upDust(20)===Infinity,'über 14 nur Turm-Splitter: 100, 200, 400, 800, 1600, 3200 (zusammen 6300), kein Staub, 20 ist Ende');
-ok(G.upCost(14)>G.upCost(13)*1.7,'Schritt 13 → 14 ist steil (×'+(G.upCost(14)/G.upCost(13)).toFixed(2)+')');
-ok(G.upOpen(13,0)&&!G.upOpen(14,5999)&&!G.upOpen(19,5999)&&G.upOpen(14,6000)&&G.upOpen(19,9e6)&&!G.upOpen(14,'x'),'Aufwerten ab 14 erst mit Turm-Rekord 6000 (Äther), darunter frei');
-ok(G.AEX.floor===X.AETH.CFG.from,'Sperre = Beginn des Äthers aus aether.js ('+X.AETH.CFG.from+')');
+ok(G.upCost(14)>G.upCost(13)*1.7,'erster Äther-Schritt 14 → 15 ('+G.upCost(14)+') ist steil gegenüber 13 → 14 ('+G.upCost(13)+')');
+{const ck=(t,r,top,L)=>G.upCheck(G.make(t,r,L||600,1,'glut'),top).why;
+ ok([1,7,13].every(r=>ck('atk',r,0)===''),'unter 14 frei wie bisher, unabhängig vom Turm-Rekord');
+ ok(ck('atk',14,14)==='tier'&&ck('atk',14,15)===''&&ck('atk',15,15)==='tier'&&ck('atk',15,16)===''&&ck('atk',19,20)===''&&ck('atk',14,'x')==='tier','über 14 nur bis zur Stufe, die der Turm schon gibt (TOWER.maxTier des Rekords)');
+ ok(ck('atk',20,20)==='max'&&G.upCheck(G.make('atk',20,600,1),20).up===null,'Stufe 20: Ende');
+ const rel=Object.keys(X.ITEMS).find(k=>X.RELIC.isRelic(k));
+ ok(['ap_wacht','ap_turm','ap_krone'].every(t=>ck(t,14,20)==='cap')&&ck(rel,14,20)==='cap','Apex-Teile und Relikte: über 14 kein Aufwerten, der Wert stiege nicht (Deckel)');
+ ok(ck('atk',14,20,1)===''&&G.upCheck(G.make('atk',14,1,1),20).up.v>G.make('atk',14,1,1).v,'Teil mit niedriger Fundstufe: Aufwerten über 14 erlaubt, der Wert steigt')}
+{let tsp=0;const s=T.fresh(),mk=sp=>G.make(sp.t,sp.r,sp.L,0,sp.el);for(let F=1;F<=6000;F++){T.clear(s,F,mk)}tsp=s.tsp;
+ let one=0;for(let r=14;r<T.maxTier(6000);r++)one+=G.upCost(r);
+ ok(tsp>30000&&one===100&&G.upCheck(G.make('atk',15,600,1),T.maxTier(6000)).why==='tier','gesparte Splitter ('+tsp+' bis Rekord 6000) reichen nur bis zur Fundstufe 15 (100 je Teil), nicht sofort bis 20')}
+ok(T.tierFrom(15)===X.AETH.CFG.from&&T.tierFrom(20)===6300&&T.tierFrom(14)===200&&T.tierFrom(21)===Infinity,'TOWER.tierFrom: 15 ab dem Äther-Tor ('+X.AETH.CFG.from+'), 20 ab 6300');
+{const bad=[];for(let r=15;r<=20;r++){const rnd=X.rng(77+r);for(let i=0;i<3000;i++){const t=G.rollType(r,rnd);if(G.isApex(t)||X.RELIC.isRelic(t))bad.push(r+':'+t)}}
+ const r14=X.rng(5),seen=new Set();for(let i=0;i<6000;i++)seen.add(G.rollType(14,r14));
+ ok(!bad.length&&[...seen].some(G.isApex)&&[...seen].some(t=>X.RELIC.isRelic(t)),'Äther-Stufen würfeln keine Apex-Teile und Relikte (stünden am Deckel), Stufe 14 weiter schon')}
 {let it=G.make('elem',14,600,9,'sturm');const u=G.upgraded(it);ok(u&&u.r===15&&u.el==='sturm'&&u.u===9&&u.v>it.v&&/Urgewaltig/.test(u.n)&&it.r===14,'Aufwerten 14 → 15: neues Objekt, Element und Nummer bleiben, Name und Wert steigen')}
 
 console.log('4) Eine einzige Quelle: der Turm ab Etage 6000');
@@ -72,11 +84,11 @@ ok(X.SHOPX.SLOTS.every(s=>!s.give||!s.give.item||s.give.item<=14)&&X.LGB.R.every
  ok(o.ms&&o.ms.tier===20&&o.ms.item.r===20&&o.items.length===1,'Etage 6300: Meilenstein-Teil Stufe 20, ein Boss-Teil')}
 
 console.log('5) Spielstand und Reparatur');
-{const old=[{u:1,t:'atk',r:14,L:600,v:160,n:'Allmächtiger Ring der Kraft'},{u:2,t:'hp',r:9,L:120,v:77,n:'Himmlisches Amulett des Lebens'},{u:3,t:'def',r:'25',L:600},{u:4,t:'ap_turm',r:20,L:6000,v:10}],
+{const old=[{u:1,t:'atk',r:14,L:600,v:160,n:'Allmächtiger Ring der Kraft'},{u:2,t:'hp',r:9,L:120,v:77,n:'Himmlisches Amulett des Lebens'},{u:3,t:'def',r:'25',L:600},{u:4,t:'ap_turm',r:20,L:6000}],
    cpy=JSON.parse(JSON.stringify(old)),m=G.migrate(cpy);
  ok(JSON.stringify(m[0])===JSON.stringify(old[0])&&JSON.stringify(m[1])===JSON.stringify(old[1]),'alte Teile bis 14 bleiben byte-gleich');
  ok(m[2].r===20&&m[2].v===G.value('def',20,600)&&/Unvergänglich/.test(m[2].n),'Stufe über 20 wird auf 20 gesetzt, Wert und Name aus der Tabelle');
- ok(m[3].r===20&&m[3].v===10,'Apex-Teil der Stufe 20 behält seinen Wert')}
+ ok(m[3].r===20&&m[3].v===G.CAP.ap_turm,'Apex-Teil der Stufe 20 ohne Wert: neu berechnet, bleibt beim Apex-Deckel '+G.CAP.ap_turm)}
 {const items=[{u:1,t:'atk',r:20,v:208},{u:2,t:'ap_wacht',r:17,v:25},{u:3,t:'hp',r:13,v:165}],get=u=>items.find(x=>x.u===u);
  ok(G.fits(4,items[0])&&G.fits(4,items[1])&&!G.fits(4,items[2])&&G.fits(0,items[0])&&!G.fits(0,items[1]),'Apex-Platz nimmt Äther-Teile (ab 14), Apex-Teile weiter nur dort');
  ok(JSON.stringify(G.fixEq([1,null,null,null,2],items))==='[1,null,null,null,2]'&&JSON.stringify(G.fixEq([null,null,null,null,3],items))==='[null,null,null,null,null]','fixEq: Äther-Teil im Apex-Platz bleibt, Stufe 13 nicht')}
@@ -92,14 +104,17 @@ console.log('6) Balance-Messung (tools/sim-mischteam.js)');
  const qm=m20/m14,qs=s20/s14;console.log('   tragbare Gegnerstärke Stufe 20 gegen 14: gemischt ×'+qm.toFixed(2)+', gestapelt ×'+qs.toFixed(2));
  ok(qm>1.15&&qm<1.8,'gemischte Belegung: spürbar, aber kein Sprung (×'+qm.toFixed(2)+', erwartet 1,15–1,8)');
  ok(qs<1.15,'gestapelte Belegung: höchste Stärke steigt kaum, weil TOTB bleibt (×'+qs.toFixed(2)+')');
- const a0=JSON.parse(cp.execFileSync('node',[tool,dir,JSON.stringify({n:4,floors:[60],json:1})],{encoding:'utf8'})),a1=JSON.parse(cp.execFileSync('node',[tool,dir,JSON.stringify({n:4,floors:[60],json:1,gear:{},gref:{}})],{encoding:'utf8'}));
- ok(JSON.stringify(a0.res)===JSON.stringify(a1.res),'Werkzeug ohne Ausrüstung rechnet wie vorher')}
+ let oldSrc=null;try{oldSrc=cp.execSync('git show '+BASE+':tools/sim-mischteam.js',{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(e){}
+ if(oldSrc===null)console.log('   (alter Stand des Werkzeugs nicht vorhanden: Vergleich übersprungen)');
+ else{const tmp=path.join(require('os').tmpdir(),'sim-mischteam-vor-block2-'+process.pid+'.js');fs.writeFileSync(tmp,oldSrc);
+  try{const arg=JSON.stringify({n:4,floors:[60,120],json:1}),a0=cp.execFileSync('node',[tmp,dir,arg],{encoding:'utf8'}),a1=cp.execFileSync('node',[tool,dir,arg],{encoding:'utf8'});
+   ok(a0===a1,'Werkzeug ohne Ausrüstung rechnet byte-gleich wie vor Block 2 (Vergleich mit '+BASE+')')}finally{fs.unlinkSync(tmp)}}}
 
 console.log('7) Anzeige im Quelltext');
 {const gs=rd('game.js'),ds=rd('draw.js'),css=rd('aegear.css'),ix=rd('index.html'),ui=rd('uid.js');
  ok(/\['pr','Prestige 10–14'\],\['ae','Äther 15–20'\]\]/.test(gs)&&/gfilt==='pr'\?it\.r>=10&&!GEAR\.isAe\(it\.r\):gfilt==='ae'\?GEAR\.isAe\(it\.r\)/.test(gs),'Inventar: Filter „Äther 15–20“, „Prestige 10–14“ zeigt nur noch 10–14');
  ok(/\$\{GEAR\.isAe\(it\.r\)\?' iae':''\}/.test(gs),'Äther-Kacheln tragen die Klasse iae');
- ok(/uo=GEAR\.upOpen\(it\.r,save\.twr\.best\),canUp=!!up&&uo&&/.test(gs)&&/erst im Äther/.test(gs),'Aufwerten über 14 gesperrt bis zum Äther, Grund steht im Fenster');
+ ok(/const ck=GEAR\.upCheck\(it,TOWER\.maxTier\(save\.twr\.best\)\)/.test(gs)&&/canUp=!!up&&!ck\.why&&/.test(gs)&&/erst ab \$\{floorName\(TOWER\.tierFrom\(up\.r\),null,true\)\}/.test(gs),'Aufwerten über 14 nur bis zur Fundstufe des Rekords, Grund im Fenster mit Äther-Ebenen-Namen (floorName, §91)');
  ok(/if\(GEAR\.isAe\(it\.r\)\)\{\/\* Äther-Rahmen/.test(ds)&&/ICACHE\.set\(key,u\)/.test(ds)&&!/new Map/.test(ds.slice(ds.indexOf('if(GEAR.isAe(it.r))'),ds.indexOf('c.save();c.shadowColor=I.c'))),'Symbol: Äther-Rahmen im vorhandenen ICACHE, kein neuer Zwischenspeicher');
  const sel=css.replace(/\/\*[\s\S]*?\*\//g,'').split('}').map(x=>x.split('{')[0].trim()).filter(Boolean);
  ok(sel.length>=3&&sel.every(s=>s.split(',').every(p=>/^(#app\.qlo )?#vGear /.test(p.trim()))),'aegear.css: nur #vGear-Selektoren (davor höchstens #app.qlo)');
@@ -109,15 +124,19 @@ console.log('7) Anzeige im Quelltext');
  ok(/ae:'Äther-Teile \(Stufe 15–20/.test(ui),'eigener Leertext für den Äther-Filter')}
 
 console.log('8) Leitplanken gegen den Stand vor Block 2 ('+BASE+')');
-{let ch=[];try{cp.execSync('git cat-file -e '+BASE,{cwd:root,stdio:'ignore'});ch=cp.execSync('git diff --name-only '+BASE+' -- .',{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean)}catch(e){ch=null}
+/* nur für diesen Patch: bis zum Commit, der tests/aether-ausruestung.js anlegt (vorher der Arbeitsstand), damit spätere Patches diesen Test nicht brechen */
+const git=a=>{try{return cp.execSync('git '+a,{cwd:root,stdio:['ignore','pipe','ignore'],encoding:'utf8'})}catch(e){return null}};
+const OWN=((git('log --diff-filter=A --format=%H -- tests/aether-ausruestung.js')||'').trim().split('\n').pop()||'').trim(),END=OWN?' '+OWN:'';
+{let ch=git('cat-file -e '+BASE)===null?null:(git('diff --name-only '+BASE+END+' -- .')||'').split('\n').filter(Boolean);
  if(ch===null)console.log('   (Basis-Commit nicht vorhanden, Leitplanken übersprungen)');else{
-  const untracked=cp.execSync('git ls-files --others --exclude-standard',{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean),all=ch.concat(untracked);
+  const untracked=OWN?[]:(git('ls-files --others --exclude-standard')||'').split('\n').filter(Boolean),all=ch.concat(untracked);
   ok(!all.some(f=>f.startsWith('android/')),'android/ unverändert');ok(!all.includes('www/guard.js'),'guard.js unverändert');ok(!all.includes('tests/sim-unabhaengig.js'),'tests/sim-unabhaengig.js unverändert');
   ok(!all.some(f=>f.startsWith('www/img/')||f.startsWith('www/audio/')),'www/img und www/audio unverändert');ok(!all.includes('www/roster.js'),'roster.js unverändert (Nachtklinge Jin, id 46)');
   const css=all.filter(f=>/^www\/.*\.css$/.test(f));ok(css.every(f=>f==='www/aegear.css'),'bestehende Stylesheets unverändert ('+css.join(',')+')');
-  const gr=cp.execSync('git show '+BASE+':android/app/build.gradle',{cwd:root,encoding:'utf8'});ok(/versionCode\s+95\b/.test(gr)&&/versionName\s+"3\.8\.1"/.test(gr),'versionCode 95 / versionName 3.8.1')}}
+}}
+{const gr=fs.readFileSync(path.join(root,'android','app','build.gradle'),'utf8');ok(/versionCode\s+95\b/.test(gr)&&/versionName\s+"3\.8\.1"/.test(gr),'versionCode 95 / versionName 3.8.1 (aktuelle Datei)')}
 ok(!/new (Map|Set)\b|Math\.random|localStorage|\bsave\./.test(g),'gear.js: kein Zwischenspeicher, kein Math.random, kein Spielstand');
-try{const sv=cp.execSync('git diff '+BASE+' -- www/game.js www/meta.js www/tower.js www/gear.js',{cwd:root,encoding:'utf8'});
+try{const sv=cp.execSync('git diff '+BASE+END+' -- www/game.js www/meta.js www/tower.js www/gear.js',{cwd:root,encoding:'utf8'});
  const add=sv.split('\n').filter(l=>/^\+[^+]/.test(l));ok(!add.some(l=>/\bsave\.[a-zA-Z_.]+\s*(=(?!=)|\+=|-=)/.test(l)),'keine neue Zuweisung an save.* (kein neues Spielstand-Feld)')}catch(e){console.log('   (git diff nicht möglich)')}
 
 if(!PORT){console.log(`\nÄther-Ausrüstung (ohne Browser): ${n-bad}/${n} Prüfungen bestanden`);process.exit(bad?1:0)}
@@ -154,10 +173,14 @@ const {chromium}=require('playwright');
       document.querySelector('#igrid [data-u]').click();const m1=document.getElementById('modal').innerText,b1=document.querySelector('#modal [data-a="up"]');const dis=b1&&b1.disabled;closeModal();
       S.twr.best=6000;renderGear();document.querySelector('#igrid [data-u]').click();const b2=document.querySelector('#modal [data-a="up"]'),m2=document.getElementById('modal').innerText;b2.click();
       const it=S.items[0];return{m1,dis,m2,r:it.r,n:it.n,tsp:S.twr.tsp,dust:S.dust,d0}});
-    ok(up.dis&&/erst im Äther/.test(up.m1)&&/Turm-Rekord 6000/.test(up.m1),'Turm-Rekord 5999: Aufwerten über 14 gesperrt, Grund im Fenster');
+    ok(up.dis&&/15★ erst ab Äther-Tor/.test(up.m1)&&!/\b6000\b/.test(up.m1),'Turm-Rekord 5999: Aufwerten über 14 gesperrt, Grund im Fenster mit Äther-Namen statt Etagennummer ('+up.m1.replace(/\s+/g,' ').slice(-120)+')');
     ok(up.r===15&&/Urgewaltig/.test(up.n)&&up.tsp===4900&&up.dust===up.d0&&!/Aetherstaub/.test(up.m2),'Turm-Rekord 6000: Aufwerten 14 → 15 kostet 100 Turm-Splitter, keinen Staub');
     const top=await p.evaluate(()=>{const S=__ae.save;S.items=[GEAR.make('atk',20,600,++S.iu)];renderGear();document.querySelector('#igrid [data-u]').click();const t=document.getElementById('modal').innerText,x=!!document.querySelector('#modal [data-a="up"]');closeModal();return{t,x}});
     ok(!top.x&&/Höchste Stufe erreicht/.test(top.t),'Stufe 20: kein Aufwerten mehr');
+    const lk=await p.evaluate(()=>{const S=__ae.save,o=f=>{renderGear();document.querySelector('#igrid [data-u]').click();const t=document.getElementById('modal').innerText,b=document.querySelector('#modal [data-a="up"]');closeModal();return{t,b:b?(b.disabled?'aus':'an'):'kein'}};
+      S.twr.best=6000;S.items=[GEAR.make('atk',15,600,++S.iu)];const a=o();S.items=[GEAR.make('ap_turm',14,600,++S.iu)];const c=o();return{a,c}});
+    ok(lk.a.b==='aus'&&/16★ erst ab Äther Ebene 6/.test(lk.a.t),'Rekord 6000: 15 → 16 gesperrt bis Äther Ebene 6 (gesparte Splitter springen nicht vor die Fundstufe)');
+    ok(lk.c.b==='kein'&&/Wert am Deckel/.test(lk.c.t),'Apex-Teil Stufe 14: kein Aufwerten-Knopf, Hinweis „Wert am Deckel“');
     const tw=await p.evaluate(()=>{const S=__ae.save;S.items=[];S.twr.best=6299;S.bag=S.bag||{};runTower(6300);const Rw={gems:0,gold:0,xp:0,items:[],ess:{},star:0,book:0,lines:[],next:null};sd.win(Rw);grant(Rw);closeModal();
       return{best:S.twr.best,rs:S.items.map(x=>x.r),ok:S.items.every(x=>typeof x.n==='string'&&!/undefined/.test(x.n))}});
     ok(tw.best===6300&&tw.rs.length>=1&&tw.rs.includes(20)&&tw.rs.every(r=>r>=14&&r<=20)&&tw.ok,'echter Sieg auf Etage 6300: Äther-Teile im Inventar ('+tw.rs.join(',')+')');
