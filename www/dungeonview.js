@@ -13,7 +13,23 @@ const DGV=(()=>{
     return{free,el,ess:{left:e,max:CFG.ess,full:e===0},glim:{left:g,max:CFG.glim,full:g===0},gold:{left:c,max:CFG.gold,full:c===0},left:e+g+c,total:CFG.ess+CFG.glim+CFG.gold}}
   /* ---- Anzeige ---- */
   const E=s=>typeof esc==='function'?esc(String(s)):String(s);
-  function render(){const bot=$('dgBot');if(!bot)return;
+  /* Seite 2 (§129): Funken-Schmelze, Seelen-Refugium, Relikt-Gewölbe (Regeln dungeon2.js, Start meta.js runDg2). Nur Anzeige, Seite nur im Speicher. */
+  let PG='a';
+  const K2=Object.freeze(['funke','seele','relikt']);
+  const IC2=Object.freeze({funke:['#ff9a3a','✴ Funken-Splitter','Schlackepanzer: Ketten und Mehrfachtreffer brechen ihn, alle 3 Runden neu geschmiedet'],
+    seele:['#b48cff','❖ Seelen-Kristalle','Wächter heilen alle 3 Runden, nur ohne Brand, Gift, Seuche, Blutung oder Fluch'],
+    relikt:['#e8c46a','🗝 Extra-Kisten','Element wechselt alle 3 Runden. Je 3 Treffer mit Elementvorteil eine Kiste']});
+  function info2(used,lim){const o={left:0,total:0};for(const k of K2){const m=lim[k],l=Math.max(0,m-Math.max(0,used[k]|0));o[k]={left:l,max:m,full:l===0};o.left+=l;o.total+=m}return o}
+  function render2(bot){const V=info2({funke:dayCount('funke'),seele:dayCount('seele'),relikt:dayCount('relikt')},DG2.CFG.lim),i=MODES.dOk(TAB.ess,DFV.get('dun')),R=dunRule();
+    bot.innerHTML=`<div class="dgsum ${UIA.stOf(V.left)}"><b title="Versuche heute">Noch ${V.left}/${V.total} heute</b><button class="btn alt" type="button" data-dgw="1" style="min-height:44px;margin:-6px 0;padding:0 10px;font-size:13px">⚒ Werkbank</button><small>Gimmick im 3-Runden-Takt · Erträge in der Werkbank tauschen</small></div>
+      <div class="dgdiff"><button class="dgrul" type="button" data-dgr="1" title="${E('Tagesregel · '+R.n+': '+R.t)}" aria-label="${E('Tagesregel: '+R.n+'. '+R.t)}">⚔ ${E(R.n)}</button>${DFV.chips('dun',TAB.ess,i)}${DFV.hint('ess',TAB.ess[i],null)}</div>
+      ${K2.map(k=>{const v=V[k],C=IC2[k];return`<div class="dgcard ${UIA.stOf(v.left)}" style="--ec:${C[0]}"><div class="dgh"><b>${E(DG2.CFG[k].n)}</b>${lvc(k,i,v)}</div>${meta(v,C[1])}
+        <small class="dgd">${E(C[2])}</small>
+        <div class="dgbtn one">${v.full?`<button class="btn" type="button" data-dg="${k}" data-dd="${i}" disabled>Betreten</button>`:DFV.btn(TAB[k][i],'Betreten',`data-dg="${k}" data-dd="${i}"`)}</div></div>`}).join('')}
+`}
+  function pgBtn(){const b=$('dgPage');if(!b)return;const on=typeof DG2!=='undefined';b.hidden=!on;b.innerHTML=PG==='a'?'⇄<small style="display:block;font-size:9px;letter-spacing:.5px">GIMMICK</small>':'⇄<small style="display:block;font-size:9px;letter-spacing:.5px">KLASSIK</small>';
+    b.setAttribute('aria-label',PG==='a'?'Gimmick-Dungeons zeigen':'Klassische Dungeons zeigen');const h2=b.parentNode&&b.parentNode.querySelector('h2');if(h2)h2.style.paddingRight=on?'0':''}
+  function render(){const bot=$('dgBot');if(!bot)return;pgBtn();if(PG==='b'&&typeof DG2!=='undefined'){render2(bot);return}
     const wd=WDAY[new Date().getDay()],V=info(wd,save.dunEl,{ess:dayCount('ess'),glim:dayCount('glim'),gold:dayCount('gold')}),X=ELEM[V.el];
     const i=MODES.dOk(TAB.ess,DFV.get('dun')),R=dunRule();
     bot.innerHTML=`<div class="dgsum ${UIA.stOf(V.left)}"><b>Heute noch ${V.left}/${V.total} Versuche</b>${UIA.att(V.left,V.total)}<small>Die Zähler setzen sich täglich zurück</small></div>
@@ -29,7 +45,8 @@ const DGV=(()=>{
         <small class="dgd">Viel Gold für Evolution, Fusion und das Dorf</small>
         ${go('gold',i,V.gold)}</div>`}
   /* Grade (§98): eine Auswahl für alle drei Dungeons (diffview.js, Schlüssel 'dun'); Gegnerstufe und Belohnung je Dungeon aus modes.js */
-  const TAB={get ess(){return MODES.ESS_DIFF},get glim(){return MODES.GLIM_DIFF},get gold(){return MODES.GOLD_DIFF}};
+  const TAB={get ess(){return MODES.ESS_DIFF},get glim(){return MODES.GLIM_DIFF},get gold(){return MODES.GOLD_DIFF},
+    get funke(){return DG2.tab().funke},get seele(){return DG2.tab().seele},get relikt(){return DG2.tab().relikt}};
   const lvc=(k,i,v)=>`<em>Lv ${fmt(Math.round(MODES.dLv(TAB[k],i,lvBase())))} · ${v.left}/${v.max}</em>`;
   /* UI-Paket B Teil 3 (§102): Status-Badge, Belohnungs-Hinweis und Versuchs-Leiste je Karte (nur Anzeige) */
   const stb=v=>v.full?UIA.bdg('done','Erschöpft'):UIA.bdg('go','Bereit');
@@ -46,13 +63,15 @@ const DGV=(()=>{
       <div class="acts stick"><button class="btn alt" data-a="close" type="button" data-focus>Schließen</button></div>`,{close:closeModal})}
   function act(b){
     if(b.dataset.dgr){rules();return}
+    if(b.dataset.dgp){PG=PG==='a'?'b':'a';render();return}
+    if(b.dataset.dgw){openDg2Swap();return}
     if(b.dataset.dgs){const d=+b.dataset.dd,k=b.dataset.dgs;if(k==='ess')runEss(d,1);else if(k==='glim')runGlim(d,1);else if(k==='gold')runGold(d,1);return}
     if(b.dataset.dfc!=null){DFV.set('dun',+b.dataset.dfc);render();return}
     if(b.dataset.dgv==='back'){(typeof backToAdv==='function'?backToAdv():show('vAdv'));return}
     if(b.dataset.dgel){setDunEl(b.dataset.dgel);render();return}
     const g=b.dataset.dg;
-    const d=+b.dataset.dd;if(g==='ess')runEss(d);else if(g==='glim')runGlim(d);else if(g==='gold')runGold(d)}
+    const d=+b.dataset.dd;if(g==='ess')runEss(d);else if(g==='glim')runGlim(d);else if(g==='gold')runGold(d);else if(K2.indexOf(g)>=0)runDg2(g,d)}
   function init(){const v=$('vDungeon');if(!v)return;
-    v.addEventListener('click',e=>{const b=e.target.closest('[data-dgv],[data-dgel],[data-dg],[data-dfc],[data-dgr],[data-dgs]');if(!b||b.disabled)return;SFX.tap();act(b)})}
-  return Object.freeze({CFG,info,render,init})})();
+    v.addEventListener('click',e=>{const b=e.target.closest('[data-dgv],[data-dgel],[data-dg],[data-dfc],[data-dgr],[data-dgs],[data-dgp],[data-dgw]');if(!b||b.disabled)return;SFX.tap();act(b)})}
+  return Object.freeze({CFG,info,info2,render,init,page:p=>{if(p==='a'||p==='b')PG=p;return PG}})})();
 if(typeof document!=='undefined')DGV.init();

@@ -8,7 +8,7 @@
    2) GBP    Großjagd: je erreichtem Breakpoint (75 / 50 / 25 %) ein Slot, nur in B3 und B4 (Leicht bis Schwer bekommen in
              diesem Slice keine neuen Zusatz-Drops): 75 % Sternenstaub (innerhalb des Deckels 30 je Jagd), 50 % Wurf auf ein Teil
              (mit Wochen-Pity), 25 % Auswahl 1 aus 3 (kein Turm-Material, kein Aufstiegskern).
-   3) DPITY  Tages-Dungeons (Tages-Dungeon, Glimmerling-Höhle, Schatzkammer) in B3/B4: Fällt aus den vorhandenen Grad-Drops
+   3) DPITY  Tages-Dungeons (Tages-Dungeon, Glimmerling-Höhle, Schatzkammer; ab §129 auch Funken-Schmelze, Seelen-Refugium, Relikt-Gewölbe) in B3/B4: Fällt aus den vorhandenen Grad-Drops
              (diff.js, DIFF.MOD) n Läufe in Folge kein Teil, ist das nächste sicher. Höchstens 2 solche Teile je Woche und Dungeon.
    Pity-Zähler nur als Schlüssel im Wochenzähler der Missionen (misState().wc, verfällt mit der Woche, '#r…'), kein neues Feld.
    Ändern: nur die Zahlen. check() muss leer sein. */
@@ -42,7 +42,8 @@ const BLS=(()=>{
     pity:{miss:3,max:2},        /* nach 3 Fehlwürfen in Folge ist der 4. sicher; höchstens 2 Pity-Teile je Woche */
     starCap:30});               /* Deckel Sternenstaub je Jagd (wie JGW.HJ.cap.star) */
   const KEYS=fz({gm:'#rgM',gp:'#rgP',ga:'#rgA',
-    d:{ess:{m:'#rdEm',p:'#rdEp'},glim:{m:'#rdGm',p:'#rdGp'},gold:{m:'#rdOm',p:'#rdOp'}}});
+    d:{ess:{m:'#rdEm',p:'#rdEp'},glim:{m:'#rdGm',p:'#rdGp'},gold:{m:'#rdOm',p:'#rdOp'},
+       funke:{m:'#rdFm',p:'#rdFp'},seele:{m:'#rdSm',p:'#rdSp'},relikt:{m:'#rdRm',p:'#rdRp'}}});   /* Slice 2 (§129): Funken-Schmelze, Seelen-Refugium, Relikt-Gewölbe */
   const gbpOf=b=>b&&b.add?GBP[b.k]||null:null;
   const hit=(p,rnd)=>Math.min(M-1,Math.floor(rnd()*M))<p;
   function pickW(w,rnd){const ks=Object.keys(w).map(Number).sort((a,b)=>a-b);let s=0;for(const k of ks)s+=w[k];let x=Math.min(s-1,Math.floor(rnd()*s));
@@ -57,7 +58,7 @@ const BLS=(()=>{
     return{r:0,pity:0,m:m+1,p}}
 
   /* ── 3) Dungeon-Pity ── n = Läufe ohne Teil, danach ist das nächste sicher; max = Pity-Teile je Woche und Dungeon */
-  const DPITY=fz({ess:{n:8,max:2},glim:{n:6,max:2},gold:{n:6,max:2}});
+  const DPITY=fz({ess:{n:8,max:2},glim:{n:6,max:2},gold:{n:6,max:2},funke:{n:6,max:2},seele:{n:6,max:2},relikt:{n:5,max:2}});
   /* Teil-Pool des Grads (erste Ebene mit einem item-Drop) oder null: nur Grade mit Zusatz-Teilen (B3/B4) */
   function poolOf(mods){if(!mods)return null;for(const m of mods)if(m&&m.drops)for(const d of m.drops)if(d.k==='item'&&d.r)return d.r;return null}
   /* got = ob dieser Lauf schon ein Teil aus den Grad-Drops gebracht hat. Ergebnis: force = Teil garantiert, m/p = neuer Stand */

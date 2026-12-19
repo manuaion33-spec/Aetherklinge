@@ -103,6 +103,43 @@ function runGlim(diff,sw){const T=MODES.GLIM_DIFF;diff=MODES.dOk(T,diff===undefi
 function runGold(diff,sw){const T=MODES.GOLD_DIFF;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
   const L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase()),sd=diffStage(customStage({L,lv,el:'sturm',kind:'gold',back:'vDungeon',title:diff===1?'Schatzkammer':`Schatzkammer (${D.n})`,pool:['golem','kaefer','ritter'],boss:true,bossT:'golem',mixed:true}),D.t,'gold');dunPrep(sd);
   sd.win=R=>{dunS(sd,'gold',diff,R);R.gold+=Math.round((1500+L*45)*D.g);useDay('gold');bump('dungeon');R.again=dayCount('gold')<3?()=>runGold(diff):null};sd.again=()=>runGold(diff);if(sw){dunSweep(sd,'gold',diff,()=>runGold(diff,1));return}startBattle(sd)}
+/* Tages-Dungeons, Slice 2 (dungeon2.js DG2, §129): Funken-Schmelze, Seelen-Refugium, Relikt-Gewölbe. Grade wie die Schatzkammer, Tagesregel (dunPrep),
+   Zusatz-Beute und Pity über lootFinish (Quelle = kind). Versuche im Tageszähler save.dun ('funke', 'seele', 'relikt'). Kein Schnellabschluss (das Gimmick braucht den Kampf).
+   Kampfzustand nur in sd.dg2; Erträge in save.bag (Funken-Splitter, Ketten-Kerne, Seelen-Kristalle, Bindungs-Essenzen), Kisten mit vorhandenen Belohnungen. */
+function runDg2(k,diff){const T=DG2.tab()[k];if(!T)return;diff=MODES.dOk(T,diff===undefined?1:diff);const D=T[diff];if(!MODES.dOpen(D,save.cleared)||(D.ae&&!aeGuard()))return;
+  if(dayCount(k)>=DG2.CFG.lim[k])return;const C=DG2.CFG[k],L=MODES.dL(T,diff,lvBase()),lv=MODES.dLv(T,diff,lvBase());
+  const sd=dunPrep(diffStage(customStage({L,lv,el:C.el,kind:k,back:'vDungeon',title:diff===1?C.n:`${C.n} (${D.n})`,pool:C.pool,boss:true,bossT:C.boss,mixed:k==='relikt'}),D.t,k));
+  sd.dg2=DG2.start(k);sd.win=R=>dg2Win(sd,k,diff,R);sd.again=()=>runDg2(k,diff);startBattle(sd)}
+function dg2Win(sd,k,diff,R){const Y=DG2.yields(sd.dg2,diff),S=sd.dg2;R.bag=R.bag||{};for(const m in Y.bag)if(Y.bag[m])R.bag[m]=(R.bag[m]||0)+Y.bag[m];
+  if(k==='funke')R.lines.push(`Panzer gebrochen: ${S.brk} · höchste Kette ${S.ch}`);else if(k==='seele')R.lines.push(`Heilungen verhindert: ${S.blk} · Reinigungen: ${S.cl}`);
+  else if(k==='relikt'){R.lines.push(`Konter-Treffer: ${S.ko} · Extra-Kisten: ${Y.boxes}/${DG2.CFG.relikt.boxMax}`);
+    const band=typeof BLS!=='undefined'?BLS.ofGrade(sd.dt):null,roles=(save.team||[]).filter(id=>id!=null&&HEROES[id]).map(id=>HEROES[id].role).filter(r=>RELIC.ROLES.indexOf(r)>=0);
+    for(let i=0;i<Y.boxes;i++){const b=DG2.box(band,diff,sd.L,roles,Math.random);R.gold+=b.gold;R.star+=b.star;
+      if(b.relic){lootMake(R,{k:'item',t:RELIC.PRE+b.relic.role,r:b.relic.r,n:1},sd.L,sd.el);const it=R.items[R.items.length-1];R.lines.push(`<b style="color:#ffe08a">Kiste ${i+1}: ${esc(it.n)} ${stars(it.r)}</b>`)}}}
+  useDay(k);bump('dungeon');R.again=dayCount(k)<DG2.CFG.lim[k]?()=>runDg2(k,diff):null}
+/* Kampf-Rückmeldung (Logik, nicht im Bild): Treffer eines Helden, Rundenende, Treffer eines Gegners, Reinigung */
+function dg2Hit(f,r){const e=DG2.hit(sd.dg2,f,r.m,chain);if(!e||e===2)return;const p=foePos(f);
+  if(e===1)float(p.x,p.y-110*p.s,'Panzerbruch!','#ffb04a',16);else if(e===3)float(p.x,p.y-110*p.s,'Konter','#9ad8ff',13);else if(e===4){float(p.x,p.y-110*p.s,'Extra-Kiste!','#ffe08a',17);SFX.coin()}}
+function dg2Round(){const S=sd.dg2;for(const f of alive(foes)){const o=DG2.round(S,f,turn);if(!o)continue;const p=foePos(f);
+    if(o.a==='forge')float(p.x,p.y-110*p.s,'Panzer neu geschmiedet','#ff9a3a',14);
+    else if(o.a==='block')float(p.x,p.y-110*p.s,'Heilung verhindert','#c9a0ff',14);
+    else if(o.a==='heal'){const g=Math.min(f.mhp-f.hp,Math.round(f.mhp*o.v*WIS.healMul(f.hcut)));if(g>0){f.hp+=g;float(p.x,p.y-110*p.s,'+'+fmt(g),'#8fffc0',15)}}
+    else if(o.a==='shift')float(p.x,p.y-110*p.s,'Element: '+ELEM[o.v].n,ELEM[o.v].c,14)}}
+function dg2FoeHit(h){if(!h.dead&&DG2.fessel(sd.dg2,Math.random))addSt(h,DG2.CFG.seele.fessel.k,DG2.CFG.seele.fessel.n)}
+function dg2Clean(u){DG2.clean(sd.dg2,u&&u.isHero&&!u.dead?debuffN(u):0)}
+/* Werkbank: tauscht die Slice-2-Materialien in Vorhandenes (Rezepte DG2.SWAP). Kosten und Gabe laufen über grant. */
+function openDg2Swap(){const t0=Date.now(),B=save.bag,fd=typeof vxFeed==='function'?vxFeed():[],M=DG2.MAT;
+  const have=Object.keys(M).map(m=>`<span style="white-space:nowrap">${M[m].ic} ${esc(M[m].n)} <b>×${fmt(B[m]||0)}</b></span>`).join('');
+  modal(`<h2>Werkbank</h2><p class="sub">Materialien aus Funken-Schmelze und Seelen-Refugium gegen Vorhandenes tauschen.</p><p class="sub" style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px">${have}</p>
+    <div class="ilist shx">${DG2.SWAP.map(w=>{const r=DG2.swap(w.k,B,fd.length),c=Object.keys(w.cost).map(m=>`${w.cost[m]} ${M[m].ic}`).join(' + ');
+      const why=r.ok?'':r.why==='band'?'Kein Held in einem aktiven Seelenband ab 7★':`fehlt ${r.n} ${M[r.miss].n}`;
+      const ic=w.give.bag?BIT[Object.keys(w.give.bag)[0]].ic:'✨';
+      return`<div class="arow"><i>${ic}</i><span><b>${esc(w.t)}</b><small>Kosten ${c}${why?' · '+why:' · bereit'}</small></span><button class="btn sm" type="button" data-a="sw" data-k="${w.k}" ${r.ok?'':'disabled'}>Tauschen</button></div>`}).join('')}</div>
+    <div class="acts stick"><button class="btn alt" data-a="x" type="button" data-focus>Schließen</button></div>`,
+    {sw:b=>{if(Date.now()-t0<300)return;const fd2=typeof vxFeed==='function'?vxFeed():[],r=DG2.swap(b.dataset.k,save.bag,fd2.length);if(!r.ok)return;
+      const pay={gems:0,gold:0,star:0,book:0,items:[],ess:{},lines:[],bag:{}};for(const m in r.cost)pay.bag[m]=-r.cost[m];grant(pay);
+      const Rw={gems:0,gold:0,star:0,book:0,items:[],ess:{},lines:[]};if(r.give.bag)Rw.bag=Object.assign({},r.give.bag);if(r.give.feed){Rw.sp={};for(const id of fd2)Rw.sp[id]=r.give.feed}
+      grant(Rw);store();updGems();SFX.coin();openDg2Swap()},x:closeModal})}
 /* Endloser Turm (Patch 0.13): Regeln in tower.js, hier nur Start, Belohnung und Anzeige */
 const twMk=sp=>GEAR.make(sp.t,sp.r,sp.L,0,sp.el);
 /* twLast: Etage des letzten Turmkampfs (für das Äther-Tor: es öffnet sich nur beim Betreten, nicht bei „Nochmal“ oder innerhalb des Äthers) */
@@ -614,7 +651,7 @@ const art2=a=>{const t=ALT2[a.t]||'single';return{...a,t,n:ART2N[t],alt:1}};
 const LOOTN={item:'Ausrüstung',tal:'Talisman',mat:'Turm-Material',trophy:'Trophäe',kris:'Kristall',gems:'Juwelen',gold:'Gold',star:'Sternenstaub',ess:'Essenz',book:'Kunstbuch',akern:'Aufstiegskern'};
 function lootMake(Rw,d,L,el){const n=d.n,bag=(k,m)=>{Rw.bag=Rw.bag||{};Rw.bag[k]=(Rw.bag[k]||0)+m};
   switch(d.k){
-    case'item':for(let i=0;i<n;i++)Rw.items.push(GEAR.make(GEAR.rollType(d.r,Math.random),d.r,LOOT.itemL(L),0,el));return`${LOOTN.item} ${GEAR.label(d.r)}${n>1?' ×'+n:''}`;
+    case'item':for(let i=0;i<n;i++)Rw.items.push(GEAR.make(d.t||GEAR.rollType(d.r,Math.random),d.r,LOOT.itemL(L),0,el));return`${LOOTN.item} ${GEAR.label(d.r)}${n>1?' ×'+n:''}`;   /* d.t: fester Typ (Relikt-Kiste, §129) */
     case'tal':{Rw.tals=Rw.tals||[];for(let i=0;i<n;i++)Rw.tals.push(makeTal(Math.max(2,Math.min(5,d.r))));return`${LOOTN.tal} ${'★'.repeat(d.r)}${n>1?' ×'+n:''}`}
     case'mat':{const M=TMAT.find(m=>m.st===d.r);if(!M)return'';bag(M.k,n);return`${M.ic} +${n} ${M.n}`}
     case'trophy':for(let i=0;i<n;i++)bag(pickA(['tHP','tATK','tDEF']),1);return`+${n} ${LOOTN.trophy}`;
@@ -1225,4 +1262,4 @@ $('dAct').addEventListener('click',e=>{const b=e.target.closest('[data-d="book"]
 if(hgMode()===1)loadArt();updGems();show('vHome');requestAnimationFrame(loop);
 setTimeout(async()=>{if(!save.seen.intro)await playStory('intro',0);if(saveNote)setTimeout(()=>modal(`<h2>Spielstand</h2><p class="sub">${saveNote}</p><div class="acts"><button class="btn" data-a="ok" type="button">OK</button></div>`,{ok:()=>{if(!showLogin(true))closeModal()}}),300);else showLogin(true);updBadges();   /* Spielstand-Hinweis zuerst, danach das Login-Brett (sonst überdeckt der Hinweis das Brett vor dem Abholen) */setTimeout(()=>{if($('modal').hidden&&!story)checkUpdate(false)},2500)},400);
 setInterval(updBadges,8000);
-window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold};
+window.__ae={show,get save(){return save},get heroes(){return heroes},get foes(){return foes},heroAct,get phase(){return phase},get cut(){return cut},HEROES,startStage,openDetail,summon,startBattle,customStage,runGlim,runWB,runArena,openArena,runTower,openEvo,openFusion,openBuilding,openMissions,openAch,openDex,openFDex,openShop,openSaveCode,showLogin,runEvent,openHeroStory,runEss,runGold,runDg2};

@@ -517,7 +517,7 @@ const PIM=new Map();function pimg(h){const u=portraitURL(h,true);let im=PIM.get(
 /* Zustands-Anzeige (Patch 4.8, Issue #9, CLAUDE.md §58): die Tabelle der Zustände, die Reihenfolge und die Marken je Wesen stehen in statusview.js (SV), das Zeichnen in statusviewfx.js (SVFX).
    Hier werden nur die Zähler angemeldet: der Fluch zeigt seine Stapel (☾×3, nur bei laufendem Fluch, Patch 4.7), das Schild seine Treffer, die Wut ihre Stufe. Ohne Helden-Namen. */
 const STI=SV.STI;
-SV.link('fluch',x=>ABIL.curseOf(x));SV.link('shld',x=>x.shc|0);SV.add('wut','💢','Wut','#ff6a4a',h=>h.wutOn&&h.wut>0?h.wut:0);
+SV.link('fluch',x=>ABIL.curseOf(x));SV.link('shld',x=>x.shc|0);SV.add('wut','💢','Wut','#ff6a4a',h=>h.wutOn&&h.wut>0?h.wut:0);SV.add('pz','⛨','Schlackepanzer','#ff9a3a',f=>f.pz|0);
 const stIcons=x=>SV.text(x);
 const GOODST=Object.fromEntries(SV.KEYS.filter(SV.isGood).map(k=>[k,1]));
 const ELST={glut:'brand',hain:'gift',sturm:'lahm',flut:'lahm',schatten:'fluch',licht:null,frost:'frier',erde:'brk',zeit:'verz',aether:'aeth',seuche:'seuche'};
@@ -553,6 +553,7 @@ function mkFoe(d,i){const g=sd.g;
   if(sd.bossF>0&&f.boss){f.hp=Math.max(1,Math.round(f.mhp*Math.min(1,sd.bossF)));f.ph=sd.bossPh|0;f.phW=f.ph}   /* Boss-Stand vom vorigen Trupp (§124): Leben und gezeigte Phasen */
   if(f.boss&&!metal){f.cdM=d.named?3:4;f.cd=f.cdM}
   if(d.trial){f.trial=1;f.cdM=f.cd=d.tcd||3;f.tim=d.tim||.5}   /* Wächterprüfung: Verheerung alle tcd Runden, Elementschild ab tim Leben (Stufen I–V: jagdwacht.js, §117) */
+  if(sd.dg2)DG2.foe(sd.dg2,f);   /* Tages-Dungeons Slice 2 (dungeon2.js, §129): Schlackepanzer */
   if(sd.rule&&sd.rule.k==='rage')f.atk*=1.4;return f}
 function spawnWave(){foes=sd.waves[wave].map(mkFoe);foes.forEach(f=>tween(f,{alpha:1,oy:0},450));target=foes[0];planIntents();
   const b=foes.find(f=>f.boss);if(b){intro=1.9;introName=b.name.replace('★ ','');introTag=b.aeU?'— ÄTHER-ULTRA —':b.ae?'— ÄTHER · KREIS '+AETH.rom(b.aeR)+' —':'— BOSS —';introSub=b.ae?b.aeT:'';introCol=b.ae?'#7cf3ff':'#ff9a8a';tone(70,1.4,'sawtooth',.05,45)}}
@@ -607,6 +608,7 @@ function strike(att,def,k,elem){
   if(att.isHero){if(tb&&def.boss)d*=TURBO.boss;if(att.ovT>0)d*=ASC.ovMul(att);const tl=att.tal;if(tl){if(tl.e==='boss'&&def.boss)d*=1+tl.v/100;if(tl.e==='weak'&&m>1)d*=1+tl.v/100;if(tl.e==='crit'&&crit)d*=1+tl.v/150;if(tl.e==='conv'&&m<1)d*=WIS.convMul(m,tl.v)}if(att.dm)d*=att.dm;if(att.wutOn)d*=ABIL.wutMul(att);if(so==='boss'&&def.boss)d*=1.25;if(so==='weak'&&m>1)d*=1.2;if(def.intent&&def.intent.k==='guard'&&phase==='player')d*=def.sbCut?1-def.sbCut:.5}
   else{if(shield>0){const sc=ABIL.shieldCut(shieldPw),sk=PR?(sd.prsShb?Math.min(PR.shk,TOWER.MODS.shb.shk):PR.shk):1;rf*=1-sc*sk;if(PR)sq=(1-sc)/(1-sc*sk)}if(def.tal&&def.tal.e==='guard')rf*=1-def.tal.v/100;if(att.st&&att.st.fluch)rf*=.7;if(att.st&&att.st.sog>0)rf*=1-ABIL.sogCut()}
   if(sd&&sd.dr){if(att.isHero)d*=ABT.heroK(sd.dr,att,turn);else if(def.isHero){d*=ABT.foeK(sd.dr,turn);rf*=1-ABT.ward(sd.dr)}}   /* Tagesregel (§116): Fenster und Fokus nach Runde der Welle; Schutz zählt zum Deckel darunter (nie unter 25 %) */
+  if(att.isHero&&def.pzM)d*=DG2.armorK(def);   /* Funken-Schmelze (§129): Panzer 30 %, gebrochen 125 % */
   if(att.m)d*=att.m.atk*att.m.dmg;if(def.m){if(def.isHero)rf*=def.m.taken;else d*=def.m.taken}
   d*=def.isHero?Math.max(BONDS.CFG.drFloor,rf):rf;   /* Schutz zusammen (Band, Resonanz, Schild, Abwehr, Mauer, Talisman, Zähigkeit, Zustände): erlittener Schaden nie unter 25 % (§113) */
   if(PR&&def.mhp>0){const fl=BONDS.CFG.drFloor;d=Math.max(def.shbX>0?0:d*ps*Math.max(fl,rf*sq)/Math.max(fl,rf),Math.min(d,def.mhp*PR.cap))}   /* Turmdruck: der Druck hebt keinen Treffer über 70 % der Max-LP (kein neuer One-Shot); Referenz = derselbe Treffer ohne Druck, auch mit vollem Schild (sq) und mit den Block-Treffern, die Schildbruch genommen hat (shbX: ohne Druck geblockt); ohne Druck bleibt er, wie er war (§114) */
@@ -621,7 +623,7 @@ function lifesteal(h,d){if(h.dead||(sd.rule&&sd.rule.k==='noheal'))return;const 
 function gainWut(h){const n=ABIL.wutAdd(h),q=heroPos(h);float(q.x-12*q.s,q.y-98*q.s,'WUT '+n,'#ff6a3a',13)}
 function hitFoe(h,f,k,o){o=o||{};
   if(!f||f.dead)return null;const r=strike(h,f,k*(o.sync?1.3:1)),p=foePos(f),E=ELEM[h.el];
-  dmgDone+=Math.min(r.d,f.hp);if(h.ls)lifesteal(h,Math.min(r.d,f.hp));f.hp-=r.d;f.flash=ANIM.foeFlash(SKX.kind(),r.crit);chain++;if(chain>chainMax)chainMax=chain;
+  dmgDone+=Math.min(r.d,f.hp);if(h.ls)lifesteal(h,Math.min(r.d,f.hp));f.hp-=r.d;f.flash=ANIM.foeFlash(SKX.kind(),r.crit);chain++;if(chain>chainMax)chainMax=chain;if(sd.dg2)dg2Hit(f,r);   /* Slice 2 (§129): Panzerbruch, Konter, Kisten */
   if(h.tal&&h.tal.e==='hban')f.hcut=Math.max(f.hcut||0,h.tal.v/100);   /* Taktik-Talisman (weltinsel.js, §118): Heilung des Ziels sinkt bis Kampfende */
   if(r.crit&&STUNW[h.w]&&!o.nost&&f.hp>0&&!f.metal&&Math.random()<(f.boss?.15:.35)){addSt(f,'stun',1);f.intent={k:'stun'}}
   if(f.trial&&f.hp>0){if(!f.imm&&f.hp<f.mhp*(f.tim||.5)){f.imm=ELS.find(e=>mult(e,f.el)>1)||ELS[(ELS.indexOf(f.el)+3)%6];banner(`Schild gegen ${ELEM[f.imm].n}!`,ELEM[f.imm].d);burst(p.x,p.y-40*p.s,ELEM[f.imm].c,30,200)}
@@ -730,6 +732,7 @@ async function runStep(h,s,x,p,akl,st,noheal,bk){
       hitFoe(h,t,(s.k+bk)*p*ABIL.popMul(pw),{nofx:1});vfxE('dmg',h,t);if(s.then&&!t.dead){const tk=s.then.k;addSt(t,tk,s.then.n+ABIL.durBonus(pw,tk===ELST[h.el]),GOODST[tk]||!h.gx?pw:pw*h.gx.dot)}if(s.gap)await wait(s.gap)}}   /* Folgezustand (then) nach denselben Regeln wie op 'status': Dauer-Synergie, Debuff-Ausrüstung */
   else if(op==='fx'){for(const u of ABIL.targets(s,x)){ABIL.addFx(u,s,h.name||'Kunst');if(u.isHero){const q=heroPos(u);float(q.x,q.y-70*q.s,(ABIL.STATN[s.stat]||s.stat)+(s.v>0?'↑':'↓'),s.v>0?'#ffe08a':'#9ad8ff',13)}}}
   else if(op==='heal'){const tl=s.to?ABIL.targets(s,x):heroes,pw=ABIL.pwr(h.er,h.kl);SFX.heal();
+    if(s.cleanse&&sd.dg2)for(const u of tl)if(!u.dead)dg2Clean(u);   /* Seelen-Refugium (§129): Reinigung eines gefesselten Helden zählt */
     for(const u of tl){let rg=0;if(u.dead){if(!s.revive||h.er<s.revive.minEr||noheal)continue;u.dead=false;u.hp=Math.round(u.mhp*ABIL.reviveFrac(s.revive.hp,pw));u.acted=true;if(typeof ATKFX!=='undefined')ATKFX.revive(u)}
       else if(!noheal){const b4=u.hp,hc=ABIL.healCalc(s,h.er,bk+ABIL.lowHeal(pw,u.hp/u.mhp),akl*(h.gx?h.gx.heal:1));u.hp=Math.min(u.mhp,u.hp+Math.round(u.mhp*hc.frac));u.healed=u.hp-b4;rg=hc.reg}
       if(s.cleanse)u.st={};if(rg>0&&!u.dead)addSt(u,'reg',2,0),(u.sp||(u.sp={})).reg=Math.max(u.sp.reg||0,rg);const q=heroPos(u);burst(q.x,q.y-30*q.s,'#8fffc0',12,90);SKX.heal(u);if(!noheal&&!u.dead)vfxE('heal',h,u);float(q.x,q.y-64*q.s,noheal?'Dürre':'+'+(u.healed||''),'#8fffc0',noheal?14:24);u.healed=0}
@@ -744,7 +747,7 @@ function relicCast(h,kind){if(!h.rl||h.dead)return;const R=RELIC.cast(h.rl,kind,
   for(const e of R.list){const l=e.to==='self'?[h]:e.to==='team'?hs:e.to==='low'?low(hs):e.to==='foeAll'?fs:e.to==='foeLow'?low(fs):e.to==='foeT'?(()=>{const t=pickTarget();return t&&!t.dead?[t]:[]})():[];
     for(const u of l){if(u.dead)continue;const q=u.isHero?heroPos(u):foePos(u);
       if(e.k==='shld'||e.k==='kont')addSt(u,e.k,e.n,pw);
-      else if(e.k==='cleanse'){for(const k in u.st)if(!GOODST[k])u.st[k]=0}
+      else if(e.k==='cleanse'){if(sd.dg2&&u.isHero)dg2Clean(u);for(const k in u.st)if(!GOODST[k])u.st[k]=0}
       else if(e.k==='heal'){if(noheal)continue;const g=Math.min(u.mhp-u.hp,Math.round(u.mhp*e.v));if(g>0){u.hp+=g;float(q.x,q.y-64*q.s,'+'+fmt(g),'#8fffc0',16)}}
       else if(e.k==='gauge'){u.gauge=Math.min(u.er>=5?200:100,u.gauge+e.v)}
       else if(e.k==='fx'){ABIL.addFx(u,{stat:e.stat,v:e.v,n:e.n,id:'rel|'+e.stat},'Relikt');float(q.x,q.y-70*q.s,(ABIL.STATN[e.stat]||e.stat)+'↑','#ffe08a',13)}
@@ -761,7 +764,7 @@ async function doUlt(h){const p=h.art.p*ABIL.skMul('ult',h.kl),E=ELEM[h.el];SFX.
   ANIM.start(h,1);await doCut(h,true);ANIM.start(h,3);flashW=1;const fc=foeC();camPunch(fc.x,fc.y-40*fc.s,...ANIM.cam('ult'));vib(80);await tween(h,{oy:-40},260);shake=20;
   for(const f of alive(foes)){const q=foePos(f);fx.push({k:'pillar',x:q.x,y:q.y,col:E.c,t:0,d:.8})}SKX.main(h,null);
   artKind='ult';if(typeof SUMFX!=='undefined')SUMFX.cast(h,ABIL.summonOf(h,'ult'),null);await wait(250);for(const f of alive(foes)){hitFoe(h,f,p*(1+ABIL.ultBonus(h,artCtx(h,f))),{st:ELST[h.el],nofx:1});vfxE('dmg',h,f);const uc=ABIL.ultCurse(h);if(uc)addCurse(h,f,uc);await wait(70)}
-  if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
+  if(!(sd.rule&&sd.rule.k==='noheal'))for(const x of alive(heroes)){const b4=x.hp;x.hp=Math.min(x.mhp,x.hp+Math.round(x.mhp*ABIL.ultHeal(ABIL.pwr(h.er,h.kl))));if(sd.dg2)dg2Clean(x);x.st={};const q=heroPos(x);burst(q.x,q.y-30*q.s,E.l,14,100);SKX.heal(x,0,E.l);vfxE('heal',h,x);if(x.hp>b4)float(q.x,q.y-64*q.s,'+'+(x.hp-b4),'#8fffc0',22)}
   for(const s of ABIL.ultExtra(h)){const x=artCtx(h,pickTarget());if(ABIL.ok(s,x))await runStep(h,s,x,p,1,null,sd.rule&&sd.rule.k==='noheal',0)}   /* Ultra-Zusatz aus den Daten (spec.ult.extra, §110), nach Treffern und Heilung */
   {const ru=typeof ULTR!=='undefined'?ULTR.of(h):null;if(ru&&alive(foes).length){const q=heroPos(h);float(q.x,q.y-104*q.s,ULTR.label(h),ru.c,15);for(const s of ru.steps){if(!alive(foes).length)break;await runStep(h,s,artCtx(h,pickTarget()),p,1,null,sd.rule&&sd.rule.k==='noheal',0)}}}   /* Klassen-Ultra je Rolle (ultrarole.js, §122), nach dem Ultra-Zusatz */
   artKind='art';critT=3;banner(ABIL.nameOf(h,'ult')||ULTN[h.el],E.d,2);relicCast(h,'ult');await tween(h,{oy:0},260);SKX.end();syncCards()}
@@ -773,7 +776,7 @@ async function after(){
   if(alive(heroes).every(h=>h.acted))enemyTurn()}
 /* PKX: Anteil des Turmdrucks in der Schlagkraft k (Flanke, Phasen-Wucht), nur während foeAttack gesetzt (§114) */
 let PKX=1;
-function foeAttack(f,h,k,pk){PKX=pk||1;const r=strike(f,h,k);PKX=1;dmgHero(h,r,f);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
+function foeAttack(f,h,k,pk){PKX=pk||1;const r=strike(f,h,k);PKX=1;dmgHero(h,r,f);if(sd.dg2)dg2FoeHit(h);if(Math.random()<(f.boss?.22:.1)*(h.guard?.4:1))addSt(h,ELST[f.el],2)}
 async function enemyTurn(){
   phase='enemy';syncCards();const seq=bseq;await wait(350);
   for(const f of alive(foes)){
@@ -805,6 +808,7 @@ async function enemyTurn(){
   if(alive(heroes).some(isHealer)&&!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*.03));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}
   if(!(sd.rule&&sd.rule.k==='noheal'))for(const h of alive(heroes)){if(h.tal&&h.tal.e==='regen'){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.tal.v/100));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#8fffc0',4,60)}if(h.lreg>0&&h.hp<h.mhp){h.hp=Math.min(h.mhp,h.hp+Math.round(h.mhp*h.lreg));const q=heroPos(h);burst(q.x,q.y-30*q.s,'#a6ffcf',3,50)}}
   if(!alive(heroes).length)return defeat();
+  if(sd.dg2)dg2Round();   /* Slice 2 (§129): Gimmick im 3-Runden-Takt */
   if(sd.hj)huntRound();
   if(shield>0)shield--;if(buffT>0&&--buffT===0)buffA=0;if(critT>0)critT--;turn++;
   if(sd.capN&&turn>sd.capN)return timeUp();
@@ -953,7 +957,7 @@ function grant(Rw){save.gems+=Rw.gems||0;if(Rw.akern)save.akern=(save.akern||0)+
   if(Rw.hero){Rw.heroLab=gainHero(Rw.hero,Rw.heroTier)}}
 function rewardHTML(Rw){const chips=[];if(Rw.gems)chips.push(`<span><i class="gem"></i>+${Rw.gems}</span>`);if(Rw.gold)chips.push(`<span><i class="coin"></i>+${fmt(Rw.gold)}</span>`);
   for(const e in Rw.ess)if(Rw.ess[e])chips.push(`<span><i class="edot" style="--ec:${ELEM[e].c}"></i>+${Rw.ess[e]} ${ESSN[e]}</span>`);
-  if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
+  if(Rw.star)chips.push(`<span>✦ +${Rw.star} Sternenstaub</span>`);if(Rw.akern)chips.push(`<span style="color:#ffe9a8">◆ +${Rw.akern} Aufstiegskern${Rw.akern>1?'e':''}</span>`);if(Rw.bag)for(const k in Rw.bag)if(Rw.bag[k]){const B=BIT[k]||tmatOf(k)||(typeof DG2!=='undefined'&&DG2.MAT[k]);if(B)chips.push(`<span>${B.ic} +${Rw.bag[k]} ${B.n}</span>`)};if(Rw.tals)for(const t of Rw.tals)chips.push(`<span style="color:${RAR[t.r].c}">${TAL[t.e].ic} ${esc(TAL[t.e].n)} ${stars(t.r)}</span>`);if(Rw.book)chips.push(`<span>📖 +${Rw.book} Kunstbuch</span>`);
   return(Rw.lines.length?`<p class="sub">${Rw.lines.join(' · ')}</p>`:'')+(chips.length?`<div class="rw">${chips.join('')}</div>`:'')+
     (Rw.hero?`<div class="drops"><div style="--rc:${RAR[Rw.heroTier||Rw.hero.r].c}"><img src="${portraitURL(fm(Rw.hero))}" alt=""><span><b>${esc(Rw.hero.name)}</b><small>${stars(Rw.heroTier||Rw.hero.r)} · ${Rw.heroLab||''}</small></span></div></div>`:'')+
     (Rw.items.length?`<div class="drops">${Rw.items.map(it=>`<div style="--rc:${RAR[it.r].c}"><img src="${itemURL(it)}" alt=""><span><b>${esc(itemName(it))}</b><small>${itemDesc(it)}${it.auto?' · Inventar voll, zu '+SALV.dust(it)+' Staub zerlegt':''}</small></span></div>`).join('')}</div>`:'')}

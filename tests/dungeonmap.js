@@ -28,7 +28,7 @@ ok(ED.slice(0,3).map(d=>[d.f,d.a,d.ess,d.need].join()).join('|')==='0.5,2,4,0|0.
 {const G1=MD.GLIM_DIFF[1],O1=MD.GOLD_DIFF[1];ok(G1.t==='mittel'&&G1.x===1&&G1.kr===1&&MD.dL(MD.GLIM_DIFF,1,137)===137&&O1.g===1&&MD.dL(MD.GOLD_DIFF,1,137)===137*.9+4,'Höhle und Schatzkammer: bisheriger Wert ist „Mittel“ (Stufe B bzw. 0,9·B+4, Belohnung ×1)')}
 ok(/R\.xp=k\*Math\.round\(\(300\+L\*30\)\*D\.x\)/.test(meta)&&/Math\.ceil\(k\*D\.kr\/2\)/.test(meta)&&/useDay\('glim'\)/.test(meta)&&/dayCount\('glim'\)<3/.test(meta),'Glimmerling-Höhle (Erfahrung, 3 pro Tag) unverändert');
 ok(/R\.gold\+=Math\.round\(\(1500\+L\*45\)\*D\.g\)/.test(meta)&&/useDay\('gold'\)/.test(meta)&&/dayCount\('gold'\)<3/.test(meta),'Schatzkammer (Gold, 3 pro Tag) unverändert');
-ok((meta.match(/back:'vDungeon'/g)||[]).length===3,'einzige Änderung an den drei Kämpfen: sie kehren in die Map zurück (back:vDungeon)');
+ok((meta.match(/back:'vDungeon'/g)||[]).length===4&&['runEss','runGlim','runGold','runDg2'].every(f=>new RegExp('function '+f+'\\([^]*?back:\'vDungeon\'').test(meta)),'einzige Änderung an den drei Kämpfen: sie kehren in die Map zurück (back:vDungeon); dazu die Gimmick-Dungeons aus §129 (runDg2)');
 ok(/function setDunEl\(e\)\{if\(ELS\.includes\(e\)&&WDAY\[new Date\(\)\.getDay\(\)\]==='alle'\)\{save\.dunEl=e;store\(\)\}\}/.test(meta),'die Elementwahl geht über setDunEl in der Logik, nur bei freier Wahl');
 ok(!/save\.(dun|dunEl|gems|gold|ess)\s*(=[^=]|\+=|-=|\+\+)/.test(dgv),'dungeonview.js verändert keinen Spielstand');
 ok(!/requestAnimationFrame|setInterval|getContext|new Image|createElement\('canvas'\)|new Map|new Float32Array/.test(dgv),'dungeonview.js zeichnet nicht im Bild und hält keinen Zwischenspeicher (§36)');
