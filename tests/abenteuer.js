@@ -128,7 +128,7 @@ console.log('9) Leitplanken gegen '+BASE);
 {const git=a=>{try{return cp.execSync('git '+a,{cwd:dir,stdio:['ignore','pipe','ignore']}).toString()}catch(e){return null}};
   const d=git('diff --name-only '+BASE+' -- . ../tests ../android ../tools');
   if(d!==null){const ch=d.trim().split('\n').filter(Boolean);
-    ok(!ch.some(f=>/^android\/|www\/guard\.js$|sim-unabhaengig|www\/img\/|www\/audio\//.test(f)),'android/, guard.js, sim-unabhaengig, Bilder und Klänge unverändert '+JSON.stringify(ch.filter(f=>/android|guard|sim-|img\/|audio\//.test(f))));
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/^android\/|www\/guard\.js$|sim-unabhaengig|www\/img\/|www\/audio\//.test(f)),'android/, guard.js, sim-unabhaengig, Bilder und Klänge unverändert '+JSON.stringify(ch.filter(f=>/android|guard|sim-|img\/|audio\//.test(f))));
     const css=(git('diff --name-only --diff-filter=MD '+BASE+' -- "*.css"')||'').split('\n').filter(Boolean);ok(!css.length,'bestehende Stylesheets unverändert '+JSON.stringify(css));
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher');

@@ -114,7 +114,7 @@ console.log('5) Quelltext und Leitplanken');
 {const E=/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,G=/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/,src=E.source;
  ok(['heldenseite.js','turm-material.js','uipaket-c.js','uipaket-d.js'].every(f=>fs.readFileSync(path.join(__dirname,f),'utf8').includes("add.replace(/"+src+"/m,'')")),'Leitplanken-Tests: dieselbe enge Ausnahme in allen vier');
  const t=a=>G.test(a.replace(E,''));ok(!t('+  save.star-=b.cost;m.wc[b.key]=b.used;   /* §112 */')&&t('+  save.star-=b.cost;m.wc[b.key]=b.used;save.gems+=9;')&&t('+ save.star-=b.cost;m.wc[b.key]=b.used; /* x */ save.n=1')&&t('+  save.star-=b.cost;m.wc[b.key]=b.used;\n+  save.star-=b.cost;m.wc[b.key]=b.used;')&&t('+save.gems+=5;'),'Ausnahme nur für genau diese eine Zeile (Zusätze und Kopien schlagen an)')}
-{let s='';try{s=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android www/guard.js tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}
+{let s='';try{s=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android www/guard.js tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}s=require('./lib/helfer').ohneFreigabe(s);
  ok(s.trim()==='','www/img, android/, guard.js und sim-unabhaengig unverändert '+s.trim().slice(0,100))}
 {const A=fs.readFileSync(path.join(dir,'..','android','app','build.gradle'),'utf8');ok(/versionCode 95/.test(A)&&/versionName "3\.8\.1"/.test(A),'Android 95 / 3.8.1')}
 

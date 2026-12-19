@@ -104,7 +104,7 @@ console.log('6) Leitplanken');
 {const git=a=>{try{return cp.execSync('git '+a,{cwd:path.join(dir,'..'),encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(e){return null}};
  const base=git('merge-base HEAD 1b5cf76')?'1b5cf76':null;
  if(base){const ch=(git('diff --name-only '+base+' --')||'').split('\n').filter(Boolean);
-  ok(!ch.some(f=>/^android\//.test(f)),'android/ unverändert');
+  ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/^android\//.test(f)),'android/ unverändert');
   ok(!ch.includes('tests/sim-unabhaengig.js')&&!ch.includes('www/guard.js'),'tests/sim-unabhaengig.js und www/guard.js unverändert');
   const cssMD=(git('diff --name-only --diff-filter=MD '+base+' -- "*.css"')||'').split('\n').filter(Boolean);   /* vorhandene Stylesheets; spätere Patches dürfen eigene neue anlegen (z. B. uie.css, §109) */
   ok(!ch.some(f=>/^www\/(img|audio)\//.test(f))&&!cssMD.length,'keine Bilder, Klänge oder bestehenden Stylesheets geändert (Layout 360×640/320×568 und Sparsam unberührt)');

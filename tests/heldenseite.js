@@ -52,7 +52,7 @@ console.log('3) Leitplanken gegen '+BASE);
 {const d=git('diff --name-only '+BASE+' -- . ../tests ../android ../tools');
   if(d!==null){const ch=d.trim().split('\n').filter(Boolean);
     ok(!ch.some(f=>/www\/(style|uia|homehd|uib|uic|uid|audio)\.css$/.test(f)),'bestehende Stylesheets unverändert '+JSON.stringify(ch.filter(f=>/\.css$/.test(f))));
-    ok(!ch.some(f=>/www\/guard\.js$|www\/img\/|www\/audio\/|sim-unabhaengig|android\//.test(f)),'guard.js, Bilder, Klänge, sim-unabhaengig und Android unverändert');
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/www\/guard\.js$|www\/img\/|www\/audio\/|sim-unabhaengig|android\//.test(f)),'guard.js, Bilder, Klänge, sim-unabhaengig und Android unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
     ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */

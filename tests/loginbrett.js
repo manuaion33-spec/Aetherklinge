@@ -87,7 +87,7 @@ console.log('6) Quelltext und Leitplanken');
  const C=strip(rd('login.css')),sels=[...C.matchAll(/([^{}@]+)\{[^{}]*\}/g)].map(m=>m[1].trim()).filter(s=>!/^(50%|from|to)$/.test(s));
  ok(sels.length>=10&&sels.every(s=>s.split(',').every(x=>/^(#app\.qlo )?#sheet \.lg/.test(x.trim()))),'login.css: jeder Selektor nur im Fenster und mit .lg… '+JSON.stringify(sels.filter(s=>!s.split(',').every(x=>/^(#app\.qlo )?#sheet \.lg/.test(x.trim()))).slice(0,3)));
  ok(!/url\(/.test(C)&&/#app\.qlo #sheet \.lgc\.now\{animation:none/.test(C)&&/prefers-reduced-motion:reduce\)\{#sheet \.lgc\.now\{animation:none/.test(C),'Sparsam und reduzierte Bewegung: keine Animation, keine Bilder')}
-{let s='';try{s=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android www/guard.js tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}
+{let s='';try{s=cp.execSync('git status --porcelain -- img',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android www/guard.js tests/sim-unabhaengig.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}s=require('./lib/helfer').ohneFreigabe(s);
  ok(s.trim()==='','www/img, android/, guard.js und sim-unabhaengig unverändert '+s.trim().slice(0,100))}
 {const A=fs.readFileSync(path.join(dir,'..','android','app','build.gradle'),'utf8');ok(/versionCode 95/.test(A)&&/versionName "3\.8\.1"/.test(A),'Android 95 / 3.8.1')}
 

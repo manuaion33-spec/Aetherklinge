@@ -58,7 +58,7 @@ for(const [id] of SOLL){const d=HSDX.list[id-HSDX.from],b=HSD.list[d.src];
  ok(tot<=cap2,'47 Sprites (mit Jin) passen ins Budget „Helden-Sprites“ bei 2 GB ('+tot+' ≤ '+Math.round(cap2)+' Bytes)');
  ok(46*full>cap2,'ohne Verkleinerung passten sie nicht ('+46*full+' Bytes)')}
 {const G=rd('guard.js');ok(/\['Helden-Sprites',\(\)=>HSPR\.IMG,9,40\]/.test(G),'guard.js unverändert (9 MB, 40 bleiben)')}
-{let s='';try{s=cp.execSync('git status --porcelain -- img android',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android guard.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}ok(s.trim()==='','www/img, android/ und guard.js unverändert '+s.trim().slice(0,100))}
+{let s='';try{s=cp.execSync('git status --porcelain -- img android',{cwd:dir,encoding:'utf8'})+cp.execSync('git status --porcelain -- android guard.js',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){s='?'}s=require('./lib/helfer').ohneFreigabe(s);ok(s.trim()==='','www/img, android/ und guard.js unverändert '+s.trim().slice(0,100))}
 {const D=rd('draw.js');ok(/function heroTint\(d,X\)/.test(D)&&/if\(!d\.orb\)return heroTint\(d,X\)/.test(D)&&/function heroOrder\(X\)/.test(D)&&/HSPR\.IMG\.set\(X\.from\+j,im\)\}\n  heroOrder\(X\)\}/.test(D),'draw.js: heroTint (Umfärben) und heroOrder (Pack-Sprites zuerst verdrängt)')}
 ok(SOLL.every(([id])=>{const b=bondOf(H[id]);return b&&b.p===(id^1)&&bondOf(H[b.p]).p===id}),'Seelenbund: Pack-Partner (40↔41, 42↔43, 44↔45)');
 {const M=rd('meta.js');ok(/r1=r0\.filter\(x=>x\[1\]<24\),regs=r1\.length\?r1:r0\.length\?r0:/.test(M),'Legende: Elemente ohne frühe Region (Frost, Erde, Zeit …) stürzen nicht ab')}

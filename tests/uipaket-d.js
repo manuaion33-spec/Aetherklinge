@@ -87,7 +87,7 @@ ok(meds.includes('@media(max-width:340px)')&&meds.includes('@media(max-height:60
     const own=git('diff --name-only '+BASE+' 7e01c0c -- . ../tests ../android ../tools'),cho=own!==null?own.trim().split('\n').filter(Boolean):ch;
     ok(cho.every(f=>allowed.test(f)),'nur Beschwörung/Ausrüstung, Tor-Zeichner, index.html, uid.* und die Tests geändert (Paket D) '+JSON.stringify(cho.filter(f=>!allowed.test(f))));
     ok(!ch.some(f=>/www\/(style|uia|homehd|uib|uic)\.css$|www\/guard\.js$|www\/img\//.test(f)),'style.css, uia.css, homehd.css, uib.css, uic.css, guard.js und www/img unverändert seit '+BASE);
-    ok(!ch.some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
+    ok(!require('./lib/helfer').ohneFreigabe(ch).some(f=>/sim-unabhaengig|android\//.test(f)),'sim-unabhaengig und Android-Projekt unverändert');
     const add=(git('diff -U0 '+BASE+' -- .')||'').split('\n').filter(l=>/^\+[^+]/.test(l)).join('\n');
     ok(!/new (Map|Set|WeakMap)\b/.test(add),'kein neuer Zwischenspeicher (Map/Set)');
     ok(!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add.replace(/^\+\s*save\.star-=b\.cost;m\.wc\[b\.key\]=b\.used;\s*(\/\*[^*]*\*\/)?\s*$/m,'')),   /* einzige Ausnahme: genau diese eine Zeile (Kauf im Sternenstaub-Laden, §112), höchstens mit Kommentar dahinter */

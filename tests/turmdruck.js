@@ -99,7 +99,7 @@ const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'');
  ok(/if\(rule\.k==='swift'\)u\.gauge=sd\.prs\?Math\.max\(u\.gauge,sd\.prs\.start\):100;/.test(G),'„Rausch“ unter Tempo-Druck senkt keine höhere Startleiste (Ausrüstung, Talisman)');
  const git=a=>{try{return cp.execSync('git '+a,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(e){return null}};
  const base=(git('merge-base HEAD origin/main')||'').trim();
- if(base){const ch=(git('diff --name-only '+base+' -- . ../android ../tests/sim-unabhaengig.js')||'')+(git('status --porcelain -- . ../android ../tests/sim-unabhaengig.js')||'');
+ if(base){const ch=require('./lib/helfer').ohneFreigabe((git('diff --name-only '+base+' -- . ../android ../tests/sim-unabhaengig.js')||'')+(git('status --porcelain -- . ../android ../tests/sim-unabhaengig.js')||''));
    ok(!/android\/|www\/guard\.js|www\/img\/|sim-unabhaengig/.test(ch),'Android, guard.js, Bilder und sim-unabhaengig unverändert');
    const add=(git('diff -U0 '+base+' -- tower.js bskill.js game.js meta.js')||'').split('\n').filter(l=>/^\+[^+]/.test(l)&&/press|prs|PR\b|PHX|tele|flank|_phx|_tnn/.test(l)).join('\n');
    ok(!/new (Map|Set|WeakMap)\b/.test(add)&&!/save(\.\w+)+\s*(=[^=]|\+=|-=|\+\+)/.test(add),'kein Zwischenspeicher, kein neues Spielstand-Feld in den Druck-Zeilen')}

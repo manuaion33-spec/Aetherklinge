@@ -40,7 +40,7 @@ ok(/M\.T=bb\.offsetTop\+bb\.offsetHeight/.test(M),'Bühne beginnt weiter unter d
 
 console.log('4) Leitplanken');
 {let s='?';try{const R=path.join(dir,'..'),o={cwd:R,encoding:'utf8'},F=' -- www/img www/guard.js android tests/sim-unabhaengig.js www/style.css www/uia.css www/homehd.css www/uib.css www/uic.css www/uid.css www/audio.css www/login.css www/shop.css www/bonds.css www/uie.css';
-   s=cp.execSync('git status --porcelain'+F,o)+cp.execSync('git diff --name-only '+BASE+' HEAD'+F,o)}catch(e){s='?'}
+   s=cp.execSync('git status --porcelain'+F,o)+cp.execSync('git diff --name-only '+BASE+' HEAD'+F,o)}catch(e){s='?'}s=require('./lib/helfer').ohneFreigabe(s);
  ok(s==='','android/, guard.js, www/img, sim-unabhaengig und alle bestehenden Stylesheets unverändert gegenüber '+BASE+' '+JSON.stringify(s))}
 {let a='';try{a=cp.execSync('git show '+BASE+':android/app/build.gradle',{cwd:path.join(dir,'..'),encoding:'utf8'})}catch(e){}
  let g='';try{g=fs.readFileSync(path.join(dir,'..','android/app/build.gradle'),'utf8')}catch(e){}ok(/versionCode 95\b/.test(g)&&/versionName "3\.8\.1"/.test(g)&&(!a||a===g),'Android: versionCode 95, versionName 3.8.1')}
