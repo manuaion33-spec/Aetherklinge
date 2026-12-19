@@ -627,7 +627,24 @@ function lootFinish(Rw,src,mods,L,el){if(!Rw||typeof LOOT==='undefined')return[]
   LOOT.gainR(Rw,src,mods);if(Rw.fix){for(const k in Rw.fix)Rw[k]=(Rw[k]||0)+Rw.fix[k];delete Rw.fix}   /* feste Gaben (z. B. Weltboss-Woche, §118) ohne Zugewinn */
   const D=LOOT.roll(src,mods,Math.random),t=[];
   for(const d of D){const s=lootMake(Rw,d,L,el);if(s)t.push(s)}
+  if(typeof BLS!=='undefined')blsDungeon(Rw,src,mods,L,el,D,t);
   if(t.length)Rw.lines.push(`<b style="color:#ffe08a">Zusatz-Beute: ${t.join(' · ')}</b>`);return D}
+/* Belohnungsstufen, Slice 1 (belohnung.js, §128). Pity-Zähler nur im Wochenzähler der Missionen (misState().wc, '#r…').
+   Dungeon-Pity: nur Tages-Dungeons mit Grad-Teilen (Extrem, Ultra, Äther); gilt für Sieg und Schnellabschluss (beide über lootFinish). */
+function blsDungeon(Rw,src,mods,L,el,D,t){const K=BLS.KEYS.d[src],P=K&&BLS.poolOf(mods);if(!P)return;const m=misState(),r=BLS.dungeon(src,D.some(d=>d.k==='item'),m.wc[K.m],m.wc[K.p]);
+  m.wc[K.m]=r.m;m.wc[K.p]=r.p;if(r.force){const s=lootMake(Rw,{k:'item',r:BLS.pickW(P,Math.random),n:1},L,el);if(s)t.push(s+' (Garantie)')}}
+/* Großjagd-Breakpoints (nur B3/B4): 75 % Sternenstaub im Deckel, 50 % Teil-Wurf mit Wochen-Pity, 25 % Auswahl 1 aus 3 im Endfenster.
+   Eine offene Auswahl steht bis zur Wahl in '#rgA' (Band-Index + 1); bleibt sie liegen (App beendet), gibt die nächste Großjagd die erste Option. */
+const blsPick=(Rw,o)=>{if(o.k==='tal'){Rw.tals=Rw.tals||[];Rw.tals.push(makeTal(o.r))}else if(o.k==='kris'){Rw.bag=Rw.bag||{};Rw.bag.kris=(Rw.bag.kris||0)+o.n}else Rw[o.k]=(Rw[o.k]||0)+o.n};
+function blsGiant(Rw,bp,L,el){const m=misState(),K=BLS.KEYS,old=m.wc[K.ga]|0,O=BLS.BANDS[old-1];
+  if(O&&BLS.gbpOf(O)){const o=BLS.gbpOf(O).pick[0];blsPick(Rw,o);Rw.lines.push(`Offene Auswahl: ${o.t}`)}m.wc[K.ga]=0;
+  const b=BLS.ofProgress(save.cleared,aeState().ok),st=BLS.stage(b,save.cleared),g=BLS.gbpOf(b),out={b,st,pick:null};if(!g)return out;
+  if(bp>=1){const a=BLS.starAdd(g,Rw.star);if(a){Rw.star+=a;Rw.lines.push(`Breakpoint 75 %: +${a} Sternenstaub`)}}
+  if(bp>=2){const r=BLS.itemRoll(g,m.wc[K.gm],m.wc[K.gp],Math.random);m.wc[K.gm]=r.m;m.wc[K.gp]=r.p;
+    if(r.r){const s=lootMake(Rw,{k:'item',r:r.r,n:1},L,el);if(s)Rw.lines.push(`Breakpoint 50 %: ${s}${r.pity?' (Garantie)':''}`)}}
+  if(bp>=3){m.wc[K.ga]=BLS.bandI(b.k)+1;out.pick=g.pick}
+  return out}
+function blsPickHTML(P){return P?`<div class="ilist shx" id="blsP"><p class="sub">Breakpoint 25 %: wähle 1 aus 3</p>${P.map((o,i)=>`<button class="btn alt" type="button" data-a="bp${i}">${o.t}</button>`).join('')}</div>`:''}
 /* Kampfbeute nach jedem Sieg. Chancen und Mengen: loot.js (LOOT.cfg().BATTLE), hier nur Ziehen und Eintragen. */
 function battleLoot(Rw){Rw.bag=Rw.bag||{};const add=(k,n)=>Rw.bag[k]=(Rw.bag[k]||0)+n,tr=()=>pickA(['tHP','tATK','tDEF']),B=LOOT.cfg().BATTLE,hit=p=>LOOT.hit(p,Math.random);
   if(sd.kind==='main'){const A=B.main;if(sd.boss){if(hit(A.trophyBoss))add(tr(),1);if(!sd.named&&hit(A.talBoss))(Rw.tals=Rw.tals||[]).push(makeTal(talR(A.talBossB)))}
@@ -966,11 +983,14 @@ function finishGiant(how,sd,g){phase='end';const G=ghState(),killed=how==='win',
   for(let i=0;i<(Lt.items||0);i++)Rw.items.push(makeItem(Math.max(60,save.cleared),rollItemR(save.cleared,tier*3),0));
   if(Lt.tal){Rw.tals=[];for(let i=0;i<Lt.tal;i++)Rw.tals.push(makeTal(talR(10+tier*5)))}
   for(const m of MODES.giantNewMs(G.ms,G.best)){Rw.gems+=m.gems;Rw.lines.push(`Wochenziel ${fmt(m.pts)} Punkte erreicht`);G.ms=m.i+1}
-  huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
-  modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}</p>
+  const B=typeof BLS!=='undefined'?blsGiant(Rw,hj.bp,sd.L,g.el):null;huntWeek(Rw,sc,hj.bp,g.el);lootFinish(Rw,'giant',sd.lootMods,sd.L,g.el);grant(Rw);xpTeam(Rw.xp);bump('hunt');store();updGems();jingle(killed||rec?'victory':'defeat');
+  const P=B&&B.pick,t0=Date.now(),A={back:()=>{if(P&&(misState().wc[BLS.KEYS.ga]|0))return;closeModal();show('vHunt')}};
+  if(P)P.forEach((o,i)=>A['bp'+i]=()=>{const m=misState();if(Date.now()-t0<450||!(m.wc[BLS.KEYS.ga]|0))return;m.wc[BLS.KEYS.ga]=0;const R2={gems:0,gold:0,star:0,items:[],ess:{},book:0,lines:[]};
+    blsPick(R2,o);grant(R2);store();updGems();SFX.coin();const e=$('blsP');if(e)e.innerHTML=`<p class="sub">Gewählt: <b>${o.t}</b></p>`;const k=$('sheet').querySelector('[data-a="back"]');if(k){k.hidden=false;k.focus({preventScroll:true})}});
+  modal(`<h2>${killed?'Riese gefällt!':rec?'Neuer Rekord!':how==='flee'?'Rückzug':'Jagd beendet'}</h2><p class="sub">${esc(g.n)} · Beute-Stufe ${tier}/${MODES.GIANT.ms.length}${B?` · Belohnungsstufe ${B.st}/20`:''}</p>
   <ul class="score">${parts.map(p=>`<li><span>${p[0]}</span><b>${fmt(p[1])}</b></li>`).join('')}<li class="tot"><span>Punkte</span><b>${fmt(sc)}</b></li></ul>
-  ${rewardHTML(Rw)}
-  <div class="acts"><button class="btn" type="button" data-a="back">Zurück</button></div>`,{back:()=>{closeModal();show('vHunt')}})}
+  ${rewardHTML(Rw)}${blsPickHTML(P)}
+  <div class="acts"><button class="btn" type="button" data-a="back"${P?' hidden':' data-focus'}>Zurück</button></div>`,A)}
 
 /* Bestienjagd: Punktejagd mit Bestenliste */
 const BEASTS=[['Panzertitan Grollmaul','titan','sturm'],['Tiefenkrake Ul’thar','kraken','flut'],['Glutdrache Ashkarr','drache','glut'],['Dornenhydra Verdis','hydra','hain'],['Sonnenkoloss Helion','golem','licht'],['Leerenfürst Vaelgor','daemon','schatten']];
