@@ -273,7 +273,7 @@ async function browser(){const {chromium}=require('playwright');const b=await ch
      const a=v.querySelector('[data-tv="ms"]').textContent;v.querySelector('[data-tv="ms"]').click();const m=document.getElementById('sheet').innerText;closeModal();
      v.querySelector('[data-tv="rank"]').click();const k=document.getElementById('sheet').innerText;closeModal();
      const chips=[...v.querySelectorAll('.twstart .btn')].map(e=>e.textContent.trim());return{a,m,k,chips}});
-   ok(/Äther Ebene 1\s+14★[\s\S]*abholbar/.test(r.m)&&/Äther Ebene 2\s/.test(r.m)&&/Äther-Tor\s/.test(r.m)&&!/\b60[0-9]0\b/.test(r.m.replace(/\d+\.\d{3}/g,'')),'Belohnungen: Meilensteine als „Äther Ebene k“ statt Etage 6010 … ('+r.a.replace(/\s+/g,' ')+')');
+   ok(/Äther Ebene 1\s+15★[\s\S]*abholbar/.test(r.m)&&/Äther Ebene 2\s/.test(r.m)&&/Äther-Tor\s/.test(r.m)&&!/\b60[0-9]0\b/.test(r.m.replace(/\d+\.\d{3}/g,'')),'Belohnungen: Meilensteine als „Äther Ebene k“ statt Etage 6010 … ('+r.a.replace(/\s+/g,' ')+')');
    ok(/Höchste Etage[\s\S]*Äther Ebene 2 · 4\/10/.test(r.k)&&/Letzter Checkpoint[\s\S]*Äther Ebene 1 · Boss/.test(r.k),'Rangliste: Höchste Etage und Checkpoint als Ebene');
    ok(r.chips.length>0&&r.chips.every(c=>!/\b[6-9]\d{3}\b/.test(c)),'Einstiegsknöpfe ohne Etagennummer ('+r.chips.join(' | ')+')')}
   {await pg.evaluate(()=>{const n0=Date.now();__ae.save.twr.buf={gold:{p:100,u:n0+600000},aether:{p:35,u:n0+600000},glimmer:{p:75,u:n0+600000},wut:{p:25,u:n0+600000}};
