@@ -27,9 +27,21 @@ victory / defeat                                                           // ku
 - **Auflösung:** zuerst die Szene, dann ihre Stimmung. Wer der Arena eine eigene Musik geben will, ergänzt `arena:fz({src:fz(['audio/bgm/arena.ogg']),vol:.85})`; alle anderen Kampfszenen nutzen weiter `battle`. Die Szenen und ihre Stimmung stehen in `AUD.SCENE`, die Zuordnung der Ansichten in `AUD.VIEW`.
 - **Mehrere Formate:** das erste Format, das das Gerät abspielen kann, gewinnt (`canPlayType`). Empfohlen: OGG/Opus (Android-WebView), als zweites M4A/AAC.
 - **Schleife:** Musik läuft als Stream in Schleife (`loop`). Für saubere Übergänge die Datei am Schleifenpunkt schneiden (gleicher Pegel am Anfang und Ende, keine Stille).
+- **Schleifenpunkte (optional, CLAUDE.md §126):** `B(src,vol,{loopStart,loopEnd,xf,fade})`, z. B. `home:B(['audio/bgm/home.opus'],.75,{loopStart:.22,loopEnd:129.5,xf:1.6,fade:1.4})`. Kurz vor `loopEnd` startet das zweite Deck bei `loopStart` und beide werden über `xf` Sekunden übergeblendet; `fade` ist die Ein-/Ausblendzeit beim Szenenwechsel zu diesem Stück. Ohne Punkte läuft die eingebaute Schleife.
 - **Lautstärke:** `vol` (0..1) gleicht die Datei an die anderen an. Der Spieler regelt Gesamt, Musik und Effekte in den Einstellungen.
 - **Größe:** höchstens 3 MB je Musikstück, 16 MB für `www/audio` insgesamt (Grenzen in `tools/asset-check.py`, `CFG`). Musik wird gestreamt, nicht in den Speicher dekodiert.
 - Gleiche Datei in mehreren Menü-Szenen läuft beim Wechsel **nahtlos weiter**; eine andere Datei wird übergeblendet.
+
+## Eingebundene Stücke
+
+| Quelle (hier) | Datei im Spiel | Slot | Wo |
+|---|---|---|---|
+| `HomescreenMusic.mp3` | `www/audio/bgm/home.opus` | `home` | Startbildschirm, Heim, Team |
+| `StoryMusic.mp3` | `www/audio/bgm/story.opus` | `story` | Story-Karte, Story-Szenen |
+| `EndGameBackround.mp3` | `www/audio/bgm/endgame.opus` | `endgame` | Äther-Endgame-Fenster, Endgame-Wellen vor dem Boss |
+| `1AetherBoss.mp3` | `www/audio/bgm/aether_boss.opus` | `aetherboss` | Kämpfe gegen Äther-Bosse (Turm, Ultra, Endgame) |
+
+Umwandlung: `ffmpeg -i Quelle.mp3 -map_metadata -1 -c:a libopus -b:a 96k -ar 48000 www/audio/bgm/name.opus` (die MP3s sind mit 256 kbit/s zu groß für die 3-MB-Grenze).
 
 ## Soundeffekte
 

@@ -12,26 +12,36 @@ const AUD=(()=>{
   /* ---- Stimmungen ---- */
   const MOODS=fz(['menu','battle','boss']);
   /* Szene = was das Spiel anfordert (bgm(), Story, Sieg/Niederlage). m = Stimmung, syn = Platzhalter-Stück in music.js.
-     jingle = kurzes Stück ohne Schleife (Sieg, Niederlage), gehört zu keiner Stimmung. */
+     jingle = kurzes Stück ohne Schleife (Sieg, Niederlage), gehört zu keiner Stimmung.
+     f = Datei-Slot dieser Szene, wenn er anders heißt als die Szene (mehrere Szenen teilen sich eine Datei und laufen beim Wechsel nahtlos weiter). */
   const SCENE=fz({
-    theme:fz({m:'menu',syn:'theme'}),home:fz({m:'menu',syn:'home'}),map:fz({m:'menu',syn:'map'}),village:fz({m:'menu',syn:'village'}),
-    mystic:fz({m:'menu',syn:'mystic'}),tower:fz({m:'menu',syn:'tower'}),story:fz({m:'menu',syn:'story'}),
+    theme:fz({m:'menu',syn:'theme',f:'home'}),home:fz({m:'menu',syn:'home'}),map:fz({m:'menu',syn:'map'}),storymap:fz({m:'menu',syn:'map',f:'story'}),village:fz({m:'menu',syn:'village'}),
+    mystic:fz({m:'menu',syn:'mystic'}),tower:fz({m:'menu',syn:'tower'}),story:fz({m:'menu',syn:'story'}),endgame:fz({m:'menu',syn:'tower'}),
     battle:fz({m:'battle',syn:'battle'}),arena:fz({m:'battle',syn:'arena'}),dungeon:fz({m:'battle',syn:'dungeon'}),towerfight:fz({m:'battle',syn:'towerfight'}),
-    boss:fz({m:'boss',syn:'boss'}),final:fz({m:'boss',syn:'final'}),
+    boss:fz({m:'boss',syn:'boss'}),final:fz({m:'boss',syn:'final'}),aetherboss:fz({m:'boss',syn:'final'}),
     victory:fz({m:'jingle',syn:'victory',once:1}),defeat:fz({m:'jingle',syn:'defeat',once:1})
   });
   const DEF_SCENE='theme';
   /* Ansicht → Szene außerhalb des Kampfes (eine Stelle statt verstreuter Vergleiche in bgm()) */
-  const VIEW=fz({vSummon:'mystic',vMap:'map',vAdv:'map',vEvent:'map',vHunt:'map',vArena:'map',vVortex:'map',vDungeon:'map',vTrial:'map',vWBoss:'map',
+  const VIEW=fz({vSummon:'mystic',vMap:'storymap',vAdv:'map',vEvent:'map',vHunt:'map',vArena:'map',vVortex:'map',vDungeon:'map',vTrial:'map',vWBoss:'map',
     vTower:'tower',vVil:'village',vGear:'village',vHome:'home'});
-  /* Datei-Slots für Hintergrundmusik. Auflösung: zuerst die Szene (z. B. 'arena'), dann ihre Stimmung ('battle').
-     src leer = Platzhalter-Synthese. vol = Lautstärke der Datei (0..1). Dateien laufen als Stream (kein Dekodieren in den Speicher). */
+  /* Datei-Slots für Hintergrundmusik. Auflösung: Slot der Szene (f, sonst ihr Name, z. B. 'arena'), dann ihre Stimmung ('battle').
+     src leer = Platzhalter-Synthese. vol = Lautstärke der Datei (0..1). Dateien laufen als Stream (kein Dekodieren in den Speicher).
+     Schleife (optional, Sekunden in der Datei): loopStart = Rücksprungpunkt, loopEnd = Ende der Schleife (0 = Dateiende),
+     xf = Überblendung am Schleifenpunkt (0 = CFG.xf). Ohne loopStart/loopEnd läuft die Datei in der eingebauten Schleife des Audio-Elements.
+     fade = eigene Ein-/Ausblendzeit beim Szenenwechsel zu diesem Slot (0 = Tabelle FADE). */
+  const B=(src,vol,o)=>{o=o||{};return fz({src:fz(src),vol,loopStart:o.loopStart||0,loopEnd:o.loopEnd||0,xf:o.xf||0,fade:o.fade||0})};
   const BGM=fz({
-    menu:fz({src:fz([]),vol:.8}),
-    battle:fz({src:fz([]),vol:.85}),
-    boss:fz({src:fz([]),vol:.9}),
-    victory:fz({src:fz([]),vol:.9}),
-    defeat:fz({src:fz([]),vol:.85})
+    menu:B([],.8),
+    battle:B([],.85),
+    boss:B([],.9),
+    victory:B([],.9),
+    defeat:B([],.85),
+    /* eigene Stücke (Quellen in assets/audio/, umgewandelt nach Opus 96 kbit/s). Schleifenpunkte: Ende vor dem Ausklang, Anfang nach der Stille. */
+    home:B(['audio/bgm/home.opus'],.75,{loopStart:.22,loopEnd:129.5,xf:1.6,fade:1.4}),          /* Startbildschirm, Heim (HomescreenMusic) */
+    story:B(['audio/bgm/story.opus'],.75,{loopEnd:165.8,xf:2,fade:1.4}),                       /* Story-Karte und Story-Szenen (StoryMusic) */
+    endgame:B(['audio/bgm/endgame.opus'],.8,{xf:1.5,fade:1.6}),                                /* Äther-Endgame (EndGameBackround) */
+    aetherboss:B(['audio/bgm/aether_boss.opus'],.85,{loopEnd:235.5,xf:1.5,fade:1.2})           /* Äther-Bosse im Kampf (1AetherBoss) */
   });
   /* ---- Soundeffekte: Kanäle ----
      max = gleichzeitig klingende Ereignisse, burst = Ereignisse je Fenster win (ms), vol = Pegel des Kanals, share = Anteil am Stimmen-Budget.
@@ -82,10 +92,12 @@ const AUD=(()=>{
   });
   /* ---- Übergänge (s) ---- */
   const FADE=fz({same:1,menu_battle:.6,battle_menu:.9,to_boss:1.2,boss_battle:.9,boss_menu:1,to_jingle:.35,from_jingle:.8,def:.9,kill:.04});
+  /* fadeTo: Übergang von Stimmung a zur Szene k; ein Slot mit eigenem fade gewinnt (Ausnahme: Jingles bleiben kurz) */
+  function fadeTo(a,k){k=sceneKey(k);const m=SCENE[k].m,sl=bgmSlot(k),f=sl&&BGM[sl].fade;return f&&m!=='jingle'&&a!=='jingle'?f:fadeOf(a,m)}
   function fadeOf(a,b){if(!a)return .5;if(b==='jingle')return FADE.to_jingle;if(a==='jingle')return FADE.from_jingle;if(a===b)return FADE.same;
     if(b==='boss')return FADE.to_boss;const k=a+'_'+b;return FADE[k]||FADE.def}
   /* ---- Allgemeine Grenzen ---- */
-  const CFG=fz({sfxMaxSec:3,sfxMaxBytes:4<<20,fileMaxSec:600,boostMax:3,duckMin:.4,duckRel:.25,ring:8,voiceRing:64,
+  const CFG=fz({xf:1.5,xfMin:.05,xfMax:4,loopLead:.12,sfxMaxSec:3,sfxMaxBytes:4<<20,fileMaxSec:600,boostMax:3,duckMin:.4,duckRel:.25,ring:8,voiceRing:64,
     cfgKey:'aether-audio',vol:fz({mv:.6,sv:.8,vol:1})});
   /* ---- Gespeicherte Einstellungen (localStorage, nicht im Spielstand): nur bekannte Schlüssel, Werte begrenzt ---- */
   const c01=(v,d)=>{v=+v;return v===v&&isFinite(v)?Math.max(0,Math.min(1,v)):d};
@@ -97,7 +109,9 @@ const AUD=(()=>{
   function sceneOf(o){o=o||{};
     if(o.view!=='vBattle')return VIEW[o.view]||DEF_SCENE;
     const mu=o.music,ex=SCENE[mu]&&mu!=='dungeon'?mu:'';
-    const base=o.kind==='arena'?'arena':o.kind==='tower'?'towerfight':ex&&SCENE[ex].m==='battle'?ex:mu==='dungeon'?'dungeon':'battle';
+    /* Äther-Boss (o.ae: ein Gegner der aktuellen Welle ist ein Äther-Boss) hat Vorrang vor jeder anderen Boss-Musik; Endgame-Wellen davor laufen mit Endgame-Musik */
+    if(o.ae&&o.bossNow)return 'aetherboss';
+    const base=o.kind==='endgame'?'endgame':o.kind==='arena'?'arena':o.kind==='tower'?'towerfight':ex&&SCENE[ex].m==='battle'?ex:mu==='dungeon'?'dungeon':'battle';
     if(o.bossStage)return o.bossNow?(mu==='final'?'final':'boss'):base;
     if(ex&&SCENE[ex].m!=='battle')return ex;   /* ausdrücklich gewünschte Stimmung ohne Boss-Kennzeichen (z. B. 'boss' in Heldengeschichten) */
     return base}
@@ -110,7 +124,14 @@ const AUD=(()=>{
   const okPath=src=>typeof src==='string'&&/^audio\/[a-z0-9_\/.-]+$/.test(src)&&src.indexOf('..')<0;
   function pickSrc(list,canPlay){if(!list||!list.length)return '';for(let i=0;i<list.length;i++){const s=list[i],m=mimeOf(s);if(!okPath(s)||!m)continue;
       let r='';try{r=canPlay?canPlay(m):'maybe'}catch(e){r=''}if(r==='probably'||r==='maybe')return s}return ''}
-  function bgmSlot(scene){const k=sceneKey(scene);return BGM[k]?k:BGM[SCENE[k].m]?SCENE[k].m:''}
+  function bgmSlot(scene){const k=sceneKey(scene),f=SCENE[k].f;return f&&BGM[f]?f:BGM[k]?k:BGM[SCENE[k].m]?SCENE[k].m:''}
+  /* Schleife eines Slots: man = eigene Schleife (Rücksprung mit Überblendung), a = Anfang, b = Ende (0 = Dateiende), xf = Überblendung */
+  const LOOP0=fz({man:false,a:0,b:0,xf:0});
+  function loopOf(slot){const s=BGM[slot];if(!s||!(s.loopStart>0||s.loopEnd>0))return LOOP0;return{man:true,a:s.loopStart,b:s.loopEnd,xf:s.xf||CFG.xf}}
+  /* loopAt: ab welcher Position (s) der Rücksprung starten muss, damit die Überblendung am Schleifenende fertig ist. dur = Dateilänge (NaN, solange unbekannt).
+     Ergebnis Infinity = noch nicht bekannt bzw. keine eigene Schleife. lead = Takt der Prüfung (s), damit der Punkt nicht verpasst wird. */
+  function loopAt(L,dur,lead){if(!L||!L.man)return Infinity;let b=L.b>0?L.b:dur;if(!(b>0))return Infinity;if(dur>0)b=Math.min(b,dur);
+    return Math.max(L.a+CFG.xfMin,b-L.xf-(lead||0))}
   function bgmSrc(scene,canPlay,bad){const k=bgmSlot(scene);if(!k||(bad&&bad[k]))return '';return pickSrc(BGM[k].src,canPlay)}
   function sfxSrc(key,canPlay){const s=SFX[key];return s&&s.src?pickSrc([s.src],canPlay):''}
   const slotOf=key=>SFX[key]||null;
@@ -146,15 +167,21 @@ const AUD=(()=>{
     for(const k in SCENE){const s=SCENE[k];if(s.m!=='jingle'&&MOODS.indexOf(s.m)<0)e.push('Szene '+k+': unbekannte Stimmung');}
     for(const m of MOODS)if(!Object.keys(SCENE).some(k=>SCENE[k].m===m))e.push('Stimmung '+m+' ohne Szene');
     for(const m of MOODS)if(!BGM[m])e.push('Stimmung '+m+' ohne Datei-Slot');
-    for(const k in BGM){const b=BGM[k];if(!SCENE[k]&&MOODS.indexOf(k)<0)e.push('BGM-Slot '+k+' ohne Szene/Stimmung');if(!(b.vol>0&&b.vol<=1))e.push('BGM '+k+': vol');
-      for(const s of b.src)if(!okPath(s)||!mimeOf(s))e.push('BGM '+k+': Pfad/Format '+s)}
+    for(const k in BGM){const b=BGM[k];if(!SCENE[k]&&MOODS.indexOf(k)<0&&!Object.keys(SCENE).some(s=>SCENE[s].f===k))e.push('BGM-Slot '+k+' ohne Szene/Stimmung');if(!(b.vol>0&&b.vol<=1))e.push('BGM '+k+': vol');
+      for(const s of b.src)if(!okPath(s)||!mimeOf(s))e.push('BGM '+k+': Pfad/Format '+s);
+      if(!(b.loopStart>=0&&b.loopEnd>=0&&b.loopStart<=CFG.fileMaxSec&&b.loopEnd<=CFG.fileMaxSec))e.push('BGM '+k+': Schleife außerhalb');
+      if(b.loopEnd>0&&!(b.loopEnd-b.loopStart>=2*(b.xf||CFG.xf)+1))e.push('BGM '+k+': Schleife kürzer als die Überblendung');
+      if(b.xf&&!(b.xf>=CFG.xfMin&&b.xf<=CFG.xfMax))e.push('BGM '+k+': Überblendung');
+      if(b.fade&&!(b.fade>0&&b.fade<=CFG.xfMax))e.push('BGM '+k+': Ausblendzeit');
+      if((b.loopStart||b.loopEnd||b.xf)&&SCENE[k]&&SCENE[k].once)e.push('BGM '+k+': Schleife bei einmaligem Stück')}
+    for(const k in SCENE){const f=SCENE[k].f;if(f&&!BGM[f])e.push('Szene '+k+': Datei-Slot '+f+' fehlt')}
     for(const k of SKEYS){const s=SFX[k];if(!CAT[s.c])e.push('SFX '+k+': Kanal');if(!(s.d>0&&s.d<=4))e.push('SFX '+k+': Dauer');if(s.gap<0||s.gap>2000)e.push('SFX '+k+': Abstand');
       if(s.duck<0||s.duck>1-CFG.duckMin+1e-9)e.push('SFX '+k+': Absenken');if(s.src&&(!okPath(s.src)||!mimeOf(s.src)))e.push('SFX '+k+': Pfad/Format')}
     for(const c of CATS){const C=CAT[c];if(!(C.max>=1&&C.burst>=1&&C.win>0&&C.vol>0&&C.vol<=1&&C.share>0&&C.share<=1))e.push('Kanal '+c)}
     for(let i=1;i<Q.length;i++){const a=Q[i-1],b=Q[i];if(b.voices>a.voices||b.rev>a.rev||b.dly>a.dly||b.filt>a.filt||b.boost>a.boost||b.catMul>a.catMul)e.push('Stufe '+b.n+' ist nicht sparsamer als '+a.n)}
     if(Q[2].rev||Q[2].dly||Q[2].filt||Q[2].arp||Q[2].drone)e.push('Sparsam: keine Filterketten, kein Hall/Echo, keine Begleitschichten');
     return e}
-  return fz({MOODS,SCENE,DEF_SCENE,VIEW,BGM,CAT,CATS,SFX,SKEYS,Q,qOf,STYLE,FADE,fadeOf,CFG,fixCfg,sceneOf,sceneKey,moodOf,MIME,mimeOf,okPath,pickSrc,
-    bgmSlot,bgmSrc,sfxSrc,slotOf,catOf,newState,gate,ungate,voice,active,boostOf,check})
+  return fz({MOODS,SCENE,DEF_SCENE,VIEW,BGM,CAT,CATS,SFX,SKEYS,Q,qOf,STYLE,FADE,fadeOf,fadeTo,CFG,fixCfg,sceneOf,sceneKey,moodOf,MIME,mimeOf,okPath,pickSrc,
+    bgmSlot,bgmSrc,loopOf,loopAt,sfxSrc,slotOf,catOf,newState,gate,ungate,voice,active,boostOf,check})
 })();
 if(typeof module!=='undefined')module.exports=AUD;

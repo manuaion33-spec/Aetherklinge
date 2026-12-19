@@ -30,7 +30,7 @@ const EGV=(()=>{
     modal(`<h2>${E(title)}</h2>${rewardHTML(Rw)}<div class="acts"><button class="btn" data-a="hb" type="button" data-focus>‹ Endgame</button><button class="btn alt" data-a="bk" type="button">Zurück</button></div>`,{hb,bk:()=>{closeModal();show('vTower')}})};
   /* ---- Hub ---- */
   let RUN=null,RUSH=null;
-  function hub(){const w=wk(),ok=EGX.open(best()),why=ok?'':'Erst den Äther (Etage 6000) erreichen';fresh();
+  function hub(){const w=wk(),ok=EGX.open(best()),why=ok?'':'Erst den Äther (Etage 6000) erreichen';fresh();if(typeof musicOver==='function')musicOver('endgame');
     const L=(k)=>`heute ${left(k)}/${C.day[k]}`;
     modal(`<h2>Äther-Endgame</h2><p class="sub">Kreis X, Gegnerstufe <b class="nw">Lv ${fmt(lv())}</b> nach deinem Turm-Rekord. Fortschritt je Woche.</p>
       <div class="ilist shx">${row('u','ultra',!ok,'#c9a6ff','✦','Ultra-Bosse','Die sechs Äther-Bosse in Ultra-Fassung','',false)}

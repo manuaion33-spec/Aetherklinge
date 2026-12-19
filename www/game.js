@@ -162,8 +162,11 @@ $('mute').addEventListener('click',()=>{const c=Music.cfg;
   $('oMV').addEventListener('input',e=>{Music.set('mv',+e.target.value);$('oMVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('input',e=>{Music.set('sv',+e.target.value);$('oSVp').textContent=Math.round(e.target.value*100)+' %'});$('oSV').addEventListener('change',()=>SFX.tap())});
 /* Hintergrundmusik: Szene und Stimmung (menu, battle, boss) aus audioslots.js; im Kampf Boss-Stimmung nur, solange ein Boss in der aktuellen Welle steht.
    bseq als Kennung: ein neuer Kampf setzt die Boss-Steigerung zurück (§105). */
-function bgm(){if(story)return;const B=view==='vBattle'&&sd,o={view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&!!(sd.waves[wave]||[]).some(f=>f&&f.boss)};
-  txScene(AUD.sceneOf(o));Music.want(AUD.sceneOf(o),B?bseq:undefined)}
+/* Musik eines Fensters (z. B. Äther-Endgame über der Turm-Ansicht, musicOver): gilt, solange das Fenster offen ist; closeModal und show kehren zur Ansicht zurück */
+let mScene='';
+function bgm(){if(story)return;const B=view==='vBattle'&&sd,wv=B&&sd.waves[wave]||[],o={view:B?'vBattle':view,music:B&&sd.music,kind:B&&sd.kind,bossStage:B&&MODES.isBossStage(sd),bossNow:B&&wv.some(f=>f&&f.boss),ae:B&&wv.some(f=>f&&f.ae)};
+  const sc=!B&&mScene?mScene:AUD.sceneOf(o);txScene(sc);Music.want(sc,B?bseq:undefined)}
+function musicOver(sc){mScene=AUD.SCENE[sc]?sc:'';bgm()}
 /* Übergänge (transit.js, transit.css, §119): ein Wechsel der Musik-Stimmung zeigt die Deckschicht #tx (nur Deckkraft, pointer-events:none).
    Nie blockierend (kein await), gleiche Stimmung = nichts (kein Flackern beim gleichen Ziel), Sparsam und „weniger Bewegung“ = keine Deckschicht.
    txM ist nur die zuletzt gezeigte Stimmung (Anzeige, nicht im Spielstand). jingle(): Sieg/Niederlage mit Übergang und Musik zugleich. */
@@ -183,14 +186,14 @@ document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKe
 /* Dialog */
 let mAct={};
 function modal(html,acts){$('sheet').innerHTML=html;mAct=acts||{};$('modal').hidden=false;$('sheet').scrollTop=0;($('sheet').querySelector('[data-focus]')||$('sheet').querySelector('button'))?.focus({preventScroll:true});AUN.hook(mAct)}   /* data-focus: sichere Taste zuerst (UI-Paket D, §104) */
-const closeModal=()=>{AN.stop('close');$('modal').hidden=true};
+const closeModal=()=>{AN.stop('close');$('modal').hidden=true;if(mScene){mScene='';bgm()}};
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=mAct[b.dataset.a];if(f)f(b);else closeModal()});
 const info=(t,txt)=>modal(`<h2>${t}</h2><p class="sub">${txt}</p><div class="acts"><button class="btn" data-a="x" type="button">OK</button></div>`);
 
 /* Ansichten */
 let view='vHome',stageBack='vMap';
 function syncQ(){app.classList.toggle('qlo',(save.opt.q|0)>=2);Music.q(save.opt.q|0)}   /* Audio folgt der Grafikstufe (Sparsam: ohne Hall/Filter, weniger Stimmen, §105) */
-function show(v){const chg=view!==v;if(chg&&view==='vSummon'&&gate&&typeof gateFinish==='function')gateFinish();view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
+function show(v){const chg=view!==v;mScene='';if(chg&&view==='vSummon'&&gate&&typeof gateFinish==='function')gateFinish();view=v;for(const s of document.querySelectorAll('.view')){s.hidden=s.id!==v;if(s.id===v&&chg&&v!=='vBattle'){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}}
   const nv=v==='vGear'?'vVil':v==='vMap'||v==='vTower'||v==='vEvent'||v==='vHunt'||v==='vArena'||v==='vVortex'||v==='vDungeon'||v==='vTrial'||v==='vWBoss'?'vAdv':v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===nv));app.classList.toggle('inbattle',v==='vBattle');syncQ();
   if(v==='vMap'){stageBack='vMap';renderMap()}if(v==='vTeam')renderTeam();if(v==='vSummon')renderSummon();if(v==='vGear')renderGear();if(v==='vAdv')renderAdv();if(v==='vTower'&&typeof TWV!=='undefined')TWV.render();if(v==='vEvent'&&typeof EVV!=='undefined')EVV.render();if(v==='vHunt'&&typeof HTV!=='undefined')HTV.render();if(v==='vArena'&&typeof ARV!=='undefined')ARV.render();if(v==='vVortex'&&typeof VXV!=='undefined')VXV.render();if(v==='vDungeon'&&typeof DGV!=='undefined')DGV.render();if(v==='vTrial'&&typeof TRV!=='undefined')TRV.render();if(v==='vWBoss'&&typeof WBV!=='undefined')WBV.render();if(v==='vVil')renderVil();if(v==='vHome')renderHome();
   bgm();updGems();if(v!=='vBattle'&&typeof warmTeam==='function')warmTeam()}
